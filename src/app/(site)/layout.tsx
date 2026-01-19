@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { Anton } from "next/font/google";
-import "./globals.css";
+import "../../app/globals.css";
 
 const anton = Anton({
   variable: "--font-anton",
   weight: "400",
   subsets: ["latin"],
 });
-
 export const metadata: Metadata = {
   title: {
     default: 'Cinstit | Magazin Online: Electronice, Casă, Auto și multe altele',
