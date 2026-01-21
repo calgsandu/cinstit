@@ -53,7 +53,7 @@ const Sidemenu = () => {
 
   return (
     <div className={cn(
-      "bg-cinstit-secondary rounded-2xl border-2 flex flex-col shadow-lg border-cinstit-brown transition-all duration-300 ease-in-out relative overflow-hidden h-full",
+      "bg-cinstit-secondary rounded-2xl border-2 flex flex-col shadow-lg border-cinstit-brown transition-all duration-300 ease-in-out relative overflow-hidden h-[500px]",
       isCollapsed ? "w-full" : "w-full"
     )}>
       {/* Toggle Button */}
@@ -63,7 +63,7 @@ const Sidemenu = () => {
       )}>
         <button 
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="p-2 hover:bg-cinstit-main/20 rounded-lg text-cinstit-brown transition-colors"
+          className="p-2 hover:bg-cinstit-highlight rounded-lg text-cinstit-brown transition-colors"
         >
           <Menu className="w-6 h-6" />
         </button>
@@ -104,7 +104,7 @@ const Sidemenu = () => {
                 isCollapsed ? "justify-center px-3 gap-0" : "px-4 gap-3",
                 isActive
                   ? "bg-cinstit-main"
-                  : "hover:bg-cinstit-main/20"
+                  : "hover:bg-cinstit-highlight"
               )}
               title={isCollapsed ? item.name : undefined}
             >

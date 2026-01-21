@@ -94,7 +94,7 @@ export default function DashboardPage() {
       
       {/* DIV2 - VENITURI TOTALE */}
       <div className={cn(
-        "bg-cinstit-secondary border-2 border-cinstit-brown rounded-3xl p-4 md:p-8 flex flex-col shadow-sm relative overflow-hidden row-span-2",
+        "bg-cinstit-secondary border-2 border-cinstit-brown rounded-3xl p-4  flex flex-col shadow-sm relative overflow-hidden row-span-2 max-h-[500px]",
         // Mobile: fills remaining space (10 cols) or full width
         isCollapsed ? "col-span-10" : "col-span-12",
         // Desktop collapsed: rows 1-5, cols 2-12 (1/2/6/13)
@@ -231,7 +231,7 @@ export default function DashboardPage() {
         "md:row-start-6 md:row-end-9 md:col-start-7 md:col-end-10"
       )}>
         <div className="flex justify-between items-start">
-          <div className="p-2 bg-cinstit-main/20 rounded-xl text-cinstit-brown">
+          <div className="p-2 bg-cinstit-highlight rounded-xl text-cinstit-brown">
             <ArrowUp className="w-6 h-6" />
           </div>
           <span className="text-green-600 text-sm font-bold bg-green-100 px-2 py-1 rounded-lg">+12%</span>

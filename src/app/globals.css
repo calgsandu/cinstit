@@ -10,6 +10,7 @@
   --color-cinstit-browndeschis: #74512d;
   --color-cinstit-red: #c21807;
   --color-cinstit-blue: #2a9df4;
+  --color-cinstit-highlight: #FFE1A0;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
