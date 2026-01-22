@@ -27,7 +27,7 @@ const menuItems = [
   },
   { 
     name: "Vezi toate produsele", 
-    href: "/dashboard/produse", 
+    href: "/dashboard/produse/vizualizare", 
     icon: Store 
   },
   { 
