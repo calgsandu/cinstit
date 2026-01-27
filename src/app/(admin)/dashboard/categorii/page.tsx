@@ -673,7 +673,7 @@ export default function CategoriesPage() {
           <button
             onClick={openAddCategoryModal}
             className={cn(
-              "flex items-center gap-2 bg-cinstit-brown text-cinstit-secondary px-6 py-3 rounded-full font-bold hover:bg-cinstit-browndeschis transition-colors",
+              "w-full md:w-auto justify-center flex items-center gap-2 bg-cinstit-brown text-cinstit-secondary px-6 py-3 rounded-full font-bold hover:bg-cinstit-browndeschis transition-colors",
               anton.className,
             )}
           >
@@ -720,7 +720,7 @@ export default function CategoriesPage() {
                   {/* Category Header */}
                   <div
                     className={cn(
-                      "flex items-center justify-between px-6 py-4 transition-colors",
+                      "flex flex-col md:flex-row md:items-center md:justify-between gap-4 px-4 md:px-6 py-4 transition-colors",
                       isExpanded
                         ? "bg-cinstit-brown text-cinstit-secondary"
                         : "bg-white hover:bg-cinstit-highlight",
@@ -728,7 +728,7 @@ export default function CategoriesPage() {
                   >
                     <button
                       onClick={() => toggleCategory(category.id)}
-                      className="flex items-center gap-4 flex-1"
+                      className="flex items-start md:items-center gap-4 flex-1 min-w-0 text-left"
                     >
                       {/* Icon */}
                       <div
@@ -743,8 +743,13 @@ export default function CategoriesPage() {
                       </div>
 
                       {/* Info */}
-                      <div className="text-left">
-                        <h2 className={cn("text-xl", anton.className)}>
+                      <div className="text-left min-w-0">
+                        <h2
+                          className={cn(
+                            "text-xl wrap-break-word",
+                            anton.className,
+                          )}
+                        >
                           {category.name}
                         </h2>
                         <p
@@ -762,7 +767,7 @@ export default function CategoriesPage() {
                     </button>
 
                     {/* Actions */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap justify-end md:justify-normal">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -843,121 +848,130 @@ export default function CategoriesPage() {
                       ) : (
                         <>
                           {/* Subcategories Header */}
-                          <div className="grid grid-cols-12 gap-4 px-4 py-2 text-sm font-bold text-cinstit-brown/60">
-                            <div className="col-span-3">Nume</div>
-                            <div className="col-span-2">Slug</div>
-                            <div className="col-span-4">Atribute</div>
-                            <div className="col-span-1 text-center">
-                              Produse
-                            </div>
-                            <div className="col-span-2 text-center">
-                              Actiuni
-                            </div>
-                          </div>
-
-                          {/* Subcategories List */}
-                          {category.subcategories.map((subcategory) => (
-                            <div
-                              key={subcategory.id}
-                              className="grid grid-cols-12 gap-4 px-4 py-4 bg-white rounded-xl border border-cinstit-brown/10 items-center hover:border-cinstit-brown/30 transition-colors"
-                            >
-                              <div className="col-span-3">
-                                <div className="flex items-center gap-2">
-                                  <Layers className="w-4 h-4 text-cinstit-brown/50" />
-                                  <span className="font-bold text-cinstit-brown">
-                                    {subcategory.name}
-                                  </span>
+                          <div className="-mx-4 px-4 overflow-x-auto">
+                            <div className="min-w-[820px]">
+                              <div className="grid grid-cols-12 gap-4 px-4 py-2 text-sm font-bold text-cinstit-brown/60 whitespace-nowrap">
+                                <div className="col-span-3">Nume</div>
+                                <div className="col-span-2">Slug</div>
+                                <div className="col-span-4">Atribute</div>
+                                <div className="col-span-1 text-center">
+                                  Produse
+                                </div>
+                                <div className="col-span-2 text-center">
+                                  Actiuni
                                 </div>
                               </div>
-                              <div className="col-span-2">
-                                <span className="text-sm text-cinstit-brown/60 font-mono bg-cinstit-secondary px-2 py-1 rounded">
-                                  /{subcategory.slug}
-                                </span>
-                              </div>
-                              <div className="col-span-4">
-                                {subcategory.attributeIds.length > 0 ? (
-                                  <div className="flex flex-wrap gap-1">
-                                    {subcategory.attributeIds
-                                      .slice(0, 3)
-                                      .map((attrId) => {
-                                        const attr = attributes.find(
-                                          (a) => a.id === attrId,
-                                        );
-                                        return attr ? (
-                                          <span
-                                            key={attrId}
-                                            className="px-2 py-0.5 bg-cinstit-highlight text-cinstit-brown text-xs font-medium rounded-full"
-                                          >
-                                            {attr.name}
-                                          </span>
-                                        ) : null;
-                                      })}
-                                    {subcategory.attributeIds.length > 3 && (
-                                      <span className="px-2 py-0.5 bg-cinstit-brown/10 text-cinstit-brown text-xs font-medium rounded-full">
-                                        +{subcategory.attributeIds.length - 3}
+
+                              {/* Subcategories List */}
+                              <div className="space-y-2">
+                                {category.subcategories.map((subcategory) => (
+                                  <div
+                                    key={subcategory.id}
+                                    className="grid grid-cols-12 gap-4 px-4 py-4 bg-white rounded-xl border border-cinstit-brown/10 items-center hover:border-cinstit-brown/30 transition-colors whitespace-nowrap"
+                                  >
+                                    <div className="col-span-3">
+                                      <div className="flex items-center gap-2">
+                                        <Layers className="w-4 h-4 text-cinstit-brown/50" />
+                                        <span className="font-bold text-cinstit-brown">
+                                          {subcategory.name}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <div className="col-span-2">
+                                      <span className="text-sm text-cinstit-brown/60 font-mono bg-cinstit-secondary px-2 py-1 rounded">
+                                        /{subcategory.slug}
                                       </span>
-                                    )}
+                                    </div>
+                                    <div className="col-span-4">
+                                      {subcategory.attributeIds.length > 0 ? (
+                                        <div className="flex flex-wrap gap-1">
+                                          {subcategory.attributeIds
+                                            .slice(0, 3)
+                                            .map((attrId) => {
+                                              const attr = attributes.find(
+                                                (a) => a.id === attrId,
+                                              );
+                                              return attr ? (
+                                                <span
+                                                  key={attrId}
+                                                  className="px-2 py-0.5 bg-cinstit-highlight text-cinstit-brown text-xs font-medium rounded-full"
+                                                >
+                                                  {attr.name}
+                                                </span>
+                                              ) : null;
+                                            })}
+                                          {subcategory.attributeIds.length >
+                                            3 && (
+                                            <span className="px-2 py-0.5 bg-cinstit-brown/10 text-cinstit-brown text-xs font-medium rounded-full">
+                                              +
+                                              {subcategory.attributeIds.length -
+                                                3}
+                                            </span>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <span className="text-sm text-cinstit-brown/40 italic">
+                                          Niciun atribut
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="col-span-1 text-center">
+                                      <span className="font-bold text-cinstit-brown">
+                                        {subcategory.productCount}
+                                      </span>
+                                    </div>
+                                    <div className="col-span-2 flex justify-center gap-1">
+                                      <button
+                                        onClick={() =>
+                                          openAttributesModal(
+                                            category.id,
+                                            subcategory,
+                                          )
+                                        }
+                                        className="p-2 rounded-lg hover:bg-cinstit-main text-cinstit-brown transition-colors"
+                                        title="Gestioneaza atribute"
+                                      >
+                                        <Settings2
+                                          className="w-4 h-4"
+                                          strokeWidth={2.5}
+                                        />
+                                      </button>
+                                      <button
+                                        onClick={() =>
+                                          openEditSubcategoryModal(
+                                            category.id,
+                                            subcategory,
+                                          )
+                                        }
+                                        className="p-2 rounded-lg hover:bg-cinstit-highlight text-cinstit-brown transition-colors"
+                                        title="Editeaza"
+                                      >
+                                        <Edit3
+                                          className="w-4 h-4"
+                                          strokeWidth={2.5}
+                                        />
+                                      </button>
+                                      <button
+                                        onClick={() =>
+                                          handleDeleteSubcategory(
+                                            category.id,
+                                            subcategory.id,
+                                          )
+                                        }
+                                        className="p-2 rounded-lg hover:bg-red-100 text-red-500 transition-colors"
+                                        title="Sterge"
+                                      >
+                                        <Trash2
+                                          className="w-4 h-4"
+                                          strokeWidth={2.5}
+                                        />
+                                      </button>
+                                    </div>
                                   </div>
-                                ) : (
-                                  <span className="text-sm text-cinstit-brown/40 italic">
-                                    Niciun atribut
-                                  </span>
-                                )}
-                              </div>
-                              <div className="col-span-1 text-center">
-                                <span className="font-bold text-cinstit-brown">
-                                  {subcategory.productCount}
-                                </span>
-                              </div>
-                              <div className="col-span-2 flex justify-center gap-1">
-                                <button
-                                  onClick={() =>
-                                    openAttributesModal(
-                                      category.id,
-                                      subcategory,
-                                    )
-                                  }
-                                  className="p-2 rounded-lg hover:bg-cinstit-main text-cinstit-brown transition-colors"
-                                  title="Gestioneaza atribute"
-                                >
-                                  <Settings2
-                                    className="w-4 h-4"
-                                    strokeWidth={2.5}
-                                  />
-                                </button>
-                                <button
-                                  onClick={() =>
-                                    openEditSubcategoryModal(
-                                      category.id,
-                                      subcategory,
-                                    )
-                                  }
-                                  className="p-2 rounded-lg hover:bg-cinstit-highlight text-cinstit-brown transition-colors"
-                                  title="Editeaza"
-                                >
-                                  <Edit3
-                                    className="w-4 h-4"
-                                    strokeWidth={2.5}
-                                  />
-                                </button>
-                                <button
-                                  onClick={() =>
-                                    handleDeleteSubcategory(
-                                      category.id,
-                                      subcategory.id,
-                                    )
-                                  }
-                                  className="p-2 rounded-lg hover:bg-red-100 text-red-500 transition-colors"
-                                  title="Sterge"
-                                >
-                                  <Trash2
-                                    className="w-4 h-4"
-                                    strokeWidth={2.5}
-                                  />
-                                </button>
+                                ))}
                               </div>
                             </div>
-                          ))}
+                          </div>
                         </>
                       )}
 
@@ -965,7 +979,7 @@ export default function CategoriesPage() {
                       {category.subcategories.length > 0 && (
                         <button
                           onClick={() => openAddSubcategoryModal(category.id)}
-                          className="w-full py-3 border-2 border-dashed border-cinstit-brown/30 rounded-xl text-cinstit-brown/60 hover:border-cinstit-brown hover:text-cinstit-brown transition-colors flex items-center justify-center gap-2 font-medium"
+                          className="mt-3 w-full py-3 border-2 border-dashed border-cinstit-brown/30 rounded-xl text-cinstit-brown/60 hover:border-cinstit-brown hover:text-cinstit-brown transition-colors flex items-center justify-center gap-2 font-medium"
                         >
                           <Plus className="w-4 h-4" />
                           Adauga subcategorie
