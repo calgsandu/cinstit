@@ -15,97 +15,13 @@ import {
   Trash2,
   Package,
 } from "lucide-react";
+import { type ProductVariant, mockProducts } from "../../mock-data";
 
 const anton = Anton({
   weight: "400",
   subsets: ["latin"],
   variable: "--font-anton",
 });
-
-// Mock Data
-type ProductVariant = {
-  id: string;
-  image: string;
-  name: string;
-  stock: number;
-  price: number;
-  sku: string;
-};
-
-type Product = {
-  id: string;
-  name: string;
-  category: string;
-  subcategory: string;
-  brand: string;
-  status: "Activ" | "Inactiv";
-  variants: ProductVariant[];
-};
-
-const products: Product[] = [
-  {
-    id: "1",
-    name: "Apple Airpods Pro (2nd Generation)",
-    category: "Electronice",
-    subcategory: "Casti",
-    brand: "Apple",
-    status: "Activ",
-    variants: [
-      {
-        id: "v1",
-        image: "/placeholder-airpods.png",
-        name: "Apple Airpods Pro (2nd Generation) White",
-        stock: 15,
-        price: 1200,
-        sku: "V1",
-      },
-    ],
-  },
-  {
-    id: "2",
-    name: "Apple iPhone 17 Pro Max",
-    category: "Electronice",
-    subcategory: "Telefoane",
-    brand: "Apple",
-    status: "Activ",
-    variants: [
-      {
-        id: "v2",
-        image: "/placeholder-iphone-orange.png",
-        name: "Apple iPhone 17 Pro Max 1 TB Orange Cosmic",
-        stock: 7,
-        price: 24500,
-        sku: "V2",
-      },
-      {
-        id: "v3",
-        image: "/placeholder-iphone-blue.png",
-        name: "Apple iPhone 17 Pro Max 256GB Deep Blue",
-        stock: 12,
-        price: 20750,
-        sku: "V3",
-      },
-    ],
-  },
-  {
-    id: "3",
-    name: 'Laptop 16" ASUS Zenbook S 16 OLED UM5606WA',
-    category: "Electronice",
-    subcategory: "Laptopuri",
-    brand: "Asus",
-    status: "Activ",
-    variants: [
-      {
-        id: "v4",
-        image: "/placeholder-asus.png",
-        name: 'Laptop 16" ASUS Zenbook S 16 OLED UM5606WA Grey',
-        stock: 5,
-        price: 35000,
-        sku: "V4",
-      },
-    ],
-  },
-];
 
 export default function ProductsPage() {
   const router = useRouter();
@@ -127,7 +43,7 @@ export default function ProductsPage() {
   const getTotalStock = (variants: ProductVariant[]) =>
     variants.reduce((acc, v) => acc + v.stock, 0);
 
-  const sortedProducts = [...products].sort((a, b) => {
+  const sortedProducts = [...mockProducts].sort((a, b) => {
     if (a.status === b.status) return 0;
     return a.status === "Activ" ? -1 : 1;
   });
@@ -180,7 +96,7 @@ export default function ProductsPage() {
           </div>
 
           <button
-            onClick={() => alert("TODO: Adauga produs")}
+            onClick={() => router.push("/dashboard/produse/adauga")}
             className={cn(
               "w-full md:w-auto justify-center flex items-center gap-2 bg-cinstit-brown text-cinstit-secondary px-6 py-3 rounded-full font-bold hover:bg-cinstit-browndeschis transition-colors",
               anton.className,
@@ -425,11 +341,23 @@ export default function ProductsPage() {
                                   `/dashboard/produse/variante/${variant.id}`,
                                 )
                               }
-                              className="grid grid-cols-12 gap-4 px-4 py-4 bg-white rounded-xl border border-cinstit-brown/10 items-center hover:border-cinstit-brown/30 transition-colors whitespace-nowrap text-left w-full"
+                              className={cn(
+                                "grid grid-cols-12 gap-4 px-4 py-4 rounded-xl border items-center transition-colors whitespace-nowrap text-left w-full",
+                                variant.stock > 0
+                                  ? "bg-white border-cinstit-brown/10 hover:border-cinstit-brown/30"
+                                  : "bg-cinstit-secondary/40 border-cinstit-brown/10 opacity-70 grayscale hover:border-cinstit-brown/20",
+                              )}
                             >
                               <div className="col-span-6">
                                 <div className="flex items-center gap-3">
-                                  <div className="w-12 h-12 bg-cinstit-highlight rounded-xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10">
+                                  <div
+                                    className={cn(
+                                      "w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10",
+                                      variant.stock > 0
+                                        ? "bg-cinstit-highlight"
+                                        : "bg-cinstit-secondary",
+                                    )}
+                                  >
                                     <span className="text-xs text-cinstit-brown/60 font-bold">
                                       Img
                                     </span>

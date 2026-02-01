@@ -94,7 +94,7 @@ export const preturi = pgTable(
   "preturi",
   {
     id: serial().primaryKey().notNull(),
-    variantaProdusId: integer("varianta_produs_id"),
+    variantaProdusId: integer("varianta_produs_id").notNull(),
     valoare: numeric({ precision: 12, scale: 2 }).notNull(),
     valuta: varchar({ length: 10 }).default("MDL"),
     tip: tipPret().notNull(),
@@ -103,6 +103,7 @@ export const preturi = pgTable(
       mode: "string",
     }).defaultNow(),
     validPana: timestamp("valid_pana", { withTimezone: true, mode: "string" }),
+    createdBy: text("created_by"),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
@@ -371,10 +372,13 @@ export const administrareStock = pgTable(
   "administrare_stock",
   {
     id: serial().primaryKey().notNull(),
-    variantaProdusId: integer("varianta_produs_id"),
+    variantaProdusId: integer("varianta_produs_id").notNull(),
+    comandaId: integer("comanda_id"),
+    userId: text("user_id"),
     delta: integer().notNull(),
     motiv: motivStoc().notNull(),
     stocActual: integer("stoc_actual").notNull(),
+    nota: text(),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
@@ -385,6 +389,11 @@ export const administrareStock = pgTable(
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
       name: "administrare_stock_varianta_produs_id_variante_produse_id_fk",
+    }),
+    foreignKey({
+      columns: [table.comandaId],
+      foreignColumns: [comenzi.id],
+      name: "administrare_stock_comanda_id_comenzi_id_fk",
     }),
   ],
 );
@@ -423,7 +432,7 @@ export const imaginiProduse = pgTable(
   "imagini_produse",
   {
     id: serial().primaryKey().notNull(),
-    variantaProdusId: integer("varianta_produs_id"),
+    variantaProdusId: integer("varianta_produs_id").notNull(),
     url: text().notNull(),
     alt: varchar({ length: 255 }).notNull(),
     estePrincipala: boolean("este_principala").default(false),
@@ -513,6 +522,7 @@ export const varianteProduseAtribute = pgTable(
   {
     id: serial().primaryKey().notNull(),
     variantaProdusId: integer("varianta_produs_id").notNull(),
+    atributId: integer("atribut_id").notNull(),
     valoareAtributId: integer("valoare_atribut_id").notNull(),
     createdAt: timestamp("created_at", {
       withTimezone: true,
@@ -523,15 +533,23 @@ export const varianteProduseAtribute = pgTable(
     foreignKey({
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
-      name: "variante_produse_atribute_varianta_produs_id_variante_produse_i",
+      name: "variante_produse_atribute_varianta_produs_id_variante_produse_id_fk",
+    }),
+    foreignKey({
+      columns: [table.atributId],
+      foreignColumns: [atribute.id],
+      name: "variante_produse_atribute_atribut_id_atribute_id_fk",
     }),
     foreignKey({
       columns: [table.valoareAtributId],
       foreignColumns: [valoriAtribute.id],
-      name: "variante_produse_atribute_valoare_atribut_id_valori_atribute_id",
+      name: "variante_produse_atribute_valoare_atribut_id_valori_atribute_id_fk",
     }),
     unique(
-      "variante_produse_atribute_varianta_produs_id_valoare_atribut_id",
+      "variante_produse_atribute_varianta_produs_id_atribut_id_unique",
+    ).on(table.variantaProdusId, table.atributId),
+    unique(
+      "variante_produse_atribute_varianta_produs_id_valoare_atribut_id_unique",
     ).on(table.variantaProdusId, table.valoareAtributId),
   ],
 );
