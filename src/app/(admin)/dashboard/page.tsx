@@ -19,7 +19,7 @@ import {
   Area
 } from "recharts";
 import { ArrowUp, Users, Eye, TrendingUp } from "lucide-react";
-import { pieData, revenueData, trafficData } from "./mock-data";
+import { pieData, revenueData, trafficData } from "@/features/dashboard/mocks";
 
 const anton = Anton({
   weight: "400",

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Anton } from "next/font/google";
+import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useSidemenu } from "@/context/SidemenuContext";
 import Sidemenu from "@/components/admin/sidemenu";
@@ -23,6 +24,22 @@ import {
   Eye,
 } from "lucide-react";
 import Image from "next/image";
+import type {
+  BrandOption,
+  Variant,
+  VariantAttribute,
+  VariantImage,
+  VariantPrice,
+  Step,
+} from "@/features/products/types";
+import {
+  attributes,
+  brands,
+  categories,
+  existingProducts,
+  subcategories,
+} from "@/features/products/mocks";
+import { generateSku, generateSlug } from "@/features/products/utils";
 
 const anton = Anton({
   weight: "400",
@@ -30,113 +47,65 @@ const anton = Anton({
   variable: "--font-anton",
 });
 
-// Mock data for existing products
-const existingProducts = [
-  { id: "1", name: "Apple iPhone 17 Pro Max", brand: "Apple", subcategory: "Telefoane" },
-  { id: "2", name: "Apple Airpods Pro (2nd Generation)", brand: "Apple", subcategory: "Casti" },
-  { id: "3", name: 'Laptop 16" ASUS Zenbook S 16 OLED', brand: "Asus", subcategory: "Laptopuri" },
-];
-
-// Mock data for categories, subcategories, brands
-const categories = [
-  { id: "1", name: "Electronice" },
-  { id: "2", name: "Fashion" },
-  { id: "3", name: "Casa & Gradina" },
-];
-
-const subcategories: Record<string, { id: string; name: string }[]> = {
-  "1": [
-    { id: "1", name: "Telefoane" },
-    { id: "2", name: "Laptopuri" },
-    { id: "3", name: "Casti" },
-    { id: "4", name: "Tablete" },
-  ],
-  "2": [
-    { id: "5", name: "Incaltaminte" },
-    { id: "6", name: "Haine" },
-  ],
-  "3": [
-    { id: "7", name: "Mobila" },
-    { id: "8", name: "Decoratiuni" },
-  ],
-};
-
-const brands = [
-  { id: "1", name: "Apple" },
-  { id: "2", name: "Asus" },
-  { id: "3", name: "Samsung" },
-  { id: "4", name: "Sony" },
-];
-
-const attributes = [
-  { id: "1", name: "Culoare", values: ["Negru", "Alb", "Albastru", "Rosu", "Verde", "Auriu"] },
-  { id: "2", name: "Marime", values: ["XS", "S", "M", "L", "XL", "XXL"] },
-  { id: "3", name: "Capacitate", values: ["64GB", "128GB", "256GB", "512GB", "1TB"] },
-  { id: "4", name: "Material", values: ["Piele", "Plastic", "Metal", "Textil"] },
-];
-
-type VariantImage = {
-  id: string;
-  url: string;
-  alt: string;
-  isPrimary: boolean;
-};
-
-type VariantPrice = {
-  id: string;
-  value: string;
-  type: "standard" | "reducere" | "promo";
-};
-
-type VariantAttribute = {
-  attributeId: string;
-  attributeName: string;
-  value: string;
-};
-
-type Variant = {
-  id: string;
-  slug: string;
-  sku: string;
-  isActive: boolean;
-  isNew: boolean;
-  isTop: boolean;
-  prices: VariantPrice[];
-  images: VariantImage[];
-  stock: string;
-  attributes: VariantAttribute[];
-};
-
-type Step = 1 | 2 | 3;
-
 export default function AddProductPage() {
   const { isCollapsed } = useSidemenu();
+  const searchParams = useSearchParams();
+  const idSeq = useRef(2);
+  const nextId = () => String(idSeq.current++);
+
+  const modeParam = searchParams.get("mode");
+  const productIdParam = searchParams.get("productId");
+  const stepParam = searchParams.get("step");
+  const hasValidPreselect =
+    modeParam === "existing" &&
+    !!productIdParam &&
+    existingProducts.some((p) => p.id === productIdParam);
+  const initialStep: Step = stepParam === "3" ? 3 : stepParam === "2" ? 2 : 1;
+  const preselectedProductName =
+    hasValidPreselect && initialStep !== 1
+      ? existingProducts.find((p) => p.id === productIdParam)?.name ?? ""
+      : "";
   
   // Step management
-  const [currentStep, setCurrentStep] = useState<Step>(1);
+  const [currentStep, setCurrentStep] = useState<Step>(() =>
+    hasValidPreselect ? initialStep : 1,
+  );
   
   // Step 1 - Product selection
-  const [productMode, setProductMode] = useState<"existing" | "new">("new");
-  const [selectedProductId, setSelectedProductId] = useState<string>("");
+  const [productMode, setProductMode] = useState<"existing" | "new">(() =>
+    hasValidPreselect ? "existing" : "new",
+  );
+  const [selectedProductId, setSelectedProductId] = useState<string>(() =>
+    hasValidPreselect ? (productIdParam as string) : "",
+  );
   const [productDropdownOpen, setProductDropdownOpen] = useState(false);
   
   // Step 1 - New product details
   const [productName, setProductName] = useState("");
   const [productDescription, setProductDescription] = useState("");
   const [productSlug, setProductSlug] = useState("");
+  const [productSlugEdited, setProductSlugEdited] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubcategory, setSelectedSubcategory] = useState("");
+  const [brandOptions, setBrandOptions] = useState<BrandOption[]>(brands);
   const [selectedBrand, setSelectedBrand] = useState("");
+  const [newBrandName, setNewBrandName] = useState("");
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const [subcategoryDropdownOpen, setSubcategoryDropdownOpen] = useState(false);
   const [brandDropdownOpen, setBrandDropdownOpen] = useState(false);
   
+  const getSelectedBrandName = () =>
+    brandOptions.find((b) => b.id === selectedBrand)?.name ?? "";
+
   // Step 2 - Variants
   const [variants, setVariants] = useState<Variant[]>([
     {
       id: "1",
-      slug: "",
+      name: preselectedProductName,
+      slug: preselectedProductName ? generateSlug(preselectedProductName) : "",
+      slugEdited: false,
       sku: "",
+      skuEdited: false,
       isActive: true,
       isNew: false,
       isTop: false,
@@ -147,31 +116,51 @@ export default function AddProductPage() {
     },
   ]);
   const [expandedVariant, setExpandedVariant] = useState<string>("1");
-  
-  // Utility functions
-  const generateSlug = (text: string) => {
-    return text
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .trim();
-  };
 
   const handleProductNameChange = (value: string) => {
     setProductName(value);
-    setProductSlug(generateSlug(value));
+    if (!productSlugEdited) setProductSlug(generateSlug(value));
+  };
+
+  const handleProductSlugChange = (value: string) => {
+    setProductSlug(value);
+    setProductSlugEdited(value.trim() !== "");
+  };
+
+  const getBaseVariantName = () =>
+    productMode === "existing" ? getSelectedProduct()?.name ?? "" : productName;
+
+  const ensureVariantDefaults = (list: Variant[]) => {
+    const baseName = getBaseVariantName();
+    if (!baseName) return list;
+
+    return list.map((variant) => {
+      if (variant.name.trim()) return variant;
+      const nextName = baseName;
+      return {
+        ...variant,
+        name: nextName,
+        slug: generateSlug(nextName),
+        slugEdited: false,
+        sku: variant.skuEdited ? variant.sku : generateSku(getSelectedBrandName(), nextName),
+        skuEdited: variant.skuEdited,
+      };
+    });
   };
 
   const addVariant = () => {
+    const baseName = getBaseVariantName();
     const newVariant: Variant = {
-      id: Date.now().toString(),
-      slug: "",
-      sku: "",
+      id: nextId(),
+      name: baseName,
+      slug: baseName ? generateSlug(baseName) : "",
+      slugEdited: false,
+      sku: baseName ? generateSku(getSelectedBrandName(), baseName) : "",
+      skuEdited: false,
       isActive: true,
       isNew: false,
       isTop: false,
-      prices: [{ id: Date.now().toString(), value: "", type: "standard" }],
+      prices: [{ id: nextId(), value: "", type: "standard" }],
       images: [],
       stock: "",
       attributes: [],
@@ -195,6 +184,50 @@ export default function AddProductPage() {
     );
   };
 
+  const updateVariantName = (variantId: string, name: string) => {
+    setVariants(
+      variants.map((variant) => {
+        if (variant.id !== variantId) return variant;
+        const nextName = name;
+        const nextSlug = variant.slugEdited ? variant.slug : generateSlug(nextName);
+        const nextSku = variant.skuEdited
+          ? variant.sku
+          : generateSku(getSelectedBrandName(), nextName);
+        return { ...variant, name: nextName, slug: nextSlug, sku: nextSku };
+      }),
+    );
+  };
+
+  const updateVariantSlug = (variantId: string, slug: string) => {
+    const nextSlug = slug;
+    setVariants(
+      variants.map((variant) => {
+        if (variant.id !== variantId) return variant;
+        const trimmed = nextSlug.trim();
+        return {
+          ...variant,
+          slug: nextSlug,
+          slugEdited: trimmed !== "",
+        };
+      }),
+    );
+  };
+
+  const updateVariantSku = (variantId: string, sku: string) => {
+    const nextSku = sku;
+    setVariants(
+      variants.map((variant) => {
+        if (variant.id !== variantId) return variant;
+        const trimmed = nextSku.trim();
+        return {
+          ...variant,
+          sku: nextSku,
+          skuEdited: trimmed !== "",
+        };
+      }),
+    );
+  };
+
   const addPrice = (variantId: string) => {
     setVariants(
       variants.map((v) =>
@@ -203,7 +236,7 @@ export default function AddProductPage() {
               ...v,
               prices: [
                 ...v.prices,
-                { id: Date.now().toString(), value: "", type: "standard" },
+                { id: nextId(), value: "", type: "standard" },
               ],
             }
           : v
@@ -243,7 +276,7 @@ export default function AddProductPage() {
   const addImage = (variantId: string) => {
     const variant = variants.find((v) => v.id === variantId);
     const newImage: VariantImage = {
-      id: Date.now().toString(),
+      id: nextId(),
       url: "",
       alt: "",
       isPrimary: variant?.images.length === 0,
@@ -370,7 +403,9 @@ export default function AddProductPage() {
   const canProceedToStep3 = () => {
     return variants.every(
       (v) =>
+        v.name.trim() !== "" &&
         v.slug.trim() !== "" &&
+        v.sku.trim() !== "" &&
         v.prices.length > 0 &&
         v.prices.every((p) => p.value.trim() !== "")
     );
@@ -409,7 +444,7 @@ export default function AddProductPage() {
       {/* CONTENT */}
       <div
         className={cn(
-          "bg-cinstit-secondary border-2 border-cinstit-brown rounded-3xl p-4 md:p-8 flex flex-col shadow-sm relative overflow-hidden",
+          "bg-cinstit-secondary border-2 border-cinstit-brown rounded-3xl p-4 md:p-8 flex flex-col shadow-sm relative overflow-x-hidden overflow-y-visible",
           isCollapsed ? "col-span-10" : "col-span-12",
           "md:row-start-1 md:row-end-6",
           isCollapsed ? "md:col-start-2 md:col-end-13" : "md:col-start-4 md:col-end-13"
@@ -457,7 +492,7 @@ export default function AddProductPage() {
         </div>
 
         {/* Step Content */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-visible">
           {/* STEP 1: Product Selection/Creation */}
           {currentStep === 1 && (
             <div className="space-y-6">
@@ -528,7 +563,7 @@ export default function AddProductPage() {
                       />
                     </button>
                     {productDropdownOpen && (
-                      <div className="absolute z-10 w-full mt-2 bg-white border-2 border-cinstit-brown/20 rounded-xl shadow-lg max-h-60 overflow-y-auto">
+                      <div className="mt-2 bg-white border-2 border-cinstit-brown/20 rounded-xl shadow-lg max-h-60 overflow-y-auto">
                         {existingProducts.map((product) => (
                           <button
                             key={product.id}
@@ -668,7 +703,7 @@ export default function AddProductPage() {
                       >
                         <span>
                           {selectedBrand
-                            ? brands.find((b) => b.id === selectedBrand)?.name
+                            ? brandOptions.find((b) => b.id === selectedBrand)?.name
                             : "Alege brandul (optional)..."}
                         </span>
                         <ChevronDown
@@ -679,7 +714,55 @@ export default function AddProductPage() {
                         />
                       </button>
                       {brandDropdownOpen && (
-                        <div className="absolute z-10 w-full mt-2 bg-white border-2 border-cinstit-brown/20 rounded-xl shadow-lg">
+                        <div className="absolute z-10 w-full mt-2 bg-white border-2 border-cinstit-brown/20 rounded-xl shadow-lg max-h-[70vh] overflow-y-auto">
+                          <div className="p-3 border-b border-cinstit-brown/10">
+                            <p className={cn("text-xs uppercase tracking-wide font-bold text-cinstit-brown/60 mb-2", anton.className)}>
+                              Brand nou
+                            </p>
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <input
+                                value={newBrandName}
+                                onChange={(e) => setNewBrandName(e.target.value)}
+                                placeholder="ex: JBL"
+                                className="w-full sm:flex-1 px-3 py-2 rounded-xl border-2 border-cinstit-brown/20 focus:outline-none focus:border-cinstit-brown text-cinstit-brown"
+                              />
+                              <button
+                                type="button"
+                                className={cn(
+                                  "w-full sm:w-auto px-4 py-2 rounded-xl bg-cinstit-brown text-white font-bold whitespace-nowrap",
+                                  anton.className,
+                                )}
+                                onClick={() => {
+                                  const trimmed = newBrandName.trim();
+                                  if (!trimmed) return;
+
+                                  const existing = brandOptions.find(
+                                    (b) => b.name.toLowerCase() === trimmed.toLowerCase(),
+                                  );
+                                  if (existing) {
+                                    setSelectedBrand(existing.id);
+                                    setNewBrandName("");
+                                    setBrandDropdownOpen(false);
+                                    return;
+                                  }
+
+                                  const created: BrandOption = {
+                                    id: nextId(),
+                                    name: trimmed,
+                                  };
+                                  setBrandOptions((prev) => [...prev, created]);
+                                  setSelectedBrand(created.id);
+                                  setNewBrandName("");
+                                  setBrandDropdownOpen(false);
+                                }}
+                              >
+                                Adauga
+                              </button>
+                            </div>
+                            <p className="text-xs text-cinstit-brown/60 mt-2">
+                              Daca exista deja, va fi selectat automat.
+                            </p>
+                          </div>
                           <button
                             onClick={() => {
                               setSelectedBrand("");
@@ -689,7 +772,7 @@ export default function AddProductPage() {
                           >
                             Fara brand
                           </button>
-                          {brands.map((brand) => (
+                          {brandOptions.map((brand) => (
                             <button
                               key={brand.id}
                               onClick={() => {
@@ -731,10 +814,15 @@ export default function AddProductPage() {
                     <input
                       type="text"
                       value={productSlug}
-                      onChange={(e) => setProductSlug(e.target.value)}
+                      onChange={(e) => handleProductSlugChange(e.target.value)}
                       placeholder="generat automat din nume"
                       className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
                     />
+                    <p className="mt-2 text-xs text-cinstit-brown/60">
+                      {productSlugEdited
+                        ? "Slug editat manual (nu mai urmareste numele)."
+                        : "Slug generat automat din nume."}
+                    </p>
                   </div>
 
                   {/* Description */}
@@ -756,7 +844,10 @@ export default function AddProductPage() {
               {/* Next Button */}
               <div className="flex justify-end">
                 <button
-                  onClick={() => setCurrentStep(2)}
+                  onClick={() => {
+                    setVariants((prev) => ensureVariantDefaults(prev));
+                    setCurrentStep(2);
+                  }}
                   disabled={!canProceedToStep2()}
                   className={cn(
                     "flex items-center gap-2 px-8 py-3 rounded-full font-bold transition-all duration-200",
@@ -799,8 +890,9 @@ export default function AddProductPage() {
                     <div className="flex items-center gap-3">
                       <Tag className="w-5 h-5" strokeWidth={2.5} />
                       <span className={cn("text-lg", anton.className)}>
-                        Varianta {index + 1}
-                        {variant.slug && ` - ${variant.slug}`}
+                        {variant.name?.trim()
+                          ? variant.name
+                          : `Varianta ${index + 1}`}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -829,6 +921,23 @@ export default function AddProductPage() {
                     <div className="p-6 space-y-6">
                       {/* Basic Info */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="md:col-span-2">
+                          <label className={cn("text-sm text-cinstit-brown mb-2 block", anton.className)}>
+                            Nume varianta *
+                          </label>
+                          <input
+                            type="text"
+                            value={variant.name}
+                            onChange={(e) =>
+                              updateVariantName(variant.id, e.target.value)
+                            }
+                            placeholder={`ex: ${getBaseVariantName()} 256GB Negru`}
+                            className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <label className={cn("text-sm text-cinstit-brown mb-2 block", anton.className)}>
                             Slug Varianta *
@@ -836,12 +945,15 @@ export default function AddProductPage() {
                           <input
                             type="text"
                             value={variant.slug}
-                            onChange={(e) =>
-                              updateVariant(variant.id, { slug: e.target.value })
-                            }
-                            placeholder="ex: iphone-17-pro-max-256gb-negru"
+                            onChange={(e) => updateVariantSlug(variant.id, e.target.value)}
+                            placeholder="generat automat din nume"
                             className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
                           />
+                          <p className="mt-2 text-xs text-cinstit-brown/60">
+                            {variant.slugEdited
+                              ? "Slug editat manual (nu mai urmareste numele)."
+                              : "Slug generat automat din nume."}
+                          </p>
                         </div>
                         <div>
                           <label className={cn("text-sm text-cinstit-brown mb-2 block", anton.className)}>
@@ -851,11 +963,16 @@ export default function AddProductPage() {
                             type="text"
                             value={variant.sku}
                             onChange={(e) =>
-                              updateVariant(variant.id, { sku: e.target.value })
+                              updateVariantSku(variant.id, e.target.value)
                             }
                             placeholder="ex: APPL-IP17PM-256-BLK"
                             className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
                           />
+                          <p className="mt-2 text-xs text-cinstit-brown/60">
+                            {variant.skuEdited
+                              ? "SKU editat manual (nu mai urmareste numele)."
+                              : "SKU generat automat din nume."}
+                          </p>
                         </div>
                       </div>
 
@@ -1222,7 +1339,8 @@ export default function AddProductPage() {
                       <div>
                         <span className="text-cinstit-brown/60 text-sm">Brand</span>
                         <p className="text-cinstit-brown font-bold">
-                          {brands.find((b) => b.id === selectedBrand)?.name || "Fara brand"}
+                          {brandOptions.find((b) => b.id === selectedBrand)?.name ||
+                            "Fara brand"}
                         </p>
                       </div>
                       {productDescription && (
@@ -1251,9 +1369,13 @@ export default function AddProductPage() {
                       <div className="flex items-start justify-between mb-3">
                         <div>
                           <h3 className={cn("text-lg text-cinstit-brown", anton.className)}>
-                            Varianta {index + 1}
+                            {variant.name?.trim()
+                              ? variant.name
+                              : `Varianta ${index + 1}`}
                           </h3>
-                          <p className="text-cinstit-brown/60 text-sm">{variant.slug}</p>
+                          <p className="text-cinstit-brown/60 text-sm">
+                            {variant.slug || "-"}
+                          </p>
                         </div>
                         <div className="flex gap-2">
                           {variant.isActive && (

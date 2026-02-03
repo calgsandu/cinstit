@@ -15,14 +15,10 @@ import {
   User,
   Package,
 } from "lucide-react";
-import {
-  type AdminOrder,
-  type StatusFilter,
-  orderStatusMap,
-  formatDateTime,
-  formatMoney,
-} from "./data";
-import { mockOrders } from "../mock-data";
+import type { AdminOrder, StatusFilter } from "@/features/orders/types";
+import { orderStatusMap } from "@/features/orders/constants";
+import { formatDateTime, formatMoney } from "@/features/orders/utils";
+import { mockOrders } from "@/features/orders/mocks";
 
 const anton = Anton({
   weight: "400",
@@ -69,12 +65,35 @@ const statusFilterOptions: { value: StatusFilter; label: string }[] = [
 const computeItemsCount = (order: AdminOrder) =>
   order.items.reduce((sum, item) => sum + item.cantitate, 0);
 
+type DateFilter = "all" | "today" | "week" | "month";
+
+const dateFilterOptions: { value: DateFilter; label: string }[] = [
+  { value: "all", label: "Oricand" },
+  { value: "today", label: "Azi" },
+  { value: "week", label: "Saptamana" },
+  { value: "month", label: "Luna" },
+];
+
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+const startOfWeekMonday = (date: Date) => {
+  const day = date.getDay(); // 0=Sun..6=Sat
+  const diff = day === 0 ? -6 : 1 - day; // shift to Monday
+  const monday = new Date(date);
+  monday.setDate(date.getDate() + diff);
+  return startOfDay(monday);
+};
+
 export default function AdminOrdersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isCollapsed } = useSidemenu();
-  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("q") ?? "");
+  const [searchTerm, setSearchTerm] = useState(
+    () => searchParams.get("q") ?? "",
+  );
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [dateFilter, setDateFilter] = useState<DateFilter>("all");
   const [expandedRows, setExpandedRows] = useState<number[]>([]);
 
   const toggleRow = (id: number) => {
@@ -103,20 +122,52 @@ export default function AdminOrdersPage() {
       const matchesStatus =
         statusFilter === "all" ? true : order.status === statusFilter;
 
-      return matchesSearch && matchesStatus;
+      const createdAt = new Date(order.createdAt);
+      const createdAtTime = Number.isNaN(createdAt.getTime())
+        ? null
+        : createdAt.getTime();
+      const now = new Date();
+      const nowTime = now.getTime();
+
+      const matchesDate = (() => {
+        if (dateFilter === "all") return true;
+        if (createdAtTime == null) return false;
+        if (createdAtTime > nowTime) return false;
+
+        if (dateFilter === "today") {
+          return createdAtTime >= startOfDay(now);
+        }
+
+        if (dateFilter === "week") {
+          return createdAtTime >= startOfWeekMonday(now);
+        }
+
+        // month
+        return (
+          createdAtTime >=
+          new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+        );
+      })();
+
+      return matchesSearch && matchesStatus && matchesDate;
     });
-  }, [searchTerm, statusFilter]);
+  }, [searchTerm, statusFilter, dateFilter]);
 
   const sortedOrders = useMemo(() => {
     return [...filteredOrders].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
   }, [filteredOrders]);
 
   const stats = useMemo(() => {
     const total = mockOrders.length;
-    const pending = mockOrders.filter((o) => o.status === "in_asteptare").length;
-    const inDelivery = mockOrders.filter((o) => o.status === "in_livrare").length;
+    const pending = mockOrders.filter(
+      (o) => o.status === "in_asteptare",
+    ).length;
+    const inDelivery = mockOrders.filter(
+      (o) => o.status === "in_livrare",
+    ).length;
     return { total, pending, inDelivery };
   }, []);
 
@@ -151,7 +202,12 @@ export default function AdminOrdersPage() {
       >
         <header className="grid grid-cols-12 gap-6 pb-2">
           <div className="col-span-12 lg:col-span-5">
-            <h1 className={cn("text-3xl text-cinstit-brown mb-1", anton.className)}>
+            <h1
+              className={cn(
+                "text-3xl text-cinstit-brown mb-1",
+                anton.className,
+              )}
+            >
               Comenzi
             </h1>
             <p className="text-cinstit-brown/70 font-medium">
@@ -176,7 +232,7 @@ export default function AdminOrdersPage() {
           </div>
 
           <div className="col-span-12 grid grid-cols-12 gap-3 lg:gap-4 items-center">
-            <div className="col-span-12 lg:col-span-8 relative min-w-0">
+            <div className="col-span-12 lg:col-span-7 relative min-w-0">
               <div className="absolute left-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
                 <Search className="w-5 h-5 stroke-[2.5px]" />
               </div>
@@ -188,23 +244,59 @@ export default function AdminOrdersPage() {
               />
             </div>
 
-            <div className="col-span-12 lg:col-span-4">
-              <div className="grid grid-cols-3 max-[420px]:grid-cols-1 gap-2 rounded-full bg-white border-2 border-cinstit-brown/30 p-2 w-full shadow-sm">
-                {statusFilterOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => setStatusFilter(option.value)}
-                    className={cn(
-                      "px-4 py-2 rounded-full text-sm font-semibold transition whitespace-nowrap flex-1",
-                      statusFilter === option.value
-                        ? "bg-cinstit-brown text-white shadow-sm"
-                        : "text-cinstit-brown/80 hover:text-cinstit-brown",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                ))}
+            <div className="col-span-12 lg:col-span-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                <div className="flex items-center h-full">
+                  <label className="relative w-full">
+                    <span className="sr-only">Perioada</span>
+                    <select
+                      aria-label="Perioada"
+                      value={dateFilter}
+                      onChange={(e) =>
+                        setDateFilter(e.target.value as DateFilter)
+                      }
+                      className={cn(
+                        "w-full appearance-none bg-white border-2 border-cinstit-brown/30 text-cinstit-brown px-5 py-3 rounded-full font-bold focus:outline-none focus:border-cinstit-brown transition-colors shadow-sm",
+                        anton.className,
+                      )}
+                    >
+                      {dateFilterOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
+                      <ChevronDown className="w-5 h-5 stroke-[3px]" />
+                    </div>
+                  </label>
+                </div>
+
+                <div className="flex items-center h-full">
+                  <label className="relative w-full">
+                    <span className="sr-only">Status</span>
+                    <select
+                      aria-label="Status"
+                      value={statusFilter}
+                      onChange={(e) =>
+                        setStatusFilter(e.target.value as StatusFilter)
+                      }
+                      className={cn(
+                        "w-full appearance-none bg-white border-2 border-cinstit-brown/30 text-cinstit-brown px-5 py-3 rounded-full font-bold focus:outline-none focus:border-cinstit-brown transition-colors shadow-sm",
+                        anton.className,
+                      )}
+                    >
+                      {statusFilterOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
+                      <ChevronDown className="w-5 h-5 stroke-[3px]" />
+                    </div>
+                  </label>
+                </div>
               </div>
             </div>
           </div>
@@ -223,8 +315,8 @@ export default function AdminOrdersPage() {
               const statusMeta = orderStatusMap[order.status];
               const itemsCount = computeItemsCount(order);
               const contact = order.esteGuest
-                ? order.emailVizitator ?? "-"
-                : order.userId ?? "-";
+                ? (order.emailVizitator ?? "-")
+                : (order.userId ?? "-");
 
               return (
                 <div
@@ -259,19 +351,28 @@ export default function AdminOrdersPage() {
                         <div
                           className={cn(
                             "w-12 h-12 rounded-xl flex items-center justify-center shrink-0",
-                            isExpanded ? "bg-cinstit-secondary/20" : "bg-cinstit-main",
+                            isExpanded
+                              ? "bg-cinstit-secondary/20"
+                              : "bg-cinstit-main",
                           )}
                         >
                           <Receipt
                             className={cn(
                               "w-7 h-7",
-                              isExpanded ? "text-cinstit-secondary" : "text-cinstit-brown",
+                              isExpanded
+                                ? "text-cinstit-secondary"
+                                : "text-cinstit-brown",
                             )}
                           />
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <h2 className={cn("md:text-2xl text-xl break-words", anton.className)}>
+                          <h2
+                            className={cn(
+                              "md:text-2xl text-xl word-break-words",
+                              anton.className,
+                            )}
+                          >
                             {formatMoney(order.total)}
                           </h2>
                           <p
@@ -325,7 +426,9 @@ export default function AdminOrdersPage() {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => router.push(`/dashboard/comenzi/${order.id}`)}
+                        onClick={() =>
+                          router.push(`/dashboard/comenzi/${order.id}`)
+                        }
                         className={cn(
                           "px-4 py-2 rounded-full border font-semibold text-sm transition",
                           isExpanded
@@ -446,7 +549,9 @@ export default function AdminOrdersPage() {
                             </div>
                             <div className="flex items-center justify-between pt-2 border-t border-cinstit-brown/10">
                               <span className="font-semibold">Total</span>
-                              <span className={cn("font-bold", anton.className)}>
+                              <span
+                                className={cn("font-bold", anton.className)}
+                              >
                                 {formatMoney(order.total)}
                               </span>
                             </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Anton } from "next/font/google";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,8 @@ import {
   Trash2,
   Package,
 } from "lucide-react";
-import { type ProductVariant, mockProducts } from "../../mock-data";
+import { mockProducts } from "@/features/products/mocks";
+import type { ProductVariant } from "@/features/products/types";
 
 const anton = Anton({
   weight: "400",
@@ -27,6 +28,10 @@ export default function ProductsPage() {
   const router = useRouter();
   const { isCollapsed } = useSidemenu();
   const [expandedRows, setExpandedRows] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>("");
+  const [selectedBrand, setSelectedBrand] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const toggleRow = (id: string) => {
     setExpandedRows((prev) =>
@@ -47,6 +52,54 @@ export default function ProductsPage() {
     if (a.status === b.status) return 0;
     return a.status === "Activ" ? -1 : 1;
   });
+
+  const categories = useMemo(() => {
+    const unique = new Set(sortedProducts.map((p) => p.category));
+    return Array.from(unique).sort((a, b) => a.localeCompare(b, "ro"));
+  }, [sortedProducts]);
+
+  const subcategories = useMemo(() => {
+    const pool = selectedCategory
+      ? sortedProducts.filter((p) => p.category === selectedCategory)
+      : sortedProducts;
+    const unique = new Set(pool.map((p) => p.subcategory));
+    return Array.from(unique).sort((a, b) => a.localeCompare(b, "ro"));
+  }, [sortedProducts, selectedCategory]);
+
+  const brands = useMemo(() => {
+    const pool = selectedCategory
+      ? sortedProducts.filter((p) => p.category === selectedCategory)
+      : sortedProducts;
+    const unique = new Set(pool.map((p) => p.brand));
+    return Array.from(unique).sort((a, b) => a.localeCompare(b, "ro"));
+  }, [sortedProducts, selectedCategory]);
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return sortedProducts.filter((product) => {
+      if (selectedCategory && product.category !== selectedCategory) return false;
+      if (selectedSubcategory && product.subcategory !== selectedSubcategory)
+        return false;
+      if (selectedBrand && product.brand !== selectedBrand) return false;
+      if (!q) return true;
+      return (
+        product.name.toLowerCase().includes(q) ||
+        product.brand.toLowerCase().includes(q) ||
+        product.category.toLowerCase().includes(q) ||
+        product.subcategory.toLowerCase().includes(q) ||
+        product.variants.some((variant) => {
+          const hay = `${variant.name} ${variant.sku}`.toLowerCase();
+          return hay.includes(q);
+        })
+      );
+    });
+  }, [
+    sortedProducts,
+    selectedCategory,
+    selectedSubcategory,
+    selectedBrand,
+    searchQuery,
+  ]);
 
   return (
     <div
@@ -115,33 +168,131 @@ export default function ProductsPage() {
           <input
             type="text"
             placeholder="Cauta dupa nume, brand sau categorie..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-white border-2 border-cinstit-brown/30 rounded-full py-3 pl-12 pr-4 text-cinstit-brown placeholder:text-cinstit-brown/50 focus:outline-none focus:border-cinstit-brown transition-colors font-medium"
           />
         </div>
 
-        {/* Filters (UI only for now) */}
-        <div className="flex gap-3 mb-6 overflow-x-auto pb-2 -mx-4 px-4 md:flex-wrap md:overflow-visible md:pb-0 md:mx-0 md:px-0">
-          {[
-            { label: "Categorie" },
-            { label: "Subcategorie" },
-            { label: "Brand" },
-          ].map((item) => (
-            <button
-              key={item.label}
+        {/* Filters */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
+          <label className="flex flex-col gap-2">
+            <span
               className={cn(
-                "flex items-center gap-2 bg-white border-2 border-cinstit-brown/30 text-cinstit-brown px-5 py-2.5 rounded-full font-bold hover:border-cinstit-brown transition-colors",
+                "text-xs uppercase tracking-wide font-bold text-cinstit-brown/60",
                 anton.className,
               )}
             >
-              {item.label}
-              <ChevronDown className="w-5 h-5 stroke-[3px]" />
-            </button>
-          ))}
+              Categorie
+            </span>
+            <div className="relative">
+              <select
+                value={selectedCategory}
+                onChange={(e) => {
+                  const nextCategory = e.target.value;
+                  setSelectedCategory(nextCategory);
+                  setSelectedBrand("");
+
+                  if (!nextCategory) {
+                    setSelectedSubcategory("");
+                    return;
+                  }
+
+                  const nextSubcategories = Array.from(
+                    new Set(
+                      sortedProducts
+                        .filter((p) => p.category === nextCategory)
+                        .map((p) => p.subcategory),
+                    ),
+                  ).sort((a, b) => a.localeCompare(b, "ro"));
+
+                  setSelectedSubcategory(nextSubcategories[0] ?? "");
+                }}
+                className={cn(
+                  "w-full appearance-none bg-white border-2 border-cinstit-brown/30 text-cinstit-brown px-5 py-3 rounded-full font-bold focus:outline-none focus:border-cinstit-brown transition-colors",
+                  anton.className,
+                )}
+              >
+                <option value="">Toate</option>
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
+                <ChevronDown className="w-5 h-5 stroke-[3px]" />
+              </div>
+            </div>
+          </label>
+
+          <label className="flex flex-col gap-2">
+            <span
+              className={cn(
+                "text-xs uppercase tracking-wide font-bold text-cinstit-brown/60",
+                anton.className,
+              )}
+            >
+              Subcategorie
+            </span>
+            <div className="relative">
+              <select
+                value={selectedSubcategory}
+                onChange={(e) => setSelectedSubcategory(e.target.value)}
+                disabled={!selectedCategory}
+                className={cn(
+                  "w-full appearance-none bg-white border-2 border-cinstit-brown/30 text-cinstit-brown px-5 py-3 rounded-full font-bold focus:outline-none focus:border-cinstit-brown transition-colors disabled:opacity-60 disabled:cursor-not-allowed",
+                  anton.className,
+                )}
+              >
+                <option value="">Toate</option>
+                {subcategories.map((subcategory) => (
+                  <option key={subcategory} value={subcategory}>
+                    {subcategory}
+                  </option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
+                <ChevronDown className="w-5 h-5 stroke-[3px]" />
+              </div>
+            </div>
+          </label>
+
+          <label className="flex flex-col gap-2">
+            <span
+              className={cn(
+                "text-xs uppercase tracking-wide font-bold text-cinstit-brown/60",
+                anton.className,
+              )}
+            >
+              Brand
+            </span>
+            <div className="relative">
+              <select
+                value={selectedBrand}
+                onChange={(e) => setSelectedBrand(e.target.value)}
+                className={cn(
+                  "w-full appearance-none bg-white border-2 border-cinstit-brown/30 text-cinstit-brown px-5 py-3 rounded-full font-bold focus:outline-none focus:border-cinstit-brown transition-colors",
+                  anton.className,
+                )}
+              >
+                <option value="">Toate</option>
+                {brands.map((brand) => (
+                  <option key={brand} value={brand}>
+                    {brand}
+                  </option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
+                <ChevronDown className="w-5 h-5 stroke-[3px]" />
+              </div>
+            </div>
+          </label>
         </div>
 
-        {/* Products List (card style, consistent with Categorii page) */}
-        <div className="flex-1 overflow-y-auto space-y-4">
-          {sortedProducts.map((product) => {
+        {/* Products List (page scroll on mobile, inner scroll on desktop) */}
+        <div className="space-y-4 md:flex-1 md:overflow-y-auto md:pr-2">
+          {filteredProducts.map((product) => {
             const isExpanded = expandedRows.includes(product.id);
             const totalStock = getTotalStock(product.variants);
             const isInactive = product.status === "Inactiv";
@@ -249,7 +400,9 @@ export default function ProductsPage() {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        alert("TODO: Adauga subcategorie");
+                        router.push(
+                          `/dashboard/produse/adauga?mode=existing&productId=${product.id}&step=2`,
+                        );
                       }}
                       className={cn(
                         "p-2 rounded-full transition-colors",
@@ -257,7 +410,7 @@ export default function ProductsPage() {
                           ? "hover:bg-cinstit-secondary/20 text-cinstit-secondary"
                           : "hover:bg-cinstit-highlight text-cinstit-brown",
                       )}
-                      title="Adauga subcategorie"
+                      title="Adauga varianta"
                     >
                       <Plus className="w-5 h-5" strokeWidth={2.5} />
                     </button>
@@ -320,101 +473,164 @@ export default function ProductsPage() {
                 {/* Variants */}
                 {isExpanded && (
                   <div className="p-4 bg-cinstit-secondary/50 space-y-3">
-                    {/* Horizontal scroll on small screens */}
-                    <div className="-mx-4 px-4 overflow-x-auto">
-                      <div className="min-w-[820px]">
-                        {/* Variants Header */}
-                        <div className="grid grid-cols-12 gap-4 px-4 py-2 text-sm font-bold text-cinstit-brown/60 whitespace-nowrap">
-                          <div className="col-span-6">Varianta</div>
-                          <div className="col-span-2 text-center">SKU</div>
-                          <div className="col-span-2 text-center">Stoc</div>
-                          <div className="col-span-2 text-center">Pret</div>
-                        </div>
+                    {/* Variants (responsive: no horizontal scroll on mobile) */}
+                    <div className="space-y-2">
+                      {/* Desktop header */}
+                      <div className="hidden md:grid grid-cols-12 gap-4 px-4 py-2 text-sm font-bold text-cinstit-brown/60 whitespace-nowrap">
+                        <div className="col-span-6">Varianta</div>
+                        <div className="col-span-2 text-center">SKU</div>
+                        <div className="col-span-2 text-center">Stoc</div>
+                        <div className="col-span-2 text-center">Pret</div>
+                      </div>
 
-                        <div className="space-y-2">
-                          {product.variants.map((variant) => (
-                            <button
-                              type="button"
-                              key={variant.id}
-                              onClick={() =>
-                                router.push(
-                                  `/dashboard/produse/variante/${variant.id}`,
-                                )
-                              }
-                              className={cn(
-                                "grid grid-cols-12 gap-4 px-4 py-4 rounded-xl border items-center transition-colors whitespace-nowrap text-left w-full",
-                                variant.stock > 0
-                                  ? "bg-white border-cinstit-brown/10 hover:border-cinstit-brown/30"
-                                  : "bg-cinstit-secondary/40 border-cinstit-brown/10 opacity-70 grayscale hover:border-cinstit-brown/20",
-                              )}
-                            >
-                              <div className="col-span-6">
-                                <div className="flex items-center gap-3">
+                      {product.variants.map((variant) => (
+                        <button
+                          type="button"
+                          key={variant.id}
+                          onClick={() =>
+                            router.push(
+                              `/dashboard/produse/variante/${variant.id}`,
+                            )
+                          }
+                          className={cn(
+                            "w-full rounded-xl border transition-colors text-left",
+                            variant.stock > 0
+                              ? "bg-white border-cinstit-brown/10 hover:border-cinstit-brown/30"
+                              : "bg-cinstit-secondary/40 border-cinstit-brown/10 opacity-70 grayscale hover:border-cinstit-brown/20",
+                          )}
+                        >
+                          {/* Mobile layout */}
+                          <div className="md:hidden p-4 space-y-3">
+                            <div className="flex items-start gap-3">
+                              <div
+                                className={cn(
+                                  "w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10 shrink-0",
+                                  variant.stock > 0
+                                    ? "bg-cinstit-highlight"
+                                    : "bg-cinstit-secondary",
+                                )}
+                              >
+                                <span className="text-xs text-cinstit-brown/60 font-bold">
+                                  Img
+                                </span>
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-bold text-cinstit-brown whitespace-normal">
+                                  {variant.name}
+                                </p>
+                                <p className="text-xs text-cinstit-brown/60">
+                                  SKU{" "}
+                                  <span className="font-mono">{variant.sku}</span>
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="bg-cinstit-secondary/60 rounded-xl p-3">
+                                <p className="text-xs text-cinstit-brown/60 font-bold uppercase tracking-wide">
+                                  Stoc
+                                </p>
+                                <div className="mt-1 flex items-center gap-2">
                                   <div
                                     className={cn(
-                                      "w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10",
-                                      variant.stock > 0
-                                        ? "bg-cinstit-highlight"
-                                        : "bg-cinstit-secondary",
+                                      "w-3 h-3 rounded-full",
+                                      getStockColor(variant.stock),
                                     )}
-                                  >
-                                    <span className="text-xs text-cinstit-brown/60 font-bold">
-                                      Img
-                                    </span>
-                                  </div>
-                                  <div>
-                                    <p className="font-bold text-cinstit-brown whitespace-normal">
-                                      {variant.name}
-                                    </p>
-                                    <p className="text-xs text-cinstit-brown/60">
-                                      Stare:{" "}
-                                      {variant.stock > 0
-                                        ? "In stoc"
-                                        : "Stoc epuizat"}
-                                    </p>
-                                  </div>
+                                  />
+                                  <span className="font-bold text-cinstit-brown">
+                                    {variant.stock} buc
+                                  </span>
                                 </div>
                               </div>
 
-                              <div className="col-span-2 text-center">
-                                <span className="text-sm text-cinstit-brown/60 font-mono bg-cinstit-secondary px-2 py-1 rounded">
-                                  {variant.sku}
-                                </span>
+                              <div className="bg-cinstit-secondary/60 rounded-xl p-3">
+                                <p className="text-xs text-cinstit-brown/60 font-bold uppercase tracking-wide">
+                                  Pret
+                                </p>
+                                <p
+                                  className={cn(
+                                    "mt-1 font-bold text-cinstit-brown",
+                                    anton.className,
+                                  )}
+                                >
+                                  {variant.price.toLocaleString()} LEI
+                                </p>
                               </div>
+                            </div>
+                          </div>
 
-                              <div className="col-span-2 flex items-center justify-center gap-2">
+                          {/* Desktop layout */}
+                          <div className="hidden md:grid grid-cols-12 gap-4 px-4 py-4 items-center whitespace-nowrap">
+                            <div className="col-span-6">
+                              <div className="flex items-center gap-3">
                                 <div
                                   className={cn(
-                                    "w-3 h-3 rounded-full",
-                                    getStockColor(variant.stock),
+                                    "w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10",
+                                    variant.stock > 0
+                                      ? "bg-cinstit-highlight"
+                                      : "bg-cinstit-secondary",
                                   )}
-                                />
-                                <span className="font-bold text-cinstit-brown">
-                                  {variant.stock} buc
-                                </span>
+                                >
+                                  <span className="text-xs text-cinstit-brown/60 font-bold">
+                                    Img
+                                  </span>
+                                </div>
+                                <div>
+                                  <p className="font-bold text-cinstit-brown whitespace-normal">
+                                    {variant.name}
+                                  </p>
+                                  <p className="text-xs text-cinstit-brown/60">
+                                    Stare:{" "}
+                                    {variant.stock > 0
+                                      ? "In stoc"
+                                      : "Stoc epuizat"}
+                                  </p>
+                                </div>
                               </div>
+                            </div>
 
+                            <div className="col-span-2 text-center">
+                              <span className="text-sm text-cinstit-brown/60 font-mono bg-cinstit-secondary px-2 py-1 rounded">
+                                {variant.sku}
+                              </span>
+                            </div>
+
+                            <div className="col-span-2 flex items-center justify-center gap-2">
                               <div
                                 className={cn(
-                                  "col-span-2 text-center font-bold text-cinstit-brown",
-                                  anton.className,
+                                  "w-3 h-3 rounded-full",
+                                  getStockColor(variant.stock),
                                 )}
-                              >
-                                {variant.price.toLocaleString()} LEI
-                              </div>
-                            </button>
-                          ))}
-                          {/* Add Variant Button (UI only) */}
-                        </div>
-                        <button
-                          onClick={() => alert("TODO: Adauga varianta")}
-                          className="mt-3 w-full py-3 border-2 border-dashed border-cinstit-brown/30 rounded-xl text-cinstit-brown/60 hover:border-cinstit-brown hover:text-cinstit-brown transition-colors flex items-center justify-center gap-2 font-medium"
-                        >
-                          <Plus className="w-4 h-4" />
-                          Adauga varianta
+                              />
+                              <span className="font-bold text-cinstit-brown">
+                                {variant.stock} buc
+                              </span>
+                            </div>
+
+                            <div
+                              className={cn(
+                                "col-span-2 text-center font-bold text-cinstit-brown",
+                                anton.className,
+                              )}
+                            >
+                              {variant.price.toLocaleString()} LEI
+                            </div>
+                          </div>
                         </button>
-                      </div>
+                      ))}
                     </div>
+
+                    <button
+                      onClick={() =>
+                        router.push(
+                          `/dashboard/produse/adauga?mode=existing&productId=${product.id}&step=2`,
+                        )
+                      }
+                      className="mt-3 w-full py-3 border-2 border-dashed border-cinstit-brown/30 rounded-xl text-cinstit-brown/60 hover:border-cinstit-brown hover:text-cinstit-brown transition-colors flex items-center justify-center gap-2 font-medium"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Adauga varianta
+                    </button>
                   </div>
                 )}
               </div>

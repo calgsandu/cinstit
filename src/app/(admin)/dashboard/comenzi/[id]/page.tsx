@@ -20,10 +20,9 @@ import {
   orderStatusMap,
   paymentStatusMap,
   deliveryStatusMap,
-  formatDateTime,
-  formatMoney,
-} from "../data";
-import { mockOrders } from "../../mock-data";
+} from "@/features/orders/constants";
+import { formatDateTime, formatMoney } from "@/features/orders/utils";
+import { mockOrders } from "@/features/orders/mocks";
 
 const anton = Anton({
   weight: "400",
@@ -44,7 +43,9 @@ const InfoRow = ({
     <p className="text-[0.6rem] uppercase tracking-[0.3em] text-cinstit-brown/50">
       {label}
     </p>
-    <p className="text-sm font-semibold text-cinstit-brown break-words">{value}</p>
+    <p className="text-sm font-semibold text-cinstit-brown word-break-words">
+      {value}
+    </p>
   </div>
 );
 
@@ -65,7 +66,12 @@ const SummaryCard = ({
         <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
           {title}
         </p>
-        <p className={cn("text-3xl font-bold text-cinstit-brown", anton.className)}>
+        <p
+          className={cn(
+            "text-3xl font-bold text-cinstit-brown",
+            anton.className,
+          )}
+        >
           {value}
         </p>
         <p className="text-sm text-cinstit-brown/70">{subtitle}</p>
@@ -81,7 +87,9 @@ export default function OrderDetailsPage() {
   const { isCollapsed } = useSidemenu();
 
   const order = useMemo(() => {
-    const currentId = Array.isArray(params?.id) ? params.id[0] : (params?.id ?? "");
+    const currentId = Array.isArray(params?.id)
+      ? params.id[0]
+      : (params?.id ?? "");
     const numericId = Number(currentId);
     if (Number.isNaN(numericId)) return null;
     return mockOrders.find((candidate) => candidate.id === numericId) ?? null;
@@ -106,7 +114,9 @@ export default function OrderDetailsPage() {
   }
 
   const statusMeta = orderStatusMap[order.status];
-  const contact = order.esteGuest ? order.emailVizitator ?? "-" : order.userId ?? "-";
+  const contact = order.esteGuest
+    ? (order.emailVizitator ?? "-")
+    : (order.userId ?? "-");
   const itemsCount = order.items.reduce((sum, item) => sum + item.cantitate, 0);
   const latestPayment = order.plati[0] ?? null;
 
@@ -134,7 +144,9 @@ export default function OrderDetailsPage() {
           "bg-cinstit-secondary border-2 border-cinstit-brown rounded-3xl p-4 md:p-8 flex flex-col shadow-sm relative overflow-hidden",
           isCollapsed ? "col-span-10" : "col-span-12",
           "md:row-start-1 md:row-end-6",
-          isCollapsed ? "md:col-start-2 md:col-end-13" : "md:col-start-4 md:col-end-13",
+          isCollapsed
+            ? "md:col-start-2 md:col-end-13"
+            : "md:col-start-4 md:col-end-13",
         )}
       >
         <div className="flex flex-col gap-4 mb-8">
@@ -151,15 +163,26 @@ export default function OrderDetailsPage() {
               <p className="text-sm text-cinstit-brown/60 uppercase tracking-[0.2em]">
                 ID comanda #{order.id}
               </p>
-              <h1 className={cn("text-3xl text-cinstit-brown break-words", anton.className)}>
+              <h1
+                className={cn(
+                  "text-3xl text-cinstit-brown word-break-words",
+                  anton.className,
+                )}
+              >
                 {formatMoney(order.total)}
               </h1>
               <p className="text-cinstit-brown/70 font-medium">
-                {formatDateTime(order.createdAt)} • {order.esteGuest ? "Guest" : "User"}:{" "}
-                {contact} • {order.telefon ?? "-"}
+                {formatDateTime(order.createdAt)} •{" "}
+                {order.esteGuest ? "Guest" : "User"}: {contact} •{" "}
+                {order.telefon ?? "-"}
               </p>
               <div className="flex flex-wrap gap-2 mt-3">
-                <span className={cn("px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide", statusMeta.color)}>
+                <span
+                  className={cn(
+                    "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide",
+                    statusMeta.color,
+                  )}
+                >
                   {statusMeta.label}
                 </span>
                 <span className="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide bg-cinstit-main text-cinstit-brown">
@@ -201,8 +224,16 @@ export default function OrderDetailsPage() {
             <SummaryCard
               icon={<CreditCard className="w-5 h-5" />}
               title="Plata"
-              value={latestPayment?.status ? paymentStatusMap[latestPayment.status].label : "-"}
-              subtitle={latestPayment ? `Metoda: ${latestPayment.metoda ?? "-"} • ${formatDateTime(latestPayment.createdAt)}` : "Nicio plata inregistrata"}
+              value={
+                latestPayment?.status
+                  ? paymentStatusMap[latestPayment.status].label
+                  : "-"
+              }
+              subtitle={
+                latestPayment
+                  ? `Metoda: ${latestPayment.metoda ?? "-"} • ${formatDateTime(latestPayment.createdAt)}`
+                  : "Nicio plata inregistrata"
+              }
             />
           </div>
 
@@ -214,18 +245,25 @@ export default function OrderDetailsPage() {
                     <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
                       client
                     </p>
-                    <h2 className="text-xl font-bold text-cinstit-brown">Client & contact</h2>
+                    <h2 className="text-xl font-bold text-cinstit-brown">
+                      Client & contact
+                    </h2>
                   </div>
                   <User className="text-cinstit-brown/50" />
                 </header>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InfoRow label="Tip" value={order.esteGuest ? "Guest" : "User"} />
+                  <InfoRow
+                    label="Tip"
+                    value={order.esteGuest ? "Guest" : "User"}
+                  />
                   <InfoRow label="Identificator" value={contact} />
                   <InfoRow label="Telefon" value={order.telefon ?? "-"} />
                   <InfoRow
                     label="Email guest"
-                    value={order.esteGuest ? order.emailVizitator ?? "-" : "-"}
+                    value={
+                      order.esteGuest ? (order.emailVizitator ?? "-") : "-"
+                    }
                   />
                 </div>
               </section>
@@ -236,14 +274,18 @@ export default function OrderDetailsPage() {
                     <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
                       plata
                     </p>
-                    <h2 className="text-xl font-bold text-cinstit-brown">Plati</h2>
+                    <h2 className="text-xl font-bold text-cinstit-brown">
+                      Plati
+                    </h2>
                   </div>
                   <CreditCard className="text-cinstit-brown/50" />
                 </header>
 
                 <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
                   {order.plati.length === 0 && (
-                    <p className="text-sm text-cinstit-brown/60">Nu sunt plati inregistrate.</p>
+                    <p className="text-sm text-cinstit-brown/60">
+                      Nu sunt plati inregistrate.
+                    </p>
                   )}
                   {order.plati.map((p) => (
                     <div
@@ -276,7 +318,7 @@ export default function OrderDetailsPage() {
                         </div>
                       </div>
                       {p.raspunsRaw && (
-                        <p className="text-xs text-cinstit-brown/60 mt-2 break-words">
+                        <p className="text-xs text-cinstit-brown/60 mt-2 word-break-words">
                           Raw: {p.raspunsRaw}
                         </p>
                       )}
@@ -293,18 +335,29 @@ export default function OrderDetailsPage() {
                     <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
                       adresa
                     </p>
-                    <h2 className="text-xl font-bold text-cinstit-brown">Livrare</h2>
+                    <h2 className="text-xl font-bold text-cinstit-brown">
+                      Livrare
+                    </h2>
                   </div>
                   <MapPin className="text-cinstit-brown/50" />
                 </header>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <InfoRow label="Oras" value={order.adresa?.oras ?? "-"} />
-                  <InfoRow label="Regiune" value={order.adresa?.regiune ?? "-"} />
+                  <InfoRow
+                    label="Regiune"
+                    value={order.adresa?.regiune ?? "-"}
+                  />
                   <InfoRow label="Strada" value={order.adresa?.strada ?? "-"} />
-                  <InfoRow label="Cod postal" value={order.adresa?.codPostal ?? "-"} />
+                  <InfoRow
+                    label="Cod postal"
+                    value={order.adresa?.codPostal ?? "-"}
+                  />
                   <InfoRow label="Tara" value={order.adresa?.tara ?? "-"} />
-                  <InfoRow label="Telefon livrare" value={order.livrare?.telefon ?? "-"} />
+                  <InfoRow
+                    label="Telefon livrare"
+                    value={order.livrare?.telefon ?? "-"}
+                  />
                 </div>
 
                 <div className="mt-4 rounded-2xl border border-cinstit-brown/10 bg-cinstit-secondary/30 p-4">
@@ -336,8 +389,15 @@ export default function OrderDetailsPage() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-                    <InfoRow label="Tracking" value={order.livrare?.trackingCode ?? "-"} />
-                    <InfoRow label="Cost livrare" value={formatMoney(order.livrare?.cost ?? null)} align="right" />
+                    <InfoRow
+                      label="Tracking"
+                      value={order.livrare?.trackingCode ?? "-"}
+                    />
+                    <InfoRow
+                      label="Cost livrare"
+                      value={formatMoney(order.livrare?.cost ?? null)}
+                      align="right"
+                    />
                   </div>
                 </div>
               </section>
@@ -348,7 +408,9 @@ export default function OrderDetailsPage() {
                     <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
                       produse
                     </p>
-                    <h2 className="text-xl font-bold text-cinstit-brown">Iteme comanda</h2>
+                    <h2 className="text-xl font-bold text-cinstit-brown">
+                      Iteme comanda
+                    </h2>
                   </div>
                   <Package className="text-cinstit-brown/50" />
                 </header>
@@ -375,15 +437,15 @@ export default function OrderDetailsPage() {
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-cinstit-brown break-words">
+                          <p className="text-sm font-semibold text-cinstit-brown word-break-words">
                             {item.numeProdusSnapshot}
                           </p>
-                          <p className="text-xs text-cinstit-brown/60 break-words">
+                          <p className="text-xs text-cinstit-brown/60 word-break-words">
                             SKU snapshot: {item.skuProdusSnapshot} • Varianta ID{" "}
                             {item.variantaProdusId}
                           </p>
                           {(item.produs || item.varianta) && (
-                            <p className="text-xs text-cinstit-brown/60 break-words mt-1">
+                            <p className="text-xs text-cinstit-brown/60 word-break-words mt-1">
                               Produs: {item.produs?.nume ?? "-"} (
                               {item.produs?.slug ?? "-"}) • Varianta:{" "}
                               {item.varianta?.slug ?? "-"}
@@ -398,8 +460,15 @@ export default function OrderDetailsPage() {
                           <p className="text-xs text-cinstit-brown/60">
                             {formatMoney(item.pretUnitar)}
                           </p>
-                          <p className={cn("text-sm font-bold text-cinstit-brown mt-1", anton.className)}>
-                            {formatMoney(String(Number(item.pretUnitar) * item.cantitate))}
+                          <p
+                            className={cn(
+                              "text-sm font-bold text-cinstit-brown mt-1",
+                              anton.className,
+                            )}
+                          >
+                            {formatMoney(
+                              String(Number(item.pretUnitar) * item.cantitate),
+                            )}
                           </p>
                         </div>
                       </div>

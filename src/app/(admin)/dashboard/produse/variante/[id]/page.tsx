@@ -5,9 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import { Anton } from "next/font/google";
 import {
   ArrowLeft,
-  Package,
   Tag,
-  Warehouse,
   Plus,
   PenSquare,
   TrendingUp,
@@ -16,391 +14,39 @@ import {
   Edit3,
   Trash2,
   ChevronDown,
+  DollarSign,
+  Image as ImageIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Sidemenu from "@/components/admin/sidemenu";
 import { useSidemenu } from "@/context/SidemenuContext";
-import { mockProducts } from "../../../mock-data";
+import { mockProducts } from "@/features/products/mocks";
+import type {
+  VariantaDetalii,
+  Pret,
+  StockEntry,
+  ImagineProdus,
+  VariantaAtribut,
+  TipPret,
+} from "@/features/products/types";
+import {
+  attributeOptions,
+  motivLabels,
+  tipPretLabels,
+  varianteDetalii,
+} from "@/features/products/mocks";
+import {
+  formatDate,
+  getActivePrice,
+  overlaps,
+} from "@/features/products/utils";
+import Image from "next/image";
 
 const anton = Anton({
   weight: "400",
   subsets: ["latin"],
   variable: "--font-anton",
 });
-
-// These types mirror the drizzle schema relationships so the UI stays aligned with the DB layer.
-type TipPret = "standard" | "reducere" | "promo";
-
-type VariantaProdus = {
-  id: string;
-  produsId: number;
-  produs: {
-    id: number;
-    nume: string;
-    brand: { id: number; nume: string };
-    subcategorie: { id: number; nume: string };
-  };
-  slug: string;
-  sku: string;
-  esteActiva: boolean;
-  esteNou: boolean;
-  esteTop: boolean;
-  createdAt: string;
-  deletedAt?: string | null;
-};
-
-type VariantaAtribut = {
-  id: number;
-  atribut: { id: number; nume: string; slug: string };
-  valoare: { id: number; valoare: string; slug: string };
-};
-
-type Pret = {
-  id: number;
-  variantaProdusId: number;
-  tip: TipPret;
-  valoare: number;
-  valuta: string;
-  validDin: string;
-  validPana?: string;
-};
-
-type StockEntry = {
-  id: number;
-  variantaProdusId: number;
-  delta: number;
-  motiv: "manual" | "comanda" | "retur" | "import";
-  stocActual: number;
-  nota?: string;
-  createdAt: string;
-};
-
-type ImagineProdus = {
-  id: number;
-  variantaProdusId: number;
-  url: string;
-  alt: string;
-  estePrincipala: boolean;
-};
-
-type VariantaDetalii = {
-  varianta: VariantaProdus;
-  preturi: Pret[];
-  atribute: VariantaAtribut[];
-  stoc: {
-    curent: number;
-    istoric: StockEntry[];
-  };
-  imagini: ImagineProdus[];
-};
-
-const varianteDetalii: Record<string, VariantaDetalii> = {
-  v2: {
-    varianta: {
-      id: "v2",
-      produsId: 2,
-      produs: {
-        id: 2,
-        nume: "Apple iPhone 17 Pro Max",
-        brand: { id: 1, nume: "Apple" },
-        subcategorie: { id: 4, nume: "Telefoane" },
-      },
-      slug: "iphone-17-pro-max-1tb-orange",
-      sku: "IP17PM-1TB-ORANGE",
-      esteActiva: true,
-      esteNou: true,
-      esteTop: true,
-      createdAt: "2024-11-02T08:32:00Z",
-    },
-    preturi: [
-      {
-        id: 11,
-        variantaProdusId: 2,
-        tip: "standard",
-        valoare: 24500,
-        valuta: "MDL",
-        validDin: "2024-10-01T00:00:00Z",
-      },
-      {
-        id: 12,
-        variantaProdusId: 2,
-        tip: "promo",
-        valoare: 23000,
-        valuta: "MDL",
-        validDin: "2025-01-15T00:00:00Z",
-        validPana: "2025-02-01T00:00:00Z",
-      },
-    ],
-    atribute: [
-      {
-        id: 201,
-        atribut: { id: 31, nume: "Culoare", slug: "culoare" },
-        valoare: { id: 301, valoare: "Orange Cosmic", slug: "orange-cosmic" },
-      },
-      {
-        id: 202,
-        atribut: { id: 32, nume: "Capacitate Stocare", slug: "capacitate" },
-        valoare: { id: 302, valoare: "1 TB", slug: "1tb" },
-      },
-      {
-        id: 203,
-        atribut: { id: 33, nume: "Memorie RAM", slug: "ram" },
-        valoare: { id: 303, valoare: "12 GB", slug: "12gb" },
-      },
-    ],
-    imagini: [
-      {
-        id: 801,
-        variantaProdusId: 2,
-        url: "/placeholder-iphone-orange.png",
-        alt: "iPhone 17 Pro Orange Cosmic",
-        estePrincipala: true,
-      },
-      {
-        id: 802,
-        variantaProdusId: 2,
-        url: "/placeholder-iphone-orange-back.png",
-        alt: "iPhone 17 Pro Orange spate",
-        estePrincipala: false,
-      },
-    ],
-    stoc: {
-      curent: 7,
-      istoric: [
-        {
-          id: 501,
-          variantaProdusId: 2,
-          delta: -2,
-          motiv: "comanda",
-          stocActual: 7,
-          nota: "Comanda #10125",
-          createdAt: "2025-01-24T10:15:00Z",
-        },
-        {
-          id: 502,
-          variantaProdusId: 2,
-          delta: +5,
-          motiv: "import",
-          stocActual: 9,
-          nota: "Import China batch 3",
-          createdAt: "2025-01-10T09:00:00Z",
-        },
-        {
-          id: 503,
-          variantaProdusId: 2,
-          delta: -3,
-          motiv: "comanda",
-          stocActual: 4,
-          createdAt: "2024-12-15T13:47:00Z",
-        },
-      ],
-    },
-  },
-  v3: {
-    varianta: {
-      id: "v3",
-      produsId: 2,
-      produs: {
-        id: 2,
-        nume: "Apple iPhone 17 Pro Max",
-        brand: { id: 1, nume: "Apple" },
-        subcategorie: { id: 4, nume: "Telefoane" },
-      },
-      slug: "iphone-17-pro-max-256-deep-blue",
-      sku: "IP17PM-256-DEEP-BLUE",
-      esteActiva: true,
-      esteNou: false,
-      esteTop: false,
-      createdAt: "2024-09-12T08:00:00Z",
-    },
-    preturi: [
-      {
-        id: 21,
-        variantaProdusId: 3,
-        tip: "standard",
-        valoare: 20750,
-        valuta: "MDL",
-        validDin: "2024-09-12T00:00:00Z",
-      },
-      {
-        id: 22,
-        variantaProdusId: 3,
-        tip: "reducere",
-        valoare: 19990,
-        valuta: "MDL",
-        validDin: "2024-12-20T00:00:00Z",
-        validPana: "2025-01-05T00:00:00Z",
-      },
-    ],
-    atribute: [
-      {
-        id: 204,
-        atribut: { id: 31, nume: "Culoare", slug: "culoare" },
-        valoare: { id: 304, valoare: "Deep Blue", slug: "deep-blue" },
-      },
-      {
-        id: 205,
-        atribut: { id: 32, nume: "Capacitate Stocare", slug: "capacitate" },
-        valoare: { id: 305, valoare: "256 GB", slug: "256gb" },
-      },
-    ],
-    imagini: [
-      {
-        id: 803,
-        variantaProdusId: 3,
-        url: "/placeholder-iphone-blue.png",
-        alt: "iPhone 17 Pro Deep Blue",
-        estePrincipala: true,
-      },
-    ],
-    stoc: {
-      curent: 12,
-      istoric: [
-        {
-          id: 601,
-          variantaProdusId: 3,
-          delta: +10,
-          motiv: "import",
-          stocActual: 12,
-          nota: "Batch 12",
-          createdAt: "2025-01-05T11:00:00Z",
-        },
-        {
-          id: 602,
-          variantaProdusId: 3,
-          delta: -3,
-          motiv: "comanda",
-          stocActual: 2,
-          createdAt: "2024-12-29T18:20:00Z",
-        },
-      ],
-    },
-  },
-  v1: {
-    varianta: {
-      id: "v1",
-      produsId: 1,
-      produs: {
-        id: 1,
-        nume: "Apple Airpods Pro (2nd Generation)",
-        brand: { id: 1, nume: "Apple" },
-        subcategorie: { id: 3, nume: "Casti" },
-      },
-      slug: "airpods-pro-2-white",
-      sku: "AIRPODS-PRO-2",
-      esteActiva: true,
-      esteNou: false,
-      esteTop: true,
-      createdAt: "2024-08-22T10:00:00Z",
-    },
-    preturi: [
-      {
-        id: 31,
-        variantaProdusId: 1,
-        tip: "standard",
-        valoare: 1200,
-        valuta: "MDL",
-        validDin: "2024-08-22T00:00:00Z",
-      },
-    ],
-    atribute: [
-      {
-        id: 206,
-        atribut: { id: 34, nume: "Microfon", slug: "microfon" },
-        valoare: { id: 306, valoare: "Dual", slug: "dual" },
-      },
-    ],
-    imagini: [
-      {
-        id: 804,
-        variantaProdusId: 1,
-        url: "/placeholder-airpods.png",
-        alt: "AirPods Pro 2",
-        estePrincipala: true,
-      },
-    ],
-    stoc: {
-      curent: 15,
-      istoric: [
-        {
-          id: 701,
-          variantaProdusId: 1,
-          delta: -5,
-          motiv: "comanda",
-          stocActual: 15,
-          createdAt: "2025-01-12T15:30:00Z",
-        },
-      ],
-    },
-  },
-};
-
-const tipPretLabels: Record<TipPret, string> = {
-  standard: "Pret standard",
-  reducere: "Reducere",
-  promo: "Promotie",
-};
-
-const attributeOptions = [
-  {
-    id: 31,
-    nume: "Culoare",
-    slug: "culoare",
-    valori: [
-      { id: 301, valoare: "Orange Cosmic", slug: "orange-cosmic" },
-      { id: 304, valoare: "Deep Blue", slug: "deep-blue" },
-      { id: 401, valoare: "Graphite", slug: "graphite" },
-    ],
-  },
-  {
-    id: 32,
-    nume: "Capacitate Stocare",
-    slug: "capacitate",
-    valori: [
-      { id: 302, valoare: "1 TB", slug: "1tb" },
-      { id: 305, valoare: "256 GB", slug: "256gb" },
-      { id: 402, valoare: "512 GB", slug: "512gb" },
-    ],
-  },
-  {
-    id: 33,
-    nume: "Memorie RAM",
-    slug: "ram",
-    valori: [
-      { id: 303, valoare: "12 GB", slug: "12gb" },
-      { id: 403, valoare: "8 GB", slug: "8gb" },
-    ],
-  },
-  {
-    id: 34,
-    nume: "Microfon",
-    slug: "microfon",
-    valori: [{ id: 306, valoare: "Dual", slug: "dual" }],
-  },
-];
-
-const motivLabels: Record<StockEntry["motiv"], string> = {
-  manual: "Ajustare manuala",
-  comanda: "Comanda",
-  retur: "Retur",
-  import: "Import",
-};
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleString("ro-RO", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
-
-function getActivePrice(preturi: Pret[]) {
-  const now = Date.now();
-  return preturi.find((pret) => {
-    const start = new Date(pret.validDin).getTime();
-    const end = pret.validPana ? new Date(pret.validPana).getTime() : Infinity;
-    return start <= now && now <= end;
-  });
-}
 
 function buildDetaliiFromMocks(variantId: string): VariantaDetalii | undefined {
   const match = mockProducts
@@ -412,12 +58,14 @@ function buildDetaliiFromMocks(variantId: string): VariantaDetalii | undefined {
   if (!match) return undefined;
 
   const { product, variant } = match;
-  const produsId = Number(product.id);
+  const produsId = product.dbId ?? Number(product.id) ?? 0;
+  const variantaDbId = variant.dbId ?? produsId;
   const nowIso = new Date().toISOString();
 
   return {
     varianta: {
       id: variant.id,
+      dbId: variantaDbId,
       produsId: Number.isFinite(produsId) ? produsId : 0,
       produs: {
         id: Number.isFinite(produsId) ? produsId : 0,
@@ -436,7 +84,7 @@ function buildDetaliiFromMocks(variantId: string): VariantaDetalii | undefined {
     preturi: [
       {
         id: 0,
-        variantaProdusId: Number.isFinite(produsId) ? produsId : 0,
+        variantaProdusId: Number.isFinite(variantaDbId) ? variantaDbId : 0,
         tip: "standard",
         valoare: variant.price,
         valuta: "LEI",
@@ -447,7 +95,7 @@ function buildDetaliiFromMocks(variantId: string): VariantaDetalii | undefined {
     imagini: [
       {
         id: 0,
-        variantaProdusId: Number.isFinite(produsId) ? produsId : 0,
+        variantaProdusId: Number.isFinite(variantaDbId) ? variantaDbId : 0,
         url: variant.image,
         alt: variant.name,
         estePrincipala: true,
@@ -477,6 +125,7 @@ export default function VariantaPage() {
     price?: Pret;
   } | null>(null);
   const [stockModalOpen, setStockModalOpen] = useState(false);
+  const [isStockHistoryOpen, setStockHistoryOpen] = useState(false);
   const [attrModal, setAttrModal] = useState<{
     mode: "create" | "edit";
     entry?: VariantaAtribut;
@@ -585,7 +234,7 @@ export default function VariantaPage() {
 
       <div
         className={cn(
-          "bg-cinstit-secondary border-2 border-cinstit-brown rounded-3xl p-4 md:p-8 flex flex-col shadow-sm relative overflow-hidden",
+          "bg-cinstit-secondary border-2 border-cinstit-brown rounded-3xl p-4 md:p-8 flex flex-col shadow-sm relative",
           isCollapsed ? "col-span-10" : "col-span-12",
           "md:row-start-1 md:row-end-6",
           isCollapsed
@@ -593,26 +242,30 @@ export default function VariantaPage() {
             : "md:col-start-4 md:col-end-13",
         )}
       >
-        <div className="flex flex-col gap-4 mb-8">
+        {/* Header */}
+        <div className="mb-6 md:mb-8">
           <button
             type="button"
             onClick={() => router.back()}
-            className="flex items-center gap-2 text-cinstit-brown/70 font-semibold hover:text-cinstit-brown transition-colors"
+            className="flex items-center gap-2 text-cinstit-brown/70 font-semibold hover:text-cinstit-brown transition-colors mb-4"
           >
             <ArrowLeft className="w-4 h-4" /> Inapoi la produse
           </button>
 
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-4">
             <div>
-              <p className="text-sm text-cinstit-brown/60 uppercase tracking-[0.2em]">
+              <p className="text-xs text-cinstit-brown/60 uppercase tracking-[0.2em] mb-1">
                 ID varianta #{detalii.varianta.id}
               </p>
               <h1
-                className={cn("text-3xl text-cinstit-brown", anton.className)}
+                className={cn(
+                  "text-2xl md:text-3xl text-cinstit-brown mb-2",
+                  anton.className,
+                )}
               >
                 {detalii.varianta.produs.nume}
               </h1>
-              <p className="text-cinstit-brown/70 font-medium">
+              <p className="text-sm md:text-base text-cinstit-brown/70 font-medium">
                 SKU {detalii.varianta.sku} •{" "}
                 {detalii.varianta.produs.brand.nume} •{" "}
                 {detalii.varianta.produs.subcategorie.nume}
@@ -641,243 +294,51 @@ export default function VariantaPage() {
                 )}
               </div>
             </div>
-            <div className="flex flex-wrap gap-3">
+
+            {/* Action Buttons - Mobile optimized */}
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setVariantModal(true)}
-                className="px-5 py-3 rounded-full border border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center gap-2"
+                className="flex-1 min-w-[140px] px-4 py-2.5 rounded-full border-2 border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center justify-center gap-2 text-sm hover:border-cinstit-brown transition-colors"
               >
-                <PenSquare className="w-4 h-4" /> Editeaza varianta
+                <PenSquare className="w-4 h-4" />
+                <span>Editeaza</span>
               </button>
               <button
                 type="button"
                 onClick={() => setImageModal({ mode: "create" })}
-                className="px-5 py-3 rounded-full border border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center gap-2"
+                className="flex-1 min-w-[140px] px-4 py-2.5 rounded-full border-2 border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center justify-center gap-2 text-sm hover:border-cinstit-brown transition-colors"
               >
-                <Plus className="w-4 h-4" /> Adauga imagine
+                <Plus className="w-4 h-4" />
+                <span>Imagine</span>
               </button>
               <button
                 type="button"
                 onClick={() => setPriceModal({ mode: "create" })}
                 className={cn(
-                  "px-5 py-3 rounded-full bg-cinstit-brown text-cinstit-secondary font-bold flex items-center gap-2",
+                  "flex-1 min-w-[140px] px-4 py-2.5 rounded-full bg-cinstit-brown text-cinstit-secondary font-bold flex items-center justify-center gap-2 text-sm hover:bg-cinstit-browndeschis transition-colors",
                   anton.className,
                 )}
               >
-                <Plus className="w-4 h-4" /> Pret nou
+                <Plus className="w-4 h-4" />
+                <span>Pret nou</span>
               </button>
             </div>
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="grid gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <SummaryCard
-                icon={<Tag className="w-5 h-5" />}
-                title="Pret curent"
-                value={
-                  pretActiv
-                    ? `${pretActiv.valoare.toLocaleString()} ${pretActiv.valuta}`
-                    : "N/A"
-                }
-                subtitle={
-                  pretActiv
-                    ? `Pret activ · ${tipPretLabels[pretActiv.tip]}`
-                    : "Fara pret activ"
-                }
-              />
-              <SummaryCard
-                icon={<Warehouse className="w-5 h-5" />}
-                title="Stoc curent"
-                value={`${detalii.stoc.curent} buc`}
-                subtitle="Stoc curent (din jurnal)"
-              />
-            </div>
-
-            <section className="bg-white rounded-2xl p-5 border border-cinstit-brown/10">
-              <header className="flex items-center justify-between mb-4">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
-                    imagini
-                  </p>
-                  <h2 className="text-xl font-bold text-cinstit-brown">
-                    Galerie varianta
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setImageModal({ mode: "create" })}
-                  className="flex items-center gap-2 text-sm font-semibold text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1"
-                >
-                  <Plus className="w-4 h-4" /> Adauga imagine
-                </button>
-              </header>
-              <div className="grid gap-3 md:grid-cols-2">
-                {imaginiSortate.map((imagine) => (
-                  <div
-                    key={imagine.id}
-                    className={cn(
-                      "flex gap-3 rounded-2xl border p-3 transition-shadow",
-                      imagine.estePrincipala
-                        ? "border-cinstit-brown shadow-md bg-cinstit-secondary/60"
-                        : "border-cinstit-brown/10",
-                    )}
-                  >
-                    <div className="w-24 h-24 rounded-xl bg-cinstit-highlight overflow-hidden flex items-center justify-center border border-cinstit-brown/10">
-                      <span className="text-[11px] text-cinstit-brown/70 text-center wrap-break-words">
-                        {imagine.url}
-                      </span>
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-semibold text-cinstit-brown">
-                          {imagine.alt}
-                        </p>
-                        {imagine.estePrincipala && (
-                          <span className="text-[10px] uppercase tracking-[0.3em] text-cinstit-brown/70 border border-cinstit-brown/40 rounded-full px-2 py-0.5">
-                            PRINCIPALA
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-cinstit-brown/60 break-all">
-                        {imagine.url}
-                      </p>
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {!imagine.estePrincipala && (
-                          <button
-                            type="button"
-                            className="text-xs font-semibold text-cinstit-brown border border-cinstit-brown/40 rounded-full px-3 py-1"
-                            onClick={() => {
-                              setDetalii((prev) => {
-                                if (!prev) return prev;
-                                return {
-                                  ...prev,
-                                  imagini: prev.imagini.map((img) => ({
-                                    ...img,
-                                    estePrincipala: img.id === imagine.id,
-                                  })),
-                                };
-                              });
-                            }}
-                          >
-                            Seteaza principala
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="text-xs text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1"
-                          onClick={() =>
-                            setImageModal({ mode: "edit", image: imagine })
-                          }
-                        >
-                          Editeaza
-                        </button>
-                        <button
-                          type="button"
-                          className="text-xs text-red-500"
-                          onClick={() => handleDeleteImage(imagine.id)}
-                        >
-                          Sterge
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                {imaginiSortate.length === 0 && (
-                  <p className="text-sm text-cinstit-brown/60">
-                    Nu exista imagini inca.
-                  </p>
-                )}
-              </div>
-            </section>
-
-            <section className="bg-white rounded-2xl p-5 border border-cinstit-brown/10">
-              <header className="flex items-center justify-between mb-4">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
-                    atribute
-                  </p>
-                  <h2 className="text-xl font-bold text-cinstit-brown">
-                    Caracteristici
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setAttrModal({ mode: "create" })}
-                  className="flex items-center gap-2 text-sm font-semibold text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1"
-                >
-                  <Plus className="w-4 h-4" /> Asociaza atribut
-                </button>
-              </header>
-
-              <div className="space-y-3">
-                {detalii.atribute.map((atribut) => (
-                  <div
-                    key={atribut.id}
-                    className="flex items-center justify-between border border-cinstit-brown/10 rounded-xl px-4 py-3"
-                  >
-                    <div>
-                      <p className="text-sm text-cinstit-brown/50 uppercase tracking-widest">
-                        {atribut.atribut.slug}
-                      </p>
-                      <p className="text-lg font-semibold text-cinstit-brown">
-                        {atribut.atribut.nume}
-                      </p>
-                    </div>
-                    <div className="text-right space-y-2">
-                      <div>
-                        <p className="text-xs text-cinstit-brown/50">
-                          valoare #{atribut.valoare.id}
-                        </p>
-                        <p className="text-xl font-bold text-cinstit-brown">
-                          {atribut.valoare.valoare}
-                        </p>
-                      </div>
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setAttrModal({ mode: "edit", entry: atribut })
-                          }
-                          className="inline-flex items-center gap-1 text-sm text-cinstit-brown/70 hover:text-cinstit-brown"
-                        >
-                          <Edit3 className="w-4 h-4" /> Schimba valoare
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteAttribute(atribut.id)}
-                          className="inline-flex items-center gap-1 text-sm text-red-500 hover:text-red-600"
-                        >
-                          <Trash2 className="w-4 h-4" /> Sterge
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
-
-          <div className="grid gap-4">
-            <section className="bg-white rounded-2xl p-5 border border-cinstit-brown/10">
-              <header className="flex items-center justify-between mb-4">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
-                    preturi
-                  </p>
-                  <h2 className="text-xl font-bold text-cinstit-brown">
-                    Pret activ
-                  </h2>
-                  <p className="text-xs text-cinstit-brown/60 mt-1">
-                    Focalizeaza-te pe pretul care ruleaza acum; istoricul ramane
-                    disponibil la click.
-                  </p>
-                </div>
-                <Package className="text-cinstit-brown/50" />
-              </header>
-
-              <div className="rounded-2xl border border-cinstit-brown/20 bg-cinstit-secondary/30 p-6 space-y-4">
+        {/* Main Content - Improved responsive grid */}
+        <div className="flex-1 overflow-y-auto space-y-4">
+          {/* Price + Stock (before images) */}
+          <div className="w-full grid gap-4 lg:grid-cols-2 lg:items-stretch">
+            {/* Price Section */}
+            <Section
+              title="Preturi"
+              subtitle="Pret activ si istoric"
+              icon={<DollarSign className="w-5 h-5" />}
+            >
+              <div className="rounded-2xl border-2 border-cinstit-brown/10 bg-white p-4 md:p-6 space-y-4">
                 <div className="flex flex-col gap-2">
                   <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
                     Pret activ
@@ -886,7 +347,7 @@ export default function VariantaPage() {
                     <div>
                       <p
                         className={cn(
-                          "text-5xl font-bold text-cinstit-brown",
+                          "text-3xl md:text-5xl font-bold text-cinstit-brown",
                           anton.className,
                         )}
                       >
@@ -894,7 +355,7 @@ export default function VariantaPage() {
                           ? `${pretActiv.valoare.toLocaleString()} ${pretActiv.valuta}`
                           : "—"}
                       </p>
-                      <p className="text-sm text-cinstit-brown/70">
+                      <p className="text-sm text-cinstit-brown/70 mt-1">
                         {pretActiv
                           ? tipPretLabels[pretActiv.tip]
                           : "Nu exista pret activ"}
@@ -908,7 +369,7 @@ export default function VariantaPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 text-sm text-cinstit-brown/80">
+                <div className="flex flex-wrap items-center gap-2 md:gap-3 text-xs md:text-sm text-cinstit-brown/80">
                   <TrendingUp className="w-4 h-4" />
                   {pretActiv ? (
                     <>
@@ -924,7 +385,7 @@ export default function VariantaPage() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <button
                     type="button"
                     onClick={() => {
@@ -934,21 +395,22 @@ export default function VariantaPage() {
                       }
                       setPriceModal({ mode: "create" });
                     }}
-                    className="flex-1 min-w-[180px] px-5 py-3 rounded-full bg-cinstit-brown text-cinstit-secondary font-semibold flex items-center justify-center gap-2"
+                    className="flex-1 px-4 py-2.5 rounded-full bg-cinstit-brown text-cinstit-secondary font-semibold flex items-center justify-center gap-2 text-sm hover:bg-cinstit-browndeschis transition-colors"
                   >
-                    <PenSquare className="w-4 h-4" /> Editeaza pret activ
+                    <PenSquare className="w-4 h-4" /> Editeaza pret
                   </button>
                   <button
                     type="button"
                     onClick={() => setPriceModal({ mode: "create" })}
-                    className="flex-1 min-w-[180px] px-5 py-3 rounded-full border border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center justify-center gap-2"
+                    className="flex-1 px-4 py-2.5 rounded-full border-2 border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center justify-center gap-2 text-sm hover:border-cinstit-brown transition-colors"
                   >
-                    <Plus className="w-4 h-4" /> Creeaza promotie
+                    <Plus className="w-4 h-4" /> Promotie noua
                   </button>
                 </div>
               </div>
 
-              <div className="mt-6 border-t border-cinstit-brown/10 pt-4">
+              {/* Price History */}
+              <div className="mt-4 border-t border-cinstit-brown/10 pt-4">
                 <button
                   type="button"
                   onClick={() => setPriceHistoryOpen((prev) => !prev)}
@@ -965,142 +427,227 @@ export default function VariantaPage() {
                 {isPriceHistoryOpen && (
                   <div className="mt-4 space-y-3">
                     {priceHistory.length === 0 && (
-                      <p className="text-sm text-cinstit-brown/60">
+                      <p className="text-sm text-cinstit-brown/60 text-center py-4">
                         Nu exista alte inregistrari.
                       </p>
                     )}
                     {priceHistory.map((pret) => (
-                      <div
+                      <PriceHistoryCard
                         key={pret.id}
-                        className="border border-cinstit-brown/10 rounded-xl px-4 py-3 flex flex-col gap-1"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div>
-                            <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/50">
-                              {tipPretLabels[pret.tip]}
-                            </p>
-                            <p
-                              className={cn(
-                                "text-2xl font-bold text-cinstit-brown",
-                                anton.className,
-                              )}
-                            >
-                              {pret.valoare.toLocaleString()} {pret.valuta}
-                            </p>
-                          </div>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPriceModal({ mode: "edit", price: pret })
-                              }
-                              className="px-3 py-2 border border-cinstit-brown/30 rounded-full text-sm font-semibold text-cinstit-brown/80"
-                            >
-                              Editeaza
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                alert(
-                                  `TODO: seteaza validPana pentru pretul ${pret.id} la acum`,
-                                )
-                              }
-                              className="px-3 py-2 border border-red-200 text-sm font-semibold text-red-500 rounded-full"
-                            >
-                              Inchide pret
-                            </button>
-                          </div>
-                        </div>
-                        <div className="flex items-center text-xs text-cinstit-brown/70 gap-3">
-                          <TrendingUp className="w-3 h-3" />
-                          <span>Din {formatDate(pret.validDin)}</span>
-                          {pret.validPana && (
-                            <span>Pana la {formatDate(pret.validPana)}</span>
-                          )}
-                        </div>
-                      </div>
+                        pret={pret}
+                        onEdit={() =>
+                          setPriceModal({ mode: "edit", price: pret })
+                        }
+                        onClose={() =>
+                          alert(
+                            `TODO: seteaza validPana pentru pretul ${pret.id} la acum`,
+                          )
+                        }
+                      />
                     ))}
                   </div>
                 )}
               </div>
-            </section>
+            </Section>
 
-            <section className="bg-white rounded-2xl p-5 border border-cinstit-brown/10">
-              <header className="flex items-center justify-between mb-4">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
-                    stoc
-                  </p>
-                  <h2 className="text-xl font-bold text-cinstit-brown">
-                    Administrare stoc
-                  </h2>
-                  <p className="text-xs text-cinstit-brown/60 mt-1">
-                    Datele provin din jurnalul de ajustări (administrare_stock).
-                  </p>
-                </div>
-                <History className="text-cinstit-brown/50" />
-              </header>
-
-              <div className="flex flex-col gap-3">
-                <button
-                  type="button"
-                  onClick={() => setStockModalOpen(true)}
-                  className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-cinstit-brown text-cinstit-secondary font-semibold"
-                >
-                  <Plus className="w-4 h-4" /> Ajustare stoc
-                </button>
-
-                <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-                  {detalii.stoc.istoric.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="border border-cinstit-brown/10 rounded-xl px-4 py-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-xs uppercase tracking-[0.2em] text-cinstit-brown/50">
-                            {motivLabels[entry.motiv]}
-                          </p>
-                          <p className="text-sm text-cinstit-brown/70">
-                            {formatDate(entry.createdAt)}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p
-                            className={cn(
-                              "text-xl font-bold",
-                              entry.delta > 0
-                                ? "text-green-600"
-                                : "text-red-500",
-                            )}
-                          >
-                            {entry.delta > 0 ? "+" : ""}
-                            {entry.delta}
-                          </p>
-                          <p className="text-xs text-cinstit-brown/50">
-                            Stoc actual {entry.stocActual}
-                          </p>
-                        </div>
+            {/* Stock Section */}
+            <Section
+              title="Stoc"
+              subtitle="Administrare stoc"
+              icon={<History className="w-5 h-5" />}
+            >
+              <div className="flex flex-col gap-4 h-full">
+                <div className="rounded-2xl border-2 border-cinstit-brown/10 bg-white p-4 md:p-6 space-y-4">
+                  <div className="flex flex-col gap-2">
+                    <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
+                      Stoc curent
+                    </p>
+                    <div className="flex flex-wrap items-end justify-between gap-4">
+                      <div>
+                        <p
+                          className={cn(
+                            "text-3xl md:text-5xl font-bold text-cinstit-brown",
+                            anton.className,
+                          )}
+                        >
+                          {detalii.stoc.curent} buc
+                        </p>
+                        <p className="text-sm text-cinstit-brown/70 mt-1">
+                          Disponibil acum
+                        </p>
                       </div>
-                      {entry.nota && (
-                        <p className="mt-2 text-sm text-cinstit-brown/80">
-                          {entry.nota}
+                      <span
+                        className={cn(
+                          "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide",
+                          detalii.stoc.curent > 0
+                            ? "bg-green-100 text-green-700"
+                            : "bg-red-100 text-red-600",
+                        )}
+                      >
+                        {detalii.stoc.curent > 0 ? "In stoc" : "Stoc epuizat"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setStockModalOpen(true)}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-cinstit-brown text-cinstit-secondary font-semibold hover:bg-cinstit-browndeschis transition-colors"
+                  >
+                    <Plus className="w-4 h-4" /> Ajustare stoc
+                  </button>
+                </div>
+
+                <div className="border-t border-cinstit-brown/10 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setStockHistoryOpen((prev) => !prev)}
+                    className="w-full flex items-center justify-between text-sm font-semibold text-cinstit-brown"
+                  >
+                    <span>
+                      Vezi istoric stoc ({detalii.stoc.istoric.length})
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "w-5 h-5 transition-transform",
+                        isStockHistoryOpen ? "rotate-180" : "rotate-0",
+                      )}
+                    />
+                  </button>
+
+                  {isStockHistoryOpen && (
+                    <div className="mt-4 space-y-3 max-h-72 overflow-y-auto pr-1">
+                      {detalii.stoc.istoric.map((entry) => (
+                        <StockEntryCard key={entry.id} entry={entry} />
+                      ))}
+                      {detalii.stoc.istoric.length === 0 && (
+                        <p className="text-sm text-cinstit-brown/60 text-center py-8">
+                          Nu exista intrări in jurnal inca.
                         </p>
                       )}
                     </div>
-                  ))}
+                  )}
                 </div>
               </div>
-            </section>
+            </Section>
           </div>
+
+          {/* Images Section */}
+          <Section
+            title="Imagini"
+            subtitle="Galerie varianta"
+            icon={<ImageIcon className="w-5 h-5" />}
+            action={
+              <button
+                type="button"
+                onClick={() => setImageModal({ mode: "create" })}
+                className="flex items-center gap-2 text-xs md:text-sm font-semibold text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1.5 hover:border-cinstit-brown transition-colors"
+              >
+                <Plus className="w-3 h-3 md:w-4 md:h-4" /> Adauga
+              </button>
+            }
+          >
+            <div className="grid items-stretch gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 sm:auto-rows-fr">
+              {imaginiSortate.map((imagine) => (
+                <ImageCard
+                  key={imagine.id}
+                  imagine={imagine}
+                  onSetPrimary={() => {
+                    setDetalii((prev) => {
+                      if (!prev) return prev;
+                      return {
+                        ...prev,
+                        imagini: prev.imagini.map((img) => ({
+                          ...img,
+                          estePrincipala: img.id === imagine.id,
+                        })),
+                      };
+                    });
+                  }}
+                  onEdit={() => setImageModal({ mode: "edit", image: imagine })}
+                  onDelete={() => handleDeleteImage(imagine.id)}
+                />
+              ))}
+              {imaginiSortate.length === 0 && (
+                <p className="text-sm text-cinstit-brown/60 col-span-full text-center py-8">
+                  Nu exista imagini inca.
+                </p>
+              )}
+            </div>
+          </Section>
+
+          {/* Attributes Section */}
+          <Section
+            title="Atribute"
+            subtitle="Caracteristici varianta"
+            icon={<Tag className="w-5 h-5" />}
+            action={
+              <button
+                type="button"
+                onClick={() => setAttrModal({ mode: "create" })}
+                className="flex items-center gap-2 text-xs md:text-sm font-semibold text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1.5 hover:border-cinstit-brown transition-colors"
+              >
+                <Plus className="w-3 h-3 md:w-4 md:h-4" /> Asociaza
+              </button>
+            }
+          >
+            <div className="space-y-3">
+              {detalii.atribute.map((atribut) => (
+                <AttributeCard
+                  key={atribut.id}
+                  atribut={atribut}
+                  onEdit={() => setAttrModal({ mode: "edit", entry: atribut })}
+                  onDelete={() => handleDeleteAttribute(atribut.id)}
+                />
+              ))}
+              {detalii.atribute.length === 0 && (
+                <p className="text-sm text-cinstit-brown/60 text-center py-8">
+                  Nu exista atribute inca.
+                </p>
+              )}
+            </div>
+          </Section>
         </div>
       </div>
+
+      {/* Modals */}
       {priceModal && (
         <PriceModal
           mode={priceModal.mode}
           price={priceModal.price}
           onClose={() => setPriceModal(null)}
           onSubmit={(payload) => {
+            if (!detalii) return;
+
+            const shouldValidateOverlap =
+              payload.tip === "promo" || payload.tip === "reducere";
+            if (shouldValidateOverlap) {
+              const hasOverlap = detalii.preturi
+                .filter((p) => p.tip === payload.tip)
+                .filter((p) =>
+                  priceModal.mode === "edit" && priceModal.price
+                    ? p.id !== priceModal.price.id
+                    : true,
+                )
+                .some((p) =>
+                  overlaps(
+                    p.validDin,
+                    p.validPana,
+                    payload.validDin,
+                    payload.validPana || undefined,
+                  ),
+                );
+
+              if (hasOverlap) {
+                alert(
+                  payload.tip === "promo"
+                    ? "Exista deja o promotie care se suprapune in acelasi interval. Inchide/editeaza promotia existenta sau alege un interval diferit."
+                    : "Exista deja o reducere care se suprapune in acelasi interval. Inchide/editeaza reducerea existenta sau alege un interval diferit.",
+                );
+                return;
+              }
+            }
+
             setDetalii((prev) => {
               if (!prev) return prev;
               if (priceModal.mode === "edit" && priceModal.price) {
@@ -1119,7 +666,7 @@ export default function VariantaPage() {
                   ...prev.preturi,
                   {
                     id: Date.now(),
-                    variantaProdusId: prev.varianta.id as unknown as number,
+                    variantaProdusId: prev.varianta.dbId,
                     ...payload,
                   },
                 ],
@@ -1144,7 +691,7 @@ export default function VariantaPage() {
                   istoric: [
                     {
                       id: Date.now(),
-                      variantaProdusId: prev.varianta.id as unknown as number,
+                      variantaProdusId: prev.varianta.dbId,
                       stocActual: newStoc,
                       createdAt: new Date().toISOString(),
                       ...payload,
@@ -1257,7 +804,7 @@ export default function VariantaPage() {
                 ...prev.imagini,
                 {
                   id: newImageId,
-                  variantaProdusId: prev.varianta.id as unknown as number,
+                  variantaProdusId: prev.varianta.dbId,
                   url: payload.url,
                   alt: payload.alt,
                   estePrincipala:
@@ -1314,7 +861,8 @@ export default function VariantaPage() {
   );
 }
 
-function SummaryCard({
+// Component: InfoCard
+function InfoCard({
   icon,
   title,
   value,
@@ -1326,30 +874,284 @@ function SummaryCard({
   subtitle?: string;
 }) {
   return (
-    <div className="bg-white rounded-2xl p-5 border border-cinstit-brown/10 flex items-center justify-between">
-      <div>
+    <div className="bg-white rounded-2xl border-2 border-cinstit-brown/10 p-4 md:p-5 flex items-center justify-between">
+      <div className="min-w-0 flex-1">
         <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
           {title}
         </p>
         <p
           className={cn(
-            "text-3xl font-bold text-cinstit-brown",
+            "text-2xl md:text-3xl font-bold text-cinstit-brown mt-1 word-break-words",
             anton.className,
           )}
         >
           {value}
         </p>
         {subtitle && (
-          <p className="text-sm text-cinstit-brown/60">{subtitle}</p>
+          <p className="text-xs md:text-sm text-cinstit-brown/60 mt-1">
+            {subtitle}
+          </p>
         )}
       </div>
-      <div className="w-12 h-12 rounded-2xl bg-cinstit-secondary text-cinstit-brown flex items-center justify-center">
+      <div className="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-cinstit-secondary text-cinstit-brown flex items-center justify-center shrink-0 ml-3">
         {icon}
       </div>
     </div>
   );
 }
 
+// Component: Section
+function Section({
+  title,
+  subtitle,
+  icon,
+  action,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  icon?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="bg-white rounded-2xl border-2 border-cinstit-brown/10 p-4 md:p-5">
+      <header className="flex items-center justify-between mb-4 gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            {icon && (
+              <div className="text-cinstit-brown/60 shrink-0">{icon}</div>
+            )}
+            <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60 truncate">
+              {title}
+            </p>
+          </div>
+          {subtitle && (
+            <h2 className="text-lg md:text-xl font-bold text-cinstit-brown">
+              {subtitle}
+            </h2>
+          )}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+// Component: ImageCard
+function ImageCard({
+  imagine,
+  onSetPrimary,
+  onEdit,
+  onDelete,
+}: {
+  imagine: ImagineProdus;
+  onSetPrimary: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div
+      className={cn(
+        "h-full flex flex-col rounded-2xl border p-3 transition-shadow",
+        imagine.estePrincipala
+          ? "border-cinstit-brown shadow-md bg-cinstit-secondary/60"
+          : "border-cinstit-brown/10",
+      )}
+    >
+      <div className="w-full h-56 sm:h-72 rounded-xl bg-white overflow-hidden border border-cinstit-brown/10">
+        <img
+          src={imagine.url}
+          alt={imagine.alt}
+          className="w-full h-full object-contain bg-white"
+          loading="lazy"
+        />
+      </div>
+      <div className="mt-3 flex flex-col flex-1 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 mb-1">
+          <p className="text-sm font-semibold text-cinstit-brown truncate">
+            {imagine.alt}
+          </p>
+          {imagine.estePrincipala && (
+            <span className="text-[10px] uppercase tracking-[0.3em] text-cinstit-brown/70 border border-cinstit-brown/40 rounded-full px-2 py-0.5 shrink-0">
+              PRINCIPALA
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-cinstit-brown/60 truncate mb-2">
+          {imagine.url}
+        </p>
+        <div className="mt-auto flex flex-wrap gap-2">
+          {!imagine.estePrincipala && (
+            <button
+              type="button"
+              className="text-xs font-semibold text-cinstit-brown border border-cinstit-brown/40 rounded-full px-3 py-1 hover:bg-cinstit-main transition-colors"
+              onClick={onSetPrimary}
+            >
+              Seteaza principala
+            </button>
+          )}
+          <button
+            type="button"
+            className="text-xs text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1 hover:bg-cinstit-highlight transition-colors"
+            onClick={onEdit}
+          >
+            Editeaza
+          </button>
+          <button
+            type="button"
+            className="text-xs text-red-500 hover:text-red-600"
+            onClick={onDelete}
+          >
+            Sterge
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Component: AttributeCard
+function AttributeCard({
+  atribut,
+  onEdit,
+  onDelete,
+}: {
+  atribut: VariantaAtribut;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between border border-cinstit-brown/10 rounded-xl px-4 py-3 gap-3">
+      <div className="min-w-0">
+        <p className="text-xs text-cinstit-brown/50 uppercase tracking-widest">
+          {atribut.atribut.slug}
+        </p>
+        <p className="text-base md:text-lg font-semibold text-cinstit-brown">
+          {atribut.atribut.nume}
+        </p>
+      </div>
+      <div className="flex flex-col sm:items-end gap-2">
+        <div>
+          <p className="text-xs text-cinstit-brown/50">
+            valoare #{atribut.valoare.id}
+          </p>
+          <p className="text-lg md:text-xl font-bold text-cinstit-brown">
+            {atribut.valoare.valoare}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="inline-flex items-center gap-1 text-xs md:text-sm text-cinstit-brown/70 hover:text-cinstit-brown"
+          >
+            <Edit3 className="w-3 h-3 md:w-4 md:h-4" /> Schimba
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            className="inline-flex items-center gap-1 text-xs md:text-sm text-red-500 hover:text-red-600"
+          >
+            <Trash2 className="w-3 h-3 md:w-4 md:h-4" /> Sterge
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Component: PriceHistoryCard
+function PriceHistoryCard({
+  pret,
+  onEdit,
+  onClose,
+}: {
+  pret: Pret;
+  onEdit: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="border border-cinstit-brown/10 rounded-xl px-4 py-3 flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/50">
+            {tipPretLabels[pret.tip]}
+          </p>
+          <p
+            className={cn(
+              "text-xl md:text-2xl font-bold text-cinstit-brown",
+              anton.className,
+            )}
+          >
+            {pret.valoare.toLocaleString()} {pret.valuta}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="px-3 py-2 border border-cinstit-brown/30 rounded-full text-xs md:text-sm font-semibold text-cinstit-brown/80 hover:border-cinstit-brown transition-colors"
+          >
+            Editeaza
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3 py-2 border border-red-200 text-xs md:text-sm font-semibold text-red-500 rounded-full hover:bg-red-50 transition-colors"
+          >
+            Inchide
+          </button>
+        </div>
+      </div>
+      <div className="flex items-center text-xs text-cinstit-brown/70 gap-3 flex-wrap">
+        <TrendingUp className="w-3 h-3" />
+        <span>Din {formatDate(pret.validDin)}</span>
+        {pret.validPana && <span>Pana la {formatDate(pret.validPana)}</span>}
+      </div>
+    </div>
+  );
+}
+
+// Component: StockEntryCard
+function StockEntryCard({ entry }: { entry: StockEntry }) {
+  return (
+    <div className="border border-cinstit-brown/10 rounded-xl px-4 py-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs uppercase tracking-[0.2em] text-cinstit-brown/50">
+            {motivLabels[entry.motiv]}
+          </p>
+          <p className="text-xs md:text-sm text-cinstit-brown/70">
+            {formatDate(entry.createdAt)}
+          </p>
+        </div>
+        <div className="text-left sm:text-right">
+          <p
+            className={cn(
+              "text-lg md:text-xl font-bold",
+              entry.delta > 0 ? "text-green-600" : "text-red-500",
+            )}
+          >
+            {entry.delta > 0 ? "+" : ""}
+            {entry.delta}
+          </p>
+          <p className="text-xs text-cinstit-brown/50">
+            Stoc actual {entry.stocActual}
+          </p>
+        </div>
+      </div>
+      {entry.nota && (
+        <p className="mt-2 text-xs md:text-sm text-cinstit-brown/80">
+          {entry.nota}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Modal Components (keeping the same as original, just ensuring they work)
 type PriceFormValues = {
   tip: TipPret;
   valoare: number;
@@ -1455,17 +1257,17 @@ function PriceModal({
           />
         </label>
 
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
           <button
             type="button"
-            className="px-4 py-2 rounded-full border border-cinstit-brown/30"
+            className="px-4 py-2 rounded-full border border-cinstit-brown/30 hover:bg-cinstit-highlight transition-colors"
             onClick={onClose}
           >
             Anuleaza
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold"
+            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold hover:bg-cinstit-browndeschis transition-colors"
           >
             Salveaza
           </button>
@@ -1545,7 +1347,7 @@ function StockModal({
 
         <div className="grid gap-2 text-sm text-cinstit-brown/70 bg-cinstit-secondary/60 rounded-2xl p-3">
           <div className="flex justify-between font-semibold text-cinstit-brown">
-            <span>Stoc curent (din jurnal)</span>
+            <span>Stoc curent</span>
             <span>{currentStock} buc</span>
           </div>
           <div className="flex justify-between">
@@ -1586,17 +1388,17 @@ function StockModal({
           />
         </label>
 
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
           <button
             type="button"
-            className="px-4 py-2 rounded-full border border-cinstit-brown/30"
+            className="px-4 py-2 rounded-full border border-cinstit-brown/30 hover:bg-cinstit-highlight transition-colors"
             onClick={onClose}
           >
             Anuleaza
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold"
+            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold hover:bg-cinstit-browndeschis transition-colors"
           >
             Salveaza
           </button>
@@ -1664,7 +1466,7 @@ function ImageModal({
           <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
             Sursa imagine
           </p>
-          <div className="flex gap-4 text-sm">
+          <div className="flex gap-4 text-sm flex-wrap">
             <label className="flex items-center gap-2">
               <input
                 type="radio"
@@ -1707,7 +1509,7 @@ function ImageModal({
             <input
               type="file"
               accept="image/*"
-              className="w-full rounded-xl border border-dashed border-cinstit-brown/30 px-3 py-2"
+              className="w-full rounded-xl border border-dashed border-cinstit-brown/30 px-3 py-2 text-sm"
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (!file) {
@@ -1761,7 +1563,8 @@ function ImageModal({
               Previzualizare temporara
             </p>
             <div className="w-full h-40 bg-white rounded-xl flex items-center justify-center overflow-hidden">
-              <img
+              <Image
+                fill
                 src={filePreview}
                 alt="Previzualizare imagine"
                 className="max-h-full"
@@ -1776,17 +1579,17 @@ function ImageModal({
 
         {error && <p className="text-sm text-red-500">{error}</p>}
 
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
           <button
             type="button"
-            className="px-4 py-2 rounded-full border border-cinstit-brown/30"
+            className="px-4 py-2 rounded-full border border-cinstit-brown/30 hover:bg-cinstit-highlight transition-colors"
             onClick={onClose}
           >
             Anuleaza
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold"
+            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold hover:bg-cinstit-browndeschis transition-colors"
           >
             Salveaza
           </button>
@@ -1826,7 +1629,7 @@ function VariantModal({
             }
           />
         </label>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium text-cinstit-brown">
             Slug varianta
             <input
@@ -1848,7 +1651,7 @@ function VariantModal({
             />
           </label>
         </div>
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           <label className="flex items-center gap-2 text-sm font-medium text-cinstit-brown">
             <input
               type="checkbox"
@@ -1884,17 +1687,17 @@ function VariantModal({
           </label>
         </div>
 
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
           <button
             type="button"
-            className="px-4 py-2 rounded-full border border-cinstit-brown/30"
+            className="px-4 py-2 rounded-full border border-cinstit-brown/30 hover:bg-cinstit-highlight transition-colors"
             onClick={onClose}
           >
             Anuleaza
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold"
+            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold hover:bg-cinstit-browndeschis transition-colors"
           >
             Salveaza
           </button>
@@ -2002,7 +1805,7 @@ function AttributeModal({
           <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
             Atribut
           </p>
-          <div className="flex gap-4 text-sm">
+          <div className="flex gap-4 text-sm flex-wrap">
             <label className="flex items-center gap-2">
               <input
                 type="radio"
@@ -2010,7 +1813,7 @@ function AttributeModal({
                 checked={attributeSource === "existing"}
                 onChange={() => setAttributeSource("existing")}
               />
-              Foloseste atribut existent
+              Foloseste existent
             </label>
             <label className="flex items-center gap-2">
               <input
@@ -2023,7 +1826,7 @@ function AttributeModal({
                   setForm((prev) => ({ ...prev, atributId: undefined }));
                 }}
               />
-              Creeaza atribut nou
+              Creeaza nou
             </label>
           </div>
 
@@ -2059,7 +1862,7 @@ function AttributeModal({
               </select>
             </label>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm font-medium text-cinstit-brown">
                 Nume atribut
                 <input
@@ -2088,7 +1891,7 @@ function AttributeModal({
           <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
             Valoare
           </p>
-          <div className="flex gap-4 text-sm">
+          <div className="flex gap-4 text-sm flex-wrap">
             <label className="flex items-center gap-2">
               <input
                 type="radio"
@@ -2097,7 +1900,7 @@ function AttributeModal({
                 onChange={() => setValueSource("existing")}
                 disabled={!currentAttributeOption}
               />
-              Foloseste valoare existenta
+              Foloseste existenta
             </label>
             <label className="flex items-center gap-2">
               <input
@@ -2109,7 +1912,7 @@ function AttributeModal({
                   setForm((prev) => ({ ...prev, valoareId: undefined }));
                 }}
               />
-              Creeaza valoare noua
+              Creeaza noua
             </label>
           </div>
 
@@ -2141,7 +1944,7 @@ function AttributeModal({
               </select>
             </label>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm font-medium text-cinstit-brown">
                 Valoare
                 <input
@@ -2171,17 +1974,17 @@ function AttributeModal({
 
         {error && <p className="text-sm text-red-500">{error}</p>}
 
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
           <button
             type="button"
-            className="px-4 py-2 rounded-full border border-cinstit-brown/30"
+            className="px-4 py-2 rounded-full border border-cinstit-brown/30 hover:bg-cinstit-highlight transition-colors"
             onClick={onClose}
           >
             Anuleaza
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold"
+            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold hover:bg-cinstit-browndeschis transition-colors"
           >
             Salveaza
           </button>
@@ -2201,16 +2004,18 @@ function Modal({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4">
-      <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4 py-4 overflow-y-auto">
+      <div className="w-full max-w-lg rounded-3xl bg-white p-4 md:p-6 shadow-2xl relative my-auto">
         <button
           type="button"
-          className="absolute top-4 right-4 text-cinstit-brown/60 hover:text-cinstit-brown"
+          className="absolute top-4 right-4 text-cinstit-brown/60 hover:text-cinstit-brown transition-colors"
           onClick={onClose}
         >
           <X className="w-5 h-5" />
         </button>
-        <h3 className="text-2xl font-bold text-cinstit-brown mb-4">{title}</h3>
+        <h3 className="text-xl md:text-2xl font-bold text-cinstit-brown mb-4 pr-8">
+          {title}
+        </h3>
         {children}
       </div>
     </div>

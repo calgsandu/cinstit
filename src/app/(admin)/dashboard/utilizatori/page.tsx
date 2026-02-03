@@ -19,14 +19,13 @@ import {
   Star,
   ShoppingCart,
 } from "lucide-react";
-import {
-  type RoleFilter,
-  roleLabels,
-  statusLabels,
-  formatDate,
-} from "./data";
-import { mockOrders, mockUsers } from "../mock-data";
-import { orderStatusMap, formatMoney } from "../comenzi/data";
+import type { RoleFilter } from "@/features/users/types";
+import { roleLabels, statusLabels } from "@/features/users/constants";
+import { formatDate } from "@/features/users/utils";
+import { mockUsers } from "@/features/users/mocks";
+import { mockOrders } from "@/features/orders/mocks";
+import { orderStatusMap } from "@/features/orders/constants";
+import { formatMoney } from "@/features/orders/utils";
 
 const anton = Anton({
   weight: "400",
@@ -202,23 +201,31 @@ export default function AdminUsersPage() {
             </div>
 
             <div className="col-span-12 lg:col-span-4">
-              <div className="grid grid-cols-3 max-[420px]:grid-cols-1 gap-2 rounded-full bg-white border-2 border-cinstit-brown/30 p-2 w-full shadow-sm">
-              {roleFilterOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setRoleFilter(option.value)}
-                  className={cn(
-                    "px-4 py-2 rounded-full text-sm font-semibold transition whitespace-nowrap flex-1",
-                    roleFilter === option.value
-                      ? "bg-cinstit-brown text-white shadow-sm"
-                      : "text-cinstit-brown/80 hover:text-cinstit-brown",
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+              <div className="flex items-center h-full">
+                <label className="relative w-full">
+                  <span className="sr-only">Rol</span>
+                  <select
+                    aria-label="Rol"
+                    value={roleFilter}
+                    onChange={(e) =>
+                      setRoleFilter(e.target.value as RoleFilter)
+                    }
+                    className={cn(
+                      "w-full appearance-none bg-white border-2 border-cinstit-brown/30 text-cinstit-brown px-5 py-3 rounded-full font-bold focus:outline-none focus:border-cinstit-brown transition-colors shadow-sm",
+                      anton.className,
+                    )}
+                  >
+                    {roleFilterOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
+                    <ChevronDown className="w-5 h-5 stroke-[3px]" />
+                  </div>
+                </label>
+              </div>
             </div>
           </div>
         </header>

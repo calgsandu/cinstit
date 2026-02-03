@@ -8,14 +8,16 @@ import { cn } from "@/lib/utils";
 import Sidemenu from "@/components/admin/sidemenu";
 import { useSidemenu } from "@/context/SidemenuContext";
 import {
-  formatDate,
   roleLabels,
   statusLabels,
   roleBadgeColors,
   statusColors,
-} from "../data";
-import { mockOrders, mockUsers } from "../../mock-data";
-import { orderStatusMap, formatMoney } from "../../comenzi/data";
+} from "@/features/users/constants";
+import { formatDate } from "@/features/users/utils";
+import { mockUsers } from "@/features/users/mocks";
+import { mockOrders } from "@/features/orders/mocks";
+import { orderStatusMap } from "@/features/orders/constants";
+import { formatMoney } from "@/features/orders/utils";
 
 const anton = Anton({
   weight: "400",
@@ -36,7 +38,7 @@ const InfoRow = ({
     <p className="text-[0.6rem] uppercase tracking-[0.3em] text-cinstit-brown/50">
       {label}
     </p>
-    <p className="text-sm font-semibold text-cinstit-brown break-words">
+    <p className="text-sm font-semibold text-cinstit-brown word-break-words">
       {value}
     </p>
   </div>
@@ -204,7 +206,9 @@ export default function UserDetailsPage() {
               <button
                 type="button"
                 onClick={() =>
-                  router.push(`/dashboard/comenzi?q=${encodeURIComponent(user.id)}`)
+                  router.push(
+                    `/dashboard/comenzi?q=${encodeURIComponent(user.id)}`,
+                  )
                 }
                 className="px-5 py-3 rounded-full border border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center gap-2"
               >

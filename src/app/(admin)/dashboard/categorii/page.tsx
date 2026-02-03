@@ -22,13 +22,13 @@ import {
   Settings2,
   ListPlus,
 } from "lucide-react";
-import {
-  type Attribute,
-  type Category,
-  type Subcategory,
-  mockAttributes,
-  mockCategories,
-} from "../mock-data";
+import { mockAttributes, mockCategories } from "@/features/categories/mocks";
+import type {
+  Attribute,
+  Category,
+  Subcategory,
+} from "@/features/categories/types";
+import { generateSlug } from "@/features/categories/utils";
 
 const anton = Anton({
   weight: "400",
@@ -86,16 +86,6 @@ export default function CategoriesPage() {
     values: [] as { id: string; value: string; slug: string }[],
     valueInput: "",
   });
-
-  // Utility functions
-  const generateSlug = (text: string) => {
-    return text
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .trim();
-  };
 
   const toggleCategory = (id: string) => {
     setExpandedCategories((prev) =>

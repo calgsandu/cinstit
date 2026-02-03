@@ -2,6 +2,8 @@ import {
   pgTable,
   foreignKey,
   unique,
+  uniqueIndex,
+  check,
   serial,
   integer,
   timestamp,
@@ -11,6 +13,7 @@ import {
   boolean,
   pgEnum,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const motivStoc = pgEnum("motiv_stoc", [
   "manual",
@@ -52,16 +55,17 @@ export const itemeCos = pgTable(
     }).defaultNow(),
   },
   (table) => [
+    check("iteme_cos_cantitate_positive", sql`${table.cantitate} > 0`),
     foreignKey({
       columns: [table.cosId],
       foreignColumns: [cosuri.id],
       name: "iteme_cos_cos_id_cos.IMuri_id_fk",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
       name: "iteme_cos_varianta_produs_id_variante_produse_id_fk",
-    }),
+    }).onDelete("restrict"),
     unique("iteme_cos_cos_id_varianta_produs_id_unique").on(
       table.cosId,
       table.variantaProdusId,
@@ -86,7 +90,7 @@ export const livrari = pgTable(
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
       name: "livrari_comanda_id_comenzi_id_fk",
-    }),
+    }).onDelete("cascade"),
   ],
 );
 
@@ -110,11 +114,16 @@ export const preturi = pgTable(
     }).defaultNow(),
   },
   (table) => [
+    check("preturi_valoare_positive", sql`${table.valoare} > 0`),
+    check(
+      "preturi_valid_interval",
+      sql`${table.validPana} is null or ${table.validPana} >= ${table.validDin}`,
+    ),
     foreignKey({
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
       name: "preturi_varianta_produs_id_variante_produse_id_fk",
-    }),
+    }).onDelete("cascade"),
   ],
 );
 
@@ -138,37 +147,10 @@ export const subcategorii = pgTable(
       columns: [table.categorieId],
       foreignColumns: [categorii.id],
       name: "subcategorii_categorie_id_categorii_id_fk",
-    }),
-    unique("subcategorii_categorie_id_slug_unique").on(
-      table.categorieId,
-      table.slug,
-    ),
-  ],
-);
-
-export const reviewuri = pgTable(
-  "reviewuri",
-  {
-    id: serial().primaryKey().notNull(),
-    variantaProdusId: integer("varianta_produs_id"),
-    userId: text("user_id"),
-    rating: integer().notNull(),
-    comentariu: text(),
-    createdAt: timestamp("created_at", {
-      withTimezone: true,
-      mode: "string",
-    }).defaultNow(),
-  },
-  (table) => [
-    foreignKey({
-      columns: [table.variantaProdusId],
-      foreignColumns: [varianteProduse.id],
-      name: "reviewuri_varianta_produs_id_variante_produse_id_fk",
-    }),
-    unique("reviewuri_varianta_produs_id_user_id_unique").on(
-      table.variantaProdusId,
-      table.userId,
-    ),
+    }).onDelete("restrict"),
+    uniqueIndex("subcategorii_categorie_id_slug_unique")
+      .on(table.categorieId, table.slug)
+      .where(sql`${table.deletedAt} is null`),
   ],
 );
 
@@ -193,9 +175,13 @@ export const varianteProduse = pgTable(
       columns: [table.produsId],
       foreignColumns: [produse.id],
       name: "variante_produse_produs_id_produse_id_fk",
-    }),
-    unique("variante_produse_slug_unique").on(table.slug),
-    unique("variante_produse_sku_unique").on(table.sku),
+    }).onDelete("cascade"),
+    uniqueIndex("variante_produse_slug_unique")
+      .on(table.slug)
+      .where(sql`${table.deletedAt} is null`),
+    uniqueIndex("variante_produse_sku_unique")
+      .on(table.sku)
+      .where(sql`${table.deletedAt} is null`),
   ],
 );
 
@@ -219,7 +205,7 @@ export const adreseComenzi = pgTable(
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
       name: "adrese_comenzi_comanda_id_comenzi_id_fk",
-    }),
+    }).onDelete("cascade"),
   ],
 );
 
@@ -239,12 +225,12 @@ export const dorinteItems = pgTable(
       columns: [table.dorinteId],
       foreignColumns: [dorinte.id],
       name: "dorinte_items_dorinte_id_dorinte_id_fk",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
       name: "dorinte_items_varianta_produs_id_variante_produse_id_fk",
-    }),
+    }).onDelete("restrict"),
     unique("dorinte_items_dorinte_id_varianta_produs_id_unique").on(
       table.dorinteId,
       table.variantaProdusId,
@@ -274,13 +260,15 @@ export const produse = pgTable(
       columns: [table.brandId],
       foreignColumns: [branduri.id],
       name: "produse_brand_id_branduri_id_fk",
-    }),
+    }).onDelete("set null"),
     foreignKey({
       columns: [table.subcategorieId],
       foreignColumns: [subcategorii.id],
       name: "produse_subcategorie_id_subcategorii_id_fk",
-    }),
-    unique("produse_slug_unique").on(table.slug),
+    }).onDelete("restrict"),
+    uniqueIndex("produse_slug_unique")
+      .on(table.slug)
+      .where(sql`${table.deletedAt} is null`),
   ],
 );
 
@@ -304,16 +292,18 @@ export const itemeComanda = pgTable(
     }).notNull(),
   },
   (table) => [
+    check("iteme_comanda_cantitate_positive", sql`${table.cantitate} > 0`),
+    check("iteme_comanda_pret_unitar_positive", sql`${table.pretUnitar} > 0`),
     foreignKey({
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
       name: "iteme_comanda_comanda_id_comenzi_id_fk",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
       name: "iteme_comanda_varianta_produs_id_variante_produse_id_fk",
-    }),
+    }).onDelete("restrict"),
   ],
 );
 
@@ -347,7 +337,11 @@ export const categorii = pgTable(
     }).defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }),
   },
-  (table) => [unique("categorii_slug_unique").on(table.slug)],
+  (table) => [
+    uniqueIndex("categorii_slug_unique")
+      .on(table.slug)
+      .where(sql`${table.deletedAt} is null`),
+  ],
 );
 
 export const branduri = pgTable(
@@ -363,8 +357,12 @@ export const branduri = pgTable(
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }),
   },
   (table) => [
-    unique("branduri_nume_unique").on(table.nume),
-    unique("branduri_slug_unique").on(table.slug),
+    uniqueIndex("branduri_nume_unique")
+      .on(table.nume)
+      .where(sql`${table.deletedAt} is null`),
+    uniqueIndex("branduri_slug_unique")
+      .on(table.slug)
+      .where(sql`${table.deletedAt} is null`),
   ],
 );
 
@@ -385,16 +383,18 @@ export const administrareStock = pgTable(
     }).defaultNow(),
   },
   (table) => [
+    check("administrare_stock_delta_nonzero", sql`${table.delta} <> 0`),
+    check("administrare_stock_stoc_nonnegative", sql`${table.stocActual} >= 0`),
     foreignKey({
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
       name: "administrare_stock_varianta_produs_id_variante_produse_id_fk",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
       name: "administrare_stock_comanda_id_comenzi_id_fk",
-    }),
+    }).onDelete("set null"),
   ],
 );
 
@@ -413,7 +413,13 @@ export const comenzi = pgTable("comenzi", {
     withTimezone: true,
     mode: "string",
   }).defaultNow(),
-});
+},
+(table)=>[
+  check("comenzi_subtotal_nonnegative", sql`${table.subtotal} is null or ${table.subtotal} >= 0`),
+  check("comenzi_taxa_nonnegative", sql`${table.taxa} is null or ${table.taxa} >= 0`),
+  check("comenzi_discount_nonnegative", sql`${table.discount} is null or ${table.discount} >= 0`),
+  check("comenzi_total_nonnegative", sql`${table.total} is null or ${table.total} >= 0`),
+]);
 
 export const dorinte = pgTable(
   "dorinte",
@@ -446,7 +452,7 @@ export const imaginiProduse = pgTable(
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
       name: "imagini_produse_varianta_produs_id_variante_produse_id_fk",
-    }),
+    }).onDelete("cascade"),
   ],
 );
 
@@ -469,7 +475,7 @@ export const plati = pgTable(
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
       name: "plati_comanda_id_comenzi_id_fk",
-    }),
+    }).onDelete("cascade"),
   ],
 );
 
@@ -509,11 +515,8 @@ export const valoriAtribute = pgTable(
       columns: [table.atributId],
       foreignColumns: [atribute.id],
       name: "valori_atribute_atribut_id_atribute_id_fk",
-    }),
-    unique("valori_atribute_atribut_id_slug_unique").on(
-      table.atributId,
-      table.slug,
-    ),
+    }).onDelete("cascade"),
+    unique("valori_atribute_atribut_id_slug_unique").on(table.atributId, table.slug),
   ],
 );
 
@@ -534,20 +537,21 @@ export const varianteProduseAtribute = pgTable(
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
       name: "variante_produse_atribute_varianta_produs_id_variante_produse_id_fk",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.atributId],
       foreignColumns: [atribute.id],
       name: "variante_produse_atribute_atribut_id_atribute_id_fk",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.valoareAtributId],
       foreignColumns: [valoriAtribute.id],
       name: "variante_produse_atribute_valoare_atribut_id_valori_atribute_id_fk",
-    }),
-    unique(
-      "variante_produse_atribute_varianta_produs_id_atribut_id_unique",
-    ).on(table.variantaProdusId, table.atributId),
+    }).onDelete("cascade"),
+    unique("variante_produse_atribute_varianta_produs_id_atribut_id_unique").on(
+      table.variantaProdusId,
+      table.atributId,
+    ),
     unique(
       "variante_produse_atribute_varianta_produs_id_valoare_atribut_id_unique",
     ).on(table.variantaProdusId, table.valoareAtributId),
@@ -570,12 +574,12 @@ export const subcategoriiAtribute = pgTable(
       columns: [table.subcategorieId],
       foreignColumns: [subcategorii.id],
       name: "subcategorii_atribute_subcategorie_id_subcategorii_id_fk",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.atributId],
       foreignColumns: [atribute.id],
       name: "subcategorii_atribute_atribut_id_atribute_id_fk",
-    }),
+    }).onDelete("cascade"),
     unique("subcategorii_atribute_subcategorie_id_atribut_id_unique").on(
       table.subcategorieId,
       table.atributId,
