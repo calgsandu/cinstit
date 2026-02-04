@@ -12,7 +12,7 @@ export const formatDateTime = (value?: string | null) => {
 };
 
 export const formatMoney = (value?: string | null, currency = "MDL") => {
-  if (!value) return "-";
+  if (value == null) return "-";
   const numeric = Number(value);
   if (Number.isNaN(numeric)) return `${value} ${currency}`;
   return new Intl.NumberFormat("ro-RO", {

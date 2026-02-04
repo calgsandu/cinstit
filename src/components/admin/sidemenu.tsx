@@ -4,15 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Plus, Store, Truck, Users, Menu, ListChecksIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Anton } from "next/font/google";
 import Image from "next/image";
 import { useSidemenu } from "@/context/SidemenuContext";
-
-const anton = Anton({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-anton",
-});
 
 const menuItems = [
   { 
@@ -117,7 +110,7 @@ const Sidemenu = () => {
               />
               <span className={cn(
                 "text-sm uppercase tracking-wide text-cinstit-brown whitespace-nowrap transition-all duration-300 overflow-hidden",
-                anton.className,
+                "font-anton",
                 isCollapsed ? "w-0 opacity-0" : "w-auto opacity-100"
               )}>
                 {item.name}

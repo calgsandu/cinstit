@@ -1,0 +1,163 @@
+"use client";
+
+import { Package, Layers, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useAddProductWizard } from "@/features/products/add/AddProductWizardContext";
+
+export function StepReview() {
+  const { state, actions } = useAddProductWizard();
+  const { data } = state;
+  const selectedProduct = actions.getSelectedProduct();
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-2xl border-2 border-cinstit-brown/20 p-6">
+        <h2 className={cn("text-xl text-cinstit-brown mb-4 flex items-center gap-2", "font-anton")}>
+          <Package className="w-6 h-6" />
+          Rezumat Produs
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {state.productMode === "existing" ? (
+            <>
+              <div>
+                <span className="text-cinstit-brown/60 text-sm">Produs Existent</span>
+                <p className="text-cinstit-brown font-bold">{selectedProduct?.name}</p>
+              </div>
+              <div>
+                <span className="text-cinstit-brown/60 text-sm">Brand</span>
+                <p className="text-cinstit-brown font-bold">{selectedProduct?.brand}</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <span className="text-cinstit-brown/60 text-sm">Nume Produs</span>
+                <p className="text-cinstit-brown font-bold">{state.productName}</p>
+              </div>
+              <div>
+                <span className="text-cinstit-brown/60 text-sm">Slug</span>
+                <p className="text-cinstit-brown font-bold">{state.productSlug}</p>
+              </div>
+              <div>
+                <span className="text-cinstit-brown/60 text-sm">Categorie</span>
+                <p className="text-cinstit-brown font-bold">
+                  {data.categories.find((c) => c.id === state.selectedCategory)?.name} /{" "}
+                  {data.subcategories[state.selectedCategory]?.find((s) => s.id === state.selectedSubcategory)?.name}
+                </p>
+              </div>
+              <div>
+                <span className="text-cinstit-brown/60 text-sm">Brand</span>
+                <p className="text-cinstit-brown font-bold">
+                  {state.brandOptions.find((b) => b.id === state.selectedBrand)?.name || "Fara brand"}
+                </p>
+              </div>
+              {state.productDescription && (
+                <div className="md:col-span-2">
+                  <span className="text-cinstit-brown/60 text-sm">Descriere</span>
+                  <p className="text-cinstit-brown font-medium">{state.productDescription}</p>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border-2 border-cinstit-brown/20 p-6">
+        <h2 className={cn("text-xl text-cinstit-brown mb-4 flex items-center gap-2", "font-anton")}>
+          <Layers className="w-6 h-6" />
+          Variante ({state.variants.length})
+        </h2>
+        <div className="space-y-4">
+          {state.variants.map((variant, index) => (
+            <div key={variant.id} className="p-4 bg-cinstit-secondary rounded-xl">
+              <div className="flex items-start justify-between mb-3">
+                <div>
+                  <h3 className={cn("text-lg text-cinstit-brown", "font-anton")}>
+                    {variant.name?.trim() ? variant.name : `Varianta ${index + 1}`}
+                  </h3>
+                  <p className="text-cinstit-brown/60 text-sm">{variant.slug || "-"}</p>
+                </div>
+                <div className="flex gap-2">
+                  {variant.isActive && (
+                    <span className="px-2 py-1 bg-green-500 text-white text-xs font-bold rounded-full">Activa</span>
+                  )}
+                  {variant.isNew && (
+                    <span className="px-2 py-1 bg-cinstit-blue text-white text-xs font-bold rounded-full">Nou</span>
+                  )}
+                  {variant.isTop && (
+                    <span className="px-2 py-1 bg-cinstit-main text-cinstit-brown text-xs font-bold rounded-full">Top</span>
+                  )}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div>
+                  <span className="text-cinstit-brown/60">SKU</span>
+                  <p className="text-cinstit-brown font-bold">{variant.sku || "-"}</p>
+                </div>
+                <div>
+                  <span className="text-cinstit-brown/60">Stoc</span>
+                  <p className="text-cinstit-brown font-bold">{variant.stock || "0"}</p>
+                </div>
+                <div>
+                  <span className="text-cinstit-brown/60">Pret Principal</span>
+                  <p className="text-cinstit-brown font-bold">{variant.prices[0]?.value || "0"} MDL</p>
+                </div>
+                <div>
+                  <span className="text-cinstit-brown/60">Imagini</span>
+                  <p className="text-cinstit-brown font-bold">{variant.images.length}</p>
+                </div>
+              </div>
+              {variant.attributes.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {variant.attributes.map((attr) => (
+                    <span
+                      key={attr.attributeId}
+                      className="px-3 py-1 bg-cinstit-highlight text-cinstit-brown text-xs font-bold rounded-full"
+                    >
+                      {attr.attributeName}: {attr.value || "-"}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex justify-between">
+        <button
+          onClick={() => actions.setCurrentStep(2)}
+          className={cn(
+            "flex items-center gap-2 px-8 py-3 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-all duration-200",
+            "font-anton",
+          )}
+        >
+          Inapoi
+        </button>
+        <button
+          onClick={() => {
+            console.log("Submit:", {
+              productMode: state.productMode,
+              selectedProductId: state.selectedProductId,
+              productName: state.productName,
+              productDescription: state.productDescription,
+              productSlug: state.productSlug,
+              selectedCategory: state.selectedCategory,
+              selectedSubcategory: state.selectedSubcategory,
+              selectedBrand: state.selectedBrand,
+              variants: state.variants,
+            });
+            alert("Produsul a fost adaugat cu succes! (doar UI pentru moment)");
+          }}
+          className={cn(
+            "flex items-center gap-2 px-8 py-3 rounded-full font-bold bg-green-600 text-white hover:bg-green-700 transition-all duration-200",
+            "font-anton",
+          )}
+        >
+          <Check className="w-5 h-5" strokeWidth={3} />
+          Salveaza Produsul
+        </button>
+      </div>
+    </div>
+  );
+}

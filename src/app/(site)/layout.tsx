@@ -1,12 +1,4 @@
 import type { Metadata } from "next";
-import { Anton } from "next/font/google";
-import "../../app/globals.css";
-
-const anton = Anton({
-  variable: "--font-anton",
-  weight: "400",
-  subsets: ["latin"],
-});
 export const metadata: Metadata = {
   title: {
     default: 'Cinstit | Magazin Online: Electronice, Casă, Auto și multe altele',
@@ -84,16 +76,12 @@ export default function RootLayout({
     }
   };
   return (
-    <html lang="ro">
-      <body
-        className={`${anton.variable} antialiased`}
-      >
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
-        />
-        {children}
-      </body>
-    </html>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+      />
+      {children}
+    </>
   );
 }
