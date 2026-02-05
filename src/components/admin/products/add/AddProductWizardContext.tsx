@@ -1,0 +1,568 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useSearchParams } from "next/navigation";
+import { generateSku, generateSlug } from "@/components/admin/products/utils";
+import type {
+  BrandOption,
+  Variant,
+  VariantAttribute,
+  VariantImage,
+  VariantPrice,
+  Step,
+} from "@/components/admin/products/types";
+
+type WizardData = {
+  existingProducts: {
+    id: string;
+    name: string;
+    brand: string;
+    subcategory: string;
+  }[];
+  categories: { id: string; name: string }[];
+  subcategories: Record<string, { id: string; name: string }[]>;
+  brands: { id: string; name: string }[];
+  attributes: { id: string; name: string; values: string[] }[];
+};
+
+type WizardState = {
+  data: WizardData;
+  currentStep: Step;
+  productMode: "existing" | "new";
+  selectedProductId: string;
+  productDropdownOpen: boolean;
+  productName: string;
+  productDescription: string;
+  productSlug: string;
+  productSlugEdited: boolean;
+  selectedCategory: string;
+  selectedSubcategory: string;
+  brandOptions: BrandOption[];
+  selectedBrand: string;
+  newBrandName: string;
+  categoryDropdownOpen: boolean;
+  subcategoryDropdownOpen: boolean;
+  brandDropdownOpen: boolean;
+  variants: Variant[];
+  expandedVariant: string;
+};
+
+type WizardActions = {
+  setCurrentStep: (step: Step) => void;
+  setProductMode: (mode: "existing" | "new") => void;
+  setSelectedProductId: (id: string) => void;
+  setProductDropdownOpen: (open: boolean) => void;
+  setProductName: (value: string) => void;
+  setProductDescription: (value: string) => void;
+  setProductSlug: (value: string) => void;
+  setProductSlugEdited: (value: boolean) => void;
+  setSelectedCategory: (value: string) => void;
+  setSelectedSubcategory: (value: string) => void;
+  setBrandOptions: (updater: (prev: BrandOption[]) => BrandOption[]) => void;
+  setSelectedBrand: (value: string) => void;
+  setNewBrandName: (value: string) => void;
+  setCategoryDropdownOpen: (open: boolean) => void;
+  setSubcategoryDropdownOpen: (open: boolean) => void;
+  setBrandDropdownOpen: (open: boolean) => void;
+  setVariants: (updater: (prev: Variant[]) => Variant[]) => void;
+  setExpandedVariant: (id: string) => void;
+  nextId: () => string;
+
+  getSelectedProduct: () => WizardData["existingProducts"][number] | undefined;
+  getSelectedBrandName: () => string;
+  getBaseVariantName: () => string;
+  ensureVariantDefaults: () => void;
+
+  addVariant: () => void;
+  removeVariant: (variantId: string) => void;
+  updateVariant: (variantId: string, updates: Partial<Variant>) => void;
+  updateVariantName: (variantId: string, name: string) => void;
+  updateVariantSlug: (variantId: string, slug: string) => void;
+  updateVariantSku: (variantId: string, sku: string) => void;
+
+  addPrice: (variantId: string) => void;
+  removePrice: (variantId: string, priceId: string) => void;
+  updatePrice: (
+    variantId: string,
+    priceId: string,
+    updates: Partial<VariantPrice>,
+  ) => void;
+
+  addImage: (variantId: string) => void;
+  removeImage: (variantId: string, imageId: string) => void;
+  updateImage: (
+    variantId: string,
+    imageId: string,
+    updates: Partial<VariantImage>,
+  ) => void;
+  setPrimaryImage: (variantId: string, imageId: string) => void;
+
+  addAttribute: (variantId: string, attributeId: string) => void;
+  removeAttribute: (variantId: string, attributeId: string) => void;
+  updateAttribute: (
+    variantId: string,
+    attributeId: string,
+    value: string,
+  ) => void;
+
+  canProceedToStep2: () => boolean;
+  canProceedToStep3: () => boolean;
+};
+
+type WizardContextValue = {
+  state: WizardState;
+  actions: WizardActions;
+};
+
+const WizardContext = createContext<WizardContextValue | null>(null);
+
+export function useAddProductWizard() {
+  const ctx = useContext(WizardContext);
+  if (!ctx)
+    throw new Error(
+      "useAddProductWizard must be used within AddProductWizardProvider",
+    );
+  return ctx;
+}
+
+type ProviderProps = {
+  data: WizardData;
+  children: ReactNode;
+};
+
+export function AddProductWizardProvider({ data, children }: ProviderProps) {
+  const searchParams = useSearchParams();
+  const idSeq = useRef(2);
+  const nextId = () => String(idSeq.current++);
+
+  const modeParam = searchParams.get("mode");
+  const productIdParam = searchParams.get("productId");
+  const stepParam = searchParams.get("step");
+  const hasValidPreselect =
+    modeParam === "existing" &&
+    !!productIdParam &&
+    data.existingProducts.some((p) => p.id === productIdParam);
+  const initialStep: Step = stepParam === "3" ? 3 : stepParam === "2" ? 2 : 1;
+  const preselectedProductName =
+    hasValidPreselect && initialStep !== 1
+      ? (data.existingProducts.find((p) => p.id === productIdParam)?.name ?? "")
+      : "";
+
+  const [currentStep, setCurrentStep] = useState<Step>(() =>
+    hasValidPreselect ? initialStep : 1,
+  );
+
+  const [productMode, setProductMode] = useState<"existing" | "new">(() =>
+    hasValidPreselect ? "existing" : "new",
+  );
+  const [selectedProductId, setSelectedProductId] = useState<string>(() =>
+    hasValidPreselect ? (productIdParam as string) : "",
+  );
+  const [productDropdownOpen, setProductDropdownOpen] = useState(false);
+
+  const [productName, setProductName] = useState("");
+  const [productDescription, setProductDescription] = useState("");
+  const [productSlug, setProductSlug] = useState("");
+  const [productSlugEdited, setProductSlugEdited] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedSubcategory, setSelectedSubcategory] = useState("");
+  const [brandOptions, setBrandOptions] = useState<BrandOption[]>(data.brands);
+  const [selectedBrand, setSelectedBrand] = useState("");
+  const [newBrandName, setNewBrandName] = useState("");
+  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
+  const [subcategoryDropdownOpen, setSubcategoryDropdownOpen] = useState(false);
+  const [brandDropdownOpen, setBrandDropdownOpen] = useState(false);
+
+  const [variants, setVariants] = useState<Variant[]>([
+    {
+      id: "1",
+      name: preselectedProductName,
+      slug: preselectedProductName ? generateSlug(preselectedProductName) : "",
+      slugEdited: false,
+      sku: "",
+      skuEdited: false,
+      isActive: true,
+      isNew: false,
+      isTop: false,
+      prices: [{ id: "1", value: "", type: "standard" }],
+      images: [],
+      stock: "",
+      attributes: [],
+    },
+  ]);
+  const [expandedVariant, setExpandedVariant] = useState<string>("1");
+
+  const getSelectedProduct = () =>
+    data.existingProducts.find((p) => p.id === selectedProductId);
+
+  const getSelectedBrandName = () =>
+    brandOptions.find((b) => b.id === selectedBrand)?.name ?? "";
+
+  const getBaseVariantName = () =>
+    productMode === "existing"
+      ? (getSelectedProduct()?.name ?? "")
+      : productName;
+
+  const ensureVariantDefaults = () => {
+    const baseName = getBaseVariantName();
+    if (!baseName) return;
+
+    setVariants((list) =>
+      list.map((variant) => {
+        if (variant.name.trim()) return variant;
+        const nextName = baseName;
+        return {
+          ...variant,
+          name: nextName,
+          slug: generateSlug(nextName),
+          slugEdited: false,
+          sku: variant.skuEdited
+            ? variant.sku
+            : generateSku(getSelectedBrandName(), nextName),
+          skuEdited: variant.skuEdited,
+        };
+      }),
+    );
+  };
+
+  const addVariant = () => {
+    const baseName = getBaseVariantName();
+    const newVariant: Variant = {
+      id: nextId(),
+      name: baseName,
+      slug: baseName ? generateSlug(baseName) : "",
+      slugEdited: false,
+      sku: baseName ? generateSku(getSelectedBrandName(), baseName) : "",
+      skuEdited: false,
+      isActive: true,
+      isNew: false,
+      isTop: false,
+      prices: [{ id: nextId(), value: "", type: "standard" }],
+      images: [],
+      stock: "",
+      attributes: [],
+    };
+    setVariants((prev) => [...prev, newVariant]);
+    setExpandedVariant(newVariant.id);
+  };
+
+  const removeVariant = (variantId: string) => {
+    setVariants((prev) => {
+      if (prev.length <= 1) return prev;
+      const next = prev.filter((v) => v.id !== variantId);
+      if (expandedVariant === variantId) {
+        setExpandedVariant(next[0]?.id ?? "");
+      }
+      return next;
+    });
+  };
+
+  const updateVariant = (variantId: string, updates: Partial<Variant>) => {
+    setVariants((prev) =>
+      prev.map((v) => (v.id === variantId ? { ...v, ...updates } : v)),
+    );
+  };
+
+  const updateVariantName = (variantId: string, name: string) => {
+    setVariants((prev) =>
+      prev.map((variant) => {
+        if (variant.id !== variantId) return variant;
+        const nextName = name;
+        const nextSlug = variant.slugEdited
+          ? variant.slug
+          : generateSlug(nextName);
+        const nextSku = variant.skuEdited
+          ? variant.sku
+          : generateSku(getSelectedBrandName(), nextName);
+        return { ...variant, name: nextName, slug: nextSlug, sku: nextSku };
+      }),
+    );
+  };
+
+  const updateVariantSlug = (variantId: string, slug: string) => {
+    setVariants((prev) =>
+      prev.map((variant) => {
+        if (variant.id !== variantId) return variant;
+        const trimmed = slug.trim();
+        return { ...variant, slug, slugEdited: trimmed !== "" };
+      }),
+    );
+  };
+
+  const updateVariantSku = (variantId: string, sku: string) => {
+    setVariants((prev) =>
+      prev.map((variant) => {
+        if (variant.id !== variantId) return variant;
+        const trimmed = sku.trim();
+        return { ...variant, sku, skuEdited: trimmed !== "" };
+      }),
+    );
+  };
+
+  const addPrice = (variantId: string) => {
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId
+          ? {
+              ...v,
+              prices: [
+                ...v.prices,
+                { id: nextId(), value: "", type: "standard" },
+              ],
+            }
+          : v,
+      ),
+    );
+  };
+
+  const removePrice = (variantId: string, priceId: string) => {
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId
+          ? { ...v, prices: v.prices.filter((p) => p.id !== priceId) }
+          : v,
+      ),
+    );
+  };
+
+  const updatePrice = (
+    variantId: string,
+    priceId: string,
+    updates: Partial<VariantPrice>,
+  ) => {
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId
+          ? {
+              ...v,
+              prices: v.prices.map((p) =>
+                p.id === priceId ? { ...p, ...updates } : p,
+              ),
+            }
+          : v,
+      ),
+    );
+  };
+
+  const addImage = (variantId: string) => {
+    const variant = variants.find((v) => v.id === variantId);
+    const newImage: VariantImage = {
+      id: nextId(),
+      url: "",
+      alt: "",
+      isPrimary: variant?.images.length === 0,
+    };
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId ? { ...v, images: [...v.images, newImage] } : v,
+      ),
+    );
+  };
+
+  const removeImage = (variantId: string, imageId: string) => {
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId
+          ? { ...v, images: v.images.filter((i) => i.id !== imageId) }
+          : v,
+      ),
+    );
+  };
+
+  const updateImage = (
+    variantId: string,
+    imageId: string,
+    updates: Partial<VariantImage>,
+  ) => {
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId
+          ? {
+              ...v,
+              images: v.images.map((i) =>
+                i.id === imageId ? { ...i, ...updates } : i,
+              ),
+            }
+          : v,
+      ),
+    );
+  };
+
+  const setPrimaryImage = (variantId: string, imageId: string) => {
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId
+          ? {
+              ...v,
+              images: v.images.map((i) => ({
+                ...i,
+                isPrimary: i.id === imageId,
+              })),
+            }
+          : v,
+      ),
+    );
+  };
+
+  const addAttribute = (variantId: string, attributeId: string) => {
+    const attr = data.attributes.find((a) => a.id === attributeId);
+    if (!attr) return;
+
+    const variant = variants.find((v) => v.id === variantId);
+    if (variant?.attributes.some((a) => a.attributeId === attributeId)) return;
+
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId
+          ? {
+              ...v,
+              attributes: [
+                ...v.attributes,
+                { attributeId, attributeName: attr.name, value: "" },
+              ],
+            }
+          : v,
+      ),
+    );
+  };
+
+  const removeAttribute = (variantId: string, attributeId: string) => {
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId
+          ? {
+              ...v,
+              attributes: v.attributes.filter(
+                (a) => a.attributeId !== attributeId,
+              ),
+            }
+          : v,
+      ),
+    );
+  };
+
+  const updateAttribute = (
+    variantId: string,
+    attributeId: string,
+    value: string,
+  ) => {
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId
+          ? {
+              ...v,
+              attributes: v.attributes.map((a) =>
+                a.attributeId === attributeId ? { ...a, value } : a,
+              ),
+            }
+          : v,
+      ),
+    );
+  };
+
+  const canProceedToStep2 = () => {
+    if (productMode === "existing") {
+      return selectedProductId !== "";
+    }
+    return (
+      productName.trim() !== "" &&
+      selectedCategory !== "" &&
+      selectedSubcategory !== ""
+    );
+  };
+
+  const canProceedToStep3 = () =>
+    variants.every(
+      (v) =>
+        v.name.trim() !== "" &&
+        v.slug.trim() !== "" &&
+        v.sku.trim() !== "" &&
+        v.prices.length > 0 &&
+        v.prices.every((p) => p.value.trim() !== ""),
+    );
+
+  const state: WizardState = {
+    data,
+    currentStep,
+    productMode,
+    selectedProductId,
+    productDropdownOpen,
+    productName,
+    productDescription,
+    productSlug,
+    productSlugEdited,
+    selectedCategory,
+    selectedSubcategory,
+    brandOptions,
+    selectedBrand,
+    newBrandName,
+    categoryDropdownOpen,
+    subcategoryDropdownOpen,
+    brandDropdownOpen,
+    variants,
+    expandedVariant,
+  };
+
+  const actions: WizardActions = {
+    setCurrentStep,
+    setProductMode,
+    setSelectedProductId,
+    setProductDropdownOpen,
+    setProductName,
+    setProductDescription,
+    setProductSlug,
+    setProductSlugEdited,
+    setSelectedCategory,
+    setSelectedSubcategory,
+    setBrandOptions,
+    setSelectedBrand,
+    setNewBrandName,
+    setCategoryDropdownOpen,
+    setSubcategoryDropdownOpen,
+    setBrandDropdownOpen,
+    setVariants,
+    setExpandedVariant,
+    nextId,
+
+    getSelectedProduct,
+    getSelectedBrandName,
+    getBaseVariantName,
+    ensureVariantDefaults,
+
+    addVariant,
+    removeVariant,
+    updateVariant,
+    updateVariantName,
+    updateVariantSlug,
+    updateVariantSku,
+
+    addPrice,
+    removePrice,
+    updatePrice,
+
+    addImage,
+    removeImage,
+    updateImage,
+    setPrimaryImage,
+
+    addAttribute,
+    removeAttribute,
+    updateAttribute,
+
+    canProceedToStep2,
+    canProceedToStep3,
+  };
+
+  const value = useMemo(() => ({ state, actions }), [state, actions]);
+
+  return (
+    <WizardContext.Provider value={value}>{children}</WizardContext.Provider>
+  );
+}

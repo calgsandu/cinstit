@@ -1,6 +1,6 @@
-import { mockUsers } from "@/features/users/mocks";
-import { mockOrders } from "@/features/orders/mocks";
-import { UserDetailsClient } from "@/features/users/components/UserDetailsClient";
+import { mockUsers } from "@/components/admin/users/mocks";
+import { mockOrders } from "@/components/admin/orders/mocks";
+import { UserDetailsClient } from "@/components/admin/users/components/UserDetailsClient";
 
 type UserDetailsPageProps = {
   params: { id: string };

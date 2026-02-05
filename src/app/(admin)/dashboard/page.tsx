@@ -1,5 +1,9 @@
-import { pieData, revenueData, trafficData } from "@/features/dashboard/mocks";
-import { DashboardClient } from "@/features/dashboard/components/DashboardClient";
+import {
+  pieData,
+  revenueData,
+  trafficData,
+} from "@/components/admin/dashboard/mocks";
+import { DashboardClient } from "@/components/admin/dashboard/components/DashboardClient";
 
 export default function DashboardPage() {
   return (

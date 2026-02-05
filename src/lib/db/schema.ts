@@ -209,6 +209,22 @@ export const adreseComenzi = pgTable(
   ],
 );
 
+export const adreseUser = pgTable(
+  "adrese_user",
+  {
+    id: serial().primaryKey().notNull(),
+    userId: text("user_id").notNull(),
+    label: varchar({ length: 100 }),
+    oras: varchar({ length: 100 }).notNull(),
+    strada: varchar({ length: 255 }).notNull(),
+    esteDefault: boolean("este_default").default(false),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+  },
+);
+
 export const dorinteItems = pgTable(
   "dorinte_items",
   {

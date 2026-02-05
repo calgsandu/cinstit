@@ -477,17 +477,18 @@ export const subcategories: Record<string, { id: string; name: string }[]> =
     ]),
   );
 
-const brandAttribute = mockAttributes.find((attribute) => attribute.slug === "brand");
-export const brands =
-  brandAttribute?.values.map((value, index) => ({
-    id: String(index + 1),
-    name: value.value,
-  })) ?? [
-    { id: "1", name: "Apple" },
-    { id: "2", name: "Asus" },
-    { id: "3", name: "Samsung" },
-    { id: "4", name: "Sony" },
-  ];
+const brandAttribute = mockAttributes.find(
+  (attribute) => attribute.slug === "brand",
+);
+export const brands = brandAttribute?.values.map((value, index) => ({
+  id: String(index + 1),
+  name: value.value,
+})) ?? [
+  { id: "1", name: "Apple" },
+  { id: "2", name: "Asus" },
+  { id: "3", name: "Samsung" },
+  { id: "4", name: "Sony" },
+];
 
 export const attributes = mockAttributes
   .filter((attribute) =>

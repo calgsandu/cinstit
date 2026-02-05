@@ -1,9 +1,9 @@
-import { CategoriesProvider } from "@/features/categories/context/CategoriesContext";
-import { CategoriesShell } from "@/features/categories/components/CategoriesShell";
+import { CategoriesProvider } from "@/context/admin/CategoriesContext";
+import { CategoriesShell } from "@/components/admin/categories/components/CategoriesShell";
 import {
   mockAttributes,
   mockCategories,
-} from "@/features/categories/mocks";
+} from "@/components/admin/categories/mocks";
 
 export default function CategoriesPage() {
   return (

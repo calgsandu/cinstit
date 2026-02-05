@@ -1,9 +1,9 @@
 import { Metadata } from "next";
 import React from "react";
-import { SidemenuProvider } from "@/context/SidemenuContext";
+import { SidemenuProvider } from "@/context/admin/SidemenuContext";
 
 export const metadata: Metadata = {
-  title: 'Admin | Cinstit',
+  title: "Admin | Cinstit",
   robots: {
     index: false,
     follow: false,

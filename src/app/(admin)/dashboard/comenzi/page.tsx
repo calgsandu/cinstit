@@ -1,6 +1,6 @@
-import { mockOrders } from "@/features/orders/mocks";
-import { OrdersListProvider } from "@/features/orders/context/OrdersListContext";
-import { OrdersListShell } from "@/features/orders/components/OrdersListShell";
+import { mockOrders } from "@/components/admin/orders/mocks";
+import { OrdersListProvider } from "@/context/admin/OrdersListContext";
+import { OrdersListShell } from "@/components/admin/orders/components/OrdersListShell";
 
 type AdminOrdersPageProps = {
   searchParams?: {
@@ -8,7 +8,9 @@ type AdminOrdersPageProps = {
   };
 };
 
-export default function AdminOrdersPage({ searchParams }: AdminOrdersPageProps) {
+export default function AdminOrdersPage({
+  searchParams,
+}: AdminOrdersPageProps) {
   return (
     <OrdersListProvider
       orders={mockOrders}

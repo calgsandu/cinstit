@@ -1,0 +1,647 @@
+"use client";
+
+import {
+  Check,
+  Eye,
+  EyeOff,
+  Filter,
+  ListPlus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useCategories } from "@/context/admin/CategoriesContext";
+
+type CategoriesModalsProps = {
+  titleClassName: string;
+};
+
+export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
+  const {
+    modalType,
+    editMode,
+    categoryForm,
+    setCategoryForm,
+    subcategoryForm,
+    setSubcategoryForm,
+    attributeSearch,
+    setAttributeSearch,
+    selectedAttributes,
+    filteredAttributesList,
+    attributes,
+    newAttributeForm,
+    setNewAttributeForm,
+    customAttributeIds,
+    isNewAttributeReady,
+    getSelectedSubcategory,
+    getSelectedCategory,
+    closeModal,
+    handleCategoryNameChange,
+    handleSubcategoryNameChange,
+    handleAttributeNameChange,
+    handleNewAttributeValueInput,
+    addNewAttributeValue,
+    removeNewAttributeValue,
+    toggleNewAttributeFlag,
+    handleCreateAttribute,
+    handleRemoveCustomAttribute,
+    toggleAttribute,
+    handleSaveCategory,
+    handleSaveSubcategory,
+    handleSaveAttributes,
+  } = useCategories();
+
+  if (!modalType) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-cinstit-secondary rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto border-2 border-cinstit-brown shadow-xl">
+        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-cinstit-brown/20 sticky top-0 bg-cinstit-secondary rounded-t-3xl">
+          <h2 className={cn("text-xl text-cinstit-brown", titleClassName)}>
+            {modalType === "category" &&
+              (editMode ? "Editeaza Categoria" : "Adauga Categorie")}
+            {modalType === "subcategory" &&
+              (editMode ? "Editeaza Subcategoria" : "Adauga Subcategorie")}
+            {modalType === "attributes" && "Gestioneaza Atribute"}
+          </h2>
+          <button
+            onClick={closeModal}
+            className="p-2 rounded-full hover:bg-cinstit-brown/10 text-cinstit-brown transition-colors"
+          >
+            <X className="w-5 h-5" strokeWidth={2.5} />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          {modalType === "category" && (
+            <>
+              <div>
+                <label
+                  className={cn(
+                    "text-sm text-cinstit-brown mb-2 block",
+                    titleClassName,
+                  )}
+                >
+                  Nume Categorie *
+                </label>
+                <input
+                  type="text"
+                  value={categoryForm.name}
+                  onChange={(event) =>
+                    handleCategoryNameChange(event.target.value)
+                  }
+                  placeholder="ex: Electronice"
+                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                />
+              </div>
+
+              <div>
+                <label
+                  className={cn(
+                    "text-sm text-cinstit-brown mb-2 block",
+                    titleClassName,
+                  )}
+                >
+                  Slug (URL)
+                </label>
+                <input
+                  type="text"
+                  value={categoryForm.slug}
+                  onChange={(event) =>
+                    setCategoryForm((prev) => ({
+                      ...prev,
+                      slug: event.target.value,
+                    }))
+                  }
+                  placeholder="generat automat din nume"
+                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors font-mono"
+                />
+              </div>
+
+              <div>
+                <label
+                  className={cn(
+                    "text-sm text-cinstit-brown mb-2 block",
+                    titleClassName,
+                  )}
+                >
+                  Icon (Emoji)
+                </label>
+                <input
+                  type="text"
+                  value={categoryForm.icon}
+                  onChange={(event) =>
+                    setCategoryForm((prev) => ({
+                      ...prev,
+                      icon: event.target.value,
+                    }))
+                  }
+                  placeholder="ex: 📱"
+                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                />
+              </div>
+
+              <div>
+                <label
+                  className={cn(
+                    "text-sm text-cinstit-brown mb-2 block",
+                    titleClassName,
+                  )}
+                >
+                  URL Imagine
+                </label>
+                <input
+                  type="text"
+                  value={categoryForm.image}
+                  onChange={(event) =>
+                    setCategoryForm((prev) => ({
+                      ...prev,
+                      image: event.target.value,
+                    }))
+                  }
+                  placeholder="https://..."
+                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                />
+              </div>
+
+              <div>
+                <label
+                  className={cn(
+                    "text-sm text-cinstit-brown mb-2 block",
+                    titleClassName,
+                  )}
+                >
+                  Meta Title (SEO)
+                </label>
+                <input
+                  type="text"
+                  value={categoryForm.metaTitle}
+                  onChange={(event) =>
+                    setCategoryForm((prev) => ({
+                      ...prev,
+                      metaTitle: event.target.value,
+                    }))
+                  }
+                  placeholder="Titlu pentru motoare de cautare"
+                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                />
+              </div>
+
+              <div>
+                <label
+                  className={cn(
+                    "text-sm text-cinstit-brown mb-2 block",
+                    titleClassName,
+                  )}
+                >
+                  Meta Description (SEO)
+                </label>
+                <textarea
+                  value={categoryForm.metaDescription}
+                  onChange={(event) =>
+                    setCategoryForm((prev) => ({
+                      ...prev,
+                      metaDescription: event.target.value,
+                    }))
+                  }
+                  placeholder="Descriere pentru motoare de cautare"
+                  rows={3}
+                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors resize-none"
+                />
+              </div>
+            </>
+          )}
+
+          {modalType === "subcategory" && (
+            <>
+              <div className="bg-cinstit-highlight/50 rounded-xl p-3 mb-2">
+                <p className="text-sm text-cinstit-brown">
+                  <span className="font-bold">Categorie parinte:</span>{" "}
+                  {getSelectedCategory()?.name}
+                </p>
+              </div>
+
+              <div>
+                <label
+                  className={cn(
+                    "text-sm text-cinstit-brown mb-2 block",
+                    titleClassName,
+                  )}
+                >
+                  Nume Subcategorie *
+                </label>
+                <input
+                  type="text"
+                  value={subcategoryForm.name}
+                  onChange={(event) =>
+                    handleSubcategoryNameChange(event.target.value)
+                  }
+                  placeholder="ex: Telefoane"
+                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                />
+              </div>
+
+              <div>
+                <label
+                  className={cn(
+                    "text-sm text-cinstit-brown mb-2 block",
+                    titleClassName,
+                  )}
+                >
+                  Slug (URL)
+                </label>
+                <input
+                  type="text"
+                  value={subcategoryForm.slug}
+                  onChange={(event) =>
+                    setSubcategoryForm((prev) => ({
+                      ...prev,
+                      slug: event.target.value,
+                    }))
+                  }
+                  placeholder="generat automat din nume"
+                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors font-mono"
+                />
+              </div>
+
+              <div>
+                <label
+                  className={cn(
+                    "text-sm text-cinstit-brown mb-2 block",
+                    titleClassName,
+                  )}
+                >
+                  Meta Title (SEO)
+                </label>
+                <input
+                  type="text"
+                  value={subcategoryForm.metaTitle}
+                  onChange={(event) =>
+                    setSubcategoryForm((prev) => ({
+                      ...prev,
+                      metaTitle: event.target.value,
+                    }))
+                  }
+                  placeholder="Titlu pentru motoare de cautare"
+                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                />
+              </div>
+
+              <div>
+                <label
+                  className={cn(
+                    "text-sm text-cinstit-brown mb-2 block",
+                    titleClassName,
+                  )}
+                >
+                  Meta Description (SEO)
+                </label>
+                <textarea
+                  value={subcategoryForm.metaDescription}
+                  onChange={(event) =>
+                    setSubcategoryForm((prev) => ({
+                      ...prev,
+                      metaDescription: event.target.value,
+                    }))
+                  }
+                  placeholder="Descriere pentru motoare de cautare"
+                  rows={3}
+                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors resize-none"
+                />
+              </div>
+            </>
+          )}
+
+          {modalType === "attributes" && (
+            <>
+              <div className="bg-cinstit-highlight/50 rounded-xl p-3 mb-2">
+                <p className="text-sm text-cinstit-brown">
+                  <span className="font-bold">Subcategorie:</span>{" "}
+                  {getSelectedSubcategory()?.name}
+                </p>
+                <p className="text-xs text-cinstit-brown/60 mt-1">
+                  Selecteaza atributele disponibile pentru produsele din aceasta
+                  subcategorie
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-cinstit-brown/40 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={attributeSearch}
+                    onChange={(event) => setAttributeSearch(event.target.value)}
+                    placeholder="Cauta atribut"
+                    className="w-full pl-9 pr-3 py-2 rounded-lg border border-cinstit-brown/20 text-sm text-cinstit-brown bg-white focus:outline-none focus:border-cinstit-brown/60"
+                  />
+                </div>
+
+                <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                  {filteredAttributesList.length === 0 && (
+                    <div className="text-center text-sm text-cinstit-brown/50 py-8 bg-white rounded-xl border border-dashed border-cinstit-brown/20">
+                      Nu exista atribute care sa corespunda cautarii
+                    </div>
+                  )}
+
+                  {filteredAttributesList.map((attr) => {
+                    const isSelected = selectedAttributes.includes(attr.id);
+                    return (
+                      <button
+                        key={attr.id}
+                        onClick={() => toggleAttribute(attr.id)}
+                        className={cn(
+                          "w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 transition-all",
+                          isSelected
+                            ? "border-cinstit-brown bg-cinstit-main"
+                            : "border-cinstit-brown/20 bg-white hover:border-cinstit-brown/40",
+                        )}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={cn(
+                              "w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all",
+                              isSelected
+                                ? "border-cinstit-brown bg-cinstit-brown"
+                                : "border-cinstit-brown/30",
+                            )}
+                          >
+                            {isSelected && (
+                              <Check
+                                className="w-4 h-4 text-cinstit-secondary"
+                                strokeWidth={3}
+                              />
+                            )}
+                          </div>
+                          <div className="text-left">
+                            <p className="font-bold text-cinstit-brown">
+                              {attr.name}
+                            </p>
+                            <p className="text-xs text-cinstit-brown/60">
+                              {attr.values.length} valori •{" "}
+                              {attr.isFilterable && "Filtrabil"}{" "}
+                              {attr.isVisible && "• Vizibil"}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {attr.isFilterable && (
+                            <Filter className="w-4 h-4 text-cinstit-brown/50" />
+                          )}
+                          {attr.isVisible ? (
+                            <Eye className="w-4 h-4 text-cinstit-brown/50" />
+                          ) : (
+                            <EyeOff className="w-4 h-4 text-cinstit-brown/30" />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {selectedAttributes.length > 0 && (
+                <div className="mt-4 p-3 bg-white rounded-xl border border-cinstit-brown/20">
+                  <p className="text-sm font-bold text-cinstit-brown mb-2">
+                    Atribute selectate ({selectedAttributes.length}):
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedAttributes.map((attrId) => {
+                      const attr = attributes.find(
+                        (item) => item.id === attrId,
+                      );
+                      return attr ? (
+                        <span
+                          key={attrId}
+                          className="px-3 py-1 bg-cinstit-main text-cinstit-brown text-sm font-medium rounded-full"
+                        >
+                          {attr.name}
+                        </span>
+                      ) : null;
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-4 border-t border-cinstit-brown/20 space-y-4">
+                <div className="flex items-center gap-2">
+                  <ListPlus className="w-4 h-4 text-cinstit-brown" />
+                  <p className="font-bold text-cinstit-brown text-sm">
+                    Adauga un atribut nou pentru aceasta subcategorie
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label
+                      className={cn(
+                        "text-xs text-cinstit-brown/70 mb-1 block",
+                        titleClassName,
+                      )}
+                    >
+                      Nume atribut
+                    </label>
+                    <input
+                      type="text"
+                      value={newAttributeForm.name}
+                      onChange={(event) =>
+                        handleAttributeNameChange(event.target.value)
+                      }
+                      placeholder="ex: Lungime"
+                      className="w-full px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      className={cn(
+                        "text-xs text-cinstit-brown/70 mb-1 block",
+                        titleClassName,
+                      )}
+                    >
+                      Slug (generat automat)
+                    </label>
+                    <input
+                      type="text"
+                      value={newAttributeForm.slug}
+                      onChange={(event) =>
+                        setNewAttributeForm((prev) => ({
+                          ...prev,
+                          slug: event.target.value,
+                        }))
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown font-mono"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => toggleNewAttributeFlag("isFilterable")}
+                      className={cn(
+                        "px-3 py-2 rounded-xl border text-sm font-semibold transition-colors",
+                        newAttributeForm.isFilterable
+                          ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
+                          : "border-cinstit-brown/30 text-cinstit-brown",
+                      )}
+                    >
+                      Filtrabil
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleNewAttributeFlag("isVisible")}
+                      className={cn(
+                        "px-3 py-2 rounded-xl border text-sm font-semibold transition-colors",
+                        newAttributeForm.isVisible
+                          ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
+                          : "border-cinstit-brown/30 text-cinstit-brown",
+                      )}
+                    >
+                      Vizibil pe pagina
+                    </button>
+                  </div>
+
+                  <div>
+                    <label
+                      className={cn(
+                        "text-xs text-cinstit-brown/70 mb-1 block",
+                        titleClassName,
+                      )}
+                    >
+                      Valori atribut
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={newAttributeForm.valueInput}
+                        onChange={(event) =>
+                          handleNewAttributeValueInput(event.target.value)
+                        }
+                        placeholder="ex: 50 cm"
+                        className="flex-1 px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown"
+                      />
+                      <button
+                        type="button"
+                        onClick={addNewAttributeValue}
+                        className="px-3 py-2 rounded-lg bg-cinstit-brown text-cinstit-secondary text-sm font-bold disabled:opacity-50"
+                        disabled={!newAttributeForm.valueInput.trim()}
+                      >
+                        Adauga
+                      </button>
+                    </div>
+                    {newAttributeForm.values.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {newAttributeForm.values.map((val) => (
+                          <span
+                            key={val.id}
+                            className="flex items-center gap-1 px-3 py-1 bg-cinstit-highlight rounded-full text-xs text-cinstit-brown"
+                          >
+                            {val.value}
+                            <button
+                              type="button"
+                              onClick={() => removeNewAttributeValue(val.id)}
+                              className="text-cinstit-brown/70 hover:text-cinstit-brown"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleCreateAttribute}
+                    disabled={!isNewAttributeReady}
+                    className={cn(
+                      "w-full py-2 rounded-xl font-bold text-sm transition-colors",
+                      isNewAttributeReady
+                        ? "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis"
+                        : "bg-gray-200 text-gray-500 cursor-not-allowed",
+                    )}
+                  >
+                    Salveaza atributul si asociaza-l
+                  </button>
+                </div>
+
+                {customAttributeIds.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs uppercase tracking-wide text-cinstit-brown/60 font-semibold">
+                      Atribute create in aceasta sesiune
+                    </p>
+                    {customAttributeIds.map((attrId) => {
+                      const attr = attributes.find(
+                        (item) => item.id === attrId,
+                      );
+                      if (!attr) return null;
+
+                      return (
+                        <div
+                          key={attrId}
+                          className="flex items-center justify-between px-3 py-2 rounded-lg border border-cinstit-brown/20 bg-white text-sm"
+                        >
+                          <div>
+                            <p className="font-semibold text-cinstit-brown">
+                              {attr.name}
+                            </p>
+                            <p className="text-xs text-cinstit-brown/60">
+                              {attr.values.length} valori •{" "}
+                              {attr.isFilterable ? "Filtrabil" : "Static"}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCustomAttribute(attrId)}
+                            className="p-2 rounded-full text-red-500 hover:bg-red-50"
+                            title="Sterge atributul personalizat"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="flex justify-end gap-3 px-6 py-4 border-t-2 border-cinstit-brown/20 sticky bottom-0 bg-cinstit-secondary rounded-b-3xl">
+          <button
+            onClick={closeModal}
+            className={cn(
+              "px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors",
+              titleClassName,
+            )}
+          >
+            Anuleaza
+          </button>
+          <button
+            onClick={() => {
+              if (modalType === "category") handleSaveCategory();
+              else if (modalType === "subcategory") handleSaveSubcategory();
+              else if (modalType === "attributes") handleSaveAttributes();
+            }}
+            disabled={
+              (modalType === "category" && !categoryForm.name.trim()) ||
+              (modalType === "subcategory" && !subcategoryForm.name.trim())
+            }
+            className={cn(
+              "px-6 py-2.5 rounded-full font-bold transition-colors",
+              titleClassName,
+              (modalType === "category" && !categoryForm.name.trim()) ||
+                (modalType === "subcategory" && !subcategoryForm.name.trim())
+                ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                : "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis",
+            )}
+          >
+            {editMode ? "Salveaza Modificarile" : "Adauga"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,6 +1,9 @@
-import { VariantDetailsClient } from "@/features/products/components/VariantDetailsClient";
-import type { VariantaDetalii } from "@/features/products/types";
-import { mockProducts, varianteDetalii } from "@/features/products/mocks";
+import { VariantDetailsClient } from "@/components/admin/products/components/VariantDetailsClient";
+import type { VariantaDetalii } from "@/components/admin/products/types";
+import {
+  mockProducts,
+  varianteDetalii,
+} from "@/components/admin/products/mocks";
 
 function buildDetaliiFromMocks(variantId: string): VariantaDetalii | undefined {
   const match = mockProducts

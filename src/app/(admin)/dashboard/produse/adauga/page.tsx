@@ -4,8 +4,8 @@ import {
   categories,
   existingProducts,
   subcategories,
-} from "@/features/products/mocks";
-import { AddProductWizardClient } from "@/features/products/add/components/AddProductWizardClient";
+} from "@/components/admin/products/mocks";
+import { AddProductWizardClient } from "@/components/admin/products/add/components/AddProductWizardClient";
 
 export default function AddProductPage() {
   return (
