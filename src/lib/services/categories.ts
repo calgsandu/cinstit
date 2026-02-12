@@ -167,7 +167,7 @@ export const createCategory = async (payload: CategoryPayload) => {
 };
 
 export const updateCategory = async (id: number, payload: CategoryPayload) => {
-  await db
+  const [updated] = await db
     .update(categorii)
     .set({
       nume: payload.name.trim(),
@@ -177,24 +177,45 @@ export const updateCategory = async (id: number, payload: CategoryPayload) => {
       metaTitle: normalizeOptional(payload.metaTitle),
       metaDescription: normalizeOptional(payload.metaDescription),
     })
-    .where(and(eq(categorii.id, id), isNull(categorii.deletedAt)));
+    .where(and(eq(categorii.id, id), isNull(categorii.deletedAt)))
+    .returning({ id: categorii.id });
+
+  if (!updated) {
+    throw new Error("Categoria nu poate fi actualizata.");
+  }
 };
 
 export const deleteCategory = async (id: number) => {
   const deletedAt = new Date().toISOString();
 
-  await db
-    .update(subcategorii)
-    .set({ deletedAt })
-    .where(and(eq(subcategorii.categorieId, id), isNull(subcategorii.deletedAt)));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(subcategorii)
+      .set({ deletedAt })
+      .where(
+        and(eq(subcategorii.categorieId, id), isNull(subcategorii.deletedAt)),
+      );
 
-  await db
-    .update(categorii)
-    .set({ deletedAt })
-    .where(and(eq(categorii.id, id), isNull(categorii.deletedAt)));
+    await tx
+      .update(categorii)
+      .set({ deletedAt })
+      .where(and(eq(categorii.id, id), isNull(categorii.deletedAt)));
+  });
 };
 
 export const createSubcategory = async (payload: SubcategoryPayload) => {
+  const [parentCategory] = await db
+    .select({ id: categorii.id })
+    .from(categorii)
+    .where(
+      and(eq(categorii.id, payload.categoryId), isNull(categorii.deletedAt)),
+    )
+    .limit(1);
+
+  if (!parentCategory) {
+    throw new Error("Categoria parinte nu exista sau este inactiva.");
+  }
+
   const [created] = await db
     .insert(subcategorii)
     .values({
@@ -217,7 +238,7 @@ export const updateSubcategory = async (
   id: number,
   payload: Omit<SubcategoryPayload, "categoryId">,
 ) => {
-  await db
+  const [updated] = await db
     .update(subcategorii)
     .set({
       nume: payload.name.trim(),
@@ -225,7 +246,12 @@ export const updateSubcategory = async (
       metaTitle: normalizeOptional(payload.metaTitle),
       metaDescription: normalizeOptional(payload.metaDescription),
     })
-    .where(and(eq(subcategorii.id, id), isNull(subcategorii.deletedAt)));
+    .where(and(eq(subcategorii.id, id), isNull(subcategorii.deletedAt)))
+    .returning({ id: subcategorii.id });
+
+  if (!updated) {
+    throw new Error("Subcategoria nu poate fi actualizata.");
+  }
 };
 
 export const deleteSubcategory = async (id: number) => {
@@ -238,45 +264,85 @@ export const deleteSubcategory = async (id: number) => {
 };
 
 export const restoreCategory = async (id: number) => {
-  await db
-    .update(categorii)
-    .set({ deletedAt: null })
-    .where(eq(categorii.id, id));
-  await db
-    .update(subcategorii)
-    .set({ deletedAt: null })
-    .where(eq(subcategorii.categorieId, id));
+  await db.transaction(async (tx) => {
+    const [categoryRow] = await tx
+      .select({ deletedAt: categorii.deletedAt })
+      .from(categorii)
+      .where(eq(categorii.id, id))
+      .limit(1);
+
+    if (!categoryRow) {
+      throw new Error("Categoria nu a fost gasita.");
+    }
+
+    await tx.update(categorii).set({ deletedAt: null }).where(eq(categorii.id, id));
+
+    // Restore only subcategories soft-deleted in the same category-delete wave.
+    if (categoryRow.deletedAt) {
+      await tx
+        .update(subcategorii)
+        .set({ deletedAt: null })
+        .where(
+          and(
+            eq(subcategorii.categorieId, id),
+            eq(subcategorii.deletedAt, categoryRow.deletedAt),
+          ),
+        );
+    }
+  });
 };
 
 export const hardDeleteCategory = async (id: number) => {
-  const subcategoryIds = await db
-    .select({ id: subcategorii.id })
-    .from(subcategorii)
-    .where(eq(subcategorii.categorieId, id));
+  await db.transaction(async (tx) => {
+    const subcategoryIds = await tx
+      .select({ id: subcategorii.id })
+      .from(subcategorii)
+      .where(eq(subcategorii.categorieId, id));
 
-  const ids = subcategoryIds.map((item) => item.id);
+    const ids = subcategoryIds.map((item) => item.id);
 
-  if (ids.length > 0) {
-    const usage = await db
-      .select({ total: count(produse.id) })
-      .from(produse)
-      .where(inArray(produse.subcategorieId, ids));
-    const linkedProducts = Number(usage[0]?.total ?? 0);
+    if (ids.length > 0) {
+      const usage = await tx
+        .select({ total: count(produse.id) })
+        .from(produse)
+        .where(inArray(produse.subcategorieId, ids));
+      const linkedProducts = Number(usage[0]?.total ?? 0);
 
-    if (linkedProducts > 0) {
-      throw new Error(
-        "Categoria are subcategorii folosite de produse si nu poate fi stearsa definitiv.",
-      );
+      if (linkedProducts > 0) {
+        throw new Error(
+          "Categoria are subcategorii folosite de produse si nu poate fi stearsa definitiv.",
+        );
+      }
     }
-  }
 
-  if (ids.length > 0) {
-    await db.delete(subcategorii).where(eq(subcategorii.categorieId, id));
-  }
-  await db.delete(categorii).where(eq(categorii.id, id));
+    if (ids.length > 0) {
+      await tx.delete(subcategorii).where(eq(subcategorii.categorieId, id));
+    }
+    await tx.delete(categorii).where(eq(categorii.id, id));
+  });
 };
 
 export const restoreSubcategory = async (id: number) => {
+  const [subcategory] = await db
+    .select({ id: subcategorii.id, categoryId: subcategorii.categorieId })
+    .from(subcategorii)
+    .where(eq(subcategorii.id, id))
+    .limit(1);
+
+  if (!subcategory) {
+    throw new Error("Subcategoria nu a fost gasita.");
+  }
+
+  const [parentCategory] = await db
+    .select({ deletedAt: categorii.deletedAt })
+    .from(categorii)
+    .where(eq(categorii.id, subcategory.categoryId))
+    .limit(1);
+
+  if (!parentCategory || parentCategory.deletedAt) {
+    throw new Error("Nu poti reactiva subcategoria cat timp categoria este inactiva.");
+  }
+
   await db
     .update(subcategorii)
     .set({ deletedAt: null })
@@ -306,51 +372,57 @@ export const upsertSubcategoryAttributes = async ({
   subcategoryId: number;
   attributeIds: number[];
 }) => {
-  await db
-    .delete(subcategoriiAtribute)
-    .where(eq(subcategoriiAtribute.subcategorieId, subcategoryId));
+  const dedupedAttributeIds = Array.from(new Set(attributeIds));
 
-  if (attributeIds.length === 0) {
-    return;
-  }
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(subcategoriiAtribute)
+      .where(eq(subcategoriiAtribute.subcategorieId, subcategoryId));
 
-  await db.insert(subcategoriiAtribute).values(
-    attributeIds.map((attributeId) => ({
-      subcategorieId: subcategoryId,
-      atributId: attributeId,
-    })),
-  );
+    if (dedupedAttributeIds.length === 0) {
+      return;
+    }
+
+    await tx.insert(subcategoriiAtribute).values(
+      dedupedAttributeIds.map((attributeId) => ({
+        subcategorieId: subcategoryId,
+        atributId: attributeId,
+      })),
+    );
+  });
 };
 
 export const createAttribute = async (payload: AttributePayload) => {
-  const [created] = await db
-    .insert(atribute)
-    .values({
-      nume: payload.name.trim(),
-      slug: payload.slug.trim(),
-      tipValoare: payload.valueType,
-      esteFiltrabil: payload.isFilterable,
-      esteVizibil: payload.isVisible,
-    })
-    .returning({ id: atribute.id });
+  return db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(atribute)
+      .values({
+        nume: payload.name.trim(),
+        slug: payload.slug.trim(),
+        tipValoare: payload.valueType,
+        esteFiltrabil: payload.isFilterable,
+        esteVizibil: payload.isVisible,
+      })
+      .returning({ id: atribute.id });
 
-  if (!created) {
-    throw new Error("Nu s-a putut crea atributul.");
-  }
+    if (!created) {
+      throw new Error("Nu s-a putut crea atributul.");
+    }
 
-  if (payload.values.length > 0) {
-    await db.insert(valoriAtribute).values(
-      payload.values.map((item) => ({
-        atributId: created.id,
-        eticheta: item.label.trim(),
-        valoare: item.value.trim(),
-        unitate: normalizeOptional(item.unit),
-        slug: item.slug.trim(),
-      })),
-    );
-  }
+    if (payload.values.length > 0) {
+      await tx.insert(valoriAtribute).values(
+        payload.values.map((item) => ({
+          atributId: created.id,
+          eticheta: item.label.trim(),
+          valoare: item.value.trim(),
+          unitate: normalizeOptional(item.unit),
+          slug: item.slug.trim(),
+        })),
+      );
+    }
 
-  return created.id;
+    return created.id;
+  });
 };
 
 export const deleteAttribute = async (attributeId: number) => {
@@ -396,10 +468,11 @@ export const ensureAttributeIdsExist = async (attributeIds: number[]) => {
     return [] as number[];
   }
 
+  const uniqueIds = Array.from(new Set(attributeIds));
   const rows = await db
     .select({ id: atribute.id })
     .from(atribute)
-    .where(inArray(atribute.id, attributeIds));
+    .where(and(inArray(atribute.id, uniqueIds), isNull(atribute.deletedAt)));
 
   return rows.map((item) => item.id);
 };

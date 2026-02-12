@@ -538,7 +538,7 @@ function SubcategoryRow({ categoryId, subcategory }: SubcategoryRowProps) {
       <div className="col-span-2 min-w-0">
         <span
           className={cn(
-            "text-sm font-mono px-2 py-1 rounded break-all inline-block max-w-full",
+            "text-sm font-mono px-2 py-1 rounded inline-block max-w-full whitespace-normal break-words",
             isActive
               ? "text-cinstit-brown/60 bg-cinstit-secondary"
               : "text-gray-600 bg-gray-200",

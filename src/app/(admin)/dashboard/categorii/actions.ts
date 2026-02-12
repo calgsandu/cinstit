@@ -133,6 +133,11 @@ export const saveSubcategoryAttributesAction = async (payload: {
 }) => {
   const input = parseOrThrow(subcategoryAttributesSaveSchema, payload);
   const existingIds = await ensureAttributeIdsExist(input.attributeIds);
+  const uniqueRequestedCount = new Set(input.attributeIds).size;
+
+  if (existingIds.length !== uniqueRequestedCount) {
+    throw new Error("Unele atribute selectate nu mai sunt disponibile.");
+  }
 
   await upsertSubcategoryAttributes({
     subcategoryId: input.subcategoryId,

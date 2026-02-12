@@ -252,6 +252,9 @@ export function CategoriesProvider({
     setSelectedCategoryId(categoryId);
     setSelectedSubcategoryId(subcategory.id);
     setSelectedAttributes([...subcategory.attributeIds]);
+    setAttributeSearch("");
+    setCustomAttributeIds([]);
+    resetNewAttributeForm();
     setModalType("attributes");
   };
 
@@ -261,6 +264,9 @@ export function CategoriesProvider({
     setSelectedCategoryId(null);
     setSelectedSubcategoryId(null);
     setSelectedAttributes([]);
+    setAttributeSearch("");
+    setCustomAttributeIds([]);
+    resetNewAttributeForm();
   };
 
   const handleCategoryNameChange = (value: string) => {
@@ -339,8 +345,16 @@ export function CategoriesProvider({
         });
 
         applySnapshot(result);
-        setSelectedAttributes((prev) => [...prev, result.createdAttributeId]);
-        setCustomAttributeIds((prev) => [...prev, result.createdAttributeId]);
+        setSelectedAttributes((prev) =>
+          prev.includes(result.createdAttributeId)
+            ? prev
+            : [...prev, result.createdAttributeId],
+        );
+        setCustomAttributeIds((prev) =>
+          prev.includes(result.createdAttributeId)
+            ? prev
+            : [...prev, result.createdAttributeId],
+        );
         resetNewAttributeForm();
       } catch (error) {
         const message =

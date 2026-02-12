@@ -17,12 +17,17 @@ import type {
   Product,
   ProductVariant,
 } from "@/components/admin/products/types";
+import {
+  softDeleteProductAction,
+  updateProductBasicAction,
+} from "@/app/(admin)/dashboard/produse/actions";
 
 type ProductsListClientProps = {
   products: Product[];
 };
 
 export function ProductsListClient({ products }: ProductsListClientProps) {
+  const [rows, setRows] = useState<Product[]>(products);
   const [expandedRows, setExpandedRows] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>("");
@@ -44,7 +49,7 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
   const getTotalStock = (variants: ProductVariant[]) =>
     variants.reduce((acc, v) => acc + v.stock, 0);
 
-  const sortedProducts = [...products].sort((a, b) => {
+  const sortedProducts = [...rows].sort((a, b) => {
     if (a.status === b.status) return 0;
     return a.status === "Activ" ? -1 : 1;
   });
@@ -366,7 +371,37 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        alert("TODO: Editeaza produs");
+                        const nextName = prompt(
+                          "Nume produs",
+                          product.name,
+                        )?.trim();
+                        if (!nextName) return;
+                        const nextSlug = prompt(
+                          "Slug produs",
+                          product.name
+                            .toLowerCase()
+                            .replace(/[^\w\s-]/g, "")
+                            .replace(/\s+/g, "-")
+                            .replace(/-+/g, "-")
+                            .trim(),
+                        )?.trim();
+                        if (!nextSlug) return;
+                        void (async () => {
+                          try {
+                            const snapshot = await updateProductBasicAction({
+                              productId: product.dbId,
+                              name: nextName,
+                              slug: nextSlug,
+                            });
+                            setRows(snapshot);
+                          } catch (error) {
+                            alert(
+                              error instanceof Error
+                                ? error.message
+                                : "Nu s-a putut actualiza produsul.",
+                            );
+                          }
+                        })();
                       }}
                       className={cn(
                         "p-2 rounded-full transition-colors",
@@ -385,7 +420,20 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
                         if (
                           confirm("Esti sigur ca vrei sa stergi acest produs?")
                         ) {
-                          alert("TODO: Sterge produs");
+                          void (async () => {
+                            try {
+                              const snapshot = await softDeleteProductAction({
+                                productId: product.dbId,
+                              });
+                              setRows(snapshot);
+                            } catch (error) {
+                              alert(
+                                error instanceof Error
+                                  ? error.message
+                                  : "Nu s-a putut sterge produsul.",
+                              );
+                            }
+                          })();
                         }
                       }}
                       className={cn(

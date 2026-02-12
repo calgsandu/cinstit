@@ -4,6 +4,7 @@ const slugSchema = z
   .string()
   .trim()
   .min(1, "Slug-ul este obligatoriu.")
+  .max(255, "Slug-ul este prea lung.")
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug invalid.");
 
 const positiveIdStringSchema = z
@@ -13,10 +14,24 @@ const positiveIdStringSchema = z
   .transform((value) => Number(value))
   .refine((value) => Number.isInteger(value) && value > 0, "ID invalid.");
 
-const optionalTextSchema = z
+const optionalLongTextSchema = z
   .string()
   .trim()
   .max(500, "Camp prea lung.")
+  .optional()
+  .transform((value) => (value && value.length > 0 ? value : undefined));
+
+const optionalMetaTitleSchema = z
+  .string()
+  .trim()
+  .max(255, "Meta title este prea lung.")
+  .optional()
+  .transform((value) => (value && value.length > 0 ? value : undefined));
+
+const optionalUrlSchema = z
+  .string()
+  .trim()
+  .max(2048, "URL-ul este prea lung.")
   .optional()
   .transform((value) => (value && value.length > 0 ? value : undefined));
 
@@ -49,10 +64,10 @@ export const categorySaveSchema = z.object({
   id: positiveIdStringSchema.optional(),
   name: requiredNameSchema,
   slug: slugSchema,
-  icon: optionalTextSchema,
-  image: optionalTextSchema,
-  metaTitle: optionalTextSchema,
-  metaDescription: optionalTextSchema,
+  icon: optionalLongTextSchema,
+  image: optionalUrlSchema,
+  metaTitle: optionalMetaTitleSchema,
+  metaDescription: optionalLongTextSchema,
 });
 
 export const subcategorySaveSchema = z.object({
@@ -60,8 +75,8 @@ export const subcategorySaveSchema = z.object({
   categoryId: positiveIdStringSchema,
   name: requiredNameSchema,
   slug: slugSchema,
-  metaTitle: optionalTextSchema,
-  metaDescription: optionalTextSchema,
+  metaTitle: optionalMetaTitleSchema,
+  metaDescription: optionalLongTextSchema,
 });
 
 export const subcategoryAttributesSaveSchema = z.object({

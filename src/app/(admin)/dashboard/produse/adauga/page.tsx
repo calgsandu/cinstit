@@ -1,22 +1,7 @@
-import {
-  attributes,
-  brands,
-  categories,
-  existingProducts,
-  subcategories,
-} from "@/components/admin/products/mocks";
 import { AddProductWizardClient } from "@/components/admin/products/add/components/AddProductWizardClient";
+import { getAddProductWizardData } from "@/lib/services/products";
 
-export default function AddProductPage() {
-  return (
-    <AddProductWizardClient
-      data={{
-        existingProducts,
-        categories,
-        subcategories,
-        brands,
-        attributes,
-      }}
-    />
-  );
+export default async function AddProductPage() {
+  const data = await getAddProductWizardData();
+  return <AddProductWizardClient data={data} />;
 }

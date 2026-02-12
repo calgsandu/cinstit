@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect, type ReactNode } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Tag,
@@ -27,120 +27,44 @@ import type {
   TipPret,
 } from "@/components/admin/products/types";
 import {
-  attributeOptions,
   motivLabels,
   tipPretLabels,
-  mockProducts,
-  varianteDetalii,
 } from "@/components/admin/products/mocks";
+import {
+  adjustVariantStockAction,
+  closeVariantPriceAction,
+  deleteVariantAttributeAction,
+  deleteVariantImageAction,
+  saveVariantAttributeAction,
+  saveVariantImageAction,
+  saveVariantPriceAction,
+  updateVariantMetaAction,
+} from "@/app/(admin)/dashboard/produse/actions";
 import {
   formatDate,
   getActivePrice,
-  overlaps,
 } from "@/components/admin/products/utils";
 import Image from "next/image";
 
 type VariantDetailsClientProps = {
-  initialDetalii?: VariantaDetalii;
-};
-
-const resolveDetaliiFromId = (
-  variantId: string,
-): VariantaDetalii | undefined => {
-  const cached =
-    varianteDetalii[variantId] ??
-    Object.values(varianteDetalii).find(
-      (entry) => String(entry.varianta.dbId) === variantId,
-    );
-  if (cached) return structuredClone(cached);
-
-  const match = mockProducts
-    .flatMap((product) =>
-      product.variants.map((variant) => ({ product, variant })),
-    )
-    .find(
-      ({ variant }) =>
-        variant.id === variantId || String(variant.dbId) === variantId,
-    );
-
-  if (!match) return undefined;
-
-  const { product, variant } = match;
-  const produsId = product.dbId ?? Number(product.id) ?? 0;
-  const variantaDbId = variant.dbId ?? produsId;
-  const nowIso = new Date().toISOString();
-
-  return {
-    varianta: {
-      id: variant.id,
-      dbId: variantaDbId,
-      produsId: Number.isFinite(produsId) ? produsId : 0,
-      produs: {
-        id: Number.isFinite(produsId) ? produsId : 0,
-        nume: product.name,
-        brand: { id: 0, nume: product.brand },
-        subcategorie: { id: 0, nume: product.subcategory },
-      },
-      slug: `${product.name}-${variant.sku}`.toLowerCase().replace(/\s+/g, "-"),
-      sku: variant.sku,
-      esteActiva: product.status === "Activ",
-      esteNou: false,
-      esteTop: false,
-      createdAt: nowIso,
-      deletedAt: product.status === "Activ" ? null : nowIso,
-    },
-    preturi: [
-      {
-        id: 0,
-        variantaProdusId: Number.isFinite(variantaDbId) ? variantaDbId : 0,
-        tip: "standard",
-        valoare: variant.price,
-        valuta: "LEI",
-        validDin: nowIso,
-      },
-    ],
-    atribute: [],
-    imagini: [
-      {
-        id: 0,
-        variantaProdusId: Number.isFinite(variantaDbId) ? variantaDbId : 0,
-        url: variant.image,
-        alt: variant.name,
-        estePrincipala: true,
-      },
-    ],
-    stoc: {
-      curent: variant.stock,
-      istoric: [],
-    },
-  };
+  initialDetalii: VariantaDetalii;
+  variantId: number;
+  attributeOptions: {
+    id: number;
+    nume: string;
+    slug: string;
+    valori: { id: number; valoare: string; slug: string }[];
+  }[];
 };
 
 export function VariantDetailsClient({
   initialDetalii,
-}: VariantDetailsClientProps) {
-  const params = useParams<{ id: string }>();
-  const rawId = params?.id ? decodeURIComponent(params.id).trim() : "";
-  const resolvedDetalii = useMemo(() => {
-    if (initialDetalii) return structuredClone(initialDetalii);
-    return rawId ? resolveDetaliiFromId(rawId) : undefined;
-  }, [initialDetalii, rawId]);
-
-  const key =
-    rawId || (initialDetalii ? String(initialDetalii.varianta.id) : "missing");
-  return (
-    <VariantDetailsClientInner key={key} initialDetalii={resolvedDetalii} />
-  );
-}
-
-function VariantDetailsClientInner({
-  initialDetalii,
+  variantId,
+  attributeOptions,
 }: VariantDetailsClientProps) {
   const router = useRouter();
 
-  const [detalii, setDetalii] = useState<VariantaDetalii | undefined>(() =>
-    initialDetalii ? structuredClone(initialDetalii) : undefined,
-  );
+  const [detalii, setDetalii] = useState<VariantaDetalii | undefined>(() => structuredClone(initialDetalii));
   const [priceModal, setPriceModal] = useState<{
     mode: "create" | "edit";
     price?: Pret;
@@ -162,34 +86,34 @@ function VariantDetailsClientInner({
     if (!confirm("Esti sigur ca vrei sa stergi acest atribut?")) {
       return;
     }
-    setDetalii((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        atribute: prev.atribute.filter((atribut) => atribut.id !== attributeId),
-      };
-    });
+    void (async () => {
+      try {
+        const snapshot = await deleteVariantAttributeAction({
+          variantId,
+          linkId: attributeId,
+        });
+        setDetalii(snapshot);
+      } catch (error) {
+        alert(error instanceof Error ? error.message : "Nu s-a putut sterge atributul.");
+      }
+    })();
   };
 
   const handleDeleteImage = (imageId: number) => {
     if (!confirm("Stergi aceasta imagine?")) {
       return;
     }
-    setDetalii((prev) => {
-      if (!prev) return prev;
-      const remaining = prev.imagini.filter((img) => img.id !== imageId);
-      const hasPrincipal = remaining.some((img) => img.estePrincipala);
-      const normalized = hasPrincipal
-        ? remaining
-        : remaining.map((img, idx) => ({
-            ...img,
-            estePrincipala: idx === 0,
-          }));
-      return {
-        ...prev,
-        imagini: normalized,
-      };
-    });
+    void (async () => {
+      try {
+        const snapshot = await deleteVariantImageAction({
+          variantId,
+          imageId,
+        });
+        setDetalii(snapshot);
+      } catch (error) {
+        alert(error instanceof Error ? error.message : "Nu s-a putut sterge imaginea.");
+      }
+    })();
   };
 
   const pretActiv = useMemo(
@@ -212,12 +136,9 @@ function VariantDetailsClientInner({
           )}
         >
           <p className={cn("text-2xl font-bold", "font-anton")}>
-            Varianta nu exista in cache-ul local.
+            Varianta nu a fost gasita.
           </p>
-          <p>
-            Verifica daca varianta a fost adaugata in schema drizzle sau
-            actualizeaza mock-urile.
-          </p>
+          <p>Verifica daca varianta exista in baza de date.</p>
           <button
             onClick={() => router.push("/dashboard/produse/vizualizare")}
             className="px-6 py-3 rounded-full bg-cinstit-brown text-cinstit-secondary font-semibold"
@@ -284,7 +205,7 @@ function VariantDetailsClientInner({
                 )}
                 {pretActiv && (
                   <span className="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide bg-cinstit-brown text-cinstit-secondary">
-                    Pret activ: {tipPretLabels[pretActiv.tip]}
+                    Pret activ: {tipPretLabels[pretActiv.tip as TipPret]}
                   </span>
                 )}
               </div>
@@ -352,7 +273,7 @@ function VariantDetailsClientInner({
                       </p>
                       <p className="text-sm text-cinstit-brown/70 mt-1">
                         {pretActiv
-                          ? tipPretLabels[pretActiv.tip]
+                          ? tipPretLabels[pretActiv.tip as TipPret]
                           : "Nu exista pret activ"}
                       </p>
                     </div>
@@ -433,11 +354,23 @@ function VariantDetailsClientInner({
                         onEdit={() =>
                           setPriceModal({ mode: "edit", price: pret })
                         }
-                        onClose={() =>
-                          alert(
-                            `TODO: seteaza validPana pentru pretul ${pret.id} la acum`,
-                          )
-                        }
+                        onClose={() => {
+                          void (async () => {
+                            try {
+                              const snapshot = await closeVariantPriceAction({
+                                variantId,
+                                priceId: pret.id,
+                              });
+                              setDetalii(snapshot);
+                            } catch (error) {
+                              alert(
+                                error instanceof Error
+                                  ? error.message
+                                  : "Nu s-a putut inchide pretul.",
+                              );
+                            }
+                          })();
+                        }}
                       />
                     ))}
                   </div>
@@ -548,16 +481,24 @@ function VariantDetailsClientInner({
                   key={imagine.id}
                   imagine={imagine}
                   onSetPrimary={() => {
-                    setDetalii((prev) => {
-                      if (!prev) return prev;
-                      return {
-                        ...prev,
-                        imagini: prev.imagini.map((img) => ({
-                          ...img,
-                          estePrincipala: img.id === imagine.id,
-                        })),
-                      };
-                    });
+                    void (async () => {
+                      try {
+                        const snapshot = await saveVariantImageAction({
+                          variantId,
+                          imageId: imagine.id,
+                          url: imagine.url,
+                          alt: imagine.alt,
+                          isPrimary: true,
+                        });
+                        setDetalii(snapshot);
+                      } catch (error) {
+                        alert(
+                          error instanceof Error
+                            ? error.message
+                            : "Nu s-a putut seta imaginea principala.",
+                        );
+                      }
+                    })();
                   }}
                   onEdit={() => setImageModal({ mode: "edit", image: imagine })}
                   onDelete={() => handleDeleteImage(imagine.id)}
@@ -611,62 +552,30 @@ function VariantDetailsClientInner({
             price={priceModal.price}
             onClose={() => setPriceModal(null)}
             onSubmit={(payload) => {
-              if (!detalii) return;
-
-              const shouldValidateOverlap =
-                payload.tip === "promo" || payload.tip === "reducere";
-              if (shouldValidateOverlap) {
-                const hasOverlap = detalii.preturi
-                  .filter((p) => p.tip === payload.tip)
-                  .filter((p) =>
-                    priceModal.mode === "edit" && priceModal.price
-                      ? p.id !== priceModal.price.id
-                      : true,
-                  )
-                  .some((p) =>
-                    overlaps(
-                      p.validDin,
-                      p.validPana,
-                      payload.validDin,
-                      payload.validPana || undefined,
-                    ),
-                  );
-
-                if (hasOverlap) {
+              void (async () => {
+                try {
+                  const snapshot = await saveVariantPriceAction({
+                    variantId,
+                    priceId:
+                      priceModal.mode === "edit"
+                        ? priceModal.price?.id
+                        : undefined,
+                    tip: payload.tip,
+                    valoare: payload.valoare,
+                    valuta: payload.valuta,
+                    validDin: payload.validDin,
+                    validPana: payload.validPana,
+                  });
+                  setDetalii(snapshot);
+                  setPriceModal(null);
+                } catch (error) {
                   alert(
-                    payload.tip === "promo"
-                      ? "Exista deja o promotie care se suprapune in acelasi interval. Inchide/editeaza promotia existenta sau alege un interval diferit."
-                      : "Exista deja o reducere care se suprapune in acelasi interval. Inchide/editeaza reducerea existenta sau alege un interval diferit.",
+                    error instanceof Error
+                      ? error.message
+                      : "Nu s-a putut salva pretul.",
                   );
-                  return;
                 }
-              }
-
-              setDetalii((prev) => {
-                if (!prev) return prev;
-                if (priceModal.mode === "edit" && priceModal.price) {
-                  return {
-                    ...prev,
-                    preturi: prev.preturi.map((existing) =>
-                      existing.id === priceModal.price?.id
-                        ? { ...existing, ...payload }
-                        : existing,
-                    ),
-                  };
-                }
-                return {
-                  ...prev,
-                  preturi: [
-                    ...prev.preturi,
-                    {
-                      id: Date.now(),
-                      variantaProdusId: prev.varianta.dbId,
-                      ...payload,
-                    },
-                  ],
-                };
-              });
-              setPriceModal(null);
+              })();
             }}
           />
         )}
@@ -675,27 +584,24 @@ function VariantDetailsClientInner({
             currentStock={detalii.stoc.curent}
             onClose={() => setStockModalOpen(false)}
             onSubmit={(payload) => {
-              setDetalii((prev) => {
-                if (!prev) return prev;
-                const newStoc = prev.stoc.curent + payload.delta;
-                return {
-                  ...prev,
-                  stoc: {
-                    curent: newStoc,
-                    istoric: [
-                      {
-                        id: Date.now(),
-                        variantaProdusId: prev.varianta.dbId,
-                        stocActual: newStoc,
-                        createdAt: new Date().toISOString(),
-                        ...payload,
-                      },
-                      ...prev.stoc.istoric,
-                    ],
-                  },
-                };
-              });
-              setStockModalOpen(false);
+              void (async () => {
+                try {
+                  const snapshot = await adjustVariantStockAction({
+                    variantId,
+                    delta: payload.delta,
+                    motiv: payload.motiv,
+                    nota: payload.nota,
+                  });
+                  setDetalii(snapshot);
+                  setStockModalOpen(false);
+                } catch (error) {
+                  alert(
+                    error instanceof Error
+                      ? error.message
+                      : "Nu s-a putut salva ajustarea de stoc.",
+                  );
+                }
+              })();
             }}
           />
         )}
@@ -703,6 +609,7 @@ function VariantDetailsClientInner({
           <AttributeModal
             mode={attrModal.mode}
             entry={attrModal.entry}
+            attributeOptions={attributeOptions}
             existingAttributeIds={detalii.atribute
               .filter((item) => item.id !== attrModal.entry?.id)
               .map((item) => item.atribut.id)}
@@ -711,53 +618,30 @@ function VariantDetailsClientInner({
               .map((item) => item.atribut.slug.toLowerCase())}
             onClose={() => setAttrModal(null)}
             onSubmit={(payload) => {
-              setDetalii((prev) => {
-                if (!prev) return prev;
-                if (attrModal.mode === "edit" && attrModal.entry) {
-                  return {
-                    ...prev,
-                    atribute: prev.atribute.map((item) =>
-                      item.id === attrModal.entry?.id
-                        ? {
-                            ...item,
-                            atribut: {
-                              id: payload.atributId ?? item.atribut.id,
-                              nume: payload.nume,
-                              slug: payload.slug,
-                            },
-                            valoare: {
-                              id: payload.valoareId ?? item.valoare.id,
-                              valoare: payload.valoare,
-                              slug: payload.valoareSlug,
-                            },
-                          }
-                        : item,
-                    ),
-                  };
+              void (async () => {
+                try {
+                  if (!payload.atributId || !payload.valoareId) {
+                    throw new Error(
+                      "Alege un atribut si o valoare existenta.",
+                    );
+                  }
+                  const snapshot = await saveVariantAttributeAction({
+                    variantId,
+                    linkId:
+                      attrModal.mode === "edit" ? attrModal.entry?.id : undefined,
+                    attributeId: payload.atributId,
+                    valueId: payload.valoareId,
+                  });
+                  setDetalii(snapshot);
+                  setAttrModal(null);
+                } catch (error) {
+                  alert(
+                    error instanceof Error
+                      ? error.message
+                      : "Nu s-a putut salva atributul.",
+                  );
                 }
-                const newAttrId = payload.atributId ?? Date.now();
-                const newValueId = payload.valoareId ?? newAttrId + 1;
-                return {
-                  ...prev,
-                  atribute: [
-                    ...prev.atribute,
-                    {
-                      id: Date.now(),
-                      atribut: {
-                        id: newAttrId,
-                        nume: payload.nume,
-                        slug: payload.slug,
-                      },
-                      valoare: {
-                        id: newValueId,
-                        valoare: payload.valoare,
-                        slug: payload.valoareSlug,
-                      },
-                    },
-                  ],
-                };
-              });
-              setAttrModal(null);
+              })();
             }}
           />
         )}
@@ -767,53 +651,26 @@ function VariantDetailsClientInner({
             image={imageModal.image}
             onClose={() => setImageModal(null)}
             onSubmit={(payload) => {
-              setDetalii((prev) => {
-                if (!prev) return prev;
-                const setPrincipal = (list: ImagineProdus[], id: number) =>
-                  list.map((img) => ({
-                    ...img,
-                    estePrincipala: img.id === id,
-                  }));
-                if (imageModal.mode === "edit" && imageModal.image) {
-                  const targetId = imageModal.image.id;
-                  let updated = prev.imagini.map((img) =>
-                    img.id === targetId
-                      ? {
-                          ...img,
-                          url: payload.url,
-                          alt: payload.alt,
-                        }
-                      : img,
-                  );
-                  if (payload.estePrincipala) {
-                    updated = setPrincipal(updated, targetId);
-                  }
-                  return {
-                    ...prev,
-                    imagini: updated,
-                  };
-                }
-                const newImageId = Date.now();
-                let newImages: ImagineProdus[] = [
-                  ...prev.imagini,
-                  {
-                    id: newImageId,
-                    variantaProdusId: prev.varianta.dbId,
+              void (async () => {
+                try {
+                  const snapshot = await saveVariantImageAction({
+                    variantId,
+                    imageId:
+                      imageModal.mode === "edit" ? imageModal.image?.id : undefined,
                     url: payload.url,
                     alt: payload.alt,
-                    estePrincipala:
-                      payload.estePrincipala || prev.imagini.length === 0,
-                  },
-                ];
-                if (payload.estePrincipala || prev.imagini.length === 0) {
-                  newImages = setPrincipal(newImages, newImageId);
+                    isPrimary: payload.estePrincipala,
+                  });
+                  setDetalii(snapshot);
+                  setImageModal(null);
+                } catch (error) {
+                  alert(
+                    error instanceof Error
+                      ? error.message
+                      : "Nu s-a putut salva imaginea.",
+                  );
                 }
-                return {
-                  ...prev,
-                  imagini: newImages,
-                };
-              });
-              setImageModal(null);
+              })();
             }}
           />
         )}
@@ -829,25 +686,27 @@ function VariantDetailsClientInner({
             }}
             onClose={() => setVariantModal(false)}
             onSubmit={(payload) => {
-              setDetalii((prev) => {
-                if (!prev) return prev;
-                return {
-                  ...prev,
-                  varianta: {
-                    ...prev.varianta,
+              void (async () => {
+                try {
+                  const snapshot = await updateVariantMetaAction({
+                    variantId,
+                    productName: payload.numeProdus,
                     slug: payload.slug,
                     sku: payload.sku,
-                    esteActiva: payload.esteActiva,
-                    esteNou: payload.esteNou,
-                    esteTop: payload.esteTop,
-                    produs: {
-                      ...prev.varianta.produs,
-                      nume: payload.numeProdus,
-                    },
-                  },
-                };
-              });
-              setVariantModal(false);
+                    isActive: payload.esteActiva,
+                    isNew: payload.esteNou,
+                    isTop: payload.esteTop,
+                  });
+                  setDetalii(snapshot);
+                  setVariantModal(false);
+                } catch (error) {
+                  alert(
+                    error instanceof Error
+                      ? error.message
+                      : "Nu s-au putut salva modificarile variantei.",
+                  );
+                }
+              })();
             }}
           />
         )}
@@ -1706,6 +1565,7 @@ function VariantModal({
 function AttributeModal({
   mode,
   entry,
+  attributeOptions,
   onClose,
   onSubmit,
   existingAttributeIds,
@@ -1713,6 +1573,12 @@ function AttributeModal({
 }: {
   mode: "create" | "edit";
   entry?: VariantaAtribut;
+  attributeOptions: {
+    id: number;
+    nume: string;
+    slug: string;
+    valori: { id: number; valoare: string; slug: string }[];
+  }[];
   onClose: () => void;
   onSubmit: (values: AttributeFormValues) => void;
   existingAttributeIds: number[];

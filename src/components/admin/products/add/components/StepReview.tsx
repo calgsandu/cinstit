@@ -3,11 +3,14 @@
 import { Package, Layers, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAddProductWizard } from "@/components/admin/products/add/AddProductWizardContext";
+import { saveWizardProductAction } from "@/app/(admin)/dashboard/produse/actions";
+import { useRouter } from "next/navigation";
 
 export function StepReview() {
   const { state, actions } = useAddProductWizard();
   const { data } = state;
   const selectedProduct = actions.getSelectedProduct();
+  const router = useRouter();
 
   return (
     <div className="space-y-6">
@@ -194,18 +197,79 @@ export function StepReview() {
         </button>
         <button
           onClick={() => {
-            console.log("Submit:", {
-              productMode: state.productMode,
-              selectedProductId: state.selectedProductId,
-              productName: state.productName,
-              productDescription: state.productDescription,
-              productSlug: state.productSlug,
-              selectedCategory: state.selectedCategory,
-              selectedSubcategory: state.selectedSubcategory,
-              selectedBrand: state.selectedBrand,
-              variants: state.variants,
-            });
-            alert("Produsul a fost adaugat cu succes! (doar UI pentru moment)");
+            void (async () => {
+              try {
+                const payload =
+                  state.productMode === "existing"
+                    ? {
+                        mode: "existing" as const,
+                        productId: Number(state.selectedProductId),
+                        variants: state.variants.map((variant) => ({
+                          slug: variant.slug.trim(),
+                          sku: variant.sku.trim(),
+                          isActive: variant.isActive,
+                          isNew: variant.isNew,
+                          isTop: variant.isTop,
+                          stock: Number(variant.stock || "0"),
+                          prices: variant.prices.map((price) => ({
+                            value: Number(price.value),
+                            type: price.type,
+                          })),
+                          images: variant.images.map((image) => ({
+                            url: image.url.trim(),
+                            alt: image.alt.trim(),
+                            isPrimary: image.isPrimary,
+                          })),
+                          attributes: variant.attributes.map((attribute) => ({
+                            attributeId: Number(attribute.attributeId),
+                            value: attribute.value.trim(),
+                          })),
+                        })),
+                      }
+                    : {
+                        mode: "new" as const,
+                        product: {
+                          name: state.productName.trim(),
+                          description: state.productDescription.trim() || undefined,
+                          slug: state.productSlug.trim(),
+                          subcategoryId: Number(state.selectedSubcategory),
+                          brandName: state.brandOptions.find(
+                            (brand) => brand.id === state.selectedBrand,
+                          )?.name,
+                        },
+                        variants: state.variants.map((variant) => ({
+                          slug: variant.slug.trim(),
+                          sku: variant.sku.trim(),
+                          isActive: variant.isActive,
+                          isNew: variant.isNew,
+                          isTop: variant.isTop,
+                          stock: Number(variant.stock || "0"),
+                          prices: variant.prices.map((price) => ({
+                            value: Number(price.value),
+                            type: price.type,
+                          })),
+                          images: variant.images.map((image) => ({
+                            url: image.url.trim(),
+                            alt: image.alt.trim(),
+                            isPrimary: image.isPrimary,
+                          })),
+                          attributes: variant.attributes.map((attribute) => ({
+                            attributeId: Number(attribute.attributeId),
+                            value: attribute.value.trim(),
+                          })),
+                        })),
+                      };
+
+                await saveWizardProductAction(payload);
+                router.push("/dashboard/produse/vizualizare");
+              } catch (error) {
+                alert(
+                  error instanceof Error
+                    ? error.message
+                    : "Nu s-a putut salva produsul.",
+                );
+              }
+            })();
           }}
           className={cn(
             "flex items-center gap-2 px-8 py-3 rounded-full font-bold bg-green-600 text-white hover:bg-green-700 transition-all duration-200",
