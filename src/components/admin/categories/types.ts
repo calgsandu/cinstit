@@ -13,6 +13,7 @@ export type Subcategory = {
   id: string;
   name: string;
   slug: string;
+  isActive?: boolean;
   metaTitle?: string;
   metaDescription?: string;
   attributeIds: string[];
@@ -23,6 +24,7 @@ export type Category = {
   id: string;
   name: string;
   slug: string;
+  isActive?: boolean;
   icon?: string;
   image?: string;
   metaTitle?: string;

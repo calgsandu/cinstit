@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import Link from "next/link";
+import { Pencil, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCategories } from "@/context/admin/CategoriesContext";
 
@@ -21,16 +22,28 @@ export function CategoriesHeader({ titleClassName }: CategoriesHeaderProps) {
           Gestioneaza categoriile, subcategoriile si atributele
         </p>
       </div>
-      <button
-        onClick={openAddCategoryModal}
-        className={cn(
-          "w-full md:w-auto justify-center flex items-center gap-2 bg-cinstit-brown text-cinstit-secondary px-6 py-3 rounded-full font-bold hover:bg-cinstit-browndeschis transition-colors",
-          titleClassName,
-        )}
-      >
-        <Plus className="w-5 h-5" strokeWidth={3} />
-        Adauga Categorie
-      </button>
+      <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+        <Link
+          href="/dashboard/atribute"
+          className={cn(
+            "w-full md:w-auto justify-center flex items-center gap-2 bg-cinstit-secondary text-cinstit-brown px-6 py-3 rounded-full font-bold hover:bg-cinstit-highlight transition-colors border border-cinstit-brown",
+            titleClassName,
+          )}
+        >
+          <Pencil className="w-5 h-5" strokeWidth={3} />
+          Atribute
+        </Link>
+        <button
+          onClick={openAddCategoryModal}
+          className={cn(
+            "w-full md:w-auto justify-center flex items-center gap-2 bg-cinstit-brown text-cinstit-secondary px-6 py-3 rounded-full font-bold hover:bg-cinstit-browndeschis transition-colors",
+            titleClassName,
+          )}
+        >
+          <Plus className="w-5 h-5" strokeWidth={3} />
+          Adauga Categorie
+        </button>
+      </div>
     </div>
   );
 }

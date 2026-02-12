@@ -3,6 +3,7 @@ import {
   foreignKey,
   unique,
   uniqueIndex,
+  index,
   check,
   serial,
   integer,
@@ -41,6 +42,13 @@ export const statusPlata = pgEnum("status_plata", [
   "esuat",
 ]);
 export const tipPret = pgEnum("tip_pret", ["standard", "reducere", "promo"]);
+export const tipAdresa = pgEnum("tip_adresa", ["user", "snapshot"]);
+export const tipValoareAtribut = pgEnum("tip_valoare_atribut", [
+  "text",
+  "color",
+  "number",
+  "boolean",
+]);
 
 export const itemeCos = pgTable(
   "iteme_cos",
@@ -56,6 +64,8 @@ export const itemeCos = pgTable(
   },
   (table) => [
     check("iteme_cos_cantitate_positive", sql`${table.cantitate} > 0`),
+    index("iteme_cos_cos_id_idx").on(table.cosId),
+    index("iteme_cos_varianta_produs_id_idx").on(table.variantaProdusId),
     foreignKey({
       columns: [table.cosId],
       foreignColumns: [cosuri.id],
@@ -86,6 +96,7 @@ export const livrari = pgTable(
     status: statusLivrare().default("pregatire"),
   },
   (table) => [
+    index("livrari_comanda_id_idx").on(table.comandaId),
     foreignKey({
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
@@ -119,6 +130,14 @@ export const preturi = pgTable(
       "preturi_valid_interval",
       sql`${table.validPana} is null or ${table.validPana} >= ${table.validDin}`,
     ),
+    index("preturi_varianta_produs_id_idx").on(table.variantaProdusId),
+    index("preturi_varianta_produs_id_tip_idx").on(
+      table.variantaProdusId,
+      table.tip,
+    ),
+    uniqueIndex("preturi_varianta_produs_id_tip_open_unique")
+      .on(table.variantaProdusId, table.tip)
+      .where(sql`${table.validPana} is null`),
     foreignKey({
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
@@ -143,6 +162,7 @@ export const subcategorii = pgTable(
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }),
   },
   (table) => [
+    index("subcategorii_categorie_id_idx").on(table.categorieId),
     foreignKey({
       columns: [table.categorieId],
       foreignColumns: [categorii.id],
@@ -171,6 +191,7 @@ export const varianteProduse = pgTable(
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }),
   },
   (table) => [
+    index("variante_produse_produs_id_idx").on(table.produsId),
     foreignKey({
       columns: [table.produsId],
       foreignColumns: [produse.id],
@@ -185,44 +206,43 @@ export const varianteProduse = pgTable(
   ],
 );
 
-export const adreseComenzi = pgTable(
-  "adrese_comenzi",
+export const adrese = pgTable(
+  "adrese",
   {
     id: serial().primaryKey().notNull(),
-    comandaId: integer("comanda_id").notNull(),
-    strada: varchar({ length: 255 }).notNull(),
+    userId: text("user_id"),
+    tip: tipAdresa().notNull().default("user"),
+    label: varchar({ length: 100 }),
+    numeDestinatar: varchar("nume_destinatar", { length: 255 }),
+    telefon: varchar({ length: 20 }),
     oras: varchar({ length: 100 }).notNull(),
+    strada: varchar({ length: 255 }).notNull(),
     regiune: varchar({ length: 100 }),
     codPostal: varchar("cod_postal", { length: 20 }),
     tara: varchar({ length: 100 }).default("MD"),
+    esteDefault: boolean("este_default").default(false),
+    sursaAdresaId: integer("sursa_adresa_id"),
+    lockedAt: timestamp("locked_at", { withTimezone: true, mode: "string" }),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
     }).defaultNow(),
   },
   (table) => [
+    check(
+      "adrese_snapshot_locked_at",
+      sql`${table.tip} <> 'snapshot' or ${table.lockedAt} is not null`,
+    ),
     foreignKey({
-      columns: [table.comandaId],
-      foreignColumns: [comenzi.id],
-      name: "adrese_comenzi_comanda_id_comenzi_id_fk",
-    }).onDelete("cascade"),
+      columns: [table.sursaAdresaId],
+      foreignColumns: [table.id],
+      name: "adrese_sursa_adresa_id_adrese_id_fk",
+    }).onDelete("set null"),
+    index("adrese_user_id_idx").on(table.userId),
+    uniqueIndex("adrese_user_default_unique")
+      .on(table.userId)
+      .where(sql`${table.tip} = 'user' and ${table.esteDefault} = true`),
   ],
-);
-
-export const adreseUser = pgTable(
-  "adrese_user",
-  {
-    id: serial().primaryKey().notNull(),
-    userId: text("user_id").notNull(),
-    label: varchar({ length: 100 }),
-    oras: varchar({ length: 100 }).notNull(),
-    strada: varchar({ length: 255 }).notNull(),
-    esteDefault: boolean("este_default").default(false),
-    createdAt: timestamp("created_at", {
-      withTimezone: true,
-      mode: "string",
-    }).defaultNow(),
-  },
 );
 
 export const dorinteItems = pgTable(
@@ -237,6 +257,8 @@ export const dorinteItems = pgTable(
     }).defaultNow(),
   },
   (table) => [
+    index("dorinte_items_dorinte_id_idx").on(table.dorinteId),
+    index("dorinte_items_varianta_produs_id_idx").on(table.variantaProdusId),
     foreignKey({
       columns: [table.dorinteId],
       foreignColumns: [dorinte.id],
@@ -272,6 +294,8 @@ export const produse = pgTable(
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }),
   },
   (table) => [
+    index("produse_brand_id_idx").on(table.brandId),
+    index("produse_subcategorie_id_idx").on(table.subcategorieId),
     foreignKey({
       columns: [table.brandId],
       foreignColumns: [branduri.id],
@@ -310,6 +334,8 @@ export const itemeComanda = pgTable(
   (table) => [
     check("iteme_comanda_cantitate_positive", sql`${table.cantitate} > 0`),
     check("iteme_comanda_pret_unitar_positive", sql`${table.pretUnitar} > 0`),
+    index("iteme_comanda_comanda_id_idx").on(table.comandaId),
+    index("iteme_comanda_varianta_produs_id_idx").on(table.variantaProdusId),
     foreignKey({
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
@@ -401,6 +427,10 @@ export const administrareStock = pgTable(
   (table) => [
     check("administrare_stock_delta_nonzero", sql`${table.delta} <> 0`),
     check("administrare_stock_stoc_nonnegative", sql`${table.stocActual} >= 0`),
+    index("administrare_stock_varianta_produs_id_idx").on(
+      table.variantaProdusId,
+    ),
+    index("administrare_stock_comanda_id_idx").on(table.comandaId),
     foreignKey({
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
@@ -414,28 +444,59 @@ export const administrareStock = pgTable(
   ],
 );
 
-export const comenzi = pgTable("comenzi", {
-  id: serial().primaryKey().notNull(),
-  userId: text("user_id"),
-  emailVizitator: varchar("email_vizitator", { length: 255 }),
-  telefon: varchar({ length: 20 }),
-  esteGuest: boolean("este_guest").default(false),
-  subtotal: numeric({ precision: 12, scale: 2 }),
-  taxa: numeric({ precision: 12, scale: 2 }),
-  discount: numeric({ precision: 12, scale: 2 }),
-  total: numeric({ precision: 12, scale: 2 }),
-  status: statusComanda().default("in_asteptare"),
-  createdAt: timestamp("created_at", {
-    withTimezone: true,
-    mode: "string",
-  }).defaultNow(),
-},
-(table)=>[
-  check("comenzi_subtotal_nonnegative", sql`${table.subtotal} is null or ${table.subtotal} >= 0`),
-  check("comenzi_taxa_nonnegative", sql`${table.taxa} is null or ${table.taxa} >= 0`),
-  check("comenzi_discount_nonnegative", sql`${table.discount} is null or ${table.discount} >= 0`),
-  check("comenzi_total_nonnegative", sql`${table.total} is null or ${table.total} >= 0`),
-]);
+export const comenzi = pgTable(
+  "comenzi",
+  {
+    id: serial().primaryKey().notNull(),
+    userId: text("user_id"),
+    emailVizitator: varchar("email_vizitator", { length: 255 }),
+    telefon: varchar({ length: 20 }),
+    esteGuest: boolean("este_guest").default(false),
+    adresaId: integer("adresa_id").notNull(),
+    subtotal: numeric({ precision: 12, scale: 2 }),
+    taxa: numeric({ precision: 12, scale: 2 }),
+    discount: numeric({ precision: 12, scale: 2 }),
+    total: numeric({ precision: 12, scale: 2 }),
+    status: statusComanda().default("in_asteptare"),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+  },
+  (table) => [
+    check(
+      "comenzi_subtotal_nonnegative",
+      sql`${table.subtotal} is null or ${table.subtotal} >= 0`,
+    ),
+    check(
+      "comenzi_taxa_nonnegative",
+      sql`${table.taxa} is null or ${table.taxa} >= 0`,
+    ),
+    check(
+      "comenzi_discount_nonnegative",
+      sql`${table.discount} is null or ${table.discount} >= 0`,
+    ),
+    check(
+      "comenzi_total_nonnegative",
+      sql`${table.total} is null or ${table.total} >= 0`,
+    ),
+    index("comenzi_user_id_idx").on(table.userId),
+    index("comenzi_adresa_id_idx").on(table.adresaId),
+    check(
+      "comenzi_guest_consistency",
+      sql`(
+        (${table.esteGuest} = true and ${table.userId} is null and ${table.emailVizitator} is not null)
+        or
+        (${table.esteGuest} = false and ${table.userId} is not null)
+      )`,
+    ),
+    foreignKey({
+      columns: [table.adresaId],
+      foreignColumns: [adrese.id],
+      name: "comenzi_adresa_id_adrese_id_fk",
+    }).onDelete("restrict"),
+  ],
+);
 
 export const dorinte = pgTable(
   "dorinte",
@@ -464,6 +525,10 @@ export const imaginiProduse = pgTable(
     }).defaultNow(),
   },
   (table) => [
+    index("imagini_produse_varianta_produs_id_idx").on(table.variantaProdusId),
+    uniqueIndex("imagini_produse_principala_unique")
+      .on(table.variantaProdusId)
+      .where(sql`${table.estePrincipala} = true`),
     foreignKey({
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
@@ -478,7 +543,7 @@ export const plati = pgTable(
     id: serial().primaryKey().notNull(),
     comandaId: integer("comanda_id").notNull(),
     metoda: varchar({ length: 100 }),
-    status: statusPlata(),
+    status: statusPlata().notNull().default("initiata"),
     valoare: numeric({ precision: 12, scale: 2 }),
     raspunsRaw: text("raspuns_raw"),
     createdAt: timestamp("created_at", {
@@ -487,6 +552,7 @@ export const plati = pgTable(
     }).defaultNow(),
   },
   (table) => [
+    index("plati_comanda_id_idx").on(table.comandaId),
     foreignKey({
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
@@ -501,16 +567,22 @@ export const atribute = pgTable(
     id: serial().primaryKey().notNull(),
     nume: varchar({ length: 100 }).notNull(),
     slug: varchar({ length: 100 }).notNull(),
+    tipValoare: tipValoareAtribut("tip_valoare").notNull().default("text"),
     esteFiltrabil: boolean("este_filtrabil").default(true),
     esteVizibil: boolean("este_vizibil").default(true),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
     }).defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }),
   },
   (table) => [
-    unique("atribute_nume_unique").on(table.nume),
-    unique("atribute_slug_unique").on(table.slug),
+    uniqueIndex("atribute_nume_unique")
+      .on(table.nume)
+      .where(sql`${table.deletedAt} is null`),
+    uniqueIndex("atribute_slug_unique")
+      .on(table.slug)
+      .where(sql`${table.deletedAt} is null`),
   ],
 );
 
@@ -519,20 +591,26 @@ export const valoriAtribute = pgTable(
   {
     id: serial().primaryKey().notNull(),
     atributId: integer("atribut_id").notNull(),
+    eticheta: varchar("eticheta", { length: 120 }).notNull(),
     valoare: varchar({ length: 100 }).notNull(),
+    unitate: varchar("unitate", { length: 20 }),
     slug: varchar({ length: 100 }).notNull(),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
     }).defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }),
   },
   (table) => [
+    index("valori_atribute_atribut_id_idx").on(table.atributId),
     foreignKey({
       columns: [table.atributId],
       foreignColumns: [atribute.id],
       name: "valori_atribute_atribut_id_atribute_id_fk",
     }).onDelete("cascade"),
-    unique("valori_atribute_atribut_id_slug_unique").on(table.atributId, table.slug),
+    uniqueIndex("valori_atribute_atribut_id_slug_unique")
+      .on(table.atributId, table.slug)
+      .where(sql`${table.deletedAt} is null`),
   ],
 );
 
@@ -549,6 +627,13 @@ export const varianteProduseAtribute = pgTable(
     }).defaultNow(),
   },
   (table) => [
+    index("variante_produse_atribute_varianta_produs_id_idx").on(
+      table.variantaProdusId,
+    ),
+    index("variante_produse_atribute_atribut_id_idx").on(table.atributId),
+    index("variante_produse_atribute_valoare_atribut_id_idx").on(
+      table.valoareAtributId,
+    ),
     foreignKey({
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
@@ -586,6 +671,8 @@ export const subcategoriiAtribute = pgTable(
     }).defaultNow(),
   },
   (table) => [
+    index("subcategorii_atribute_subcategorie_id_idx").on(table.subcategorieId),
+    index("subcategorii_atribute_atribut_id_idx").on(table.atributId),
     foreignKey({
       columns: [table.subcategorieId],
       foreignColumns: [subcategorii.id],

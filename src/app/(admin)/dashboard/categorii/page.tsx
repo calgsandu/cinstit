@@ -1,15 +1,14 @@
 import { CategoriesProvider } from "@/context/admin/CategoriesContext";
 import { CategoriesShell } from "@/components/admin/categories/components/CategoriesShell";
-import {
-  mockAttributes,
-  mockCategories,
-} from "@/components/admin/categories/mocks";
+import { getCategoriesPageData } from "@/lib/services/categories";
 
-export default function CategoriesPage() {
+export default async function CategoriesPage() {
+  const { categories, attributes } = await getCategoriesPageData();
+
   return (
     <CategoriesProvider
-      initialCategories={mockCategories}
-      initialAttributes={mockAttributes}
+      initialCategories={categories}
+      initialAttributes={attributes}
     >
       <CategoriesShell />
     </CategoriesProvider>
