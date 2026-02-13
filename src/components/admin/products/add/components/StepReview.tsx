@@ -205,6 +205,7 @@ export function StepReview() {
                         mode: "existing" as const,
                         productId: Number(state.selectedProductId),
                         variants: state.variants.map((variant) => ({
+                          name: variant.name.trim(),
                           slug: variant.slug.trim(),
                           sku: variant.sku.trim(),
                           isActive: variant.isActive,
@@ -231,6 +232,9 @@ export function StepReview() {
                         product: {
                           name: state.productName.trim(),
                           description: state.productDescription.trim() || undefined,
+                          metaTitle: state.productMetaTitle.trim() || undefined,
+                          metaDescription:
+                            state.productMetaDescription.trim() || undefined,
                           slug: state.productSlug.trim(),
                           subcategoryId: Number(state.selectedSubcategory),
                           brandName: state.brandOptions.find(
@@ -238,6 +242,7 @@ export function StepReview() {
                           )?.name,
                         },
                         variants: state.variants.map((variant) => ({
+                          name: variant.name.trim(),
                           slug: variant.slug.trim(),
                           sku: variant.sku.trim(),
                           isActive: variant.isActive,

@@ -21,6 +21,7 @@ import {
   softDeleteProductAction,
   updateProductBasicAction,
 } from "@/app/(admin)/dashboard/produse/actions";
+import { ProductEditModal } from "@/components/admin/products/components/ProductEditModal";
 
 type ProductsListClientProps = {
   products: Product[];
@@ -33,6 +34,7 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>("");
   const [selectedBrand, setSelectedBrand] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   const toggleRow = (id: string) => {
     setExpandedRows((prev) =>
@@ -371,37 +373,7 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        const nextName = prompt(
-                          "Nume produs",
-                          product.name,
-                        )?.trim();
-                        if (!nextName) return;
-                        const nextSlug = prompt(
-                          "Slug produs",
-                          product.name
-                            .toLowerCase()
-                            .replace(/[^\w\s-]/g, "")
-                            .replace(/\s+/g, "-")
-                            .replace(/-+/g, "-")
-                            .trim(),
-                        )?.trim();
-                        if (!nextSlug) return;
-                        void (async () => {
-                          try {
-                            const snapshot = await updateProductBasicAction({
-                              productId: product.dbId,
-                              name: nextName,
-                              slug: nextSlug,
-                            });
-                            setRows(snapshot);
-                          } catch (error) {
-                            alert(
-                              error instanceof Error
-                                ? error.message
-                                : "Nu s-a putut actualiza produsul.",
-                            );
-                          }
-                        })();
+                        setEditingProduct(product);
                       }}
                       className={cn(
                         "p-2 rounded-full transition-colors",
@@ -469,9 +441,9 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
                 {isExpanded && (
                   <div className="p-4 bg-cinstit-secondary/50 space-y-3">
                     <div className="space-y-2">
-                      <div className="hidden md:grid grid-cols-12 gap-4 px-4 py-2 text-sm font-bold text-cinstit-brown/60 whitespace-nowrap">
-                        <div className="col-span-6">Varianta</div>
-                        <div className="col-span-2 text-center">SKU</div>
+                      <div className="hidden md:grid grid-cols-12 gap-4 px-4 py-2 text-sm font-bold text-cinstit-brown/60">
+                        <div className="col-span-5">Varianta</div>
+                        <div className="col-span-3 text-left">Slug</div>
                         <div className="col-span-2 text-center">Stoc</div>
                         <div className="col-span-2 text-center">Pret</div>
                       </div>
@@ -481,25 +453,33 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
                           key={variant.id}
                           href={`/dashboard/produse/variante/${variant.id}`}
                           className={cn(
-                            "block w-full rounded-xl border transition-colors text-left overflow-hidden",
+                            "block w-full rounded-2xl border transition-colors text-left overflow-hidden",
                             variant.stock > 0
                               ? "bg-white border-cinstit-brown/10 hover:border-cinstit-brown/30"
                               : "bg-cinstit-secondary/40 border-cinstit-brown/10 opacity-70 grayscale hover:border-cinstit-brown/20",
                           )}
                         >
-                          <div className="md:hidden p-4 space-y-3">
+                          <div className="md:hidden p-5 space-y-3">
                             <div className="flex items-start gap-3">
                               <div
                                 className={cn(
-                                  "w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10 shrink-0",
+                                  "w-14 h-14 rounded-2xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10 shrink-0",
                                   variant.stock > 0
                                     ? "bg-cinstit-highlight"
                                     : "bg-cinstit-secondary",
                                 )}
                               >
-                                <span className="text-xs text-cinstit-brown/60 font-bold">
-                                  Img
-                                </span>
+                                {variant.image ? (
+                                  <img
+                                    src={variant.image}
+                                    alt={variant.name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-xs text-cinstit-brown/60 font-bold">
+                                    Img
+                                  </span>
+                                )}
                               </div>
                               <div className="min-w-0">
                                 <p className="font-bold text-cinstit-brown whitespace-normal">
@@ -548,38 +528,46 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
                             </div>
                           </div>
 
-                          <div className="hidden md:grid grid-cols-12 gap-4 px-4 py-4 items-center whitespace-nowrap">
-                            <div className="col-span-6">
+                          <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-5 items-center">
+                            <div className="col-span-5 min-w-0">
                               <div className="flex items-center gap-3">
                                 <div
                                   className={cn(
-                                    "w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10",
+                                    "w-16 h-16 rounded-2xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10",
                                     variant.stock > 0
                                       ? "bg-cinstit-highlight"
                                       : "bg-cinstit-secondary",
                                   )}
                                 >
-                                  <span className="text-xs text-cinstit-brown/60 font-bold">
-                                    Img
-                                  </span>
+                                  {variant.image ? (
+                                    <img
+                                      src={variant.image}
+                                      alt={variant.name}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <span className="text-xs text-cinstit-brown/60 font-bold">
+                                      Img
+                                    </span>
+                                  )}
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                   <p className="font-bold text-cinstit-brown whitespace-normal">
                                     {variant.name}
                                   </p>
                                   <p className="text-xs text-cinstit-brown/60">
-                                    Stare:{" "}
-                                    {variant.stock > 0
-                                      ? "In stoc"
-                                      : "Stoc epuizat"}
+                                    SKU{" "}
+                                    <span className="font-mono">
+                                      {variant.sku}
+                                    </span>
                                   </p>
                                 </div>
                               </div>
                             </div>
 
-                            <div className="col-span-2 text-center">
-                              <span className="text-sm text-cinstit-brown/60 font-mono bg-cinstit-secondary px-2 py-1 rounded">
-                                {variant.sku}
+                            <div className="col-span-3 min-w-0">
+                              <span className="block w-full text-sm text-cinstit-brown/60 font-mono bg-cinstit-secondary px-2 py-1 rounded truncate">
+                                {variant.slug ?? "-"}
                               </span>
                             </div>
 
@@ -621,6 +609,25 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
             );
           })}
         </div>
+        {editingProduct && (
+          <ProductEditModal
+            product={editingProduct}
+            onClose={() => setEditingProduct(null)}
+            onSubmit={async (payload) => {
+              try {
+                const snapshot = await updateProductBasicAction(payload);
+                setRows(snapshot);
+                setEditingProduct(null);
+              } catch (error) {
+                alert(
+                  error instanceof Error
+                    ? error.message
+                    : "Nu s-a putut actualiza produsul.",
+                );
+              }
+            }}
+          />
+        )}
       </AdminPanel>
     </AdminGrid>
   );

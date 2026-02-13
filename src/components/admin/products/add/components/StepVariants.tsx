@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Tag,
   Trash2,
@@ -14,12 +15,16 @@ import {
   Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import Image from "next/image";
 import { useAddProductWizard } from "@/components/admin/products/add/AddProductWizardContext";
+import { uploadImageFile } from "@/lib/client/upload-image";
 
 export function StepVariants() {
   const { state, actions } = useAddProductWizard();
   const { data } = state;
+  const [uploadingImageKey, setUploadingImageKey] = useState<string | null>(
+    null,
+  );
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   return (
     <div className="space-y-6">
@@ -392,12 +397,10 @@ export function StepVariants() {
                     >
                       <div className="relative w-20 h-20 bg-gray-200 rounded-lg flex items-center justify-center overflow-hidden border-2 border-cinstit-brown/20">
                         {image.url ? (
-                          <Image
+                          <img
                             src={image.url}
                             alt={image.alt}
                             className="w-full h-full object-cover"
-                            fill
-                            sizes="80px"
                           />
                         ) : (
                           <ImageIcon className="w-8 h-8 text-gray-400" />
@@ -426,6 +429,51 @@ export function StepVariants() {
                           placeholder="Text alternativ (alt)"
                           className="w-full px-3 py-2 border-2 border-cinstit-brown/30 rounded-lg bg-white text-cinstit-brown text-sm placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
                         />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="px-3 py-1.5 border border-cinstit-brown/30 rounded-lg text-xs font-semibold text-cinstit-brown cursor-pointer hover:bg-cinstit-highlight transition-colors">
+                            Incarca fisier
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                if (!file) return;
+                                const input = event.currentTarget;
+
+                                const uploadKey = `${variant.id}:${image.id}`;
+                                setUploadError(null);
+                                setUploadingImageKey(uploadKey);
+
+                                void (async () => {
+                                  try {
+                                    const { url } = await uploadImageFile(file, {
+                                      folder: "e-cinstit/products/variants",
+                                    });
+                                    actions.updateImage(variant.id, image.id, {
+                                      url,
+                                      alt: image.alt || file.name,
+                                    });
+                                  } catch (error) {
+                                    setUploadError(
+                                      error instanceof Error
+                                        ? error.message
+                                        : "Nu s-a putut incarca imaginea.",
+                                    );
+                                  } finally {
+                                    setUploadingImageKey(null);
+                                    input.value = "";
+                                  }
+                                })();
+                              }}
+                            />
+                          </label>
+                          {uploadingImageKey === `${variant.id}:${image.id}` && (
+                            <span className="text-xs text-cinstit-brown/70">
+                              Upload in Cloudinary...
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -461,6 +509,9 @@ export function StepVariants() {
                     <Upload className="w-5 h-5" />
                     Adauga imagine
                   </button>
+                  {uploadError && (
+                    <p className="text-sm text-red-500">{uploadError}</p>
+                  )}
                 </div>
               </div>
             </div>

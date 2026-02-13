@@ -31,6 +31,7 @@ export type AddProductWizardData = {
 };
 
 type SaveWizardVariantPayload = {
+  name: string;
   slug: string;
   sku: string;
   isActive: boolean;
@@ -53,6 +54,8 @@ export type SaveWizardPayload =
       product: {
         name: string;
         description?: string;
+        metaTitle?: string;
+        metaDescription?: string;
         slug: string;
         subcategoryId: number;
         brandName?: string;
@@ -232,6 +235,7 @@ const mapVariantRows = ({
   variantRows: {
     id: number;
     produsId: number;
+    nume: string;
     slug: string;
     sku: string | null;
     deletedAt: string | null;
@@ -289,7 +293,8 @@ const mapVariantRows = ({
       id: String(row.id),
       dbId: row.id,
       image: imageByVariant.get(row.id) ?? "",
-      name: prettifySlug(row.slug),
+      name: row.nume,
+      slug: row.slug,
       stock: latestStockByVariant.get(row.id) ?? 0,
       price: getActivePriceValue(variantPrices),
       sku: row.sku ?? "—",
@@ -305,6 +310,9 @@ export const getProductsListData = async (): Promise<Product[]> => {
     .select({
       id: produse.id,
       nume: produse.nume,
+      descriere: produse.descriere,
+      metaTitle: produse.metaTitle,
+      metaDescription: produse.metaDescription,
       deletedAt: produse.deletedAt,
       categoryId: categorii.id,
       categoryName: categorii.nume,
@@ -326,6 +334,7 @@ export const getProductsListData = async (): Promise<Product[]> => {
     .select({
       id: varianteProduse.id,
       produsId: varianteProduse.produsId,
+      nume: varianteProduse.nume,
       slug: varianteProduse.slug,
       sku: varianteProduse.sku,
       deletedAt: varianteProduse.deletedAt,
@@ -378,6 +387,9 @@ export const getProductsListData = async (): Promise<Product[]> => {
     id: String(row.id),
     dbId: row.id,
     name: row.nume,
+    description: row.descriere ?? undefined,
+    metaTitle: row.metaTitle ?? undefined,
+    metaDescription: row.metaDescription ?? undefined,
     category: row.categoryName ?? "Fara categorie",
     categoryId: String(row.categoryId ?? ""),
     subcategory: row.subcategoryName ?? "Fara subcategorie",
@@ -518,6 +530,8 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
         .values({
           nume: payload.product.name.trim(),
           descriere: payload.product.description?.trim() || null,
+          metaTitle: payload.product.metaTitle?.trim() || null,
+          metaDescription: payload.product.metaDescription?.trim() || null,
           slug: payload.product.slug.trim(),
           subcategorieId: payload.product.subcategoryId,
           brandId,
@@ -547,6 +561,7 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
         .insert(varianteProduse)
         .values({
           produsId: productId,
+          nume: variant.name.trim() || prettifySlug(variant.slug.trim()),
           slug: variant.slug.trim(),
           sku: variant.sku.trim(),
           esteActiva: variant.isActive,
@@ -668,6 +683,8 @@ export const updateProductBasic = async (payload: {
   name: string;
   slug: string;
   description?: string;
+  metaTitle?: string;
+  metaDescription?: string;
 }) => {
   await ensureUniqueProductSlug(payload.slug, payload.productId);
   const [updated] = await db
@@ -676,6 +693,8 @@ export const updateProductBasic = async (payload: {
       nume: payload.name.trim(),
       slug: payload.slug.trim(),
       descriere: payload.description?.trim() || null,
+      metaTitle: payload.metaTitle?.trim() || null,
+      metaDescription: payload.metaDescription?.trim() || null,
     })
     .where(and(eq(produse.id, payload.productId), isNull(produse.deletedAt)))
     .returning({ id: produse.id });
@@ -693,6 +712,7 @@ export const getVariantDetailsById = async (
       id: varianteProduse.id,
       produsId: varianteProduse.produsId,
       slug: varianteProduse.slug,
+      variantName: varianteProduse.nume,
       sku: varianteProduse.sku,
       esteActiva: varianteProduse.esteActiva,
       esteNou: varianteProduse.esteNou,
@@ -782,6 +802,7 @@ export const getVariantDetailsById = async (
           nume: variantRow.subcategoryName ?? "Fara subcategorie",
         },
       },
+      nume: variantRow.variantName,
       slug: variantRow.slug,
       sku: variantRow.sku ?? "",
       esteActiva: variantRow.esteActiva ?? true,
@@ -884,7 +905,7 @@ export const getVariantAttributeOptions = async (variantId: number) => {
 
 export const updateVariantMeta = async (payload: {
   variantId: number;
-  productName: string;
+  name: string;
   slug: string;
   sku: string;
   isActive: boolean;
@@ -897,34 +918,18 @@ export const updateVariantMeta = async (payload: {
     excludeId: payload.variantId,
   });
 
-  await db.transaction(async (tx) => {
-    const [variantRow] = await tx
-      .select({ productId: varianteProduse.produsId })
-      .from(varianteProduse)
-      .where(eq(varianteProduse.id, payload.variantId))
-      .limit(1);
-
-    if (!variantRow) {
-      throw new Error("Varianta nu a fost gasita.");
-    }
-
-    await tx
-      .update(varianteProduse)
-      .set({
-        slug: payload.slug.trim(),
-        sku: payload.sku.trim(),
-        esteActiva: payload.isActive,
-        esteNou: payload.isNew,
-        esteTop: payload.isTop,
-        deletedAt: payload.isActive ? null : nowIso(),
-      })
-      .where(eq(varianteProduse.id, payload.variantId));
-
-    await tx
-      .update(produse)
-      .set({ nume: payload.productName.trim() })
-      .where(eq(produse.id, variantRow.productId));
-  });
+  await db
+    .update(varianteProduse)
+    .set({
+      nume: payload.name.trim(),
+      slug: payload.slug.trim(),
+      sku: payload.sku.trim(),
+      esteActiva: payload.isActive,
+      esteNou: payload.isNew,
+      esteTop: payload.isTop,
+      deletedAt: payload.isActive ? null : nowIso(),
+    })
+    .where(eq(varianteProduse.id, payload.variantId));
 };
 
 export const saveVariantPrice = async (payload: {

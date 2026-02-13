@@ -88,7 +88,7 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
       >
         <button
           onClick={() => toggleCategory(category.id)}
-          className="flex flex-col gap-1 flex-1 min-w-0 text-left"
+          className="flex flex-col gap-2 flex-1 min-w-0 text-left bg-transparent border-0 appearance-none focus:outline-none"
         >
           <p
             className={cn(
@@ -103,18 +103,26 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
             /{category.slug} • {category.icon || "📁"}
           </p>
 
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-3 md:gap-4 min-w-0">
             <div
               className={cn(
-                "w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0",
+                "w-14 h-14 md:w-16 md:h-16 rounded-full flex items-center justify-center text-2xl shrink-0 overflow-hidden ring-2",
                 !isActive
-                  ? "bg-gray-200"
+                  ? "bg-gray-200 ring-gray-300"
                   : isExpanded
-                    ? "bg-cinstit-secondary/20"
-                    : "bg-cinstit-highlight",
+                    ? "bg-cinstit-secondary/20 ring-cinstit-secondary/30"
+                    : "bg-cinstit-highlight ring-cinstit-brown/15",
               )}
             >
-              {category.icon || "📁"}
+              {category.image ? (
+                <img
+                  src={category.image}
+                  alt={category.name}
+                  className="w-full h-full object-cover object-center"
+                />
+              ) : (
+                category.icon || "📁"
+              )}
             </div>
 
             <h2
@@ -128,7 +136,7 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
           </div>
 
           <div className="text-left min-w-0">
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               <span
                 className={cn(
                   "px-3 py-1 rounded-full text-sm font-bold",

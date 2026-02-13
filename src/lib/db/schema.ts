@@ -179,6 +179,7 @@ export const varianteProduse = pgTable(
   {
     id: serial().primaryKey().notNull(),
     produsId: integer("produs_id").notNull(),
+    nume: varchar({ length: 255 }).notNull(),
     slug: varchar({ length: 255 }).notNull(),
     sku: varchar({ length: 100 }),
     esteActiva: boolean("este_activa").default(true),

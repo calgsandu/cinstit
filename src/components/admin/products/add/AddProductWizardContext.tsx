@@ -40,6 +40,8 @@ type WizardState = {
   productDropdownOpen: boolean;
   productName: string;
   productDescription: string;
+  productMetaTitle: string;
+  productMetaDescription: string;
   productSlug: string;
   productSlugEdited: boolean;
   selectedCategory: string;
@@ -61,6 +63,8 @@ type WizardActions = {
   setProductDropdownOpen: (open: boolean) => void;
   setProductName: (value: string) => void;
   setProductDescription: (value: string) => void;
+  setProductMetaTitle: (value: string) => void;
+  setProductMetaDescription: (value: string) => void;
   setProductSlug: (value: string) => void;
   setProductSlugEdited: (value: boolean) => void;
   setSelectedCategory: (value: string) => void;
@@ -169,6 +173,8 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
 
   const [productName, setProductName] = useState("");
   const [productDescription, setProductDescription] = useState("");
+  const [productMetaTitle, setProductMetaTitle] = useState("");
+  const [productMetaDescription, setProductMetaDescription] = useState("");
   const [productSlug, setProductSlug] = useState("");
   const [productSlugEdited, setProductSlugEdited] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -496,6 +502,8 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     productDropdownOpen,
     productName,
     productDescription,
+    productMetaTitle,
+    productMetaDescription,
     productSlug,
     productSlugEdited,
     selectedCategory,
@@ -517,6 +525,8 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     setProductDropdownOpen,
     setProductName,
     setProductDescription,
+    setProductMetaTitle,
+    setProductMetaDescription,
     setProductSlug,
     setProductSlugEdited,
     setSelectedCategory,

@@ -36,6 +36,8 @@ const saveWizardSchema = z.object({
     .object({
       name: nonEmptyString.max(255, "Numele produsului este prea lung."),
       description: z.string().trim().max(5000).optional(),
+      metaTitle: z.string().trim().max(255).optional(),
+      metaDescription: z.string().trim().max(500).optional(),
       slug: nonEmptyString.max(255),
       subcategoryId: positiveNumber,
       brandName: z.string().trim().max(255).optional(),
@@ -44,6 +46,7 @@ const saveWizardSchema = z.object({
   variants: z
     .array(
       z.object({
+        name: nonEmptyString.max(255, "Numele variantei este prea lung."),
         slug: nonEmptyString.max(255),
         sku: nonEmptyString.max(100),
         isActive: z.boolean(),
@@ -81,13 +84,15 @@ const updateProductSchema = z.object({
   name: nonEmptyString.max(255),
   slug: nonEmptyString.max(255),
   description: z.string().trim().max(5000).optional(),
+  metaTitle: z.string().trim().max(255).optional(),
+  metaDescription: z.string().trim().max(500).optional(),
 });
 
 const deleteProductSchema = z.object({ productId: positiveNumber });
 
 const variantMetaSchema = z.object({
   variantId: positiveNumber,
-  productName: nonEmptyString.max(255),
+  name: nonEmptyString.max(255, "Numele variantei este prea lung."),
   slug: nonEmptyString.max(255),
   sku: nonEmptyString.max(100),
   isActive: z.boolean(),

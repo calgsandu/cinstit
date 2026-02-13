@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Check,
   Eye,
@@ -11,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { uploadImageFile } from "@/lib/client/upload-image";
 import { useCategories } from "@/context/admin/CategoriesContext";
 
 type CategoriesModalsProps = {
@@ -18,6 +20,10 @@ type CategoriesModalsProps = {
 };
 
 export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
+  const [isUploadingCategoryImage, setUploadingCategoryImage] = useState(false);
+  const [categoryImageError, setCategoryImageError] = useState<string | null>(
+    null,
+  );
   const {
     modalType,
     editMode,
@@ -94,6 +100,66 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                   placeholder="ex: Electronice"
                   className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
                 />
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-cinstit-brown/20 p-3 bg-cinstit-highlight/30">
+                <label
+                  className={cn(
+                    "text-xs text-cinstit-brown/70 block",
+                    titleClassName,
+                  )}
+                >
+                  Sau incarca imagine din calculator
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="w-full px-3 py-2 border-2 border-dashed border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown text-sm"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+
+                    setCategoryImageError(null);
+                    setUploadingCategoryImage(true);
+
+                    void (async () => {
+                      try {
+                        const { url } = await uploadImageFile(file, {
+                          folder: "e-cinstit/categories",
+                        });
+                        setCategoryForm((prev) => ({
+                          ...prev,
+                          image: url,
+                        }));
+                      } catch (error) {
+                        setCategoryImageError(
+                          error instanceof Error
+                            ? error.message
+                            : "Nu s-a putut incarca imaginea.",
+                        );
+                      } finally {
+                        setUploadingCategoryImage(false);
+                      }
+                    })();
+                  }}
+                />
+                {isUploadingCategoryImage && (
+                  <p className="text-xs text-cinstit-brown/70">
+                    Upload in Cloudinary...
+                  </p>
+                )}
+                {categoryImageError && (
+                  <p className="text-xs text-red-500">{categoryImageError}</p>
+                )}
+                {categoryForm.image && (
+                  <div className="rounded-xl overflow-hidden border border-cinstit-brown/20 bg-white p-2">
+                    <img
+                      src={categoryForm.image}
+                      alt="Preview categorie"
+                      className="w-full h-56 md:h-72 object-cover object-center rounded-lg"
+                    />
+                  </div>
+                )}
               </div>
 
               <div>
@@ -626,13 +692,15 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
               else if (modalType === "attributes") handleSaveAttributes();
             }}
             disabled={
+              (modalType === "category" && isUploadingCategoryImage) ||
               (modalType === "category" && !categoryForm.name.trim()) ||
               (modalType === "subcategory" && !subcategoryForm.name.trim())
             }
             className={cn(
               "px-6 py-2.5 rounded-full font-bold transition-colors",
               titleClassName,
-              (modalType === "category" && !categoryForm.name.trim()) ||
+              (modalType === "category" &&
+                (isUploadingCategoryImage || !categoryForm.name.trim())) ||
                 (modalType === "subcategory" && !subcategoryForm.name.trim())
                 ? "bg-gray-300 text-gray-500 cursor-not-allowed"
                 : "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis",

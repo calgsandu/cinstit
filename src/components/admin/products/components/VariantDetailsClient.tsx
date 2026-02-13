@@ -44,6 +44,7 @@ import {
   formatDate,
   getActivePrice,
 } from "@/components/admin/products/utils";
+import { uploadImageFile } from "@/lib/client/upload-image";
 import Image from "next/image";
 
 type VariantDetailsClientProps = {
@@ -179,10 +180,10 @@ export function VariantDetailsClient({
                   "font-anton",
                 )}
               >
-                {detalii.varianta.produs.nume}
+                {detalii.varianta.nume}
               </h1>
               <p className="text-sm md:text-base text-cinstit-brown/70 font-medium">
-                SKU {detalii.varianta.sku} •{" "}
+                Produs: {detalii.varianta.produs.nume} • SKU {detalii.varianta.sku} •{" "}
                 {detalii.varianta.produs.brand.nume} •{" "}
                 {detalii.varianta.produs.subcategorie.nume}
               </p>
@@ -677,7 +678,7 @@ export function VariantDetailsClient({
         {variantModalOpen && detalii && (
           <VariantModal
             initial={{
-              numeProdus: detalii.varianta.produs.nume,
+              nume: detalii.varianta.nume,
               slug: detalii.varianta.slug,
               sku: detalii.varianta.sku ?? "",
               esteActiva: detalii.varianta.esteActiva ?? false,
@@ -690,7 +691,7 @@ export function VariantDetailsClient({
                 try {
                   const snapshot = await updateVariantMetaAction({
                     variantId,
-                    productName: payload.numeProdus,
+                    name: payload.nume,
                     slug: payload.slug,
                     sku: payload.sku,
                     isActive: payload.esteActiva,
@@ -1145,7 +1146,7 @@ type ImageFormValues = {
 };
 
 type VariantFormValues = {
-  numeProdus: string;
+  nume: string;
   slug: string;
   sku: string;
   esteActiva: boolean;
@@ -1282,6 +1283,7 @@ function ImageModal({
   const [localFile, setLocalFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isUploading, setUploading] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -1300,20 +1302,42 @@ function ImageModal({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (form.source === "url" && !form.url.trim()) {
-            setError("Introdu un URL valid.");
-            return;
-          }
-          if (form.source === "upload" && !localFile && !filePreview) {
-            setError("Selecteaza un fisier de pe calculator.");
-            return;
-          }
-          setError(null);
-          onSubmit({
-            ...form,
-            url:
-              form.source === "upload" ? (filePreview ?? form.url) : form.url,
-          });
+          void (async () => {
+            try {
+              if (form.source === "url" && !form.url.trim()) {
+                setError("Introdu un URL valid.");
+                return;
+              }
+              if (form.source === "upload" && !localFile) {
+                setError("Selecteaza un fisier de pe calculator.");
+                return;
+              }
+
+              setError(null);
+
+              let resolvedUrl = form.url.trim();
+              if (form.source === "upload" && localFile) {
+                setUploading(true);
+                const uploaded = await uploadImageFile(localFile, {
+                  folder: "e-cinstit/products/variants",
+                });
+                resolvedUrl = uploaded.url;
+              }
+
+              onSubmit({
+                ...form,
+                url: resolvedUrl,
+              });
+            } catch (uploadError) {
+              setError(
+                uploadError instanceof Error
+                  ? uploadError.message
+                  : "Nu s-a putut incarca imaginea.",
+              );
+            } finally {
+              setUploading(false);
+            }
+          })();
         }}
       >
         <div className="border border-cinstit-brown/20 rounded-2xl p-4 space-y-3">
@@ -1426,13 +1450,18 @@ function ImageModal({
               />
             </div>
             <p className="text-[11px] text-cinstit-brown/60 mt-2">
-              Fisierul va fi incarcat in backend-ul tau dupa ce conectezi acest
-              formular.
+              Fisierul va fi incarcat in Cloudinary dupa apasarea butonului
+              Salveaza.
             </p>
           </div>
         )}
 
         {error && <p className="text-sm text-red-500">{error}</p>}
+        {isUploading && (
+          <p className="text-sm text-cinstit-brown/70">
+            Upload in Cloudinary...
+          </p>
+        )}
 
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
           <button
@@ -1444,9 +1473,10 @@ function ImageModal({
           </button>
           <button
             type="submit"
+            disabled={isUploading}
             className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold hover:bg-cinstit-browndeschis transition-colors"
           >
-            Salveaza
+            {isUploading ? "Se incarca..." : "Salveaza"}
           </button>
         </div>
       </form>
@@ -1475,12 +1505,12 @@ function VariantModal({
         }}
       >
         <label className="block text-sm font-medium text-cinstit-brown">
-          Nume produs
+          Nume varianta
           <input
             className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
-            value={form.numeProdus}
+            value={form.nume}
             onChange={(e) =>
-              setForm((prev) => ({ ...prev, numeProdus: e.target.value }))
+              setForm((prev) => ({ ...prev, nume: e.target.value }))
             }
           />
         </label>

@@ -424,6 +424,44 @@ export function StepProduct() {
               className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors resize-none"
             />
           </div>
+
+          <div>
+            <label
+              className={cn(
+                "text-sm text-cinstit-brown mb-2 block",
+                "font-anton",
+              )}
+            >
+              Meta Title (SEO)
+            </label>
+            <input
+              type="text"
+              value={state.productMetaTitle}
+              onChange={(e) => actions.setProductMetaTitle(e.target.value)}
+              placeholder="Titlu SEO pentru pagina produsului"
+              className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+            />
+          </div>
+
+          <div>
+            <label
+              className={cn(
+                "text-sm text-cinstit-brown mb-2 block",
+                "font-anton",
+              )}
+            >
+              Meta Description (SEO)
+            </label>
+            <textarea
+              value={state.productMetaDescription}
+              onChange={(e) =>
+                actions.setProductMetaDescription(e.target.value)
+              }
+              placeholder="Descriere SEO pentru pagina produsului..."
+              rows={3}
+              className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors resize-none"
+            />
+          </div>
         </div>
       )}
 

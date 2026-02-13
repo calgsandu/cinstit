@@ -4,6 +4,7 @@ export type VariantaProdus = {
   id: string;
   dbId: number;
   produsId: number;
+  nume: string;
   produs: {
     id: number;
     nume: string;
@@ -69,6 +70,7 @@ export type ProductVariant = {
   dbId: number;
   image: string;
   name: string;
+  slug?: string;
   stock: number;
   price: number;
   sku: string;
@@ -78,6 +80,9 @@ export type Product = {
   id: string;
   dbId: number;
   name: string;
+  description?: string;
+  metaTitle?: string;
+  metaDescription?: string;
   category: string;
   categoryId: string;
   subcategory: string;
