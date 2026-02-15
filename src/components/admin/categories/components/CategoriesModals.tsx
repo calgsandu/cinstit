@@ -14,6 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { uploadImageFile } from "@/lib/client/upload-image";
 import { useCategories } from "@/context/admin/CategoriesContext";
+import { generateSlug } from "@/components/admin/categories/utils";
 
 type CategoriesModalsProps = {
   titleClassName: string;
@@ -40,12 +41,14 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
     setNewAttributeForm,
     customAttributeIds,
     isNewAttributeReady,
+    newAttributeValueError,
     getSelectedSubcategory,
     getSelectedCategory,
     closeModal,
     handleCategoryNameChange,
     handleSubcategoryNameChange,
     handleAttributeNameChange,
+    handleNewAttributeValueLabelInput,
     handleNewAttributeValueInput,
     addNewAttributeValue,
     removeNewAttributeValue,
@@ -541,6 +544,36 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                     />
                   </div>
 
+                  <div>
+                    <label
+                      className={cn(
+                        "text-xs text-cinstit-brown/70 mb-1 block",
+                        titleClassName,
+                      )}
+                    >
+                      Tip valoare
+                    </label>
+                    <select
+                      value={newAttributeForm.valueType}
+                      onChange={(event) =>
+                        setNewAttributeForm((prev) => ({
+                          ...prev,
+                          valueType: event.target.value as
+                            | "text"
+                            | "color"
+                            | "number"
+                            | "boolean",
+                        }))
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown"
+                    >
+                      <option value="text">Text</option>
+                      <option value="color">Color (HEX)</option>
+                      <option value="number">Number</option>
+                      <option value="boolean">Boolean</option>
+                    </select>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
@@ -577,33 +610,66 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                     >
                       Valori atribut
                     </label>
-                    <div className="flex gap-2">
+                    <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2">
+                      <input
+                        type="text"
+                        value={newAttributeForm.valueLabelInput}
+                        onChange={(event) =>
+                          handleNewAttributeValueLabelInput(event.target.value)
+                        }
+                        placeholder="Nume valoare (ex: Mediu)"
+                        className="px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown"
+                      />
                       <input
                         type="text"
                         value={newAttributeForm.valueInput}
                         onChange={(event) =>
                           handleNewAttributeValueInput(event.target.value)
                         }
-                        placeholder="ex: 50 cm"
-                        className="flex-1 px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown"
+                        placeholder={
+                          newAttributeForm.valueType === "color"
+                            ? "Valoare (ex: #FF6600)"
+                            : newAttributeForm.valueType === "number"
+                              ? "Valoare (ex: 50)"
+                              : newAttributeForm.valueType === "boolean"
+                                ? "Valoare (ex: true)"
+                                : "Valoare (ex: 50 cm)"
+                        }
+                        className="px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown"
                       />
                       <button
                         type="button"
                         onClick={addNewAttributeValue}
                         className="px-3 py-2 rounded-lg bg-cinstit-brown text-cinstit-secondary text-sm font-bold disabled:opacity-50"
-                        disabled={!newAttributeForm.valueInput.trim()}
+                        disabled={
+                          !newAttributeForm.valueLabelInput.trim() ||
+                          !newAttributeForm.valueInput.trim()
+                        }
                       >
                         Adauga
                       </button>
                     </div>
+                    <p className="mt-1 text-[11px] text-cinstit-brown/60">
+                      Slug automat:{" "}
+                      <span className="font-mono">
+                        {generateSlug(newAttributeForm.valueLabelInput.trim()) ||
+                          generateSlug(newAttributeForm.valueInput.trim()) ||
+                          "—"}
+                      </span>
+                    </p>
                     {newAttributeForm.values.length > 0 && (
                       <div className="flex flex-wrap gap-2 mt-2">
                         {newAttributeForm.values.map((val) => (
                           <span
                             key={val.id}
-                            className="flex items-center gap-1 px-3 py-1 bg-cinstit-highlight rounded-full text-xs text-cinstit-brown"
+                            className="flex items-center gap-2 px-3 py-1 bg-cinstit-highlight rounded-full text-xs text-cinstit-brown"
                           >
-                            {val.value}
+                            <span>
+                              {val.label} • {val.value}
+                            </span>
+                            <span className="font-mono text-cinstit-brown/70">
+                              /{val.slug}
+                            </span>
                             <button
                               type="button"
                               onClick={() => removeNewAttributeValue(val.id)}
@@ -614,6 +680,11 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                           </span>
                         ))}
                       </div>
+                    )}
+                    {newAttributeValueError && (
+                      <p className="mt-2 text-xs text-red-600">
+                        {newAttributeValueError}
+                      </p>
                     )}
                   </div>
 
@@ -706,7 +777,11 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                 : "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis",
             )}
           >
-            {editMode ? "Salveaza Modificarile" : "Adauga"}
+            {modalType === "attributes"
+              ? "Salveaza atributele"
+              : editMode
+                ? "Salveaza Modificarile"
+                : "Adauga"}
           </button>
         </div>
       </div>

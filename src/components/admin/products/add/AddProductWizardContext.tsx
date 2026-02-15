@@ -3,6 +3,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -25,11 +26,21 @@ type WizardData = {
     name: string;
     brand: string;
     subcategory: string;
+    subcategoryId: string;
   }[];
   categories: { id: string; name: string }[];
   subcategories: Record<string, { id: string; name: string }[]>;
   brands: { id: string; name: string }[];
-  attributes: { id: string; name: string; values: string[] }[];
+  attributes: {
+    id: string;
+    name: string;
+    slug: string;
+    valueType: "text" | "color" | "number" | "boolean";
+    isFilterable: boolean;
+    isVisible: boolean;
+    values: { id: string; label: string; value: string; slug: string }[];
+  }[];
+  attributesBySubcategory: Record<string, string[]>;
 };
 
 type WizardState = {
@@ -82,6 +93,9 @@ type WizardActions = {
   getSelectedProduct: () => WizardData["existingProducts"][number] | undefined;
   getSelectedBrandName: () => string;
   getBaseVariantName: () => string;
+  getAllowedAttributes: () => (WizardData["attributes"][number] & {
+    linkedToSubcategory: boolean;
+  })[];
   ensureVariantDefaults: () => void;
 
   addVariant: () => void;
@@ -115,6 +129,7 @@ type WizardActions = {
     attributeId: string,
     value: string,
   ) => void;
+  upsertAttribute: (variantId: string, attribute: VariantAttribute) => void;
 
   canProceedToStep2: () => boolean;
   canProceedToStep3: () => boolean;
@@ -215,6 +230,37 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     productMode === "existing"
       ? (getSelectedProduct()?.name ?? "")
       : productName;
+
+  const getCurrentSubcategoryId = () =>
+    productMode === "existing"
+      ? (getSelectedProduct()?.subcategoryId ?? "")
+      : selectedSubcategory;
+
+  const getAllowedAttributes = () => {
+    const subcategoryId = getCurrentSubcategoryId();
+    const linkedIds = new Set(data.attributesBySubcategory[subcategoryId] ?? []);
+    return data.attributes.map((attribute) => ({
+      ...attribute,
+      linkedToSubcategory: linkedIds.has(attribute.id),
+    }));
+  };
+
+  useEffect(() => {
+    const availableAttributeIds = new Set(
+      data.attributes.map((attribute) => attribute.id),
+    );
+    setVariants((prev) =>
+      prev.map((variant) => ({
+        ...variant,
+        attributes: variant.attributes.filter(
+          (item) =>
+            item.attributeSource === "new" ||
+            availableAttributeIds.has(item.attributeId),
+        ),
+      })),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productMode, selectedProductId, selectedSubcategory, data.attributes]);
 
   const ensureVariantDefaults = () => {
     const baseName = getBaseVariantName();
@@ -418,7 +464,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
   };
 
   const addAttribute = (variantId: string, attributeId: string) => {
-    const attr = data.attributes.find((a) => a.id === attributeId);
+    const attr = getAllowedAttributes().find((a) => a.id === attributeId);
     if (!attr) return;
 
     const variant = variants.find((v) => v.id === variantId);
@@ -431,7 +477,20 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
               ...v,
               attributes: [
                 ...v.attributes,
-                { attributeId, attributeName: attr.name, value: "" },
+                {
+                  attributeId,
+                  attributeName: attr.name,
+                  attributeSlug: attr.slug,
+                  attributeSource: "existing",
+                  valueId: "",
+                  valueLabel: "",
+                  valueSlug: "",
+                  valueSource: "existing",
+                  valueType: attr.valueType,
+                  isFilterable: attr.isFilterable,
+                  isVisible: attr.isVisible,
+                  value: "",
+                },
               ],
             }
           : v,
@@ -473,6 +532,24 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     );
   };
 
+  const upsertAttribute = (variantId: string, attribute: VariantAttribute) => {
+    setVariants((prev) =>
+      prev.map((variant) =>
+        variant.id === variantId
+          ? {
+              ...variant,
+              attributes: [
+                ...variant.attributes.filter(
+                  (item) => item.attributeId !== attribute.attributeId,
+                ),
+                attribute,
+              ],
+            }
+          : variant,
+      ),
+    );
+  };
+
   const canProceedToStep2 = () => {
     if (productMode === "existing") {
       return selectedProductId !== "";
@@ -485,14 +562,36 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
   };
 
   const canProceedToStep3 = () =>
-    variants.every(
-      (v) =>
-        v.name.trim() !== "" &&
-        v.slug.trim() !== "" &&
-        v.sku.trim() !== "" &&
-        v.prices.length > 0 &&
-        v.prices.every((p) => p.value.trim() !== ""),
-    );
+    (() => {
+      const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+      return variants.every((v) => {
+        const uniquePriceTypes = new Set(v.prices.map((price) => price.type));
+
+        return (
+          v.name.trim() !== "" &&
+          slugPattern.test(v.slug.trim()) &&
+          v.sku.trim() !== "" &&
+          v.prices.length > 0 &&
+          uniquePriceTypes.size === v.prices.length &&
+          v.prices.every((p) => Number(p.value) > 0) &&
+          v.attributes.every(
+            (attribute) =>
+              ((attribute.attributeSource ?? "existing") === "new"
+                ? !!attribute.attributeName.trim() &&
+                  !!(attribute.attributeSlug ?? "").trim() &&
+                  !!(attribute.valueLabel ?? "").trim() &&
+                  !!attribute.value.trim() &&
+                  !!(attribute.valueSlug ?? "").trim()
+                : !!attribute.attributeId &&
+                  !!attribute.value.trim() &&
+                  ((attribute.valueSource ?? "existing") === "new"
+                    ? !!(attribute.valueSlug ?? "").trim()
+                    : true)),
+          )
+        );
+      });
+    })();
 
   const state: WizardState = {
     data,
@@ -544,6 +643,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     getSelectedProduct,
     getSelectedBrandName,
     getBaseVariantName,
+    getAllowedAttributes,
     ensureVariantDefaults,
 
     addVariant,
@@ -565,6 +665,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     addAttribute,
     removeAttribute,
     updateAttribute,
+    upsertAttribute,
 
     canProceedToStep2,
     canProceedToStep3,

@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useAddProductWizard } from "@/components/admin/products/add/AddProductWizardContext";
 import { saveWizardProductAction } from "@/app/(admin)/dashboard/produse/actions";
 import { useRouter } from "next/navigation";
+import { generateSlug } from "@/components/admin/products/utils";
 
 export function StepReview() {
   const { state, actions } = useAddProductWizard();
@@ -172,7 +173,7 @@ export function StepReview() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   {variant.attributes.map((attr) => (
                     <span
-                      key={attr.attributeId}
+                      key={`${attr.attributeId}-${attr.value}`}
                       className="px-3 py-1 bg-cinstit-highlight text-cinstit-brown text-xs font-bold rounded-full"
                     >
                       {attr.attributeName}: {attr.value || "-"}
@@ -222,8 +223,43 @@ export function StepReview() {
                             isPrimary: image.isPrimary,
                           })),
                           attributes: variant.attributes.map((attribute) => ({
-                            attributeId: Number(attribute.attributeId),
-                            value: attribute.value.trim(),
+                            ...(attribute.attributeSource === "new"
+                              ? {
+                                  newAttribute: {
+                                    name: attribute.attributeName.trim(),
+                                    slug: (attribute.attributeSlug || "")
+                                      .trim()
+                                      .toLowerCase(),
+                                    valueType: attribute.valueType ?? "text",
+                                    isFilterable: attribute.isFilterable ?? true,
+                                    isVisible: attribute.isVisible ?? true,
+                                  },
+                                }
+                              : {
+                                  attributeId: Number(attribute.attributeId),
+                                }),
+                            ...(attribute.valueSource === "new"
+                              ? {
+                                  newValue: {
+                                    label: (
+                                      attribute.valueLabel || attribute.value
+                                    )
+                                      .trim(),
+                                    value: attribute.value.trim(),
+                                    slug: (
+                                      attribute.valueSlug ||
+                                      generateSlug(attribute.value.trim())
+                                    )
+                                      .trim()
+                                      .toLowerCase(),
+                                  },
+                                }
+                              : {
+                                  ...(attribute.valueId
+                                    ? { valueId: Number(attribute.valueId) }
+                                    : {}),
+                                  value: attribute.value.trim(),
+                                }),
                           })),
                         })),
                       }
@@ -259,8 +295,43 @@ export function StepReview() {
                             isPrimary: image.isPrimary,
                           })),
                           attributes: variant.attributes.map((attribute) => ({
-                            attributeId: Number(attribute.attributeId),
-                            value: attribute.value.trim(),
+                            ...(attribute.attributeSource === "new"
+                              ? {
+                                  newAttribute: {
+                                    name: attribute.attributeName.trim(),
+                                    slug: (attribute.attributeSlug || "")
+                                      .trim()
+                                      .toLowerCase(),
+                                    valueType: attribute.valueType ?? "text",
+                                    isFilterable: attribute.isFilterable ?? true,
+                                    isVisible: attribute.isVisible ?? true,
+                                  },
+                                }
+                              : {
+                                  attributeId: Number(attribute.attributeId),
+                                }),
+                            ...(attribute.valueSource === "new"
+                              ? {
+                                  newValue: {
+                                    label: (
+                                      attribute.valueLabel || attribute.value
+                                    )
+                                      .trim(),
+                                    value: attribute.value.trim(),
+                                    slug: (
+                                      attribute.valueSlug ||
+                                      generateSlug(attribute.value.trim())
+                                    )
+                                      .trim()
+                                      .toLowerCase(),
+                                  },
+                                }
+                              : {
+                                  ...(attribute.valueId
+                                    ? { valueId: Number(attribute.valueId) }
+                                    : {}),
+                                  value: attribute.value.trim(),
+                                }),
                           })),
                         })),
                       };

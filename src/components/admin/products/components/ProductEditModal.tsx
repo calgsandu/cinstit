@@ -38,14 +38,14 @@ export function ProductEditModal({
   const [isSaving, setSaving] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-4 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-3xl border-2 border-cinstit-brown/20 bg-cinstit-secondary shadow-xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-cinstit-brown/15 bg-cinstit-secondary px-6 py-4 rounded-t-3xl">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-cinstit-secondary rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border-2 border-cinstit-brown shadow-xl">
+        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-cinstit-brown/20 sticky top-0 bg-cinstit-secondary rounded-t-3xl">
           <h2 className="text-2xl text-cinstit-brown font-anton">Editeaza produs</h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-2 text-cinstit-brown hover:bg-cinstit-highlight"
+            className="p-2 rounded-full hover:bg-cinstit-brown/10 text-cinstit-brown transition-colors"
             disabled={isSaving}
           >
             <X className="h-5 w-5" />
@@ -76,7 +76,7 @@ export function ProductEditModal({
           <label className="block text-sm font-medium text-cinstit-brown">
             Nume produs *
             <input
-              className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
               value={form.name}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, name: e.target.value }))
@@ -89,7 +89,7 @@ export function ProductEditModal({
           <label className="block text-sm font-medium text-cinstit-brown">
             Slug *
             <input
-              className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2 font-mono"
+              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3 font-mono"
               value={form.slug}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, slug: e.target.value }))
@@ -102,7 +102,7 @@ export function ProductEditModal({
           <label className="block text-sm font-medium text-cinstit-brown">
             Descriere
             <textarea
-              className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2 resize-none"
+              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3 resize-none"
               value={form.description}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, description: e.target.value }))
@@ -115,7 +115,7 @@ export function ProductEditModal({
           <label className="block text-sm font-medium text-cinstit-brown">
             Meta Title (SEO)
             <input
-              className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
               value={form.metaTitle}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, metaTitle: e.target.value }))
@@ -127,7 +127,7 @@ export function ProductEditModal({
           <label className="block text-sm font-medium text-cinstit-brown">
             Meta Description (SEO)
             <textarea
-              className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2 resize-none"
+              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3 resize-none"
               value={form.metaDescription}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, metaDescription: e.target.value }))
@@ -137,10 +137,10 @@ export function ProductEditModal({
             />
           </label>
 
-          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end border-t-2 border-cinstit-brown/20 sticky bottom-0 bg-cinstit-secondary">
             <button
               type="button"
-              className="rounded-full border border-cinstit-brown/30 px-5 py-2.5 font-bold text-cinstit-brown hover:bg-cinstit-highlight"
+              className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
               onClick={onClose}
               disabled={isSaving}
             >
@@ -148,7 +148,7 @@ export function ProductEditModal({
             </button>
             <button
               type="submit"
-              className="rounded-full bg-cinstit-brown px-5 py-2.5 font-bold text-cinstit-secondary hover:bg-cinstit-browndeschis disabled:opacity-60"
+              className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors disabled:opacity-60"
               disabled={isSaving || !form.name.trim() || !form.slug.trim()}
             >
               {isSaving ? "Se salveaza..." : "Salveaza modificarile"}

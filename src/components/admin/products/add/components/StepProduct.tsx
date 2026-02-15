@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronRight, Plus, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAddProductWizard } from "@/components/admin/products/add/AddProductWizardContext";
+import { generateSlug } from "@/components/admin/products/utils";
 
 export function StepProduct() {
   const { state, actions } = useAddProductWizard();
@@ -10,22 +11,13 @@ export function StepProduct() {
 
   const handleProductNameChange = (value: string) => {
     actions.setProductName(value);
-    if (!state.productSlugEdited)
-      actions.setProductSlug(generateSlugLocal(value));
+    if (!state.productSlugEdited) actions.setProductSlug(generateSlug(value));
   };
 
   const handleProductSlugChange = (value: string) => {
     actions.setProductSlug(value);
     actions.setProductSlugEdited(value.trim() !== "");
   };
-
-  const generateSlugLocal = (value: string) =>
-    value
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .trim();
 
   return (
     <div className="space-y-6">

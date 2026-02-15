@@ -28,6 +28,71 @@ const revalidateProducts = () => {
 
 const nonEmptyString = z.string().trim().min(1, "Camp obligatoriu.");
 const positiveNumber = z.coerce.number().int().positive("ID invalid.");
+const slugString = z
+  .string()
+  .trim()
+  .min(1, "Slug obligatoriu.")
+  .max(255, "Slug prea lung.")
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug invalid.");
+const validDateTimeString = z
+  .string()
+  .trim()
+  .min(1, "Data este obligatorie.")
+  .refine((value) => !Number.isNaN(new Date(value).getTime()), "Data invalida.");
+
+const wizardAttributeItemSchema = z
+  .object({
+    attributeId: positiveNumber.optional(),
+    value: z.string().trim().optional(),
+    valueId: positiveNumber.optional(),
+    newAttribute: z
+      .object({
+        name: nonEmptyString.max(100),
+        slug: slugString.max(100),
+        valueType: z.enum(["text", "color", "number", "boolean"]).default("text"),
+        isFilterable: z.boolean().default(true),
+        isVisible: z.boolean().default(true),
+      })
+      .optional(),
+    newValue: z
+      .object({
+        label: nonEmptyString.max(120),
+        value: nonEmptyString.max(100),
+        slug: slugString.max(100),
+        unit: z.string().trim().max(20).optional(),
+      })
+      .optional(),
+  })
+  .superRefine((input, ctx) => {
+    const hasExistingAttribute = typeof input.attributeId === "number";
+    const hasNewAttribute = !!input.newAttribute;
+    const hasExistingValue = typeof input.valueId === "number" || !!input.value;
+    const hasNewValue = !!input.newValue;
+
+    if (hasExistingAttribute === hasNewAttribute) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Alege un atribut existent sau creeaza unul nou.",
+        path: ["attributeId"],
+      });
+    }
+
+    if (hasExistingValue === hasNewValue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Alege o valoare existenta sau creeaza una noua.",
+        path: ["valueId"],
+      });
+    }
+
+    if (hasNewAttribute && !hasNewValue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Pentru atribut nou trebuie sa adaugi si valoare noua.",
+        path: ["newValue"],
+      });
+    }
+  });
 
 const saveWizardSchema = z.object({
   mode: z.enum(["existing", "new"]),
@@ -38,7 +103,7 @@ const saveWizardSchema = z.object({
       description: z.string().trim().max(5000).optional(),
       metaTitle: z.string().trim().max(255).optional(),
       metaDescription: z.string().trim().max(500).optional(),
-      slug: nonEmptyString.max(255),
+      slug: slugString,
       subcategoryId: positiveNumber,
       brandName: z.string().trim().max(255).optional(),
     })
@@ -47,7 +112,7 @@ const saveWizardSchema = z.object({
     .array(
       z.object({
         name: nonEmptyString.max(255, "Numele variantei este prea lung."),
-        slug: nonEmptyString.max(255),
+        slug: slugString,
         sku: nonEmptyString.max(100),
         isActive: z.boolean(),
         isNew: z.boolean(),
@@ -68,12 +133,7 @@ const saveWizardSchema = z.object({
             isPrimary: z.boolean(),
           }),
         ),
-        attributes: z.array(
-          z.object({
-            attributeId: positiveNumber,
-            value: z.string().trim(),
-          }),
-        ),
+        attributes: z.array(wizardAttributeItemSchema),
       }),
     )
     .min(1),
@@ -82,7 +142,7 @@ const saveWizardSchema = z.object({
 const updateProductSchema = z.object({
   productId: positiveNumber,
   name: nonEmptyString.max(255),
-  slug: nonEmptyString.max(255),
+  slug: slugString,
   description: z.string().trim().max(5000).optional(),
   metaTitle: z.string().trim().max(255).optional(),
   metaDescription: z.string().trim().max(500).optional(),
@@ -93,7 +153,7 @@ const deleteProductSchema = z.object({ productId: positiveNumber });
 const variantMetaSchema = z.object({
   variantId: positiveNumber,
   name: nonEmptyString.max(255, "Numele variantei este prea lung."),
-  slug: nonEmptyString.max(255),
+  slug: slugString,
   sku: nonEmptyString.max(100),
   isActive: z.boolean(),
   isNew: z.boolean(),
@@ -106,8 +166,16 @@ const variantPriceSchema = z.object({
   tip: z.enum(["standard", "reducere", "promo"]),
   valoare: z.coerce.number().positive(),
   valuta: nonEmptyString.max(10),
-  validDin: nonEmptyString,
-  validPana: z.string().trim().optional(),
+  validDin: validDateTimeString,
+  validPana: z
+    .string()
+    .trim()
+    .optional()
+    .refine(
+      (value) =>
+        !value || !value.trim() || !Number.isNaN(new Date(value).getTime()),
+      "Data de sfarsit invalida.",
+    ),
 });
 
 const closePriceSchema = z.object({
@@ -135,12 +203,60 @@ const deleteImageSchema = z.object({
   imageId: positiveNumber,
 });
 
-const attributeSchema = z.object({
-  variantId: positiveNumber,
-  linkId: positiveNumber.optional(),
-  attributeId: positiveNumber,
-  valueId: positiveNumber,
-});
+const attributeSchema = z
+  .object({
+    variantId: positiveNumber,
+    linkId: positiveNumber.optional(),
+    attributeId: positiveNumber.optional(),
+    valueId: positiveNumber.optional(),
+    newAttribute: z
+      .object({
+        name: nonEmptyString.max(100),
+        slug: slugString.max(100),
+        valueType: z.enum(["text", "color", "number", "boolean"]).default("text"),
+        isFilterable: z.boolean().default(true),
+        isVisible: z.boolean().default(true),
+      })
+      .optional(),
+    newValue: z
+      .object({
+        label: nonEmptyString.max(120),
+        value: nonEmptyString.max(100),
+        slug: slugString.max(100),
+        unit: z.string().trim().max(20).optional(),
+      })
+      .optional(),
+  })
+  .superRefine((input, ctx) => {
+    const hasExistingAttribute = typeof input.attributeId === "number";
+    const hasNewAttribute = !!input.newAttribute;
+    const hasExistingValue = typeof input.valueId === "number";
+    const hasNewValue = !!input.newValue;
+
+    if (hasExistingAttribute === hasNewAttribute) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Alege un atribut existent sau creeaza unul nou.",
+        path: ["attributeId"],
+      });
+    }
+
+    if (hasExistingValue === hasNewValue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Alege o valoare existenta sau creeaza una noua.",
+        path: ["valueId"],
+      });
+    }
+
+    if (hasNewAttribute && !hasNewValue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Pentru atribut nou trebuie sa adaugi si valoare noua.",
+        path: ["newValue"],
+      });
+    }
+  });
 
 const deleteAttributeSchema = z.object({
   variantId: positiveNumber,

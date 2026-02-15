@@ -80,6 +80,7 @@ export type Product = {
   id: string;
   dbId: number;
   name: string;
+  slug?: string;
   description?: string;
   metaTitle?: string;
   metaDescription?: string;
@@ -110,6 +111,15 @@ export type VariantPrice = {
 export type VariantAttribute = {
   attributeId: string;
   attributeName: string;
+  attributeSlug?: string;
+  attributeSource?: "existing" | "new";
+  valueId?: string;
+  valueLabel?: string;
+  valueSlug?: string;
+  valueSource?: "existing" | "new";
+  valueType?: "text" | "color" | "number" | "boolean";
+  isFilterable?: boolean;
+  isVisible?: boolean;
   value: string;
 };
 

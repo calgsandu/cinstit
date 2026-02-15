@@ -14,6 +14,9 @@ import {
   Trash2,
   ChevronDown,
   DollarSign,
+  Eye,
+  Sparkles,
+  Star,
   Image as ImageIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -54,6 +57,8 @@ type VariantDetailsClientProps = {
     id: number;
     nume: string;
     slug: string;
+    tipValoare: "text" | "color" | "number" | "boolean";
+    linkedToSubcategory: boolean;
     valori: { id: number; valoare: string; slug: string }[];
   }[];
 };
@@ -621,17 +626,14 @@ export function VariantDetailsClient({
             onSubmit={(payload) => {
               void (async () => {
                 try {
-                  if (!payload.atributId || !payload.valoareId) {
-                    throw new Error(
-                      "Alege un atribut si o valoare existenta.",
-                    );
-                  }
                   const snapshot = await saveVariantAttributeAction({
                     variantId,
                     linkId:
                       attrModal.mode === "edit" ? attrModal.entry?.id : undefined,
                     attributeId: payload.atributId,
                     valueId: payload.valoareId,
+                    newAttribute: payload.newAttribute,
+                    newValue: payload.newValue,
                   });
                   setDetalii(snapshot);
                   setAttrModal(null);
@@ -1049,7 +1051,7 @@ function PriceModal({
         <label className="block text-sm font-medium text-cinstit-brown">
           Tip pret
           <select
-            className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
             value={form.tip}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, tip: e.target.value as TipPret }))
@@ -1068,7 +1070,7 @@ function PriceModal({
           <input
             type="number"
             step="0.01"
-            className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
             value={form.valoare}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, valoare: Number(e.target.value) }))
@@ -1080,7 +1082,7 @@ function PriceModal({
           Valuta
           <input
             type="text"
-            className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
             value={form.valuta}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, valuta: e.target.value }))
@@ -1092,7 +1094,7 @@ function PriceModal({
           Valabil din
           <input
             type="datetime-local"
-            className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
             value={form.validDin}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, validDin: e.target.value }))
@@ -1104,7 +1106,7 @@ function PriceModal({
           Valabil pana (optional)
           <input
             type="datetime-local"
-            className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
             value={form.validPana}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, validPana: e.target.value }))
@@ -1112,17 +1114,17 @@ function PriceModal({
           />
         </label>
 
-        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
           <button
             type="button"
-            className="px-4 py-2 rounded-full border border-cinstit-brown/30 hover:bg-cinstit-highlight transition-colors"
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
             onClick={onClose}
           >
             Anuleaza
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold hover:bg-cinstit-browndeschis transition-colors"
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
           >
             Salveaza
           </button>
@@ -1161,6 +1163,22 @@ type AttributeFormValues = {
   valoareSlug: string;
   atributId?: number;
   valoareId?: number;
+  valueType: "text" | "color" | "number" | "boolean";
+  isFilterable: boolean;
+  isVisible: boolean;
+  newAttribute?: {
+    name: string;
+    slug: string;
+    valueType: "text" | "color" | "number" | "boolean";
+    isFilterable: boolean;
+    isVisible: boolean;
+  };
+  newValue?: {
+    label: string;
+    value: string;
+    slug: string;
+    unit?: string;
+  };
 };
 
 function StockModal({
@@ -1192,7 +1210,7 @@ function StockModal({
           Delta stoc
           <input
             type="number"
-            className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
             value={form.delta}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, delta: Number(e.target.value) }))
@@ -1214,7 +1232,7 @@ function StockModal({
         <label className="block text-sm font-medium text-cinstit-brown">
           Motiv
           <select
-            className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
             value={form.motiv}
             onChange={(e) =>
               setForm((prev) => ({
@@ -1234,7 +1252,7 @@ function StockModal({
         <label className="block text-sm font-medium text-cinstit-brown">
           Nota (optional)
           <textarea
-            className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
             rows={3}
             value={form.nota}
             onChange={(e) =>
@@ -1243,17 +1261,17 @@ function StockModal({
           />
         </label>
 
-        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
           <button
             type="button"
-            className="px-4 py-2 rounded-full border border-cinstit-brown/30 hover:bg-cinstit-highlight transition-colors"
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
             onClick={onClose}
           >
             Anuleaza
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold hover:bg-cinstit-browndeschis transition-colors"
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
           >
             Salveaza
           </button>
@@ -1372,7 +1390,7 @@ function ImageModal({
           <label className="block text-sm font-medium text-cinstit-brown">
             URL imagine
             <input
-              className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
               value={form.url}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, url: e.target.value }))
@@ -1416,7 +1434,7 @@ function ImageModal({
         <label className="block text-sm font-medium text-cinstit-brown">
           Text alternativ
           <input
-            className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
             value={form.alt}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, alt: e.target.value }))
@@ -1463,10 +1481,10 @@ function ImageModal({
           </p>
         )}
 
-        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
           <button
             type="button"
-            className="px-4 py-2 rounded-full border border-cinstit-brown/30 hover:bg-cinstit-highlight transition-colors"
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
             onClick={onClose}
           >
             Anuleaza
@@ -1474,7 +1492,7 @@ function ImageModal({
           <button
             type="submit"
             disabled={isUploading}
-            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold hover:bg-cinstit-browndeschis transition-colors"
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
           >
             {isUploading ? "Se incarca..." : "Salveaza"}
           </button>
@@ -1507,7 +1525,7 @@ function VariantModal({
         <label className="block text-sm font-medium text-cinstit-brown">
           Nume varianta
           <input
-            className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
             value={form.nume}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, nume: e.target.value }))
@@ -1518,7 +1536,7 @@ function VariantModal({
           <label className="block text-sm font-medium text-cinstit-brown">
             Slug varianta
             <input
-              className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
               value={form.slug}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, slug: e.target.value }))
@@ -1528,7 +1546,7 @@ function VariantModal({
           <label className="block text-sm font-medium text-cinstit-brown">
             SKU
             <input
-              className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
               value={form.sku}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, sku: e.target.value }))
@@ -1536,53 +1554,70 @@ function VariantModal({
             />
           </label>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="flex items-center gap-2 text-sm font-medium text-cinstit-brown">
-            <input
-              type="checkbox"
-              className="accent-cinstit-brown"
-              checked={form.esteActiva}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, esteActiva: e.target.checked }))
-              }
-            />
-            Activa
+        <div>
+          <label className="text-sm font-medium text-cinstit-brown mb-3 block">
+            Optiuni
           </label>
-          <label className="flex items-center gap-2 text-sm font-medium text-cinstit-brown">
-            <input
-              type="checkbox"
-              className="accent-cinstit-brown"
-              checked={form.esteNou}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, esteNou: e.target.checked }))
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                setForm((prev) => ({ ...prev, esteActiva: !prev.esteActiva }))
               }
-            />
-            Nou
-          </label>
-          <label className="flex items-center gap-2 text-sm font-medium text-cinstit-brown">
-            <input
-              type="checkbox"
-              className="accent-cinstit-brown"
-              checked={form.esteTop}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, esteTop: e.target.checked }))
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 rounded-full border-2 font-bold transition-all",
+                form.esteActiva
+                  ? "bg-green-500 border-green-500 text-white"
+                  : "bg-white border-cinstit-brown/30 text-cinstit-brown",
+              )}
+            >
+              <Eye className="w-4 h-4" />
+              Activa
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setForm((prev) => ({ ...prev, esteNou: !prev.esteNou }))
               }
-            />
-            Top
-          </label>
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 rounded-full border-2 font-bold transition-all",
+                form.esteNou
+                  ? "bg-cinstit-blue border-cinstit-blue text-white"
+                  : "bg-white border-cinstit-brown/30 text-cinstit-brown",
+              )}
+            >
+              <Sparkles className="w-4 h-4" />
+              Nou
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setForm((prev) => ({ ...prev, esteTop: !prev.esteTop }))
+              }
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 rounded-full border-2 font-bold transition-all",
+                form.esteTop
+                  ? "bg-cinstit-main border-cinstit-main text-cinstit-brown"
+                  : "bg-white border-cinstit-brown/30 text-cinstit-brown",
+              )}
+            >
+              <Star className="w-4 h-4" />
+              Top
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
           <button
             type="button"
-            className="px-4 py-2 rounded-full border border-cinstit-brown/30 hover:bg-cinstit-highlight transition-colors"
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
             onClick={onClose}
           >
             Anuleaza
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold hover:bg-cinstit-browndeschis transition-colors"
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
           >
             Salveaza
           </button>
@@ -1607,6 +1642,8 @@ function AttributeModal({
     id: number;
     nume: string;
     slug: string;
+    tipValoare: "text" | "color" | "number" | "boolean";
+    linkedToSubcategory: boolean;
     valori: { id: number; valoare: string; slug: string }[];
   }[];
   onClose: () => void;
@@ -1621,6 +1658,9 @@ function AttributeModal({
     valoareId: entry?.valoare.id,
     valoare: entry?.valoare.valoare ?? "",
     valoareSlug: entry?.valoare.slug ?? "",
+    valueType: "text",
+    isFilterable: true,
+    isVisible: true,
   }));
   const [attributeSource, setAttributeSource] = useState<"existing" | "new">(
     entry ? "existing" : "existing",
@@ -1628,11 +1668,25 @@ function AttributeModal({
   const [valueSource, setValueSource] = useState<"existing" | "new">(
     entry ? "existing" : "existing",
   );
+  const [attributeDisplayMode, setAttributeDisplayMode] = useState<
+    "all" | "linked" | "global"
+  >("all");
   const [error, setError] = useState<string | null>(null);
 
   const currentAttributeOption = form.atributId
     ? attributeOptions.find((option) => option.id === form.atributId)
     : undefined;
+  const filteredAttributeOptions = attributeOptions.filter((option) => {
+    if (attributeDisplayMode === "linked") return option.linkedToSubcategory;
+    if (attributeDisplayMode === "global") return !option.linkedToSubcategory;
+    return true;
+  });
+  const linkedAttributeOptions = filteredAttributeOptions.filter(
+    (option) => option.linkedToSubcategory,
+  );
+  const globalAttributeOptions = filteredAttributeOptions.filter(
+    (option) => !option.linkedToSubcategory,
+  );
 
   return (
     <Modal
@@ -1645,13 +1699,24 @@ function AttributeModal({
           e.preventDefault();
           const normalizedAttributeSlug = form.slug.trim().toLowerCase();
           const normalizedValueSlug = form.valoareSlug.trim().toLowerCase();
-          if (attributeSource === "existing" && !form.atributId) {
-            setError("Selecteaza un atribut existent.");
-            return;
-          }
-          if (attributeSource === "new") {
+          const isExistingAttribute = attributeSource === "existing";
+          const isExistingValue = valueSource === "existing";
+
+          if (isExistingAttribute) {
+            if (!form.atributId) {
+              setError("Selecteaza un atribut existent.");
+              return;
+            }
+            if (
+              form.atributId &&
+              existingAttributeIds.includes(form.atributId)
+            ) {
+              setError("Atributul este deja adaugat la varianta.");
+              return;
+            }
+          } else {
             if (!form.nume.trim() || !normalizedAttributeSlug) {
-              setError("Completeaza numele si slug-ul atributului.");
+              setError("Completeaza numele si slug-ul atributului nou.");
               return;
             }
             if (existingAttributeSlugs.includes(normalizedAttributeSlug)) {
@@ -1659,39 +1724,47 @@ function AttributeModal({
               return;
             }
           }
-          if (
-            attributeSource === "existing" &&
-            form.atributId &&
-            existingAttributeIds.includes(form.atributId)
-          ) {
-            setError("Atributul este deja adaugat la varianta.");
-            return;
-          }
-          if (valueSource === "existing") {
+
+          if (isExistingValue) {
             if (!form.valoareId) {
               setError("Selecteaza o valoare existenta.");
               return;
             }
-          } else {
-            if (!form.valoare.trim() || !normalizedValueSlug) {
-              setError("Completeaza valoarea si slug-ul acesteia.");
-              return;
-            }
+          } else if (!form.valoare.trim() || !normalizedValueSlug) {
+            setError("Completeaza valoarea noua si slug-ul ei.");
+            return;
           }
 
           setError(null);
           onSubmit({
             ...form,
-            slug:
-              attributeSource === "new" ? normalizedAttributeSlug : form.slug,
-            valoareSlug:
-              valueSource === "new" ? normalizedValueSlug : form.valoareSlug,
+            slug: normalizedAttributeSlug,
+            valoareSlug: normalizedValueSlug,
+            atributId: isExistingAttribute ? form.atributId : undefined,
+            valoareId: isExistingValue ? form.valoareId : undefined,
+            newAttribute: isExistingAttribute
+              ? undefined
+              : {
+                  name: form.nume.trim(),
+                  slug: normalizedAttributeSlug,
+                  valueType: form.valueType,
+                  isFilterable: form.isFilterable,
+                  isVisible: form.isVisible,
+                },
+            newValue: isExistingValue
+              ? undefined
+              : {
+                  label: form.valoare.trim(),
+                  value: form.valoare.trim(),
+                  slug: normalizedValueSlug,
+                },
           });
         }}
       >
         <p className="text-xs text-cinstit-brown/60">
-          Ajustezi ce atribut si valoare sunt asociate acestei variante (nu
-          editezi catalogul global de atribute).
+          Poti folosi atribute globale existente sau crea direct aici atribut si
+          valoare. La salvare, atributul se leaga automat la subcategoria
+          produsului.
         </p>
         <div className="border border-cinstit-brown/20 rounded-2xl p-4 space-y-3">
           <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
@@ -1715,7 +1788,11 @@ function AttributeModal({
                 onChange={() => {
                   setAttributeSource("new");
                   setValueSource("new");
-                  setForm((prev) => ({ ...prev, atributId: undefined }));
+                  setForm((prev) => ({
+                    ...prev,
+                    atributId: undefined,
+                    valoareId: undefined,
+                  }));
                 }}
               />
               Creeaza nou
@@ -1723,42 +1800,105 @@ function AttributeModal({
           </div>
 
           {attributeSource === "existing" ? (
-            <label className="block text-sm font-medium text-cinstit-brown">
-              Selecteaza atribut
-              <select
-                className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
-                value={form.atributId ?? ""}
-                onChange={(e) => {
-                  const selectedId = Number(e.target.value) || undefined;
-                  const selected = attributeOptions.find(
-                    (item) => item.id === selectedId,
-                  );
-                  setForm((prev) => ({
-                    ...prev,
-                    atributId: selectedId,
-                    nume: selected?.nume ?? "",
-                    slug: selected?.slug ?? "",
-                    valoareId: undefined,
-                    valoare: "",
-                    valoareSlug: "",
-                  }));
-                  setValueSource("existing");
-                }}
-              >
-                <option value="">Alege atribut</option>
-                {attributeOptions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.nume}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="space-y-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.2em] text-cinstit-brown/60 mb-2">
+                  Afisare
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAttributeDisplayMode("all")}
+                    className={cn(
+                      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
+                      attributeDisplayMode === "all"
+                        ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
+                        : "border-cinstit-brown/30 text-cinstit-brown",
+                    )}
+                  >
+                    Toate
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAttributeDisplayMode("linked")}
+                    className={cn(
+                      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
+                      attributeDisplayMode === "linked"
+                        ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
+                        : "border-cinstit-brown/30 text-cinstit-brown",
+                    )}
+                  >
+                    Din subcategorie
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAttributeDisplayMode("global")}
+                    className={cn(
+                      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
+                      attributeDisplayMode === "global"
+                        ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
+                        : "border-cinstit-brown/30 text-cinstit-brown",
+                    )}
+                  >
+                    Globale
+                  </button>
+                </div>
+              </div>
+              <label className="block text-sm font-medium text-cinstit-brown">
+                Selecteaza atribut
+                <select
+                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+                  value={form.atributId ?? ""}
+                  onChange={(e) => {
+                    const selectedId = Number(e.target.value) || undefined;
+                    const selected = attributeOptions.find(
+                      (item) => item.id === selectedId,
+                    );
+                    setForm((prev) => ({
+                      ...prev,
+                      atributId: selectedId,
+                      nume: selected?.nume ?? "",
+                      slug: selected?.slug ?? "",
+                      valoareId: undefined,
+                      valoare: "",
+                      valoareSlug: "",
+                    }));
+                    setValueSource("existing");
+                  }}
+                >
+                  <option value="">Alege atribut</option>
+                  {linkedAttributeOptions.length > 0 && (
+                    <optgroup label="Atribute din subcategorie">
+                      {linkedAttributeOptions.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.nume}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {globalAttributeOptions.length > 0 && (
+                    <optgroup label="Atribute globale">
+                      {globalAttributeOptions.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.nume}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </label>
+              {filteredAttributeOptions.length === 0 && (
+                <p className="text-xs text-cinstit-brown/60">
+                  Nu exista atribute in acest mod de afisare.
+                </p>
+              )}
+            </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm font-medium text-cinstit-brown">
                 Nume atribut
                 <input
-                  className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
                   value={form.nume}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, nume: e.target.value }))
@@ -1768,13 +1908,65 @@ function AttributeModal({
               <label className="block text-sm font-medium text-cinstit-brown">
                 Slug atribut
                 <input
-                  className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
                   value={form.slug}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, slug: e.target.value }))
                   }
                 />
               </label>
+              <label className="block text-sm font-medium text-cinstit-brown">
+                Tip valoare
+                <select
+                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+                  value={form.valueType}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      valueType: e.target.value as
+                        | "text"
+                        | "color"
+                        | "number"
+                        | "boolean",
+                    }))
+                  }
+                >
+                  <option value="text">Text</option>
+                  <option value="color">Color</option>
+                  <option value="number">Number</option>
+                  <option value="boolean">Boolean</option>
+                </select>
+              </label>
+              <div className="sm:col-span-2 flex gap-6 flex-wrap">
+                <label className="flex items-center gap-2 text-sm text-cinstit-brown">
+                  <input
+                    type="checkbox"
+                    className="accent-cinstit-brown"
+                    checked={form.isFilterable}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        isFilterable: e.target.checked,
+                      }))
+                    }
+                  />
+                  Filtrabil
+                </label>
+                <label className="flex items-center gap-2 text-sm text-cinstit-brown">
+                  <input
+                    type="checkbox"
+                    className="accent-cinstit-brown"
+                    checked={form.isVisible}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        isVisible: e.target.checked,
+                      }))
+                    }
+                  />
+                  Vizibil
+                </label>
+              </div>
             </div>
           )}
         </div>
@@ -1812,7 +2004,7 @@ function AttributeModal({
             <label className="block text-sm font-medium text-cinstit-brown">
               Selecteaza valoare
               <select
-                className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+                className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
                 value={form.valoareId ?? ""}
                 onChange={(e) => {
                   const id = Number(e.target.value) || undefined;
@@ -1840,7 +2032,7 @@ function AttributeModal({
               <label className="block text-sm font-medium text-cinstit-brown">
                 Valoare
                 <input
-                  className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
                   value={form.valoare}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, valoare: e.target.value }))
@@ -1850,7 +2042,7 @@ function AttributeModal({
               <label className="block text-sm font-medium text-cinstit-brown">
                 Slug valoare
                 <input
-                  className="mt-1 w-full rounded-xl border border-cinstit-brown/30 px-3 py-2"
+                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
                   value={form.valoareSlug}
                   onChange={(e) =>
                     setForm((prev) => ({
@@ -1866,17 +2058,17 @@ function AttributeModal({
 
         {error && <p className="text-sm text-red-500">{error}</p>}
 
-        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
           <button
             type="button"
-            className="px-4 py-2 rounded-full border border-cinstit-brown/30 hover:bg-cinstit-highlight transition-colors"
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
             onClick={onClose}
           >
             Anuleaza
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-full bg-cinstit-brown text-white font-semibold hover:bg-cinstit-browndeschis transition-colors"
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
           >
             Salveaza
           </button>
@@ -1896,19 +2088,21 @@ function Modal({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4 py-4 overflow-y-auto">
-      <div className="w-full max-w-lg rounded-3xl bg-white p-4 md:p-6 shadow-2xl relative my-auto">
-        <button
-          type="button"
-          className="absolute top-4 right-4 text-cinstit-brown/60 hover:text-cinstit-brown transition-colors"
-          onClick={onClose}
-        >
-          <X className="w-5 h-5" />
-        </button>
-        <h3 className="text-xl md:text-2xl font-bold text-cinstit-brown mb-4 pr-8">
-          {title}
-        </h3>
-        {children}
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-cinstit-secondary rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto border-2 border-cinstit-brown shadow-xl">
+        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-cinstit-brown/20 sticky top-0 bg-cinstit-secondary rounded-t-3xl">
+          <h3 className="text-xl md:text-2xl text-cinstit-brown font-anton">
+            {title}
+          </h3>
+          <button
+            type="button"
+            className="p-2 rounded-full hover:bg-cinstit-brown/10 text-cinstit-brown transition-colors"
+            onClick={onClose}
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="p-6">{children}</div>
       </div>
     </div>
   );

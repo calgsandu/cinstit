@@ -50,9 +50,11 @@ type SubcategoryFormState = {
 type NewAttributeFormState = {
   name: string;
   slug: string;
+  valueType: "text" | "color" | "number" | "boolean";
   isFilterable: boolean;
   isVisible: boolean;
-  values: { id: string; value: string; slug: string }[];
+  values: { id: string; label: string; value: string; slug: string }[];
+  valueLabelInput: string;
   valueInput: string;
 };
 
@@ -82,6 +84,7 @@ type CategoriesContextValue = {
   setNewAttributeForm: React.Dispatch<
     React.SetStateAction<NewAttributeFormState>
   >;
+  newAttributeValueError: string | null;
   openAddCategoryModal: () => void;
   openEditCategoryModal: (category: Category) => void;
   openAddSubcategoryModal: (categoryId: string) => void;
@@ -94,6 +97,7 @@ type CategoriesContextValue = {
   handleCategoryNameChange: (value: string) => void;
   handleSubcategoryNameChange: (value: string) => void;
   handleAttributeNameChange: (value: string) => void;
+  handleNewAttributeValueLabelInput: (value: string) => void;
   handleNewAttributeValueInput: (value: string) => void;
   addNewAttributeValue: () => void;
   removeNewAttributeValue: (valueId: string) => void;
@@ -138,9 +142,11 @@ const defaultSubcategoryForm: SubcategoryFormState = {
 const defaultNewAttributeForm: NewAttributeFormState = {
   name: "",
   slug: "",
+  valueType: "text",
   isFilterable: true,
   isVisible: true,
   values: [],
+  valueLabelInput: "",
   valueInput: "",
 };
 
@@ -180,6 +186,9 @@ export function CategoriesProvider({
   const [customAttributeIds, setCustomAttributeIds] = useState<string[]>([]);
   const [newAttributeForm, setNewAttributeForm] =
     useState<NewAttributeFormState>(defaultNewAttributeForm);
+  const [newAttributeValueError, setNewAttributeValueError] = useState<
+    string | null
+  >(null);
 
   const applySnapshot = (snapshot: CategoriesPageData) => {
     setCategories(snapshot.categories);
@@ -293,22 +302,77 @@ export function CategoriesProvider({
     }));
   };
 
+  const handleNewAttributeValueLabelInput = (value: string) => {
+    setNewAttributeValueError(null);
+    setNewAttributeForm((prev) => ({ ...prev, valueLabelInput: value }));
+  };
+
   const handleNewAttributeValueInput = (value: string) => {
+    setNewAttributeValueError(null);
     setNewAttributeForm((prev) => ({ ...prev, valueInput: value }));
   };
 
+  const validateNewValueByType = (
+    value: string,
+    type: NewAttributeFormState["valueType"],
+  ) => {
+    if (type === "color") {
+      if (!/^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value)) {
+        return "Tip Color: foloseste HEX (ex: #FF6600).";
+      }
+      return null;
+    }
+    if (type === "number") {
+      if (!/^-?\d+([.,]\d+)?$/.test(value)) {
+        return "Tip Number: introdu o valoare numerica.";
+      }
+      return null;
+    }
+    if (type === "boolean") {
+      const allowed = ["true", "false", "1", "0", "da", "nu", "yes", "no"];
+      if (!allowed.includes(value.toLowerCase())) {
+        return "Tip Boolean: foloseste true/false (sau 1/0, da/nu).";
+      }
+      return null;
+    }
+    return null;
+  };
+
   const addNewAttributeValue = () => {
-    if (!newAttributeForm.valueInput.trim()) return;
+    const rawLabel = newAttributeForm.valueLabelInput.trim();
+    const rawValue = newAttributeForm.valueInput.trim();
+    if (!rawLabel || !rawValue) return;
+
+    const validationError = validateNewValueByType(
+      rawValue,
+      newAttributeForm.valueType,
+    );
+    if (validationError) {
+      setNewAttributeValueError(validationError);
+      return;
+    }
+
+    const nextSlug = generateSlug(rawLabel) || generateSlug(rawValue);
+    const duplicate = newAttributeForm.values.some(
+      (item) => item.slug === nextSlug,
+    );
+    if (duplicate) {
+      setNewAttributeValueError("Valoarea exista deja in lista.");
+      return;
+    }
 
     const newValue = {
       id: `val-${Date.now()}`,
-      value: newAttributeForm.valueInput.trim(),
-      slug: generateSlug(newAttributeForm.valueInput.trim()),
+      label: rawLabel,
+      value: rawValue,
+      slug: nextSlug,
     };
 
+    setNewAttributeValueError(null);
     setNewAttributeForm((prev) => ({
       ...prev,
       values: [...prev.values, newValue],
+      valueLabelInput: "",
       valueInput: "",
     }));
   };
@@ -321,6 +385,7 @@ export function CategoriesProvider({
   };
 
   const resetNewAttributeForm = () => {
+    setNewAttributeValueError(null);
     setNewAttributeForm(defaultNewAttributeForm);
   };
 
@@ -333,11 +398,11 @@ export function CategoriesProvider({
         const result = await createAttributeAction({
           name: newAttributeForm.name,
           slug: newAttributeForm.slug,
-          valueType: "text",
+          valueType: newAttributeForm.valueType,
           isFilterable: newAttributeForm.isFilterable,
           isVisible: newAttributeForm.isVisible,
           values: newAttributeForm.values.map((item) => ({
-            label: item.value,
+            label: item.label,
             value: item.value,
             unit: undefined,
             slug: item.slug,
@@ -605,6 +670,7 @@ export function CategoriesProvider({
 
   const isNewAttributeReady =
     newAttributeForm.name.trim().length > 2 &&
+    newAttributeForm.slug.trim().length > 0 &&
     newAttributeForm.values.length > 0;
 
   const value: CategoriesContextValue = {
@@ -629,6 +695,7 @@ export function CategoriesProvider({
     customAttributeIds,
     newAttributeForm,
     setNewAttributeForm,
+    newAttributeValueError,
     openAddCategoryModal,
     openEditCategoryModal,
     openAddSubcategoryModal,
@@ -638,6 +705,7 @@ export function CategoriesProvider({
     handleCategoryNameChange,
     handleSubcategoryNameChange,
     handleAttributeNameChange,
+    handleNewAttributeValueLabelInput,
     handleNewAttributeValueInput,
     addNewAttributeValue,
     removeNewAttributeValue,

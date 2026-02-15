@@ -14,7 +14,11 @@ import {
   varianteProduse,
   varianteProduseAtribute,
 } from "@/lib/db/schema";
-import type { Product, ProductVariant, VariantaDetalii } from "@/components/admin/products/types";
+import type {
+  Product,
+  ProductVariant,
+  VariantaDetalii,
+} from "@/components/admin/products/types";
 import { generateSlug } from "@/components/admin/products/utils";
 
 export type AddProductWizardData = {
@@ -23,11 +27,40 @@ export type AddProductWizardData = {
     name: string;
     brand: string;
     subcategory: string;
+    subcategoryId: string;
   }[];
   categories: { id: string; name: string }[];
   subcategories: Record<string, { id: string; name: string }[]>;
   brands: { id: string; name: string }[];
-  attributes: { id: string; name: string; values: string[] }[];
+  attributes: {
+    id: string;
+    name: string;
+    slug: string;
+    valueType: "text" | "color" | "number" | "boolean";
+    isFilterable: boolean;
+    isVisible: boolean;
+    values: { id: string; label: string; value: string; slug: string }[];
+  }[];
+  attributesBySubcategory: Record<string, string[]>;
+};
+
+type SaveWizardAttributePayload = {
+  attributeId?: number;
+  value?: string;
+  valueId?: number;
+  newAttribute?: {
+    name: string;
+    slug: string;
+    valueType: "text" | "color" | "number" | "boolean";
+    isFilterable: boolean;
+    isVisible: boolean;
+  };
+  newValue?: {
+    label: string;
+    value: string;
+    slug: string;
+    unit?: string;
+  };
 };
 
 type SaveWizardVariantPayload = {
@@ -40,7 +73,7 @@ type SaveWizardVariantPayload = {
   stock: number;
   prices: { value: number; type: "standard" | "reducere" | "promo" }[];
   images: { url: string; alt: string; isPrimary: boolean }[];
-  attributes: { attributeId: number; value: string }[];
+  attributes: SaveWizardAttributePayload[];
 };
 
 export type SaveWizardPayload =
@@ -91,7 +124,11 @@ const getActivePriceValue = (
   }[],
 ) => {
   const now = Date.now();
-  const priority: Record<string, number> = { standard: 1, reducere: 2, promo: 3 };
+  const priority: Record<string, number> = {
+    standard: 1,
+    reducere: 2,
+    promo: 3,
+  };
   const candidates = priceRows
     .filter((row) => {
       const start = new Date(row.validDin ?? 0).getTime();
@@ -102,9 +139,13 @@ const getActivePriceValue = (
       const byPriority = (priority[b.tip] ?? 0) - (priority[a.tip] ?? 0);
       if (byPriority !== 0) return byPriority;
       const byValidFrom =
-        new Date(b.validDin ?? 0).getTime() - new Date(a.validDin ?? 0).getTime();
+        new Date(b.validDin ?? 0).getTime() -
+        new Date(a.validDin ?? 0).getTime();
       if (byValidFrom !== 0) return byValidFrom;
-      return new Date(b.createdAt ?? b.validDin ?? 0).getTime() - new Date(a.createdAt ?? a.validDin ?? 0).getTime();
+      return (
+        new Date(b.createdAt ?? b.validDin ?? 0).getTime() -
+        new Date(a.createdAt ?? a.validDin ?? 0).getTime()
+      );
     });
 
   return parseNumeric(candidates[0]?.valoare, 0);
@@ -169,16 +210,18 @@ const ensureUniqueVariantIdentity = async ({
   }
 };
 
-const ensureBrand = async (brandName?: string) => {
+const ensureBrand = async (client: any, brandName?: string) => {
   const normalized = brandName?.trim();
   if (!normalized) return null;
 
   const lowerName = normalized.toLowerCase();
-  const existing = await db
+  const existing = await client
     .select({ id: branduri.id, nume: branduri.nume })
     .from(branduri)
     .where(isNull(branduri.deletedAt));
-  const match = existing.find((row) => row.nume.toLowerCase() === lowerName);
+  const match = (existing as { id: number; nume: string }[]).find(
+    (row: { id: number; nume: string }) => row.nume.toLowerCase() === lowerName,
+  );
   if (match) return match.id;
 
   const baseSlug = generateSlug(normalized) || "brand";
@@ -186,7 +229,7 @@ const ensureBrand = async (brandName?: string) => {
   let suffix = 1;
   // eslint-disable-next-line no-constant-condition
   while (true) {
-    const [slugUsed] = await db
+    const [slugUsed] = await client
       .select({ id: branduri.id })
       .from(branduri)
       .where(and(eq(branduri.slug, slug), isNull(branduri.deletedAt)))
@@ -196,7 +239,7 @@ const ensureBrand = async (brandName?: string) => {
     slug = `${baseSlug}-${suffix}`;
   }
 
-  const [created] = await db
+  const [created] = await client
     .insert(branduri)
     .values({ nume: normalized, slug })
     .returning({ id: branduri.id });
@@ -206,24 +249,6 @@ const ensureBrand = async (brandName?: string) => {
   }
 
   return created.id;
-};
-
-const ensureAllowedAttributes = async (subcategoryId: number, attributeIds: number[]) => {
-  if (attributeIds.length === 0) return;
-  const links = await db
-    .select({ attributeId: subcategoriiAtribute.atributId })
-    .from(subcategoriiAtribute)
-    .where(
-      and(
-        eq(subcategoriiAtribute.subcategorieId, subcategoryId),
-        inArray(subcategoriiAtribute.atributId, attributeIds),
-      ),
-    );
-  const allowed = new Set(links.map((row) => row.attributeId));
-  const invalid = attributeIds.filter((id) => !allowed.has(id));
-  if (invalid.length > 0) {
-    throw new Error("Unele atribute selectate nu sunt permise pe subcategoria produsului.");
-  }
 };
 
 const mapVariantRows = ({
@@ -263,7 +288,8 @@ const mapVariantRows = ({
   stockRows
     .sort(
       (a, b) =>
-        new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+        new Date(b.createdAt ?? 0).getTime() -
+        new Date(a.createdAt ?? 0).getTime(),
     )
     .forEach((row) => {
       if (!latestStockByVariant.has(row.variantaProdusId)) {
@@ -309,6 +335,7 @@ export const getProductsListData = async (): Promise<Product[]> => {
   const productRows = await db
     .select({
       id: produse.id,
+      slug: produse.slug,
       nume: produse.nume,
       descriere: produse.descriere,
       metaTitle: produse.metaTitle,
@@ -341,7 +368,12 @@ export const getProductsListData = async (): Promise<Product[]> => {
       createdAt: varianteProduse.createdAt,
     })
     .from(varianteProduse)
-    .where(and(inArray(varianteProduse.produsId, productIds), isNull(varianteProduse.deletedAt)));
+    .where(
+      and(
+        inArray(varianteProduse.produsId, productIds),
+        isNull(varianteProduse.deletedAt),
+      ),
+    );
 
   const variantIds = variantRows.map((row) => row.id);
   const [stockRows, imageRows, priceRows] = variantIds.length
@@ -361,7 +393,10 @@ export const getProductsListData = async (): Promise<Product[]> => {
           })
           .from(imaginiProduse)
           .where(inArray(imaginiProduse.variantaProdusId, variantIds))
-          .orderBy(desc(imaginiProduse.estePrincipala), desc(imaginiProduse.createdAt)),
+          .orderBy(
+            desc(imaginiProduse.estePrincipala),
+            desc(imaginiProduse.createdAt),
+          ),
         db
           .select({
             variantaProdusId: preturi.variantaProdusId,
@@ -387,6 +422,7 @@ export const getProductsListData = async (): Promise<Product[]> => {
     id: String(row.id),
     dbId: row.id,
     name: row.nume,
+    slug: row.slug,
     description: row.descriere ?? undefined,
     metaTitle: row.metaTitle ?? undefined,
     metaDescription: row.metaDescription ?? undefined,
@@ -400,15 +436,24 @@ export const getProductsListData = async (): Promise<Product[]> => {
   }));
 };
 
-export const getAddProductWizardData = async (): Promise<AddProductWizardData> => {
-  const [existingProductsRows, categoriesRows, subcategoriesRows, brandsRows, attributesRows, valueRows] =
-    await Promise.all([
+export const getAddProductWizardData =
+  async (): Promise<AddProductWizardData> => {
+    const [
+      existingProductsRows,
+      categoriesRows,
+      subcategoriesRows,
+      brandsRows,
+      attributesRows,
+      valueRows,
+      subcategoryAttributeRows,
+    ] = await Promise.all([
       db
         .select({
           id: produse.id,
           name: produse.nume,
           brandName: branduri.nume,
           subcategoryName: subcategorii.nume,
+          subcategoryId: subcategorii.id,
         })
         .from(produse)
         .leftJoin(branduri, eq(branduri.id, produse.brandId))
@@ -435,55 +480,97 @@ export const getAddProductWizardData = async (): Promise<AddProductWizardData> =
         .where(isNull(branduri.deletedAt))
         .orderBy(branduri.nume),
       db
-        .select({ id: atribute.id, name: atribute.nume })
+        .select({
+          id: atribute.id,
+          name: atribute.nume,
+          slug: atribute.slug,
+          valueType: atribute.tipValoare,
+          isFilterable: atribute.esteFiltrabil,
+          isVisible: atribute.esteVizibil,
+        })
         .from(atribute)
         .where(isNull(atribute.deletedAt))
         .orderBy(atribute.nume),
       db
         .select({
+          id: valoriAtribute.id,
           attributeId: valoriAtribute.atributId,
+          label: valoriAtribute.eticheta,
           value: valoriAtribute.valoare,
+          slug: valoriAtribute.slug,
         })
         .from(valoriAtribute)
         .where(isNull(valoriAtribute.deletedAt))
         .orderBy(valoriAtribute.valoare),
+      db
+        .select({
+          subcategoryId: subcategoriiAtribute.subcategorieId,
+          attributeId: subcategoriiAtribute.atributId,
+        })
+        .from(subcategoriiAtribute),
     ]);
 
-  const valuesByAttribute = new Map<number, string[]>();
-  valueRows.forEach((row) => {
-    const bucket = valuesByAttribute.get(row.attributeId) ?? [];
-    bucket.push(row.value);
-    valuesByAttribute.set(row.attributeId, bucket);
-  });
+    const valuesByAttribute = new Map<
+      number,
+      { id: string; label: string; value: string; slug: string }[]
+    >();
+    valueRows.forEach((row) => {
+      const bucket = valuesByAttribute.get(row.attributeId) ?? [];
+      bucket.push({
+        id: String(row.id),
+        label: row.label,
+        value: row.value,
+        slug: row.slug,
+      });
+      valuesByAttribute.set(row.attributeId, bucket);
+    });
 
-  const subcategoriesMap = subcategoriesRows.reduce<Record<string, { id: string; name: string }[]>>(
-    (acc, row) => {
+    const subcategoriesMap = subcategoriesRows.reduce<
+      Record<string, { id: string; name: string }[]>
+    >((acc, row) => {
       const key = String(row.categoryId);
       const bucket = acc[key] ?? [];
       bucket.push({ id: String(row.id), name: row.name });
       acc[key] = bucket;
       return acc;
-    },
-    {},
-  );
+    }, {});
 
-  return {
-    existingProducts: existingProductsRows.map((row) => ({
-      id: String(row.id),
-      name: row.name,
-      brand: row.brandName ?? "Fara brand",
-      subcategory: row.subcategoryName ?? "Fara subcategorie",
-    })),
-    categories: categoriesRows.map((row) => ({ id: String(row.id), name: row.name })),
-    subcategories: subcategoriesMap,
-    brands: brandsRows.map((row) => ({ id: String(row.id), name: row.name })),
-    attributes: attributesRows.map((row) => ({
-      id: String(row.id),
-      name: row.name,
-      values: valuesByAttribute.get(row.id) ?? [],
-    })),
+    const attributesBySubcategory = subcategoryAttributeRows.reduce<
+      Record<string, string[]>
+    >((acc, row) => {
+      const key = String(row.subcategoryId);
+      const bucket = acc[key] ?? [];
+      bucket.push(String(row.attributeId));
+      acc[key] = bucket;
+      return acc;
+    }, {});
+
+    return {
+      existingProducts: existingProductsRows.map((row) => ({
+        id: String(row.id),
+        name: row.name,
+        brand: row.brandName ?? "Fara brand",
+        subcategory: row.subcategoryName ?? "Fara subcategorie",
+        subcategoryId: String(row.subcategoryId ?? ""),
+      })),
+      categories: categoriesRows.map((row) => ({
+        id: String(row.id),
+        name: row.name,
+      })),
+      subcategories: subcategoriesMap,
+      brands: brandsRows.map((row) => ({ id: String(row.id), name: row.name })),
+      attributes: attributesRows.map((row) => ({
+        id: String(row.id),
+        name: row.name,
+        slug: row.slug,
+        valueType: row.valueType,
+        isFilterable: row.isFilterable ?? true,
+        isVisible: row.isVisible ?? true,
+        values: valuesByAttribute.get(row.id) ?? [],
+      })),
+      attributesBySubcategory,
+    };
   };
-};
 
 export const saveWizardProduct = async (payload: SaveWizardPayload) => {
   if (payload.variants.length === 0) {
@@ -514,7 +601,7 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
     } else {
       await ensureUniqueProductSlug(payload.product.slug);
 
-      const brandId = await ensureBrand(payload.product.brandName);
+      const brandId = await ensureBrand(tx, payload.product.brandName);
       const [subcategoryRow] = await tx
         .select({ id: subcategorii.id, deletedAt: subcategorii.deletedAt })
         .from(subcategorii)
@@ -552,9 +639,13 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
         sku: variant.sku.trim(),
       });
 
-      const uniquePriceTypes = new Set(variant.prices.map((price) => price.type));
+      const uniquePriceTypes = new Set(
+        variant.prices.map((price) => price.type),
+      );
       if (uniquePriceTypes.size !== variant.prices.length) {
-        throw new Error("O varianta nu poate avea doua preturi active de acelasi tip.");
+        throw new Error(
+          "O varianta nu poate avea doua preturi active de acelasi tip.",
+        );
       }
 
       const [createdVariant] = await tx
@@ -599,7 +690,9 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
         });
       }
 
-      const imagesToSave = variant.images.filter((image) => image.url.trim() !== "");
+      const imagesToSave = variant.images.filter(
+        (image) => image.url.trim() !== "",
+      );
       if (imagesToSave.length > 0) {
         const hasPrimary = imagesToSave.some((image) => image.isPrimary);
         await tx.insert(imaginiProduse).values(
@@ -613,49 +706,126 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
       }
 
       const variantAttributes = variant.attributes.filter(
-        (attribute) => attribute.value.trim() !== "",
+        (attribute) =>
+          (attribute.value?.trim() ?? "") !== "" || !!attribute.newValue,
       );
       if (variantAttributes.length > 0) {
-        const attributeIds = variantAttributes.map((attribute) => attribute.attributeId);
-        await ensureAllowedAttributes(productSubcategoryId, attributeIds);
+        const linksToInsert: {
+          variantaProdusId: number;
+          atributId: number;
+          valoareAtributId: number;
+        }[] = [];
 
-        const values = await tx
-          .select({
-            id: valoriAtribute.id,
-            attributeId: valoriAtribute.atributId,
-            value: valoriAtribute.valoare,
-            deletedAt: valoriAtribute.deletedAt,
-          })
-          .from(valoriAtribute)
-          .where(inArray(valoriAtribute.atributId, attributeIds));
+        for (const attribute of variantAttributes) {
+          let finalAttributeId = attribute.attributeId;
+          let finalValueId = attribute.valueId;
 
-        const valueByAttribute = new Map<number, number>();
-        variantAttributes.forEach((attribute) => {
-          const found = values.find(
-            (valueRow) =>
-              valueRow.attributeId === attribute.attributeId &&
-              !valueRow.deletedAt &&
-              valueRow.value.toLowerCase() === attribute.value.trim().toLowerCase(),
-          );
-          if (found) {
-            valueByAttribute.set(attribute.attributeId, found.id);
+          if (attribute.newAttribute) {
+            const [createdAttribute] = await tx
+              .insert(atribute)
+              .values({
+                nume: attribute.newAttribute.name.trim(),
+                slug: attribute.newAttribute.slug.trim(),
+                tipValoare: attribute.newAttribute.valueType,
+                esteFiltrabil: attribute.newAttribute.isFilterable,
+                esteVizibil: attribute.newAttribute.isVisible,
+              })
+              .returning({ id: atribute.id });
+
+            if (!createdAttribute) {
+              throw new Error("Nu s-a putut crea atributul nou.");
+            }
+            finalAttributeId = createdAttribute.id;
+          } else if (typeof finalAttributeId === "number") {
+            const [attributeRow] = await tx
+              .select({ id: atribute.id, deletedAt: atribute.deletedAt })
+              .from(atribute)
+              .where(eq(atribute.id, finalAttributeId))
+              .limit(1);
+            if (!attributeRow || attributeRow.deletedAt) {
+              throw new Error("Atributul selectat nu este disponibil.");
+            }
           }
-        });
 
-        const unresolved = variantAttributes.filter(
-          (attribute) => !valueByAttribute.has(attribute.attributeId),
-        );
-        if (unresolved.length > 0) {
-          throw new Error("Unele valori de atribut nu sunt valide pentru varianta.");
+          if (typeof finalAttributeId !== "number") {
+            throw new Error("Atributul este invalid.");
+          }
+
+          if (attribute.newValue) {
+            const [createdValue] = await tx
+              .insert(valoriAtribute)
+              .values({
+                atributId: finalAttributeId,
+                eticheta: attribute.newValue.label.trim(),
+                valoare: attribute.newValue.value.trim(),
+                slug: attribute.newValue.slug.trim(),
+                unitate: attribute.newValue.unit?.trim() || null,
+              })
+              .returning({ id: valoriAtribute.id });
+
+            if (!createdValue) {
+              throw new Error("Nu s-a putut crea valoarea noua.");
+            }
+            finalValueId = createdValue.id;
+          } else if (typeof finalValueId === "number") {
+            const [valueRow] = await tx
+              .select({
+                attributeId: valoriAtribute.atributId,
+                deletedAt: valoriAtribute.deletedAt,
+              })
+              .from(valoriAtribute)
+              .where(eq(valoriAtribute.id, finalValueId))
+              .limit(1);
+            if (
+              !valueRow ||
+              valueRow.deletedAt ||
+              valueRow.attributeId !== finalAttributeId
+            ) {
+              throw new Error("Valoarea selectata nu apartine atributului.");
+            }
+          } else {
+            const valueLabel = attribute.value?.trim() ?? "";
+            if (!valueLabel) {
+              throw new Error("Valoarea atributului este invalida.");
+            }
+            const [matchedValue] = await tx
+              .select({
+                id: valoriAtribute.id,
+              })
+              .from(valoriAtribute)
+              .where(
+                and(
+                  eq(valoriAtribute.atributId, finalAttributeId),
+                  isNull(valoriAtribute.deletedAt),
+                  sql`lower(${valoriAtribute.valoare}) = lower(${valueLabel})`,
+                ),
+              )
+              .limit(1);
+            finalValueId = matchedValue?.id;
+          }
+
+          if (typeof finalValueId !== "number") {
+            throw new Error(
+              "Unele valori de atribut nu sunt valide pentru varianta.",
+            );
+          }
+
+          await tx
+            .insert(subcategoriiAtribute)
+            .values({
+              subcategorieId: productSubcategoryId,
+              atributId: finalAttributeId,
+            })
+            .onConflictDoNothing();
+
+          linksToInsert.push({
+            variantaProdusId: createdVariant.id,
+            atributId: finalAttributeId,
+            valoareAtributId: finalValueId,
+          });
         }
 
-        await tx.insert(varianteProduseAtribute).values(
-          variantAttributes.map((attribute) => ({
-            variantaProdusId: createdVariant.id,
-            atributId: attribute.attributeId,
-            valoareAtributId: valueByAttribute.get(attribute.attributeId)!,
-          })),
-        );
+        await tx.insert(varianteProduseAtribute).values(linksToInsert);
       }
     }
 
@@ -669,7 +839,12 @@ export const softDeleteProduct = async (productId: number) => {
     await tx
       .update(varianteProduse)
       .set({ deletedAt })
-      .where(and(eq(varianteProduse.produsId, productId), isNull(varianteProduse.deletedAt)));
+      .where(
+        and(
+          eq(varianteProduse.produsId, productId),
+          isNull(varianteProduse.deletedAt),
+        ),
+      );
 
     await tx
       .update(produse)
@@ -771,7 +946,10 @@ export const getVariantDetailsById = async (
       })
       .from(imaginiProduse)
       .where(eq(imaginiProduse.variantaProdusId, variantId))
-      .orderBy(desc(imaginiProduse.estePrincipala), desc(imaginiProduse.createdAt)),
+      .orderBy(
+        desc(imaginiProduse.estePrincipala),
+        desc(imaginiProduse.createdAt),
+      ),
     db
       .select({
         id: varianteProduseAtribute.id,
@@ -784,7 +962,10 @@ export const getVariantDetailsById = async (
       })
       .from(varianteProduseAtribute)
       .innerJoin(atribute, eq(atribute.id, varianteProduseAtribute.atributId))
-      .innerJoin(valoriAtribute, eq(valoriAtribute.id, varianteProduseAtribute.valoareAtributId))
+      .innerJoin(
+        valoriAtribute,
+        eq(valoriAtribute.id, varianteProduseAtribute.valoareAtributId),
+      )
       .where(eq(varianteProduseAtribute.variantaProdusId, variantId)),
   ]);
 
@@ -796,7 +977,10 @@ export const getVariantDetailsById = async (
       produs: {
         id: variantRow.produsId,
         nume: variantRow.productName,
-        brand: { id: variantRow.brandId ?? 0, nume: variantRow.brandName ?? "Fara brand" },
+        brand: {
+          id: variantRow.brandId ?? 0,
+          nume: variantRow.brandName ?? "Fara brand",
+        },
         subcategorie: {
           id: variantRow.subcategoryId ?? 0,
           nume: variantRow.subcategoryName ?? "Fara subcategorie",
@@ -860,20 +1044,25 @@ export const getVariantAttributeOptions = async (variantId: number) => {
 
   if (!variantRow) return [];
 
+  const linkedAttributeRows = await db
+    .select({
+      id: subcategoriiAtribute.atributId,
+    })
+    .from(subcategoriiAtribute)
+    .where(eq(subcategoriiAtribute.subcategorieId, variantRow.subcategoryId));
+
+  const linkedAttributeIds = new Set(linkedAttributeRows.map((row) => row.id));
+
   const attributeRows = await db
     .select({
       id: atribute.id,
       nume: atribute.nume,
       slug: atribute.slug,
+      tipValoare: atribute.tipValoare,
     })
-    .from(subcategoriiAtribute)
-    .innerJoin(atribute, eq(atribute.id, subcategoriiAtribute.atributId))
-    .where(
-      and(
-        eq(subcategoriiAtribute.subcategorieId, variantRow.subcategoryId),
-        isNull(atribute.deletedAt),
-      ),
-    );
+    .from(atribute)
+    .where(isNull(atribute.deletedAt))
+    .orderBy(atribute.nume);
 
   if (attributeRows.length === 0) return [];
 
@@ -897,9 +1086,15 @@ export const getVariantAttributeOptions = async (variantId: number) => {
     id: attribute.id,
     nume: attribute.nume,
     slug: attribute.slug,
+    tipValoare: attribute.tipValoare,
+    linkedToSubcategory: linkedAttributeIds.has(attribute.id),
     valori: valueRows
       .filter((value) => value.attributeId === attribute.id)
-      .map((value) => ({ id: value.id, valoare: value.value, slug: value.slug })),
+      .map((value) => ({
+        id: value.id,
+        valoare: value.value,
+        slug: value.slug,
+      })),
   }));
 };
 
@@ -941,8 +1136,17 @@ export const saveVariantPrice = async (payload: {
   validDin: string;
   validPana?: string;
 }) => {
-  const validFrom = new Date(payload.validDin).toISOString();
-  const validTo = payload.validPana ? new Date(payload.validPana).toISOString() : null;
+  const validFromDate = new Date(payload.validDin);
+  if (Number.isNaN(validFromDate.getTime())) {
+    throw new Error("Data de start este invalida.");
+  }
+  const validFrom = validFromDate.toISOString();
+
+  const validToDate = payload.validPana ? new Date(payload.validPana) : null;
+  if (validToDate && Number.isNaN(validToDate.getTime())) {
+    throw new Error("Data de sfarsit este invalida.");
+  }
+  const validTo = validToDate ? validToDate.toISOString() : null;
 
   if (validTo && new Date(validTo).getTime() < new Date(validFrom).getTime()) {
     throw new Error("Intervalul de pret este invalid.");
@@ -963,7 +1167,12 @@ export const saveVariantPrice = async (payload: {
       ),
     );
 
-  const overlaps = (startA: string, endA: string | null, startB: string, endB: string | null) => {
+  const overlaps = (
+    startA: string,
+    endA: string | null,
+    startB: string,
+    endB: string | null,
+  ) => {
     const a0 = new Date(startA).getTime();
     const a1 = endA ? new Date(endA).getTime() : Infinity;
     const b0 = new Date(startB).getTime();
@@ -988,7 +1197,12 @@ export const saveVariantPrice = async (payload: {
         validDin: validFrom,
         validPana: validTo,
       })
-      .where(and(eq(preturi.id, payload.priceId), eq(preturi.variantaProdusId, payload.variantId)));
+      .where(
+        and(
+          eq(preturi.id, payload.priceId),
+          eq(preturi.variantaProdusId, payload.variantId),
+        ),
+      );
     return;
   }
 
@@ -1006,7 +1220,9 @@ export const closeVariantPrice = async (priceId: number, variantId: number) => {
   await db
     .update(preturi)
     .set({ validPana: nowIso() })
-    .where(and(eq(preturi.id, priceId), eq(preturi.variantaProdusId, variantId)));
+    .where(
+      and(eq(preturi.id, priceId), eq(preturi.variantaProdusId, variantId)),
+    );
 };
 
 export const adjustVariantStock = async (payload: {
@@ -1019,24 +1235,39 @@ export const adjustVariantStock = async (payload: {
     throw new Error("Delta stoc invalid.");
   }
 
-  const [latest] = await db
-    .select({ stocActual: administrareStock.stocActual })
-    .from(administrareStock)
-    .where(eq(administrareStock.variantaProdusId, payload.variantId))
-    .orderBy(desc(administrareStock.createdAt))
-    .limit(1);
-  const current = latest?.stocActual ?? 0;
-  const next = current + payload.delta;
-  if (next < 0) {
-    throw new Error("Stocul nu poate deveni negativ.");
-  }
+  await db.transaction(async (tx) => {
+    const [variant] = await tx
+      .select({ id: varianteProduse.id })
+      .from(varianteProduse)
+      .where(eq(varianteProduse.id, payload.variantId))
+      .limit(1);
+    if (!variant) {
+      throw new Error("Varianta nu exista.");
+    }
 
-  await db.insert(administrareStock).values({
-    variantaProdusId: payload.variantId,
-    delta: payload.delta,
-    motiv: payload.motiv,
-    stocActual: next,
-    nota: payload.nota?.trim() || null,
+    await tx.execute(
+      sql`select ${varianteProduse.id} from ${varianteProduse} where ${varianteProduse.id} = ${payload.variantId} for update`,
+    );
+
+    const [latest] = await tx
+      .select({ stocActual: administrareStock.stocActual })
+      .from(administrareStock)
+      .where(eq(administrareStock.variantaProdusId, payload.variantId))
+      .orderBy(desc(administrareStock.createdAt))
+      .limit(1);
+    const current = latest?.stocActual ?? 0;
+    const next = current + payload.delta;
+    if (next < 0) {
+      throw new Error("Stocul nu poate deveni negativ.");
+    }
+
+    await tx.insert(administrareStock).values({
+      variantaProdusId: payload.variantId,
+      delta: payload.delta,
+      motiv: payload.motiv,
+      stocActual: next,
+      nota: payload.nota?.trim() || null,
+    });
   });
 };
 
@@ -1056,7 +1287,12 @@ export const saveVariantImage = async (payload: {
           alt: payload.alt.trim(),
           estePrincipala: payload.isPrimary,
         })
-        .where(and(eq(imaginiProduse.id, payload.imageId), eq(imaginiProduse.variantaProdusId, payload.variantId)));
+        .where(
+          and(
+            eq(imaginiProduse.id, payload.imageId),
+            eq(imaginiProduse.variantaProdusId, payload.variantId),
+          ),
+        );
     } else {
       await tx.insert(imaginiProduse).values({
         variantaProdusId: payload.variantId,
@@ -1073,18 +1309,28 @@ export const saveVariantImage = async (payload: {
         .where(
           and(
             eq(imaginiProduse.variantaProdusId, payload.variantId),
-            payload.imageId ? ne(imaginiProduse.id, payload.imageId) : sql`true`,
+            payload.imageId
+              ? ne(imaginiProduse.id, payload.imageId)
+              : sql`true`,
           ),
         );
     }
   });
 };
 
-export const deleteVariantImage = async (variantId: number, imageId: number) => {
+export const deleteVariantImage = async (
+  variantId: number,
+  imageId: number,
+) => {
   await db.transaction(async (tx) => {
     await tx
       .delete(imaginiProduse)
-      .where(and(eq(imaginiProduse.id, imageId), eq(imaginiProduse.variantaProdusId, variantId)));
+      .where(
+        and(
+          eq(imaginiProduse.id, imageId),
+          eq(imaginiProduse.variantaProdusId, variantId),
+        ),
+      );
 
     const remaining = await tx
       .select({
@@ -1107,8 +1353,21 @@ export const deleteVariantImage = async (variantId: number, imageId: number) => 
 export const saveVariantAttribute = async (payload: {
   variantId: number;
   linkId?: number;
-  attributeId: number;
-  valueId: number;
+  attributeId?: number;
+  valueId?: number;
+  newAttribute?: {
+    name: string;
+    slug: string;
+    valueType: "text" | "color" | "number" | "boolean";
+    isFilterable: boolean;
+    isVisible: boolean;
+  };
+  newValue?: {
+    label: string;
+    value: string;
+    slug: string;
+    unit?: string;
+  };
 }) => {
   const [variantRow] = await db
     .select({
@@ -1122,44 +1381,115 @@ export const saveVariantAttribute = async (payload: {
     throw new Error("Varianta nu exista.");
   }
 
-  await ensureAllowedAttributes(variantRow.subcategoryId, [payload.attributeId]);
+  await db.transaction(async (tx) => {
+    let finalAttributeId = payload.attributeId;
+    let finalValueId = payload.valueId;
 
-  const [valueRow] = await db
-    .select({
-      attributeId: valoriAtribute.atributId,
-      deletedAt: valoriAtribute.deletedAt,
-    })
-    .from(valoriAtribute)
-    .where(eq(valoriAtribute.id, payload.valueId))
-    .limit(1);
-  if (!valueRow || valueRow.deletedAt || valueRow.attributeId !== payload.attributeId) {
-    throw new Error("Valoarea selectata nu apartine atributului.");
-  }
+    if (payload.newAttribute) {
+      const [createdAttribute] = await tx
+        .insert(atribute)
+        .values({
+          nume: payload.newAttribute.name.trim(),
+          slug: payload.newAttribute.slug.trim(),
+          tipValoare: payload.newAttribute.valueType,
+          esteFiltrabil: payload.newAttribute.isFilterable,
+          esteVizibil: payload.newAttribute.isVisible,
+        })
+        .returning({ id: atribute.id });
 
-  if (payload.linkId) {
-    await db
-      .update(varianteProduseAtribute)
-      .set({
-        atributId: payload.attributeId,
-        valoareAtributId: payload.valueId,
+      if (!createdAttribute) {
+        throw new Error("Nu s-a putut crea atributul nou.");
+      }
+      finalAttributeId = createdAttribute.id;
+    } else if (typeof finalAttributeId === "number") {
+      const [attributeRow] = await tx
+        .select({ id: atribute.id, deletedAt: atribute.deletedAt })
+        .from(atribute)
+        .where(eq(atribute.id, finalAttributeId))
+        .limit(1);
+      if (!attributeRow || attributeRow.deletedAt) {
+        throw new Error("Atributul selectat nu este disponibil.");
+      }
+    }
+
+    if (typeof finalAttributeId !== "number") {
+      throw new Error("Atributul este invalid.");
+    }
+
+    if (payload.newValue) {
+      const [createdValue] = await tx
+        .insert(valoriAtribute)
+        .values({
+          atributId: finalAttributeId,
+          eticheta: payload.newValue.label.trim(),
+          valoare: payload.newValue.value.trim(),
+          slug: payload.newValue.slug.trim(),
+          unitate: payload.newValue.unit?.trim() || null,
+        })
+        .returning({ id: valoriAtribute.id });
+
+      if (!createdValue) {
+        throw new Error("Nu s-a putut crea valoarea noua.");
+      }
+      finalValueId = createdValue.id;
+    } else if (typeof finalValueId === "number") {
+      const [valueRow] = await tx
+        .select({
+          attributeId: valoriAtribute.atributId,
+          deletedAt: valoriAtribute.deletedAt,
+        })
+        .from(valoriAtribute)
+        .where(eq(valoriAtribute.id, finalValueId))
+        .limit(1);
+      if (
+        !valueRow ||
+        valueRow.deletedAt ||
+        valueRow.attributeId !== finalAttributeId
+      ) {
+        throw new Error("Valoarea selectata nu apartine atributului.");
+      }
+    }
+
+    if (typeof finalValueId !== "number") {
+      throw new Error("Valoarea este invalida.");
+    }
+
+    await tx
+      .insert(subcategoriiAtribute)
+      .values({
+        subcategorieId: variantRow.subcategoryId,
+        atributId: finalAttributeId,
       })
-      .where(
-        and(
-          eq(varianteProduseAtribute.id, payload.linkId),
-          eq(varianteProduseAtribute.variantaProdusId, payload.variantId),
-        ),
-      );
-    return;
-  }
+      .onConflictDoNothing();
 
-  await db.insert(varianteProduseAtribute).values({
-    variantaProdusId: payload.variantId,
-    atributId: payload.attributeId,
-    valoareAtributId: payload.valueId,
+    if (payload.linkId) {
+      await tx
+        .update(varianteProduseAtribute)
+        .set({
+          atributId: finalAttributeId,
+          valoareAtributId: finalValueId,
+        })
+        .where(
+          and(
+            eq(varianteProduseAtribute.id, payload.linkId),
+            eq(varianteProduseAtribute.variantaProdusId, payload.variantId),
+          ),
+        );
+      return;
+    }
+
+    await tx.insert(varianteProduseAtribute).values({
+      variantaProdusId: payload.variantId,
+      atributId: finalAttributeId,
+      valoareAtributId: finalValueId,
+    });
   });
 };
 
-export const deleteVariantAttribute = async (variantId: number, linkId: number) => {
+export const deleteVariantAttribute = async (
+  variantId: number,
+  linkId: number,
+) => {
   await db
     .delete(varianteProduseAtribute)
     .where(

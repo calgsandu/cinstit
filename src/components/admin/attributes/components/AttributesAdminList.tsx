@@ -93,78 +93,82 @@ function AttributeCard({ attribute, titleClassName }: AttributeCardProps) {
           onClick={() => toggleExpandedAttribute(attribute.id)}
           className="flex-1 min-w-0 text-left"
         >
-          <div className="flex items-start md:items-center gap-3">
-            <div
+          <div className="flex flex-col gap-2 min-w-0">
+            <p
               className={cn(
-                "w-11 h-11 rounded-xl flex items-center justify-center",
-                !isActive
-                  ? "bg-gray-200"
-                  : isExpanded
-                    ? "bg-cinstit-secondary/20"
-                    : "bg-cinstit-highlight",
+                "text-xs tracking-wide font-bold",
+                isExpanded
+                  ? "text-cinstit-secondary/80"
+                  : isActive
+                    ? "text-cinstit-brown/50"
+                    : "text-gray-600",
               )}
             >
-              <Layers
+              /{attribute.slug} • tip {attribute.valueType}
+            </p>
+
+            <div className="flex items-start md:items-center gap-3">
+              <div
                 className={cn(
-                  "w-5 h-5",
+                  "w-11 h-11 rounded-xl flex items-center justify-center shrink-0",
                   !isActive
-                    ? "text-gray-500"
+                    ? "bg-gray-200"
                     : isExpanded
-                      ? "text-cinstit-secondary"
-                      : "text-cinstit-brown/70",
-                )}
-              />
-            </div>
-            <div className="min-w-0">
-              <h2
-                className={cn(
-                  "text-xl text-cinstit-brown",
-                  titleClassName,
-                  isExpanded && "text-cinstit-secondary",
-                  !isActive && "text-gray-700",
+                      ? "bg-cinstit-secondary/20"
+                      : "bg-cinstit-highlight",
                 )}
               >
-                {attribute.name}
-              </h2>
-              <p
-                className={cn(
-                  "text-xs tracking-wide font-bold mt-1",
-                  isExpanded
-                    ? "text-cinstit-secondary/80"
-                    : isActive
-                      ? "text-cinstit-brown/50"
-                      : "text-gray-600",
-                )}
-              >
-                /{attribute.slug} • tip {attribute.valueType}∫
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <span
+                <Layers
                   className={cn(
-                    "px-3 py-1 rounded-full text-sm font-bold",
-                    isExpanded
-                      ? "bg-cinstit-secondary/20 text-cinstit-secondary"
-                      : "bg-cinstit-main text-cinstit-brown",
+                    "w-5 h-5",
+                    !isActive
+                      ? "text-gray-500"
+                      : isExpanded
+                        ? "text-cinstit-secondary"
+                        : "text-cinstit-brown/70",
                   )}
-                >
-                  Valori: {attribute.values.length}
-                </span>
-                <span
-                  className={cn(
-                    "px-3 py-1 rounded-full text-sm font-bold",
-                    isExpanded
-                      ? "bg-cinstit-secondary/20 text-cinstit-secondary"
-                      : "bg-cinstit-main text-cinstit-brown",
-                  )}
-                >
-                  Subcategorii: {attribute.linkedSubcategoriesCount}
-                </span>
+                />
               </div>
-              {!isActive && (
-                <span className="inline-flex mt-1 text-xs px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 font-semibold">
-                  Inactiv
-                </span>
-              )}
+              <div className="min-w-0">
+                <h2
+                  className={cn(
+                    "text-xl text-cinstit-brown",
+                    titleClassName,
+                    isExpanded && "text-cinstit-secondary",
+                    !isActive && "text-gray-700",
+                  )}
+                >
+                  {attribute.name}
+                </h2>
+                {!isActive && (
+                  <span className="inline-flex mt-1 text-xs px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 font-semibold">
+                    Inactiv
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <span
+                className={cn(
+                  "px-3 py-1 rounded-full text-sm font-bold",
+                  isExpanded
+                    ? "bg-cinstit-secondary/20 text-cinstit-secondary"
+                    : "bg-cinstit-main text-cinstit-brown",
+                )}
+              >
+                Valori: {attribute.values.length}
+              </span>
+              <span
+                className={cn(
+                  "px-3 py-1 rounded-full text-sm font-bold",
+                  isExpanded
+                    ? "bg-cinstit-secondary/20 text-cinstit-secondary"
+                    : "bg-cinstit-main text-cinstit-brown",
+                )}
+              >
+                Subcategorii: {attribute.linkedSubcategoriesCount}
+              </span>
             </div>
           </div>
         </button>

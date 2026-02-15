@@ -17,11 +17,21 @@ type WizardData = {
     name: string;
     brand: string;
     subcategory: string;
+    subcategoryId: string;
   }[];
   categories: { id: string; name: string }[];
   subcategories: Record<string, { id: string; name: string }[]>;
   brands: { id: string; name: string }[];
-  attributes: { id: string; name: string; values: string[] }[];
+  attributes: {
+    id: string;
+    name: string;
+    slug: string;
+    valueType: "text" | "color" | "number" | "boolean";
+    isFilterable: boolean;
+    isVisible: boolean;
+    values: { id: string; label: string; value: string; slug: string }[];
+  }[];
+  attributesBySubcategory: Record<string, string[]>;
 };
 
 type AddProductWizardClientProps = {
