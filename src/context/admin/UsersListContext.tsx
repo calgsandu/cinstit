@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { AdminUser, RoleFilter } from "@/components/admin/users/types";
-import type { AdminOrder } from "@/components/admin/orders/types";
+import type { AdminOrder, OrderStatus } from "@/components/admin/orders/types";
 import { formatMoney } from "@/components/admin/orders/utils";
 
 type UsersListContextValue = {
@@ -28,7 +28,7 @@ type UsersListContextValue = {
       number: string;
       total: string;
       date: string;
-      status: string;
+      status: OrderStatus;
     }[]
   >;
   stats: {
@@ -89,7 +89,7 @@ export function UsersListProvider({
         number: string;
         total: string;
         date: string;
-        status: string;
+        status: OrderStatus;
       }[]
     >();
     for (const order of orders) {

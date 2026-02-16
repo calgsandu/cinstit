@@ -22,6 +22,7 @@ import {
 } from "@/components/admin/users/constants";
 import { formatDate } from "@/components/admin/users/utils";
 import { orderStatusMap } from "@/components/admin/orders/constants";
+import type { OrderStatus } from "@/components/admin/orders/types";
 
 type UsersListItemsProps = {
   titleClassName: string;
@@ -48,10 +49,16 @@ function UserCard({ user, titleClassName }: UserCardProps) {
   const { expandedRows, toggleRow, ordersByUserId } = useUsersList();
 
   const isExpanded = expandedRows.includes(user.id);
+  const isBlocked = user.banned;
   const ordersList = ordersByUserId.get(user.id) ?? [];
 
   return (
-    <div className="bg-white rounded-2xl border-2 border-cinstit-brown/20 overflow-hidden">
+    <div
+      className={cn(
+        "bg-white rounded-2xl border-2 border-cinstit-brown/20 overflow-hidden transition-opacity",
+        isBlocked && "opacity-60 grayscale",
+      )}
+    >
       <div
         className={cn(
           "flex flex-col md:flex-row md:items-center md:justify-between gap-4 px-4 md:px-6 py-4 transition-colors",
@@ -133,7 +140,7 @@ type UserExpandedProps = {
     number: string;
     total: string;
     date: string;
-    status: string;
+    status: OrderStatus;
   }[];
 };
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { type ReactNode, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -26,8 +26,7 @@ import type { AdminOrder } from "@/components/admin/orders/types";
 import { orderStatusMap } from "@/components/admin/orders/constants";
 import { formatMoney } from "@/components/admin/orders/utils";
 import { InfoRow } from "@/components/admin/InfoRow";
-import { mockUsers } from "@/components/admin/users/mocks";
-import { mockProducts } from "@/components/admin/products/mocks";
+import { toggleUserBanAction } from "@/app/(admin)/dashboard/utilizatori/actions";
 
 type UserDetailsClientProps = {
   user: AdminUser | null;
@@ -65,20 +64,15 @@ const SummaryCardLocal = ({
 
 export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
   const router = useRouter();
-  const params = useParams<{ id: string }>();
   const [pendingBan, setPendingBan] = useState(false);
+  const [localBanned, setLocalBanned] = useState(user?.banned ?? false);
 
-  const resolvedUser = (() => {
-    if (user) return user;
-    const rawId = params?.id ? decodeURIComponent(params.id).trim() : "";
-    if (!rawId) return null;
-    const normalized = rawId.toLowerCase();
-    return (
-      mockUsers.find(
-        (candidate) => candidate.id.toLowerCase() === normalized,
-      ) ?? null
-    );
-  })();
+  const resolvedUser = user;
+  const currentBanned = resolvedUser ? localBanned : false;
+
+  useEffect(() => {
+    setLocalBanned(user?.banned ?? false);
+  }, [user?.id, user?.banned]);
 
   const userOrders = useMemo(() => {
     if (!resolvedUser) return [];
@@ -102,48 +96,42 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
       }));
   }, [orders, resolvedUser]);
 
-  const addresses = resolvedUser.addresses ?? [];
-  const wishlist = resolvedUser.wishlist ?? [];
-  const cart = resolvedUser.cart ?? [];
-
-  const variantIndex = useMemo(() => {
-    const map = new Map<string, { image: string; name: string }>();
-    for (const product of mockProducts) {
-      for (const variant of product.variants) {
-        map.set(variant.id, { image: variant.image, name: variant.name });
-      }
-    }
-    return map;
-  }, []);
+  const addresses = resolvedUser?.addresses ?? [];
+  const wishlist = resolvedUser?.wishlist ?? [];
+  const cart = resolvedUser?.cart ?? [];
 
   const resolveVariantImage = (variantId?: string, fallback?: string) => {
-    if (variantId && variantIndex.has(variantId)) {
-      return variantIndex.get(variantId)!.image;
-    }
     return fallback ?? null;
   };
 
   const resolveVariantName = (variantId?: string, fallback?: string) => {
-    if (variantId && variantIndex.has(variantId)) {
-      return variantIndex.get(variantId)!.name;
-    }
     return fallback ?? "-";
   };
 
-  const handleToggleBan = () => {
+  const handleToggleBan = async () => {
     if (!resolvedUser) return;
-    const next = !resolvedUser.banned;
+    const next = !currentBanned;
     const label = next ? "blochezi" : "deblochezi";
     if (!confirm(`Esti sigur ca vrei sa ${label} acest utilizator?`)) {
       return;
     }
     setPendingBan(true);
-    setTimeout(() => {
-      alert(
-        `TODO: Integrare Neon Auth pentru ${next ? "blocare" : "deblocare"} utilizator.`,
-      );
+    try {
+      await toggleUserBanAction({
+        userId: resolvedUser.id,
+        banned: next,
+      });
+      setLocalBanned(next);
+      router.refresh();
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Nu am putut actualiza statusul utilizatorului.";
+      alert(message);
+    } finally {
       setPendingBan(false);
-    }, 300);
+    }
   };
 
   if (!resolvedUser) {
@@ -166,7 +154,12 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
 
   return (
     <AdminGrid>
-      <AdminPanel className="p-4 md:p-8 overflow-hidden">
+      <AdminPanel
+        className={cn(
+          "p-4 md:p-8 overflow-hidden transition-opacity",
+          currentBanned && "opacity-80 grayscale-[0.35]",
+        )}
+      >
         <div className="flex flex-col gap-4 mb-8">
           <button
             type="button"
@@ -206,10 +199,10 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                 <span
                   className={cn(
                     "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide border",
-                    banColors[String(resolvedUser.banned) as "true" | "false"],
+                    banColors[String(currentBanned) as "true" | "false"],
                   )}
                 >
-                  {banLabels[String(resolvedUser.banned) as "true" | "false"]}
+                  {banLabels[String(currentBanned) as "true" | "false"]}
                 </span>
               </div>
             </div>
@@ -218,15 +211,15 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                 type="button"
                 onClick={handleToggleBan}
                 disabled={pendingBan}
-                className={cn(
+                  className={cn(
                   "px-5 py-3 rounded-full border-2 font-semibold flex items-center gap-2 transition-colors",
-                  resolvedUser.banned
+                  currentBanned
                     ? "border-green-600 text-green-700 hover:bg-green-50"
                     : "border-red-600 text-red-600 hover:bg-red-50",
                   pendingBan && "opacity-60 cursor-not-allowed",
                 )}
               >
-                {resolvedUser.banned ? "Deblocheaza user" : "Blocheaza user"}
+                {currentBanned ? "Deblocheaza user" : "Blocheaza user"}
               </button>
             </div>
           </div>
@@ -253,9 +246,9 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
             <SummaryCardLocal
               icon={<Star className="w-5 h-5" />}
               title="Status"
-              value={banLabels[String(resolvedUser.banned) as "true" | "false"]}
+              value={banLabels[String(currentBanned) as "true" | "false"]}
               subtitle={
-                resolvedUser.banned ? "Acces restrictionat" : "Acces activ"
+                currentBanned ? "Acces restrictionat" : "Acces activ"
               }
             />
             <SummaryCardLocal
@@ -278,7 +271,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
               <InfoRow
                 label="Status"
                 value={
-                  banLabels[String(resolvedUser.banned) as "true" | "false"]
+                  banLabels[String(currentBanned) as "true" | "false"]
                 }
               />
               <InfoRow
