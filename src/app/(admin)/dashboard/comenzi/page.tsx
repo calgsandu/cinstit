@@ -1,20 +1,23 @@
-import { mockOrders } from "@/components/admin/orders/mocks";
 import { OrdersListProvider } from "@/context/admin/OrdersListContext";
 import { OrdersListShell } from "@/components/admin/orders/components/OrdersListShell";
+import { getAdminOrdersPageData } from "@/lib/services/admin-orders";
 
 type AdminOrdersPageProps = {
-  searchParams?: {
+  searchParams?: Promise<{
     q?: string;
-  };
+  }>;
 };
 
-export default function AdminOrdersPage({
+export default async function AdminOrdersPage({
   searchParams,
 }: AdminOrdersPageProps) {
+  const orders = await getAdminOrdersPageData();
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+
   return (
     <OrdersListProvider
-      orders={mockOrders}
-      initialSearchTerm={searchParams?.q ?? ""}
+      orders={orders}
+      initialSearchTerm={resolvedSearchParams.q ?? ""}
     >
       <OrdersListShell />
     </OrdersListProvider>

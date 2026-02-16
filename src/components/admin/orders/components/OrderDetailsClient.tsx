@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Truck, Receipt, MapPin, Package, User } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -11,8 +11,6 @@ import { formatDateTime, formatMoney } from "@/components/admin/orders/utils";
 import type { AdminOrder } from "@/components/admin/orders/types";
 import { InfoRow } from "@/components/admin/InfoRow";
 import { SummaryCard } from "@/components/admin/SummaryCard";
-import { mockOrders } from "@/components/admin/orders/mocks";
-import { mockUsers } from "@/components/admin/users/mocks";
 
 type OrderDetailsClientProps = {
   order: AdminOrder | null;
@@ -20,23 +18,7 @@ type OrderDetailsClientProps = {
 
 export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
   const router = useRouter();
-  const params = useParams<{ id: string }>();
-
-  const resolvedOrder = (() => {
-    if (order) return order;
-    const rawId = params?.id ? decodeURIComponent(params.id).trim() : "";
-    if (!rawId) return null;
-    const normalizedDigits = rawId.replace(/\D/g, "");
-    const numericId = Number(normalizedDigits || rawId);
-    const candidates = new Set<string>();
-    candidates.add(rawId);
-    if (normalizedDigits) candidates.add(normalizedDigits);
-    if (!Number.isNaN(numericId)) candidates.add(String(numericId));
-    return (
-      mockOrders.find((candidate) => candidates.has(String(candidate.id))) ??
-      null
-    );
-  })();
+  const resolvedOrder = order;
 
   if (!resolvedOrder) {
     return (
@@ -57,15 +39,12 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
   }
 
   const statusMeta = orderStatusMap[resolvedOrder.status];
-  const linkedUser = resolvedOrder.userId
-    ? mockUsers.find((user) => user.id === resolvedOrder.userId)
-    : null;
   const customerName = resolvedOrder.esteGuest
     ? "Guest"
-    : (linkedUser?.name ?? "-");
+    : (resolvedOrder.userId ?? "-");
   const contact = resolvedOrder.esteGuest
     ? (resolvedOrder.emailVizitator ?? "-")
-    : (linkedUser?.email ?? resolvedOrder.userId ?? "-");
+    : (resolvedOrder.userId ?? "-");
   const itemsCount = resolvedOrder.items.reduce(
     (sum, item) => sum + item.cantitate,
     0,
@@ -186,7 +165,7 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                     icon={<User className="w-5 h-5" />}
                     title="Client"
                     value={customerName}
-                    subtitle={linkedUser?.email ?? "Cont inregistrat"}
+                    subtitle="Cont inregistrat"
                     className="bg-transparent border-0"
                   />
                 </div>
