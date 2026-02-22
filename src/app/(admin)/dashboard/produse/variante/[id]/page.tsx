@@ -3,7 +3,7 @@ import { getVariantAttributeOptions, getVariantDetailsById } from "@/lib/service
 import { notFound } from "next/navigation";
 
 type VariantPageProps = {
-  params: Promise<{ id: string }> | { id: string };
+  params: Promise<{ id: string }>;
 };
 
 export default async function VariantaPage({ params }: VariantPageProps) {

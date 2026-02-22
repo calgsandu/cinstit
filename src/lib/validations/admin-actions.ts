@@ -1,4 +1,5 @@
 import { z } from "zod";
+export { parseOrThrow } from "@/lib/utils/normalizers";
 
 const slugSchema = z
   .string()
@@ -121,16 +122,3 @@ export const attributeValueSaveSchema = z.object({
 });
 
 export const idActionSchema = positiveIdStringSchema;
-
-export const parseOrThrow = <T>(
-  schema: z.ZodType<T>,
-  input: unknown,
-): T => {
-  const parsed = schema.safeParse(input);
-  if (parsed.success) {
-    return parsed.data;
-  }
-
-  const firstIssue = parsed.error.issues[0];
-  throw new Error(firstIssue?.message ?? "Date invalide.");
-};

@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import {
   administrareStock,
@@ -20,6 +21,8 @@ import type {
   VariantaDetalii,
 } from "@/components/admin/products/types";
 import { generateSlug } from "@/components/admin/products/utils";
+import { buildPaginationMeta, ensurePaginatedWindow } from "@/lib/pagination";
+import { parseOrThrow } from "@/lib/utils/normalizers";
 
 export type AddProductWizardData = {
   existingProducts: {
@@ -95,6 +98,228 @@ export type SaveWizardPayload =
       };
       variants: SaveWizardVariantPayload[];
     };
+
+type PaginatedData<T> = {
+  items: T[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+};
+
+const positiveIdSchema = z.coerce.number().int().positive("ID invalid.");
+const optionalPositiveIdSchema = positiveIdSchema.optional();
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const nonEmptyStringSchema = z.string().trim().min(1, "Camp obligatoriu.");
+const productNameSchema = nonEmptyStringSchema.max(255);
+const variantNameSchema = nonEmptyStringSchema.max(255);
+const productSlugSchema = nonEmptyStringSchema.max(255).regex(slugPattern);
+const variantSlugSchema = nonEmptyStringSchema.max(255).regex(slugPattern);
+const skuSchema = nonEmptyStringSchema.max(100);
+const metaTitleSchema = z.string().trim().max(255).optional();
+const metaDescriptionSchema = z.string().trim().max(500).optional();
+const descriptionSchema = z.string().trim().optional();
+const brandNameSchema = z.string().trim().max(255).optional();
+const altSchema = nonEmptyStringSchema.max(255);
+const currencySchema = nonEmptyStringSchema.max(10);
+const attributeNameSchema = nonEmptyStringSchema.max(100);
+const attributeSlugSchema = nonEmptyStringSchema.max(100).regex(slugPattern);
+const attributeValueLabelSchema = nonEmptyStringSchema.max(120);
+const attributeValueSchema = nonEmptyStringSchema.max(100);
+const attributeUnitSchema = z.string().trim().max(20).optional();
+const attributeValueSlugSchema = nonEmptyStringSchema.max(100).regex(slugPattern);
+const priceValueSchema = z.coerce.number().positive().max(9999999999.99);
+const stockNoteSchema = z.string().trim().optional();
+const paginationInputSchema = z.object({
+  page: z.coerce.number().int().positive().optional(),
+  pageSize: z.coerce.number().int().positive().optional(),
+});
+const saveWizardPayloadSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("existing"),
+    productId: positiveIdSchema,
+    variants: z
+      .array(
+        z.object({
+          name: variantNameSchema,
+          slug: variantSlugSchema,
+          sku: skuSchema,
+          isActive: z.boolean(),
+          isNew: z.boolean(),
+          isTop: z.boolean(),
+          stock: z.coerce.number().int().min(0),
+          prices: z
+            .array(
+              z.object({
+                value: priceValueSchema,
+                type: z.enum(["standard", "reducere", "promo"]),
+              }),
+            )
+            .min(1),
+          images: z.array(
+            z.object({
+              url: z.string().trim(),
+              alt: altSchema,
+              isPrimary: z.boolean(),
+            }),
+          ),
+          attributes: z.array(
+            z.object({
+              attributeId: optionalPositiveIdSchema,
+              value: z.string().optional(),
+              valueId: optionalPositiveIdSchema,
+              newAttribute: z
+                .object({
+                  name: attributeNameSchema,
+                  slug: attributeSlugSchema,
+                  valueType: z.enum(["text", "color", "number", "boolean"]),
+                  isFilterable: z.boolean(),
+                  isVisible: z.boolean(),
+                })
+                .optional(),
+              newValue: z
+                .object({
+                  label: attributeValueLabelSchema,
+                  value: attributeValueSchema,
+                  slug: attributeValueSlugSchema,
+                  unit: attributeUnitSchema,
+                })
+                .optional(),
+            }),
+          ),
+        }),
+      )
+      .min(1),
+  }),
+  z.object({
+    mode: z.literal("new"),
+    product: z.object({
+      name: productNameSchema,
+      description: descriptionSchema,
+      metaTitle: metaTitleSchema,
+      metaDescription: metaDescriptionSchema,
+      slug: productSlugSchema,
+      subcategoryId: positiveIdSchema,
+      brandName: brandNameSchema,
+    }),
+    variants: z
+      .array(
+        z.object({
+          name: variantNameSchema,
+          slug: variantSlugSchema,
+          sku: skuSchema,
+          isActive: z.boolean(),
+          isNew: z.boolean(),
+          isTop: z.boolean(),
+          stock: z.coerce.number().int().min(0),
+          prices: z
+            .array(
+              z.object({
+                value: priceValueSchema,
+                type: z.enum(["standard", "reducere", "promo"]),
+              }),
+            )
+            .min(1),
+          images: z.array(
+            z.object({
+              url: z.string().trim(),
+              alt: altSchema,
+              isPrimary: z.boolean(),
+            }),
+          ),
+          attributes: z.array(
+            z.object({
+              attributeId: optionalPositiveIdSchema,
+              value: z.string().optional(),
+              valueId: optionalPositiveIdSchema,
+              newAttribute: z
+                .object({
+                  name: attributeNameSchema,
+                  slug: attributeSlugSchema,
+                  valueType: z.enum(["text", "color", "number", "boolean"]),
+                  isFilterable: z.boolean(),
+                  isVisible: z.boolean(),
+                })
+                .optional(),
+              newValue: z
+                .object({
+                  label: attributeValueLabelSchema,
+                  value: attributeValueSchema,
+                  slug: attributeValueSlugSchema,
+                  unit: attributeUnitSchema,
+                })
+                .optional(),
+            }),
+          ),
+        }),
+      )
+      .min(1),
+  }),
+]);
+const updateProductBasicSchema = z.object({
+  productId: positiveIdSchema,
+  name: productNameSchema,
+  slug: productSlugSchema,
+  description: descriptionSchema,
+  metaTitle: metaTitleSchema,
+  metaDescription: metaDescriptionSchema,
+});
+const updateVariantMetaSchema = z.object({
+  variantId: positiveIdSchema,
+  name: variantNameSchema,
+  slug: variantSlugSchema,
+  sku: skuSchema,
+  isActive: z.boolean(),
+  isNew: z.boolean(),
+  isTop: z.boolean(),
+});
+const saveVariantPriceSchema = z.object({
+  variantId: positiveIdSchema,
+  priceId: optionalPositiveIdSchema,
+  tip: z.enum(["standard", "reducere", "promo"]),
+  valoare: priceValueSchema,
+  valuta: currencySchema,
+  validDin: nonEmptyStringSchema,
+  validPana: z.string().optional(),
+});
+const adjustVariantStockSchema = z.object({
+  variantId: positiveIdSchema,
+  delta: z.coerce.number().int().refine((value) => value !== 0),
+  motiv: z.enum(["manual", "comanda", "retur", "import"]),
+  nota: stockNoteSchema,
+});
+const saveVariantImageSchema = z.object({
+  variantId: positiveIdSchema,
+  imageId: optionalPositiveIdSchema,
+  url: nonEmptyStringSchema,
+  alt: altSchema,
+  isPrimary: z.boolean(),
+});
+const saveVariantAttributeSchema = z.object({
+  variantId: positiveIdSchema,
+  linkId: optionalPositiveIdSchema,
+  attributeId: optionalPositiveIdSchema,
+  valueId: optionalPositiveIdSchema,
+  newAttribute: z
+    .object({
+      name: attributeNameSchema,
+      slug: attributeSlugSchema,
+      valueType: z.enum(["text", "color", "number", "boolean"]),
+      isFilterable: z.boolean(),
+      isVisible: z.boolean(),
+    })
+    .optional(),
+  newValue: z
+    .object({
+      label: attributeValueLabelSchema,
+      value: attributeValueSchema,
+      slug: attributeValueSlugSchema,
+      unit: attributeUnitSchema,
+    })
+    .optional(),
+});
 
 const parseNumeric = (value: unknown, fallback = 0) => {
   if (typeof value === "number") return value;
@@ -210,7 +435,9 @@ const ensureUniqueVariantIdentity = async ({
   }
 };
 
-const ensureBrand = async (client: any, brandName?: string) => {
+type BrandClient = Pick<typeof db, "select" | "insert">;
+
+const ensureBrand = async (client: BrandClient, brandName?: string) => {
   const normalized = brandName?.trim();
   if (!normalized) return null;
 
@@ -227,14 +454,17 @@ const ensureBrand = async (client: any, brandName?: string) => {
   const baseSlug = generateSlug(normalized) || "brand";
   let slug = baseSlug;
   let suffix = 1;
-  // eslint-disable-next-line no-constant-condition
-  while (true) {
-    const [slugUsed] = await client
+  let shouldCheckNext = true;
+  while (shouldCheckNext) {
+    const [existingSlug] = await client
       .select({ id: branduri.id })
       .from(branduri)
       .where(and(eq(branduri.slug, slug), isNull(branduri.deletedAt)))
       .limit(1);
-    if (!slugUsed) break;
+    if (!existingSlug) {
+      shouldCheckNext = false;
+      continue;
+    }
     suffix += 1;
     slug = `${baseSlug}-${suffix}`;
   }
@@ -331,28 +561,22 @@ const mapVariantRows = ({
   return variantsByProduct;
 };
 
-export const getProductsListData = async (): Promise<Product[]> => {
-  const productRows = await db
-    .select({
-      id: produse.id,
-      slug: produse.slug,
-      nume: produse.nume,
-      descriere: produse.descriere,
-      metaTitle: produse.metaTitle,
-      metaDescription: produse.metaDescription,
-      deletedAt: produse.deletedAt,
-      categoryId: categorii.id,
-      categoryName: categorii.nume,
-      subcategoryId: subcategorii.id,
-      subcategoryName: subcategorii.nume,
-      brandName: branduri.nume,
-    })
-    .from(produse)
-    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
-    .leftJoin(branduri, eq(branduri.id, produse.brandId))
-    .orderBy(desc(produse.createdAt));
-
+const buildProductsFromRows = async (
+  productRows: {
+    id: number;
+    slug: string;
+    nume: string;
+    descriere: string | null;
+    metaTitle: string | null;
+    metaDescription: string | null;
+    deletedAt: string | null;
+    categoryId: number | null;
+    categoryName: string | null;
+    subcategoryId: number | null;
+    subcategoryName: string | null;
+    brandName: string | null;
+  }[],
+): Promise<Product[]> => {
   if (productRows.length === 0) return [];
 
   const productIds = productRows.map((row) => row.id);
@@ -434,6 +658,88 @@ export const getProductsListData = async (): Promise<Product[]> => {
     status: row.deletedAt ? "Inactiv" : "Activ",
     variants: variantsByProduct.get(row.id) ?? [],
   }));
+};
+
+export const getProductsListData = async (): Promise<Product[]> => {
+  const productRows = await db
+    .select({
+      id: produse.id,
+      slug: produse.slug,
+      nume: produse.nume,
+      descriere: produse.descriere,
+      metaTitle: produse.metaTitle,
+      metaDescription: produse.metaDescription,
+      deletedAt: produse.deletedAt,
+      categoryId: categorii.id,
+      categoryName: categorii.nume,
+      subcategoryId: subcategorii.id,
+      subcategoryName: subcategorii.nume,
+      brandName: branduri.nume,
+    })
+    .from(produse)
+    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(branduri, eq(branduri.id, produse.brandId))
+    .orderBy(desc(produse.createdAt));
+
+  return buildProductsFromRows(productRows);
+};
+
+export const getProductsListPageData = async ({
+  page = 1,
+  pageSize = 10,
+}: {
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<PaginatedData<Product>> => {
+  const input = parseOrThrow(paginationInputSchema, { page, pageSize });
+  const [countRow] = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(produse);
+  const totalItems = Number(countRow?.total ?? 0);
+  const pagination = buildPaginationMeta({
+    page: input.page,
+    pageSize: input.pageSize,
+    totalItems,
+  });
+
+  const productRows = await db
+    .select({
+      id: produse.id,
+      slug: produse.slug,
+      nume: produse.nume,
+      descriere: produse.descriere,
+      metaTitle: produse.metaTitle,
+      metaDescription: produse.metaDescription,
+      deletedAt: produse.deletedAt,
+      categoryId: categorii.id,
+      categoryName: categorii.nume,
+      subcategoryId: subcategorii.id,
+      subcategoryName: subcategorii.nume,
+      brandName: branduri.nume,
+    })
+    .from(produse)
+    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(branduri, eq(branduri.id, produse.brandId))
+    .orderBy(desc(produse.createdAt))
+    .limit(pagination.pageSize)
+    .offset(pagination.offset);
+
+  const items = ensurePaginatedWindow(
+    await buildProductsFromRows(productRows),
+    pagination,
+  );
+
+  return {
+    items,
+    pagination: {
+      page: pagination.page,
+      pageSize: pagination.pageSize,
+      totalItems: pagination.totalItems,
+      totalPages: pagination.totalPages,
+    },
+  };
 };
 
 export const getAddProductWizardData =
@@ -573,7 +879,8 @@ export const getAddProductWizardData =
   };
 
 export const saveWizardProduct = async (payload: SaveWizardPayload) => {
-  if (payload.variants.length === 0) {
+  const input = parseOrThrow(saveWizardPayloadSchema, payload);
+  if (input.variants.length === 0) {
     throw new Error("Adauga cel putin o varianta.");
   }
 
@@ -581,7 +888,7 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
     let productId: number;
     let productSubcategoryId: number;
 
-    if (payload.mode === "existing") {
+    if (input.mode === "existing") {
       const [productRow] = await tx
         .select({
           id: produse.id,
@@ -589,7 +896,7 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
           deletedAt: produse.deletedAt,
         })
         .from(produse)
-        .where(eq(produse.id, payload.productId))
+        .where(eq(produse.id, input.productId))
         .limit(1);
 
       if (!productRow || productRow.deletedAt) {
@@ -599,13 +906,13 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
       productId = productRow.id;
       productSubcategoryId = productRow.subcategoryId;
     } else {
-      await ensureUniqueProductSlug(payload.product.slug);
+      await ensureUniqueProductSlug(input.product.slug);
 
-      const brandId = await ensureBrand(tx, payload.product.brandName);
+      const brandId = await ensureBrand(tx, input.product.brandName);
       const [subcategoryRow] = await tx
         .select({ id: subcategorii.id, deletedAt: subcategorii.deletedAt })
         .from(subcategorii)
-        .where(eq(subcategorii.id, payload.product.subcategoryId))
+        .where(eq(subcategorii.id, input.product.subcategoryId))
         .limit(1);
 
       if (!subcategoryRow || subcategoryRow.deletedAt) {
@@ -615,12 +922,12 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
       const [createdProduct] = await tx
         .insert(produse)
         .values({
-          nume: payload.product.name.trim(),
-          descriere: payload.product.description?.trim() || null,
-          metaTitle: payload.product.metaTitle?.trim() || null,
-          metaDescription: payload.product.metaDescription?.trim() || null,
-          slug: payload.product.slug.trim(),
-          subcategorieId: payload.product.subcategoryId,
+          nume: input.product.name.trim(),
+          descriere: input.product.description?.trim() || null,
+          metaTitle: input.product.metaTitle?.trim() || null,
+          metaDescription: input.product.metaDescription?.trim() || null,
+          slug: input.product.slug.trim(),
+          subcategorieId: input.product.subcategoryId,
           brandId,
         })
         .returning({ id: produse.id, subcategoryId: produse.subcategorieId });
@@ -633,7 +940,7 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
       productSubcategoryId = createdProduct.subcategoryId;
     }
 
-    for (const variant of payload.variants) {
+    for (const variant of input.variants) {
       await ensureUniqueVariantIdentity({
         slug: variant.slug.trim(),
         sku: variant.sku.trim(),
@@ -834,6 +1141,7 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
 };
 
 export const softDeleteProduct = async (productId: number) => {
+  const parsedProductId = parseOrThrow(positiveIdSchema, productId);
   const deletedAt = nowIso();
   await db.transaction(async (tx) => {
     await tx
@@ -841,7 +1149,7 @@ export const softDeleteProduct = async (productId: number) => {
       .set({ deletedAt })
       .where(
         and(
-          eq(varianteProduse.produsId, productId),
+          eq(varianteProduse.produsId, parsedProductId),
           isNull(varianteProduse.deletedAt),
         ),
       );
@@ -849,7 +1157,13 @@ export const softDeleteProduct = async (productId: number) => {
     await tx
       .update(produse)
       .set({ deletedAt })
-      .where(and(eq(produse.id, productId), isNull(produse.deletedAt)));
+      .where(and(eq(produse.id, parsedProductId), isNull(produse.deletedAt)))
+      .returning({ id: produse.id })
+      .then((rows) => {
+        if (!rows[0]) {
+          throw new Error("Produsul nu exista sau este deja sters.");
+        }
+      });
   });
 };
 
@@ -861,17 +1175,18 @@ export const updateProductBasic = async (payload: {
   metaTitle?: string;
   metaDescription?: string;
 }) => {
-  await ensureUniqueProductSlug(payload.slug, payload.productId);
+  const input = parseOrThrow(updateProductBasicSchema, payload);
+  await ensureUniqueProductSlug(input.slug, input.productId);
   const [updated] = await db
     .update(produse)
     .set({
-      nume: payload.name.trim(),
-      slug: payload.slug.trim(),
-      descriere: payload.description?.trim() || null,
-      metaTitle: payload.metaTitle?.trim() || null,
-      metaDescription: payload.metaDescription?.trim() || null,
+      nume: input.name.trim(),
+      slug: input.slug.trim(),
+      descriere: input.description?.trim() || null,
+      metaTitle: input.metaTitle?.trim() || null,
+      metaDescription: input.metaDescription?.trim() || null,
     })
-    .where(and(eq(produse.id, payload.productId), isNull(produse.deletedAt)))
+    .where(and(eq(produse.id, input.productId), isNull(produse.deletedAt)))
     .returning({ id: produse.id });
 
   if (!updated) {
@@ -882,6 +1197,7 @@ export const updateProductBasic = async (payload: {
 export const getVariantDetailsById = async (
   variantId: number,
 ): Promise<VariantaDetalii | null> => {
+  const parsedVariantId = parseOrThrow(positiveIdSchema, variantId);
   const [variantRow] = await db
     .select({
       id: varianteProduse.id,
@@ -904,7 +1220,7 @@ export const getVariantDetailsById = async (
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
     .leftJoin(branduri, eq(branduri.id, produse.brandId))
     .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .where(eq(varianteProduse.id, variantId))
+    .where(eq(varianteProduse.id, parsedVariantId))
     .limit(1);
 
   if (!variantRow) return null;
@@ -921,7 +1237,7 @@ export const getVariantDetailsById = async (
         validPana: preturi.validPana,
       })
       .from(preturi)
-      .where(eq(preturi.variantaProdusId, variantId))
+      .where(eq(preturi.variantaProdusId, parsedVariantId))
       .orderBy(desc(preturi.validDin)),
     db
       .select({
@@ -934,7 +1250,7 @@ export const getVariantDetailsById = async (
         createdAt: administrareStock.createdAt,
       })
       .from(administrareStock)
-      .where(eq(administrareStock.variantaProdusId, variantId))
+      .where(eq(administrareStock.variantaProdusId, parsedVariantId))
       .orderBy(desc(administrareStock.createdAt)),
     db
       .select({
@@ -945,7 +1261,7 @@ export const getVariantDetailsById = async (
         estePrincipala: imaginiProduse.estePrincipala,
       })
       .from(imaginiProduse)
-      .where(eq(imaginiProduse.variantaProdusId, variantId))
+      .where(eq(imaginiProduse.variantaProdusId, parsedVariantId))
       .orderBy(
         desc(imaginiProduse.estePrincipala),
         desc(imaginiProduse.createdAt),
@@ -966,7 +1282,7 @@ export const getVariantDetailsById = async (
         valoriAtribute,
         eq(valoriAtribute.id, varianteProduseAtribute.valoareAtributId),
       )
-      .where(eq(varianteProduseAtribute.variantaProdusId, variantId)),
+      .where(eq(varianteProduseAtribute.variantaProdusId, parsedVariantId)),
   ]);
 
   return {
@@ -1033,13 +1349,14 @@ export const getVariantDetailsById = async (
 };
 
 export const getVariantAttributeOptions = async (variantId: number) => {
+  const parsedVariantId = parseOrThrow(positiveIdSchema, variantId);
   const [variantRow] = await db
     .select({
       subcategoryId: produse.subcategorieId,
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .where(eq(varianteProduse.id, variantId))
+    .where(eq(varianteProduse.id, parsedVariantId))
     .limit(1);
 
   if (!variantRow) return [];
@@ -1107,24 +1424,30 @@ export const updateVariantMeta = async (payload: {
   isNew: boolean;
   isTop: boolean;
 }) => {
+  const input = parseOrThrow(updateVariantMetaSchema, payload);
   await ensureUniqueVariantIdentity({
-    slug: payload.slug.trim(),
-    sku: payload.sku.trim(),
-    excludeId: payload.variantId,
+    slug: input.slug.trim(),
+    sku: input.sku.trim(),
+    excludeId: input.variantId,
   });
 
-  await db
+  const [updated] = await db
     .update(varianteProduse)
     .set({
-      nume: payload.name.trim(),
-      slug: payload.slug.trim(),
-      sku: payload.sku.trim(),
-      esteActiva: payload.isActive,
-      esteNou: payload.isNew,
-      esteTop: payload.isTop,
-      deletedAt: payload.isActive ? null : nowIso(),
+      nume: input.name.trim(),
+      slug: input.slug.trim(),
+      sku: input.sku.trim(),
+      esteActiva: input.isActive,
+      esteNou: input.isNew,
+      esteTop: input.isTop,
+      deletedAt: input.isActive ? null : nowIso(),
     })
-    .where(eq(varianteProduse.id, payload.variantId));
+    .where(eq(varianteProduse.id, input.variantId))
+    .returning({ id: varianteProduse.id });
+
+  if (!updated) {
+    throw new Error("Varianta nu a fost gasita sau nu poate fi actualizata.");
+  }
 };
 
 export const saveVariantPrice = async (payload: {
@@ -1136,13 +1459,14 @@ export const saveVariantPrice = async (payload: {
   validDin: string;
   validPana?: string;
 }) => {
-  const validFromDate = new Date(payload.validDin);
+  const input = parseOrThrow(saveVariantPriceSchema, payload);
+  const validFromDate = new Date(input.validDin);
   if (Number.isNaN(validFromDate.getTime())) {
     throw new Error("Data de start este invalida.");
   }
   const validFrom = validFromDate.toISOString();
 
-  const validToDate = payload.validPana ? new Date(payload.validPana) : null;
+  const validToDate = input.validPana ? new Date(input.validPana) : null;
   if (validToDate && Number.isNaN(validToDate.getTime())) {
     throw new Error("Data de sfarsit este invalida.");
   }
@@ -1161,9 +1485,9 @@ export const saveVariantPrice = async (payload: {
     .from(preturi)
     .where(
       and(
-        eq(preturi.variantaProdusId, payload.variantId),
-        eq(preturi.tip, payload.tip),
-        payload.priceId ? ne(preturi.id, payload.priceId) : sql`true`,
+        eq(preturi.variantaProdusId, input.variantId),
+        eq(preturi.tip, input.tip),
+        input.priceId ? ne(preturi.id, input.priceId) : sql`true`,
       ),
     );
 
@@ -1187,42 +1511,58 @@ export const saveVariantPrice = async (payload: {
     throw new Error("Exista deja un pret de acelasi tip in acelasi interval.");
   }
 
-  if (payload.priceId) {
-    await db
+  if (input.priceId) {
+    const [updated] = await db
       .update(preturi)
       .set({
-        tip: payload.tip,
-        valoare: String(payload.valoare),
-        valuta: payload.valuta.trim() || "MDL",
+        tip: input.tip,
+        valoare: String(input.valoare),
+        valuta: input.valuta.trim() || "MDL",
         validDin: validFrom,
         validPana: validTo,
       })
       .where(
         and(
-          eq(preturi.id, payload.priceId),
-          eq(preturi.variantaProdusId, payload.variantId),
+          eq(preturi.id, input.priceId),
+          eq(preturi.variantaProdusId, input.variantId),
         ),
-      );
+      )
+      .returning({ id: preturi.id });
+
+    if (!updated) {
+      throw new Error("Pretul nu a fost gasit sau nu poate fi actualizat.");
+    }
     return;
   }
 
   await db.insert(preturi).values({
-    variantaProdusId: payload.variantId,
-    tip: payload.tip,
-    valoare: String(payload.valoare),
-    valuta: payload.valuta.trim() || "MDL",
+    variantaProdusId: input.variantId,
+    tip: input.tip,
+    valoare: String(input.valoare),
+    valuta: input.valuta.trim() || "MDL",
     validDin: validFrom,
     validPana: validTo,
   });
 };
 
 export const closeVariantPrice = async (priceId: number, variantId: number) => {
-  await db
+  const parsed = parseOrThrow(
+    z.object({ priceId: positiveIdSchema, variantId: positiveIdSchema }),
+    { priceId, variantId },
+  );
+  const [closed] = await db
     .update(preturi)
     .set({ validPana: nowIso() })
     .where(
-      and(eq(preturi.id, priceId), eq(preturi.variantaProdusId, variantId)),
-    );
+      and(
+        eq(preturi.id, parsed.priceId),
+        eq(preturi.variantaProdusId, parsed.variantId),
+      ),
+    )
+    .returning({ id: preturi.id });
+  if (!closed) {
+    throw new Error("Pretul nu a fost gasit sau nu poate fi inchis.");
+  }
 };
 
 export const adjustVariantStock = async (payload: {
@@ -1231,7 +1571,8 @@ export const adjustVariantStock = async (payload: {
   motiv: "manual" | "comanda" | "retur" | "import";
   nota?: string;
 }) => {
-  if (!payload.delta || !Number.isFinite(payload.delta)) {
+  const input = parseOrThrow(adjustVariantStockSchema, payload);
+  if (!input.delta || !Number.isFinite(input.delta)) {
     throw new Error("Delta stoc invalid.");
   }
 
@@ -1239,34 +1580,34 @@ export const adjustVariantStock = async (payload: {
     const [variant] = await tx
       .select({ id: varianteProduse.id })
       .from(varianteProduse)
-      .where(eq(varianteProduse.id, payload.variantId))
+      .where(eq(varianteProduse.id, input.variantId))
       .limit(1);
     if (!variant) {
       throw new Error("Varianta nu exista.");
     }
 
     await tx.execute(
-      sql`select ${varianteProduse.id} from ${varianteProduse} where ${varianteProduse.id} = ${payload.variantId} for update`,
+      sql`select ${varianteProduse.id} from ${varianteProduse} where ${varianteProduse.id} = ${input.variantId} for update`,
     );
 
     const [latest] = await tx
       .select({ stocActual: administrareStock.stocActual })
       .from(administrareStock)
-      .where(eq(administrareStock.variantaProdusId, payload.variantId))
+      .where(eq(administrareStock.variantaProdusId, input.variantId))
       .orderBy(desc(administrareStock.createdAt))
       .limit(1);
     const current = latest?.stocActual ?? 0;
-    const next = current + payload.delta;
+    const next = current + input.delta;
     if (next < 0) {
       throw new Error("Stocul nu poate deveni negativ.");
     }
 
     await tx.insert(administrareStock).values({
-      variantaProdusId: payload.variantId,
-      delta: payload.delta,
-      motiv: payload.motiv,
+      variantaProdusId: input.variantId,
+      delta: input.delta,
+      motiv: input.motiv,
       stocActual: next,
-      nota: payload.nota?.trim() || null,
+      nota: input.nota?.trim() || null,
     });
   });
 };
@@ -1278,40 +1619,95 @@ export const saveVariantImage = async (payload: {
   alt: string;
   isPrimary: boolean;
 }) => {
+  const input = parseOrThrow(saveVariantImageSchema, payload);
   await db.transaction(async (tx) => {
-    if (payload.imageId) {
-      await tx
-        .update(imaginiProduse)
-        .set({
-          url: payload.url.trim(),
-          alt: payload.alt.trim(),
-          estePrincipala: payload.isPrimary,
-        })
-        .where(
-          and(
-            eq(imaginiProduse.id, payload.imageId),
-            eq(imaginiProduse.variantaProdusId, payload.variantId),
-          ),
-        );
-    } else {
-      await tx.insert(imaginiProduse).values({
-        variantaProdusId: payload.variantId,
-        url: payload.url.trim(),
-        alt: payload.alt.trim(),
-        estePrincipala: payload.isPrimary,
-      });
-    }
+    let targetImageId = input.imageId;
 
-    if (payload.isPrimary) {
+    if (input.isPrimary) {
       await tx
         .update(imaginiProduse)
         .set({ estePrincipala: false })
         .where(
           and(
-            eq(imaginiProduse.variantaProdusId, payload.variantId),
-            payload.imageId
-              ? ne(imaginiProduse.id, payload.imageId)
-              : sql`true`,
+            eq(imaginiProduse.variantaProdusId, input.variantId),
+            targetImageId ? ne(imaginiProduse.id, targetImageId) : sql`true`,
+          ),
+        );
+    }
+
+    if (input.imageId) {
+      const [updatedImage] = await tx
+        .update(imaginiProduse)
+        .set({
+          url: input.url.trim(),
+          alt: input.alt.trim(),
+          estePrincipala: input.isPrimary,
+        })
+        .where(
+          and(
+            eq(imaginiProduse.id, input.imageId),
+            eq(imaginiProduse.variantaProdusId, input.variantId),
+          ),
+        )
+        .returning({ id: imaginiProduse.id });
+      if (!updatedImage) {
+        throw new Error("Imaginea nu a fost gasita pentru varianta selectata.");
+      }
+    } else {
+      const [createdImage] = await tx
+        .insert(imaginiProduse)
+        .values({
+          variantaProdusId: input.variantId,
+          url: input.url.trim(),
+          alt: input.alt.trim(),
+          estePrincipala: input.isPrimary,
+        })
+        .returning({ id: imaginiProduse.id });
+      targetImageId = createdImage?.id;
+    }
+
+    const images = await tx
+      .select({
+        id: imaginiProduse.id,
+        isPrimary: imaginiProduse.estePrincipala,
+      })
+      .from(imaginiProduse)
+      .where(eq(imaginiProduse.variantaProdusId, input.variantId))
+      .orderBy(desc(imaginiProduse.createdAt), desc(imaginiProduse.id));
+
+    if (images.length === 0) return;
+
+    const primaryIds = images
+      .filter((image) => Boolean(image.isPrimary))
+      .map((image) => image.id);
+
+    if (primaryIds.length === 0) {
+      const fallbackId = targetImageId ?? images[0].id;
+      await tx
+        .update(imaginiProduse)
+        .set({ estePrincipala: true })
+        .where(
+          and(
+            eq(imaginiProduse.id, fallbackId),
+            eq(imaginiProduse.variantaProdusId, input.variantId),
+          ),
+        );
+      return;
+    }
+
+    if (primaryIds.length > 1) {
+      const keepPrimaryId = targetImageId && primaryIds.includes(targetImageId)
+        ? targetImageId
+        : primaryIds[0];
+
+      await tx
+        .update(imaginiProduse)
+        .set({ estePrincipala: false })
+        .where(
+          and(
+            eq(imaginiProduse.variantaProdusId, input.variantId),
+            ne(imaginiProduse.id, keepPrimaryId),
+            inArray(imaginiProduse.id, primaryIds),
           ),
         );
     }
@@ -1322,13 +1718,17 @@ export const deleteVariantImage = async (
   variantId: number,
   imageId: number,
 ) => {
+  const parsed = parseOrThrow(
+    z.object({ variantId: positiveIdSchema, imageId: positiveIdSchema }),
+    { variantId, imageId },
+  );
   await db.transaction(async (tx) => {
     await tx
       .delete(imaginiProduse)
       .where(
         and(
-          eq(imaginiProduse.id, imageId),
-          eq(imaginiProduse.variantaProdusId, variantId),
+          eq(imaginiProduse.id, parsed.imageId),
+          eq(imaginiProduse.variantaProdusId, parsed.variantId),
         ),
       );
 
@@ -1338,7 +1738,7 @@ export const deleteVariantImage = async (
         isPrimary: imaginiProduse.estePrincipala,
       })
       .from(imaginiProduse)
-      .where(eq(imaginiProduse.variantaProdusId, variantId))
+      .where(eq(imaginiProduse.variantaProdusId, parsed.variantId))
       .orderBy(desc(imaginiProduse.createdAt));
 
     if (remaining.length > 0 && !remaining.some((row) => row.isPrimary)) {
@@ -1369,31 +1769,32 @@ export const saveVariantAttribute = async (payload: {
     unit?: string;
   };
 }) => {
+  const input = parseOrThrow(saveVariantAttributeSchema, payload);
   const [variantRow] = await db
     .select({
       subcategoryId: produse.subcategorieId,
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .where(eq(varianteProduse.id, payload.variantId))
+    .where(eq(varianteProduse.id, input.variantId))
     .limit(1);
   if (!variantRow) {
     throw new Error("Varianta nu exista.");
   }
 
   await db.transaction(async (tx) => {
-    let finalAttributeId = payload.attributeId;
-    let finalValueId = payload.valueId;
+    let finalAttributeId = input.attributeId;
+    let finalValueId = input.valueId;
 
-    if (payload.newAttribute) {
+    if (input.newAttribute) {
       const [createdAttribute] = await tx
         .insert(atribute)
         .values({
-          nume: payload.newAttribute.name.trim(),
-          slug: payload.newAttribute.slug.trim(),
-          tipValoare: payload.newAttribute.valueType,
-          esteFiltrabil: payload.newAttribute.isFilterable,
-          esteVizibil: payload.newAttribute.isVisible,
+          nume: input.newAttribute.name.trim(),
+          slug: input.newAttribute.slug.trim(),
+          tipValoare: input.newAttribute.valueType,
+          esteFiltrabil: input.newAttribute.isFilterable,
+          esteVizibil: input.newAttribute.isVisible,
         })
         .returning({ id: atribute.id });
 
@@ -1416,15 +1817,15 @@ export const saveVariantAttribute = async (payload: {
       throw new Error("Atributul este invalid.");
     }
 
-    if (payload.newValue) {
+    if (input.newValue) {
       const [createdValue] = await tx
         .insert(valoriAtribute)
         .values({
           atributId: finalAttributeId,
-          eticheta: payload.newValue.label.trim(),
-          valoare: payload.newValue.value.trim(),
-          slug: payload.newValue.slug.trim(),
-          unitate: payload.newValue.unit?.trim() || null,
+          eticheta: input.newValue.label.trim(),
+          valoare: input.newValue.value.trim(),
+          slug: input.newValue.slug.trim(),
+          unitate: input.newValue.unit?.trim() || null,
         })
         .returning({ id: valoriAtribute.id });
 
@@ -1462,8 +1863,8 @@ export const saveVariantAttribute = async (payload: {
       })
       .onConflictDoNothing();
 
-    if (payload.linkId) {
-      await tx
+    if (input.linkId) {
+      const [updated] = await tx
         .update(varianteProduseAtribute)
         .set({
           atributId: finalAttributeId,
@@ -1471,15 +1872,22 @@ export const saveVariantAttribute = async (payload: {
         })
         .where(
           and(
-            eq(varianteProduseAtribute.id, payload.linkId),
-            eq(varianteProduseAtribute.variantaProdusId, payload.variantId),
+            eq(varianteProduseAtribute.id, input.linkId),
+            eq(varianteProduseAtribute.variantaProdusId, input.variantId),
           ),
+        )
+        .returning({ id: varianteProduseAtribute.id });
+
+      if (!updated) {
+        throw new Error(
+          "Legatura atributului nu a fost gasita sau nu poate fi actualizata.",
         );
+      }
       return;
     }
 
     await tx.insert(varianteProduseAtribute).values({
-      variantaProdusId: payload.variantId,
+      variantaProdusId: input.variantId,
       atributId: finalAttributeId,
       valoareAtributId: finalValueId,
     });
@@ -1490,12 +1898,21 @@ export const deleteVariantAttribute = async (
   variantId: number,
   linkId: number,
 ) => {
-  await db
+  const parsed = parseOrThrow(
+    z.object({ variantId: positiveIdSchema, linkId: positiveIdSchema }),
+    { variantId, linkId },
+  );
+  const [deleted] = await db
     .delete(varianteProduseAtribute)
     .where(
       and(
-        eq(varianteProduseAtribute.id, linkId),
-        eq(varianteProduseAtribute.variantaProdusId, variantId),
+        eq(varianteProduseAtribute.id, parsed.linkId),
+        eq(varianteProduseAtribute.variantaProdusId, parsed.variantId),
       ),
-    );
+    )
+    .returning({ id: varianteProduseAtribute.id });
+
+  if (!deleted) {
+    throw new Error("Legatura atributului nu a fost gasita sau este deja stearsa.");
+  }
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAddProductWizard } from "@/components/admin/products/add/AddProductWizardContext";
@@ -8,6 +9,27 @@ import { generateSlug } from "@/components/admin/products/utils";
 export function StepProduct() {
   const { state, actions } = useAddProductWizard();
   const { data } = state;
+  const [showValidationErrors, setShowValidationErrors] = useState(false);
+
+  const step2Errors = useMemo(() => {
+    if (state.productMode === "existing") {
+      return state.selectedProductId
+        ? []
+        : ["Selecteaza un produs existent pentru a continua."];
+    }
+
+    const errors: string[] = [];
+    if (!state.selectedCategory) errors.push("Categoria este obligatorie.");
+    if (!state.selectedSubcategory) errors.push("Subcategoria este obligatorie.");
+    if (!state.productName.trim()) errors.push("Numele produsului este obligatoriu.");
+    return errors;
+  }, [
+    state.productMode,
+    state.productName,
+    state.selectedCategory,
+    state.selectedProductId,
+    state.selectedSubcategory,
+  ]);
 
   const handleProductNameChange = (value: string) => {
     actions.setProductName(value);
@@ -19,8 +41,34 @@ export function StepProduct() {
     actions.setProductSlugEdited(value.trim() !== "");
   };
 
+  const showProductErrors = showValidationErrors && step2Errors.length > 0;
+  const selectedProductInvalid =
+    state.productMode === "existing" && showProductErrors && !state.selectedProductId;
+  const categoryInvalid =
+    state.productMode === "new" && showProductErrors && !state.selectedCategory;
+  const subcategoryInvalid =
+    state.productMode === "new" && showProductErrors && !state.selectedSubcategory;
+  const nameInvalid =
+    state.productMode === "new" && showProductErrors && !state.productName.trim();
+
   return (
     <div className="space-y-6">
+      {showProductErrors && (
+        <div
+          role="alert"
+          className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-red-800"
+        >
+          <p className={cn("mb-2 text-sm", "font-anton")}>
+            Nu poti continua pana nu corectezi urmatoarele:
+          </p>
+          <ul className="list-disc pl-5 text-sm space-y-1">
+            {step2Errors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <button
           onClick={() => actions.setProductMode("new")}
@@ -78,7 +126,12 @@ export function StepProduct() {
               onClick={() =>
                 actions.setProductDropdownOpen(!state.productDropdownOpen)
               }
-              className="w-full flex items-center justify-between px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium hover:border-cinstit-brown/50 transition-colors"
+              className={cn(
+                "w-full flex items-center justify-between px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium transition-colors",
+                selectedProductInvalid
+                  ? "border-red-400"
+                  : "border-cinstit-brown/30 hover:border-cinstit-brown/50",
+              )}
             >
               <span>
                 {state.selectedProductId
@@ -117,6 +170,11 @@ export function StepProduct() {
                 ))}
               </div>
             )}
+            {selectedProductInvalid && (
+              <p className="mt-2 text-sm text-red-600">
+                Selectia produsului este obligatorie.
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -138,7 +196,12 @@ export function StepProduct() {
                   onClick={() =>
                     actions.setCategoryDropdownOpen(!state.categoryDropdownOpen)
                   }
-                  className="w-full flex items-center justify-between px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium hover:border-cinstit-brown/50 transition-colors"
+                  className={cn(
+                    "w-full flex items-center justify-between px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium transition-colors",
+                    categoryInvalid
+                      ? "border-red-400"
+                      : "border-cinstit-brown/30 hover:border-cinstit-brown/50",
+                  )}
                 >
                   <span>
                     {state.selectedCategory
@@ -176,6 +239,11 @@ export function StepProduct() {
                   </div>
                 )}
               </div>
+              {categoryInvalid && (
+                <p className="mt-2 text-sm text-red-600">
+                  Categoria este obligatorie.
+                </p>
+              )}
             </div>
 
             <div>
@@ -198,6 +266,7 @@ export function StepProduct() {
                   disabled={!state.selectedCategory}
                   className={cn(
                     "w-full flex items-center justify-between px-4 py-3 border-2 rounded-xl font-medium transition-colors",
+                    subcategoryInvalid && "border-red-400",
                     state.selectedCategory
                       ? "border-cinstit-brown/30 bg-cinstit-secondary text-cinstit-brown hover:border-cinstit-brown/50"
                       : "border-cinstit-brown/10 bg-gray-100 text-gray-400 cursor-not-allowed",
@@ -238,6 +307,11 @@ export function StepProduct() {
                   </div>
                 )}
               </div>
+              {subcategoryInvalid && (
+                <p className="mt-2 text-sm text-red-600">
+                  Subcategoria este obligatorie.
+                </p>
+              )}
             </div>
           </div>
 
@@ -372,8 +446,19 @@ export function StepProduct() {
               value={state.productName}
               onChange={(e) => handleProductNameChange(e.target.value)}
               placeholder="ex: iPhone 17 Pro Max"
-              className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+              aria-invalid={nameInvalid}
+              className={cn(
+                "w-full px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none transition-colors",
+                nameInvalid
+                  ? "border-red-400 focus:border-red-500"
+                  : "border-cinstit-brown/30 focus:border-cinstit-brown",
+              )}
             />
+            {nameInvalid && (
+              <p className="mt-2 text-sm text-red-600">
+                Numele produsului este obligatoriu.
+              </p>
+            )}
           </div>
 
           <div>
@@ -460,16 +545,20 @@ export function StepProduct() {
       <div className="flex justify-end">
         <button
           onClick={() => {
+            if (step2Errors.length > 0) {
+              setShowValidationErrors(true);
+              return;
+            }
+
             actions.ensureVariantDefaults();
             actions.setCurrentStep(2);
           }}
-          disabled={!actions.canProceedToStep2()}
           className={cn(
             "flex items-center gap-2 px-8 py-3 rounded-full font-bold transition-all duration-200",
             "font-anton",
-            actions.canProceedToStep2()
+            step2Errors.length === 0
               ? "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis"
-              : "bg-gray-300 text-gray-500 cursor-not-allowed",
+              : "bg-gray-300 text-gray-700 hover:bg-gray-400",
           )}
         >
           Continua

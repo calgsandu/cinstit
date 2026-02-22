@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
 import {
@@ -22,12 +24,27 @@ import {
   updateProductBasicAction,
 } from "@/app/(admin)/dashboard/produse/actions";
 import { ProductEditModal } from "@/components/admin/products/components/ProductEditModal";
+import { PaginationControls } from "@/components/admin/PaginationControls";
+import { toast } from "react-toastify";
+
+const IMAGE_BLUR_PLACEHOLDER =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 
 type ProductsListClientProps = {
   products: Product[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
 };
 
-export function ProductsListClient({ products }: ProductsListClientProps) {
+export function ProductsListClient({
+  products,
+  pagination,
+}: ProductsListClientProps) {
+  const router = useRouter();
   const [rows, setRows] = useState<Product[]>(products);
   const [expandedRows, setExpandedRows] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("");
@@ -35,6 +52,10 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
   const [selectedBrand, setSelectedBrand] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
+  useEffect(() => {
+    setRows(products);
+  }, [products]);
 
   const toggleRow = (id: string) => {
     setExpandedRows((prev) =>
@@ -394,16 +415,25 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
                         ) {
                           void (async () => {
                             try {
-                              const snapshot = await softDeleteProductAction({
-                                productId: product.dbId,
-                              });
-                              setRows(snapshot);
-                            } catch (error) {
-                              alert(
-                                error instanceof Error
-                                  ? error.message
-                                  : "Nu s-a putut sterge produsul.",
+                              await toast.promise(
+                                softDeleteProductAction({
+                                  productId: product.dbId,
+                                }),
+                                {
+                                  pending: "Se sterge produsul...",
+                                  success: "Produsul a fost sters.",
+                                  error: {
+                                    render({ data }) {
+                                      return data instanceof Error
+                                        ? data.message
+                                        : "Nu s-a putut sterge produsul.";
+                                    },
+                                  },
+                                },
                               );
+                              router.refresh();
+                            } catch {
+                              // Error feedback is already handled by toast.promise.
                             }
                           })();
                         }
@@ -470,9 +500,15 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
                                 )}
                               >
                                 {variant.image ? (
-                                  <img
+                                  <Image
                                     src={variant.image}
                                     alt={variant.name}
+                                    width={56}
+                                    height={56}
+                                    sizes="56px"
+                                    quality={70}
+                                    placeholder="blur"
+                                    blurDataURL={IMAGE_BLUR_PLACEHOLDER}
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
@@ -540,9 +576,15 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
                                   )}
                                 >
                                   {variant.image ? (
-                                    <img
+                                    <Image
                                       src={variant.image}
                                       alt={variant.name}
+                                      width={64}
+                                      height={64}
+                                      sizes="64px"
+                                      quality={70}
+                                      placeholder="blur"
+                                      blurDataURL={IMAGE_BLUR_PLACEHOLDER}
                                       className="w-full h-full object-cover"
                                     />
                                   ) : (
@@ -609,21 +651,34 @@ export function ProductsListClient({ products }: ProductsListClientProps) {
             );
           })}
         </div>
+        <PaginationControls
+          className="mt-6"
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          totalPages={pagination.totalPages}
+        />
         {editingProduct && (
           <ProductEditModal
             product={editingProduct}
             onClose={() => setEditingProduct(null)}
             onSubmit={async (payload) => {
               try {
-                const snapshot = await updateProductBasicAction(payload);
-                setRows(snapshot);
+                await toast.promise(updateProductBasicAction(payload), {
+                  pending: "Se actualizeaza produsul...",
+                  success: "Produsul a fost actualizat.",
+                  error: {
+                    render({ data }) {
+                      return data instanceof Error
+                        ? data.message
+                        : "Nu s-a putut actualiza produsul.";
+                    },
+                  },
+                });
                 setEditingProduct(null);
-              } catch (error) {
-                alert(
-                  error instanceof Error
-                    ? error.message
-                    : "Nu s-a putut actualiza produsul.",
-                );
+                router.refresh();
+              } catch {
+                // Error feedback is already handled by toast.promise.
               }
             }}
           />

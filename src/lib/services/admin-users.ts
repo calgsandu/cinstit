@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
 import { db, pool } from "@/lib/db";
 import {
   adrese,
@@ -15,10 +16,7 @@ import {
 } from "@/lib/db/schema";
 import type {
   AdminOrder,
-  DeliveryStatus,
   OrderItem,
-  OrderStatus,
-  PaymentStatus,
 } from "@/components/admin/orders/types";
 import type {
   AdminUser,
@@ -27,6 +25,24 @@ import type {
   UserRole,
   WishlistItem,
 } from "@/components/admin/users/types";
+import {
+  normalizeOrderStatus,
+  parseOrThrow,
+  normalizePaymentStatus,
+  toIso,
+} from "@/lib/utils/normalizers";
+import { ADMIN_PAGE_SIZE, buildPaginationMeta } from "@/lib/pagination";
+
+type PaginatedUsersData = {
+  users: AdminUser[];
+  orders: AdminOrder[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+};
 
 type NeonUserRow = {
   id: string;
@@ -45,6 +61,18 @@ type UsersTableRef = {
   tableName: string;
 };
 
+const paginationInputSchema = z.object({
+  page: z.coerce.number().int().positive().optional(),
+  pageSize: z.coerce.number().int().positive().optional(),
+  q: z.string().optional(),
+  role: z.enum(["all", "admin", "user"]).optional(),
+});
+const userIdSchema = z.string().trim().min(1, "ID utilizator invalid.");
+const setBannedInputSchema = z.object({
+  userId: userIdSchema,
+  banned: z.boolean(),
+});
+
 const quoteIdentifier = (value: string) => `"${value.replaceAll('"', '""')}"`;
 
 const splitTableName = (value: string) => {
@@ -54,13 +82,6 @@ const splitTableName = (value: string) => {
   }
 
   return { schemaName: "public", tableName: value };
-};
-
-const toIso = (value?: string | null) => {
-  if (!value) return new Date().toISOString();
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return new Date().toISOString();
-  return parsed.toISOString();
 };
 
 const toOptionalIso = (value?: string | null) => {
@@ -109,13 +130,48 @@ const resolveUsersTable = async (): Promise<UsersTableRef | null> => {
 const getUsersTableRows = async (): Promise<NeonUserRow[]> => {
   const usersTable = await resolveUsersTable();
   if (!usersTable) return [];
-  return queryUsersTable(usersTable.schemaName, usersTable.tableName);
+  const result = await queryUsersTable(usersTable.schemaName, usersTable.tableName);
+  return result.rows;
+};
+
+const getUserByIdRow = async (userId: string): Promise<NeonUserRow | null> => {
+  const normalizedUserId = userId.trim();
+  if (!normalizedUserId) return null;
+
+  const usersTable = await resolveUsersTable();
+  if (!usersTable) return null;
+
+  const rows = await queryUsersTable(
+    usersTable.schemaName,
+    usersTable.tableName,
+    { userId: normalizedUserId },
+  );
+
+  return rows.rows[0] ?? null;
 };
 
 const queryUsersTable = async (
   schemaName: string,
   baseTableName: string,
-): Promise<NeonUserRow[]> => {
+  options?: {
+    userId?: string;
+    page?: number;
+    pageSize?: number;
+    withTotal?: boolean;
+    q?: string;
+    role?: "all" | "admin" | "user";
+  },
+): Promise<{ rows: NeonUserRow[]; totalItems: number }> => {
+  const normalizedPageSize = Math.max(
+    1,
+    Math.min(ADMIN_PAGE_SIZE, Math.trunc(options?.pageSize ?? ADMIN_PAGE_SIZE)),
+  );
+  const requestedPage = Math.max(1, Math.trunc(options?.page ?? 1));
+  const userId = options?.userId?.trim() || undefined;
+  const normalizedSearch = options?.q?.trim() ?? "";
+  const hasSearch = normalizedSearch.length > 0;
+  const roleFilter = options?.role ?? "all";
+
   const columnsResult = await pool.query<{ column_name: string }>(
     `
       select column_name
@@ -128,7 +184,7 @@ const queryUsersTable = async (
   const has = (columnName: string) => columns.has(columnName);
 
   if (!has("id")) {
-    return [];
+    return { rows: [], totalItems: 0 };
   }
 
   const idExpr = "u.id::text";
@@ -164,10 +220,66 @@ const queryUsersTable = async (
     : has("last_login_at")
       ? "u.last_login_at"
       : "null";
-  const whereClause = has("deleted_at") ? "where u.deleted_at is null" : "";
+  const conditions: string[] = [`${emailExpr} is not null`];
+  if (has("deleted_at")) {
+    conditions.push("u.deleted_at is null");
+  }
+
+  const params: unknown[] = [];
+  if (userId) {
+    params.push(userId);
+    conditions.push(`lower(u.id::text) = lower($${params.length})`);
+  }
+  if (hasSearch) {
+    params.push(`%${normalizedSearch}%`);
+    const searchParam = `$${params.length}`;
+    conditions.push(
+      `(
+        ${idExpr} ilike ${searchParam}
+        or coalesce(${emailExpr}, '') ilike ${searchParam}
+        or coalesce(${nameExpr}, '') ilike ${searchParam}
+      )`,
+    );
+  }
+  if (roleFilter !== "all") {
+    params.push(roleFilter);
+    conditions.push(`coalesce(${roleExpr}, 'user') = $${params.length}`);
+  }
+
+  const whereClause =
+    conditions.length > 0 ? `where ${conditions.join(" and ")}` : "";
   const orderByClause = has("created_at")
     ? "order by u.created_at desc"
     : "order by u.id";
+  let totalItems = 0;
+  if (userId) {
+    totalItems = 1;
+  } else if (options?.withTotal) {
+    const countQuery = `
+      select count(*)::int as total
+      from ${quoteIdentifier(schemaName)}.${quoteIdentifier(baseTableName)} as u
+      ${whereClause}
+    `;
+    const countResult = await pool.query<{ total: number }>(countQuery, params);
+    totalItems = Number(countResult.rows[0]?.total ?? 0);
+  }
+
+  const totalPages = userId
+    ? 1
+    : Math.max(1, Math.ceil(totalItems / normalizedPageSize));
+  const normalizedPage = userId
+    ? 1
+    : Math.max(1, Math.min(totalPages, requestedPage));
+  const offset = userId ? 0 : (normalizedPage - 1) * normalizedPageSize;
+
+  let limitClause = "";
+  if (userId) {
+    limitClause = "limit 1";
+  } else {
+    params.push(normalizedPageSize);
+    params.push(offset);
+    limitClause = `limit $${params.length - 1} offset $${params.length}`;
+  }
 
   const queryText = `
     select
@@ -183,10 +295,14 @@ const queryUsersTable = async (
     from ${quoteIdentifier(schemaName)}.${quoteIdentifier(baseTableName)} as u
     ${whereClause}
     ${orderByClause}
+    ${limitClause}
   `;
 
-  const rowsResult = await pool.query<NeonUserRow>(queryText);
-  return rowsResult.rows.filter((row) => Boolean(row.email));
+  const rowsResult = await pool.query<NeonUserRow>(queryText, params);
+  return {
+    rows: rowsResult.rows,
+    totalItems: userId ? (rowsResult.rows.length > 0 ? 1 : 0) : totalItems,
+  };
 };
 
 type UserRelations = {
@@ -311,39 +427,6 @@ const getUserRelations = async (userIds: string[]): Promise<UserRelations> => {
   });
 
   return { addressesByUserId, wishlistByUserId, cartByUserId };
-};
-
-const normalizeOrderStatus = (value?: string | null): OrderStatus => {
-  if (
-    value === "in_asteptare" ||
-    value === "platita" ||
-    value === "in_livrare" ||
-    value === "finalizata" ||
-    value === "anulata" ||
-    value === "in_retur"
-  ) {
-    return value;
-  }
-  return "in_asteptare";
-};
-
-const normalizePaymentStatus = (value?: string | null): PaymentStatus | null => {
-  if (value === "initiata" || value === "reusita" || value === "esuat") {
-    return value;
-  }
-  return null;
-};
-
-const normalizeDeliveryStatus = (value?: string | null): DeliveryStatus | null => {
-  if (
-    value === "pregatire" ||
-    value === "expediata" ||
-    value === "livrata" ||
-    value === "retur"
-  ) {
-    return value;
-  }
-  return null;
 };
 
 const getOrdersForUsers = async (userIds: string[]): Promise<AdminOrder[]> => {
@@ -547,18 +630,114 @@ export const getAdminUsersPageData = async (): Promise<{
   return { users, orders };
 };
 
+export const getAdminUsersPageDataPaginated = async ({
+  page = 1,
+  pageSize = 10,
+  q,
+  role,
+}: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+  role?: string;
+} = {}): Promise<PaginatedUsersData> => {
+  const input = parseOrThrow(paginationInputSchema, { page, pageSize, q, role });
+  const usersTable = await resolveUsersTable();
+  if (!usersTable) {
+    return {
+      users: [],
+      orders: [],
+      pagination: {
+        page: 1,
+        pageSize: Math.max(
+          1,
+          Math.min(ADMIN_PAGE_SIZE, Math.trunc(input.pageSize ?? 10)),
+        ),
+        totalItems: 0,
+        totalPages: 1,
+      },
+    };
+  }
+
+  const raw = await queryUsersTable(usersTable.schemaName, usersTable.tableName, {
+    page: input.page,
+    pageSize: input.pageSize,
+    withTotal: true,
+    q: input.q,
+    role: input.role,
+  });
+  const pagination = buildPaginationMeta({
+    page: input.page,
+    pageSize: input.pageSize,
+    totalItems: raw.totalItems,
+  });
+
+  const userIds = raw.rows.map((user) => user.id);
+  const [{ addressesByUserId, wishlistByUserId, cartByUserId }, orders] =
+    await Promise.all([getUserRelations(userIds), getOrdersForUsers(userIds)]);
+
+  const users: AdminUser[] = raw.rows.map((row) => ({
+    id: row.id,
+    email: row.email ?? "",
+    name: row.name ?? undefined,
+    role: normalizeRole(row.role),
+    banned: row.banned ?? false,
+    emailVerified: row.email_verified ?? false,
+    createdAt: toIso(row.created_at),
+    updatedAt: toIso(row.updated_at ?? row.created_at),
+    lastLogin: toOptionalIso(row.last_login),
+    addresses: addressesByUserId.get(row.id) ?? [],
+    wishlist: wishlistByUserId.get(row.id) ?? [],
+    cart: cartByUserId.get(row.id) ?? [],
+  }));
+
+  return {
+    users,
+    orders,
+    pagination: {
+      page: pagination.page,
+      pageSize: pagination.pageSize,
+      totalItems: pagination.totalItems,
+      totalPages: pagination.totalPages,
+    },
+  };
+};
+
 export const getAdminUserDetailsData = async (userId: string) => {
-  const { users, orders } = await getAdminUsersPageData();
-  const normalizedUserId = userId.trim().toLowerCase();
-  const user =
-    users.find((candidate) => candidate.id.toLowerCase() === normalizedUserId) ??
-    null;
+  const normalizedUserId = parseOrThrow(userIdSchema, userId);
+  if (!normalizedUserId) {
+    return { user: null, orders: [] };
+  }
+
+  const rawUser = await getUserByIdRow(normalizedUserId);
+  if (!rawUser) {
+    return { user: null, orders: [] };
+  }
+
+  const [{ addressesByUserId, wishlistByUserId, cartByUserId }, orders] =
+    await Promise.all([
+      getUserRelations([rawUser.id]),
+      getOrdersForUsers([rawUser.id]),
+    ]);
+
+  const user: AdminUser = {
+    id: rawUser.id,
+    email: rawUser.email ?? "",
+    name: rawUser.name ?? undefined,
+    role: normalizeRole(rawUser.role),
+    banned: rawUser.banned ?? false,
+    emailVerified: rawUser.email_verified ?? false,
+    createdAt: toIso(rawUser.created_at),
+    updatedAt: toIso(rawUser.updated_at ?? rawUser.created_at),
+    lastLogin: toOptionalIso(rawUser.last_login),
+    addresses: addressesByUserId.get(rawUser.id) ?? [],
+    wishlist: wishlistByUserId.get(rawUser.id) ?? [],
+    cart: cartByUserId.get(rawUser.id) ?? [],
+  };
 
   return {
     user,
-    orders: orders.filter(
-      (order) => order.userId?.toLowerCase() === normalizedUserId,
-    ),
+    orders,
   };
 };
 
@@ -566,10 +745,8 @@ export const setAdminUserBanned = async (payload: {
   userId: string;
   banned: boolean;
 }) => {
-  const normalizedUserId = payload.userId.trim();
-  if (!normalizedUserId) {
-    throw new Error("ID utilizator invalid.");
-  }
+  const input = parseOrThrow(setBannedInputSchema, payload);
+  const normalizedUserId = input.userId;
 
   const usersTable = await resolveUsersTable();
   if (!usersTable) {
@@ -623,7 +800,7 @@ export const setAdminUserBanned = async (payload: {
   `;
 
   const result = await pool.query<{ id: string; banned: boolean }>(queryText, [
-    payload.banned,
+    input.banned,
     normalizedUserId,
   ]);
 

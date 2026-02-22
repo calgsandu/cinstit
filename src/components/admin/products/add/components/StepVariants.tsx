@@ -31,13 +31,95 @@ export function StepVariants() {
   const [attributeModalVariantId, setAttributeModalVariantId] = useState<
     string | null
   >(null);
+  const [showValidationErrors, setShowValidationErrors] = useState(false);
+
+  const variantValidations = useMemo(() => {
+    const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+    return state.variants.map((variant, index) => {
+      const duplicatePriceTypes = new Set<string>();
+      const seenPriceTypes = new Set<string>();
+
+      for (const price of variant.prices) {
+        if (seenPriceTypes.has(price.type)) duplicatePriceTypes.add(price.type);
+        seenPriceTypes.add(price.type);
+      }
+
+      const invalidPriceIds = new Set(
+        variant.prices
+          .filter((price) => !Number.isFinite(Number(price.value)) || Number(price.value) <= 0)
+          .map((price) => price.id),
+      );
+
+      const errors: string[] = [];
+      if (!variant.name.trim()) errors.push("Numele variantei este obligatoriu.");
+      if (!slugPattern.test(variant.slug.trim())) {
+        errors.push("Slug-ul variantei este invalid (litere mici, cifre, cratime).");
+      }
+      if (!variant.sku.trim()) errors.push("SKU este obligatoriu.");
+      if (variant.prices.length === 0) errors.push("Adauga cel putin un pret.");
+      if (duplicatePriceTypes.size > 0) errors.push("Tipurile de pret trebuie sa fie unice.");
+      if (invalidPriceIds.size > 0) errors.push("Toate preturile trebuie sa fie mai mari ca 0.");
+
+      return {
+        variantId: variant.id,
+        variantLabel: variant.name?.trim() ? variant.name : `Varianta ${index + 1}`,
+        errors,
+        invalidName: !variant.name.trim(),
+        invalidSlug: !slugPattern.test(variant.slug.trim()),
+        invalidSku: !variant.sku.trim(),
+        invalidPriceIds,
+        duplicatePriceTypes,
+      };
+    });
+  }, [state.variants]);
+
+  const validationByVariantId = useMemo(
+    () =>
+      Object.fromEntries(
+        variantValidations.map((validation) => [validation.variantId, validation]),
+      ),
+    [variantValidations],
+  );
+
+  const hasStep3Errors = variantValidations.some(
+    (validation) => validation.errors.length > 0,
+  );
 
   return (
     <div className="space-y-6">
-      {state.variants.map((variant, index) => (
+      {showValidationErrors && hasStep3Errors && (
+        <div
+          role="alert"
+          className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-red-800"
+        >
+          <p className={cn("mb-2 text-sm", "font-anton")}>
+            Nu poti continua pana nu corectezi erorile variantelor:
+          </p>
+          <ul className="list-disc pl-5 text-sm space-y-1">
+            {variantValidations
+              .filter((validation) => validation.errors.length > 0)
+              .map((validation) => (
+                <li key={validation.variantId}>
+                  {validation.variantLabel}: {validation.errors.join(" ")}
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+
+      {state.variants.map((variant, index) => {
+        const variantValidation = validationByVariantId[variant.id];
+        const showVariantErrors =
+          showValidationErrors && !!variantValidation && variantValidation.errors.length > 0;
+
+        return (
         <div
           key={variant.id}
-          className="bg-white rounded-2xl border-2 border-cinstit-brown/20 overflow-hidden"
+          className={cn(
+            "bg-white rounded-2xl border-2 overflow-hidden",
+            showVariantErrors ? "border-red-300" : "border-cinstit-brown/20",
+          )}
         >
           <div
             className={cn(
@@ -101,8 +183,19 @@ export function StepVariants() {
                       actions.updateVariantName(variant.id, e.target.value)
                     }
                     placeholder={`ex: ${actions.getBaseVariantName()} 256GB Negru`}
-                    className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                    aria-invalid={showVariantErrors && variantValidation.invalidName}
+                    className={cn(
+                      "w-full px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none transition-colors",
+                      showVariantErrors && variantValidation.invalidName
+                        ? "border-red-400 focus:border-red-500"
+                        : "border-cinstit-brown/30 focus:border-cinstit-brown",
+                    )}
                   />
+                  {showVariantErrors && variantValidation.invalidName && (
+                    <p className="mt-2 text-sm text-red-600">
+                      Numele variantei este obligatoriu.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -123,13 +216,24 @@ export function StepVariants() {
                       actions.updateVariantSlug(variant.id, e.target.value)
                     }
                     placeholder="generat automat din nume"
-                    className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                    aria-invalid={showVariantErrors && variantValidation.invalidSlug}
+                    className={cn(
+                      "w-full px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none transition-colors",
+                      showVariantErrors && variantValidation.invalidSlug
+                        ? "border-red-400 focus:border-red-500"
+                        : "border-cinstit-brown/30 focus:border-cinstit-brown",
+                    )}
                   />
                   <p className="mt-2 text-xs text-cinstit-brown/60">
                     {variant.slugEdited
                       ? "Slug editat manual (nu mai urmareste numele)."
                       : "Slug generat automat din nume."}
                   </p>
+                  {showVariantErrors && variantValidation.invalidSlug && (
+                    <p className="mt-2 text-sm text-red-600">
+                      Slug invalid. Foloseste litere mici, cifre si cratime.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label
@@ -147,13 +251,24 @@ export function StepVariants() {
                       actions.updateVariantSku(variant.id, e.target.value)
                     }
                     placeholder="ex: APPL-IP17PM-256-BLK"
-                    className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                    aria-invalid={showVariantErrors && variantValidation.invalidSku}
+                    className={cn(
+                      "w-full px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none transition-colors",
+                      showVariantErrors && variantValidation.invalidSku
+                        ? "border-red-400 focus:border-red-500"
+                        : "border-cinstit-brown/30 focus:border-cinstit-brown",
+                    )}
                   />
                   <p className="mt-2 text-xs text-cinstit-brown/60">
                     {variant.skuEdited
                       ? "SKU editat manual (nu mai urmareste numele)."
                       : "SKU generat automat din nume."}
                   </p>
+                  {showVariantErrors && variantValidation.invalidSku && (
+                    <p className="mt-2 text-sm text-red-600">
+                      SKU este obligatoriu.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -250,7 +365,15 @@ export function StepVariants() {
                   <DollarSign className="w-4 h-4" />
                   Preturi *
                 </label>
-                <div className="space-y-3">
+                <div
+                  className={cn(
+                    "space-y-3",
+                    showVariantErrors &&
+                      (variantValidation.invalidPriceIds.size > 0 ||
+                        variantValidation.duplicatePriceTypes.size > 0) &&
+                      "rounded-xl border border-red-300 p-3",
+                  )}
+                >
                   {variant.prices.map((price) => (
                     <div
                       key={price.id}
@@ -266,7 +389,17 @@ export function StepVariants() {
                         }
                         placeholder="0.00"
                         step="0.01"
-                        className="flex-1 min-w-[150px] px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                        aria-invalid={
+                          showVariantErrors &&
+                          variantValidation.invalidPriceIds.has(price.id)
+                        }
+                        className={cn(
+                          "flex-1 min-w-[150px] px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none transition-colors",
+                          showVariantErrors &&
+                            variantValidation.invalidPriceIds.has(price.id)
+                            ? "border-red-400 focus:border-red-500"
+                            : "border-cinstit-brown/30 focus:border-cinstit-brown",
+                        )}
                       />
                       <select
                         value={price.type}
@@ -278,7 +411,17 @@ export function StepVariants() {
                               | "promo",
                           })
                         }
-                        className="px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium focus:outline-none focus:border-cinstit-brown transition-colors"
+                        aria-invalid={
+                          showVariantErrors &&
+                          variantValidation.duplicatePriceTypes.has(price.type)
+                        }
+                        className={cn(
+                          "px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium focus:outline-none transition-colors",
+                          showVariantErrors &&
+                            variantValidation.duplicatePriceTypes.has(price.type)
+                            ? "border-red-400 focus:border-red-500"
+                            : "border-cinstit-brown/30 focus:border-cinstit-brown",
+                        )}
                       >
                         <option value="standard">Standard</option>
                         <option value="reducere">Reducere</option>
@@ -304,6 +447,14 @@ export function StepVariants() {
                     <Plus className="w-4 h-4" />
                     Adauga pret
                   </button>
+                  {showVariantErrors &&
+                    (variantValidation.invalidPriceIds.size > 0 ||
+                      variantValidation.duplicatePriceTypes.size > 0) && (
+                      <p className="text-sm text-red-600">
+                        Verifica preturile: fiecare valoare trebuie sa fie {">"} 0, iar
+                        tipurile nu trebuie duplicate.
+                      </p>
+                    )}
                 </div>
               </div>
 
@@ -493,7 +644,8 @@ export function StepVariants() {
             </div>
           )}
         </div>
-      ))}
+      );
+      })}
 
       <button
         onClick={actions.addVariant}
@@ -514,19 +666,35 @@ export function StepVariants() {
           Inapoi
         </button>
         <button
-          onClick={() => actions.setCurrentStep(3)}
-          disabled={!actions.canProceedToStep3()}
+          onClick={() => {
+            if (hasStep3Errors) {
+              setShowValidationErrors(true);
+              const firstInvalid = variantValidations.find(
+                (validation) => validation.errors.length > 0,
+              );
+              if (firstInvalid) actions.setExpandedVariant(firstInvalid.variantId);
+              return;
+            }
+
+            actions.setCurrentStep(3);
+          }}
           className={cn(
             "flex items-center gap-2 px-8 py-3 rounded-full font-bold transition-all duration-200",
             "font-anton",
-            actions.canProceedToStep3()
-              ? "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis"
-              : "bg-gray-300 text-gray-500 cursor-not-allowed",
+            hasStep3Errors
+              ? "bg-gray-300 text-gray-700 hover:bg-gray-400"
+              : "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis",
           )}
         >
           Continua
         </button>
       </div>
+
+      {showValidationErrors && hasStep3Errors && (
+        <p className="text-sm text-red-600">
+          Corecteaza campurile marcate cu rosu pentru a merge la pasul urmator.
+        </p>
+      )}
 
       {attributeModalVariantId && (
         <WizardAttributeModal

@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { uploadImageFile } from "@/lib/client/upload-image";
 import { useCategories } from "@/context/admin/CategoriesContext";
 import { generateSlug } from "@/components/admin/categories/utils";
+import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 
 type CategoriesModalsProps = {
   titleClassName: string;
@@ -59,29 +60,32 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
     handleSaveCategory,
     handleSaveSubcategory,
     handleSaveAttributes,
+    isActionPending,
   } = useCategories();
 
   if (!modalType) return null;
 
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-cinstit-secondary rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto border-2 border-cinstit-brown shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-cinstit-brown/20 sticky top-0 bg-cinstit-secondary rounded-t-3xl">
-          <h2 className={cn("text-xl text-cinstit-brown", titleClassName)}>
-            {modalType === "category" &&
-              (editMode ? "Editeaza Categoria" : "Adauga Categorie")}
-            {modalType === "subcategory" &&
-              (editMode ? "Editeaza Subcategoria" : "Adauga Subcategorie")}
-            {modalType === "attributes" && "Gestioneaza Atribute"}
-          </h2>
-          <button
-            onClick={closeModal}
-            className="p-2 rounded-full hover:bg-cinstit-brown/10 text-cinstit-brown transition-colors"
-          >
-            <X className="w-5 h-5" strokeWidth={2.5} />
-          </button>
-        </div>
+  const isCreatingAttribute = isActionPending("createAttribute");
+  const isSavingCategory = isActionPending("saveCategory");
+  const isSavingSubcategory = isActionPending("saveSubcategory");
+  const isSavingAttributes = isActionPending("saveAttributes");
+  const modalTitle =
+    modalType === "category"
+      ? editMode
+        ? "Editeaza Categoria"
+        : "Adauga Categorie"
+      : modalType === "subcategory"
+        ? editMode
+          ? "Editeaza Subcategoria"
+          : "Adauga Subcategorie"
+        : "Gestioneaza Atribute";
 
+  return (
+    <AccessibleDialog
+      title={modalTitle}
+      onClose={closeModal}
+      titleClassName={cn("text-xl text-cinstit-brown", titleClassName)}
+    >
         <div className="p-6 space-y-4">
           {modalType === "category" && (
             <>
@@ -691,10 +695,10 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                   <button
                     type="button"
                     onClick={handleCreateAttribute}
-                    disabled={!isNewAttributeReady}
+                    disabled={!isNewAttributeReady || isCreatingAttribute}
                     className={cn(
                       "w-full py-2 rounded-xl font-bold text-sm transition-colors",
-                      isNewAttributeReady
+                      isNewAttributeReady && !isCreatingAttribute
                         ? "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis"
                         : "bg-gray-200 text-gray-500 cursor-not-allowed",
                     )}
@@ -731,7 +735,11 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                           <button
                             type="button"
                             onClick={() => handleRemoveCustomAttribute(attrId)}
-                            className="p-2 rounded-full text-red-500 hover:bg-red-50"
+                            disabled={isActionPending(
+                              "removeCustomAttribute",
+                              attrId,
+                            )}
+                            className="p-2 rounded-full text-red-500 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
                             title="Sterge atributul personalizat"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -763,6 +771,9 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
               else if (modalType === "attributes") handleSaveAttributes();
             }}
             disabled={
+              isSavingCategory ||
+              isSavingSubcategory ||
+              isSavingAttributes ||
               (modalType === "category" && isUploadingCategoryImage) ||
               (modalType === "category" && !categoryForm.name.trim()) ||
               (modalType === "subcategory" && !subcategoryForm.name.trim())
@@ -770,7 +781,10 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
             className={cn(
               "px-6 py-2.5 rounded-full font-bold transition-colors",
               titleClassName,
-              (modalType === "category" &&
+              isSavingCategory ||
+                isSavingSubcategory ||
+                isSavingAttributes ||
+                (modalType === "category" &&
                 (isUploadingCategoryImage || !categoryForm.name.trim())) ||
                 (modalType === "subcategory" && !subcategoryForm.name.trim())
                 ? "bg-gray-300 text-gray-500 cursor-not-allowed"
@@ -784,7 +798,6 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                 : "Adauga"}
           </button>
         </div>
-      </div>
-    </div>
+    </AccessibleDialog>
   );
 }

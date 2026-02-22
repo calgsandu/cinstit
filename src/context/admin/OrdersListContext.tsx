@@ -2,14 +2,17 @@
 
 import {
   createContext,
+  useEffect,
   useContext,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import type { AdminOrder, StatusFilter } from "@/components/admin/orders/types";
-
-export type DateFilter = "all" | "today" | "week" | "month";
+import type {
+  AdminOrder,
+  DateFilter,
+  StatusFilter,
+} from "@/components/admin/orders/types";
 
 type OrdersListContextValue = {
   orders: AdminOrder[];
@@ -32,32 +35,38 @@ type OrdersListContextValue = {
 
 const OrdersListContext = createContext<OrdersListContextValue | null>(null);
 
-const startOfDay = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-
-const startOfWeekMonday = (date: Date) => {
-  const day = date.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  const monday = new Date(date);
-  monday.setDate(date.getDate() + diff);
-  return startOfDay(monday);
-};
-
 type OrdersListProviderProps = {
   orders: AdminOrder[];
   initialSearchTerm?: string;
+  initialStatusFilter?: StatusFilter;
+  initialDateFilter?: DateFilter;
+  totalItems?: number;
   children: ReactNode;
 };
 
 export function OrdersListProvider({
   orders,
   initialSearchTerm = "",
+  initialStatusFilter = "all",
+  initialDateFilter = "all",
+  totalItems,
   children,
 }: OrdersListProviderProps) {
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [dateFilter, setDateFilter] = useState<DateFilter>("all");
+  const [statusFilter, setStatusFilter] =
+    useState<StatusFilter>(initialStatusFilter);
+  const [dateFilter, setDateFilter] = useState<DateFilter>(initialDateFilter);
   const [expandedRows, setExpandedRows] = useState<number[]>([]);
+
+  useEffect(() => {
+    setSearchTerm(initialSearchTerm);
+  }, [initialSearchTerm]);
+  useEffect(() => {
+    setStatusFilter(initialStatusFilter);
+  }, [initialStatusFilter]);
+  useEffect(() => {
+    setDateFilter(initialDateFilter);
+  }, [initialDateFilter]);
 
   const toggleRow = (id: number) => {
     setExpandedRows((prev) =>
@@ -65,55 +74,7 @@ export function OrdersListProvider({
     );
   };
 
-  const filteredOrders = useMemo(() => {
-    return orders.filter((order) => {
-      const searchable = [
-        String(order.id),
-        order.userId ?? "",
-        order.emailVizitator ?? "",
-        order.telefon ?? "",
-        order.items.map((item) => item.numeProdusSnapshot).join(" "),
-        order.items.map((item) => item.skuProdusSnapshot).join(" "),
-        order.adresa?.oras ?? "",
-        order.adresa?.strada ?? "",
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-
-      const matchesSearch = searchable.includes(searchTerm.toLowerCase());
-      const matchesStatus =
-        statusFilter === "all" ? true : order.status === statusFilter;
-
-      const createdAt = new Date(order.createdAt);
-      const createdAtTime = Number.isNaN(createdAt.getTime())
-        ? null
-        : createdAt.getTime();
-      const now = new Date();
-      const nowTime = now.getTime();
-
-      const matchesDate = (() => {
-        if (dateFilter === "all") return true;
-        if (createdAtTime == null) return false;
-        if (createdAtTime > nowTime) return false;
-
-        if (dateFilter === "today") {
-          return createdAtTime >= startOfDay(now);
-        }
-
-        if (dateFilter === "week") {
-          return createdAtTime >= startOfWeekMonday(now);
-        }
-
-        return (
-          createdAtTime >=
-          new Date(now.getFullYear(), now.getMonth(), 1).getTime()
-        );
-      })();
-
-      return matchesSearch && matchesStatus && matchesDate;
-    });
-  }, [orders, searchTerm, statusFilter, dateFilter]);
+  const filteredOrders = useMemo(() => orders, [orders]);
 
   const sortedOrders = useMemo(() => {
     return [...filteredOrders].sort(
@@ -123,7 +84,7 @@ export function OrdersListProvider({
   }, [filteredOrders]);
 
   const stats = useMemo(() => {
-    const total = orders.length;
+    const total = totalItems ?? orders.length;
     const pending = orders.filter(
       (order) => order.status === "in_asteptare",
     ).length;
@@ -131,7 +92,7 @@ export function OrdersListProvider({
       (order) => order.status === "in_livrare",
     ).length;
     return { total, pending, inDelivery };
-  }, [orders]);
+  }, [orders, totalItems]);
 
   const value: OrdersListContextValue = {
     orders,

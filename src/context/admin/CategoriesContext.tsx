@@ -2,61 +2,35 @@
 
 import {
   createContext,
+  useEffect,
   useContext,
   useMemo,
+  useRef,
   useState,
+  useTransition,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import type {
   Attribute,
   Category,
   Subcategory,
 } from "@/components/admin/categories/types";
 import { generateSlug } from "@/components/admin/categories/utils";
+import { useCategoryActions } from "@/context/admin/hooks/useCategoryActions";
+import type {
+  CategoriesPendingAction,
+  CategoryFormState,
+  EditMode,
+  ModalType,
+  NewAttributeFormState,
+  SubcategoryFormState,
+} from "@/context/admin/categories-shared";
 import {
-  createAttributeAction,
-  deleteAttributeAction,
-  deleteCategoryAction,
-  deleteSubcategoryAction,
-  hardDeleteCategoryAction,
-  hardDeleteSubcategoryAction,
-  restoreCategoryAction,
-  restoreSubcategoryAction,
-  saveCategoryAction,
-  saveSubcategoryAction,
-  saveSubcategoryAttributesAction,
-} from "@/app/(admin)/dashboard/categorii/actions";
-import type { CategoriesPageData } from "@/lib/services/categories";
-
-type ModalType = "category" | "subcategory" | "attributes" | null;
-type EditMode = { type: "category" | "subcategory"; id: string } | null;
-
-type CategoryFormState = {
-  name: string;
-  slug: string;
-  icon: string;
-  image: string;
-  metaTitle: string;
-  metaDescription: string;
-};
-
-type SubcategoryFormState = {
-  name: string;
-  slug: string;
-  metaTitle: string;
-  metaDescription: string;
-};
-
-type NewAttributeFormState = {
-  name: string;
-  slug: string;
-  valueType: "text" | "color" | "number" | "boolean";
-  isFilterable: boolean;
-  isVisible: boolean;
-  values: { id: string; label: string; value: string; slug: string }[];
-  valueLabelInput: string;
-  valueInput: string;
-};
+  defaultCategoryForm,
+  defaultNewAttributeForm,
+  defaultSubcategoryForm,
+} from "@/context/admin/categories-shared";
 
 type CategoriesContextValue = {
   searchTerm: string;
@@ -119,36 +93,10 @@ type CategoriesContextValue = {
   getSelectedCategory: () => Category | null;
   filteredAttributesList: Attribute[];
   isNewAttributeReady: boolean;
+  isActionPending: (action: CategoriesPendingAction, id?: string) => boolean;
 };
 
 const CategoriesContext = createContext<CategoriesContextValue | null>(null);
-
-const defaultCategoryForm: CategoryFormState = {
-  name: "",
-  slug: "",
-  icon: "",
-  image: "",
-  metaTitle: "",
-  metaDescription: "",
-};
-
-const defaultSubcategoryForm: SubcategoryFormState = {
-  name: "",
-  slug: "",
-  metaTitle: "",
-  metaDescription: "",
-};
-
-const defaultNewAttributeForm: NewAttributeFormState = {
-  name: "",
-  slug: "",
-  valueType: "text",
-  isFilterable: true,
-  isVisible: true,
-  values: [],
-  valueLabelInput: "",
-  valueInput: "",
-};
 
 type CategoriesProviderProps = {
   initialCategories: Category[];
@@ -161,10 +109,21 @@ export function CategoriesProvider({
   initialAttributes,
   children,
 }: CategoriesProviderProps) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [attributes, setAttributes] = useState<Attribute[]>(initialAttributes);
+
+  useEffect(() => {
+    setCategories(initialCategories);
+  }, [initialCategories]);
+
+  useEffect(() => {
+    setAttributes(initialAttributes);
+  }, [initialAttributes]);
 
   const [modalType, setModalType] = useState<ModalType>(null);
   const [editMode, setEditMode] = useState<EditMode>(null);
@@ -189,10 +148,39 @@ export function CategoriesProvider({
   const [newAttributeValueError, setNewAttributeValueError] = useState<
     string | null
   >(null);
+  const [pendingActionKeys, setPendingActionKeys] = useState<string[]>([]);
+  const pendingActionKeysRef = useRef<Set<string>>(new Set());
 
-  const applySnapshot = (snapshot: CategoriesPageData) => {
-    setCategories(snapshot.categories);
-    setAttributes(snapshot.attributes);
+  const refreshPage = () => {
+    startTransition(() => {
+      router.refresh();
+    });
+  };
+
+  const getPendingKey = (action: CategoriesPendingAction, id?: string) =>
+    id ? `${action}:${id}` : action;
+
+  const isActionPending = (action: CategoriesPendingAction, id?: string) =>
+    pendingActionKeysRef.current.has(getPendingKey(action, id)) ||
+    pendingActionKeys.includes(getPendingKey(action, id));
+
+  const runWithPendingGuard = async <T,>(
+    action: CategoriesPendingAction,
+    task: () => Promise<T>,
+    id?: string,
+  ): Promise<T | null> => {
+    const key = getPendingKey(action, id);
+    if (pendingActionKeysRef.current.has(key)) {
+      return null;
+    }
+    pendingActionKeysRef.current.add(key);
+    setPendingActionKeys((prev) => [...prev, key]);
+    try {
+      return await task();
+    } finally {
+      pendingActionKeysRef.current.delete(key);
+      setPendingActionKeys((prev) => prev.filter((item) => item !== key));
+    }
   };
 
   const toggleCategory = (id: string) => {
@@ -389,254 +377,36 @@ export function CategoriesProvider({
     setNewAttributeForm(defaultNewAttributeForm);
   };
 
-  const handleCreateAttribute = () => {
-    if (!newAttributeForm.name.trim() || newAttributeForm.values.length === 0)
-      return;
-
-    void (async () => {
-      try {
-        const result = await createAttributeAction({
-          name: newAttributeForm.name,
-          slug: newAttributeForm.slug,
-          valueType: newAttributeForm.valueType,
-          isFilterable: newAttributeForm.isFilterable,
-          isVisible: newAttributeForm.isVisible,
-          values: newAttributeForm.values.map((item) => ({
-            label: item.label,
-            value: item.value,
-            unit: undefined,
-            slug: item.slug,
-          })),
-        });
-
-        applySnapshot(result);
-        setSelectedAttributes((prev) =>
-          prev.includes(result.createdAttributeId)
-            ? prev
-            : [...prev, result.createdAttributeId],
-        );
-        setCustomAttributeIds((prev) =>
-          prev.includes(result.createdAttributeId)
-            ? prev
-            : [...prev, result.createdAttributeId],
-        );
-        resetNewAttributeForm();
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Nu s-a putut crea atributul.";
-        alert(message);
-      }
-    })();
-  };
-
-  const toggleNewAttributeFlag = (key: "isFilterable" | "isVisible") => {
-    setNewAttributeForm((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const handleRemoveCustomAttribute = (attributeId: string) => {
-    void (async () => {
-      try {
-        const snapshot = await deleteAttributeAction(attributeId);
-        applySnapshot(snapshot);
-        setSelectedAttributes((prev) => prev.filter((id) => id !== attributeId));
-        setCustomAttributeIds((prev) => prev.filter((id) => id !== attributeId));
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Nu s-a putut sterge atributul.";
-        alert(message);
-      }
-    })();
-  };
-
-  const handleSaveCategory = () => {
-    if (!categoryForm.name.trim()) return;
-
-    void (async () => {
-      try {
-        const snapshot = await saveCategoryAction({
-          id: editMode?.type === "category" ? editMode.id : undefined,
-          name: categoryForm.name,
-          slug: categoryForm.slug,
-          icon: categoryForm.icon,
-          image: categoryForm.image,
-          metaTitle: categoryForm.metaTitle,
-          metaDescription: categoryForm.metaDescription,
-        });
-
-        applySnapshot(snapshot);
-        closeModal();
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Nu s-a putut salva categoria.";
-        alert(message);
-      }
-    })();
-  };
-
-  const handleSaveSubcategory = () => {
-    if (!subcategoryForm.name.trim() || !selectedCategoryId) return;
-
-    void (async () => {
-      try {
-        const snapshot = await saveSubcategoryAction({
-          id: editMode?.type === "subcategory" ? editMode.id : undefined,
-          categoryId: selectedCategoryId,
-          name: subcategoryForm.name,
-          slug: subcategoryForm.slug,
-          metaTitle: subcategoryForm.metaTitle,
-          metaDescription: subcategoryForm.metaDescription,
-        });
-
-        applySnapshot(snapshot);
-        closeModal();
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Nu s-a putut salva subcategoria.";
-        alert(message);
-      }
-    })();
-  };
-
-  const handleSaveAttributes = () => {
-    if (!selectedCategoryId || !selectedSubcategoryId) return;
-
-    void (async () => {
-      try {
-        const snapshot = await saveSubcategoryAttributesAction({
-          subcategoryId: selectedSubcategoryId,
-          attributeIds: selectedAttributes,
-        });
-
-        applySnapshot(snapshot);
-        closeModal();
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Nu s-a putut salva atributele subcategoriei.";
-        alert(message);
-      }
-    })();
-  };
-
-  const handleDeleteCategory = (categoryId: string) => {
-    if (
-      confirm(
-        "Esti sigur ca vrei sa dezactivezi aceasta categorie si toate subcategoriile?",
-      )
-    ) {
-      void (async () => {
-        try {
-          const snapshot = await deleteCategoryAction(categoryId);
-          applySnapshot(snapshot);
-        } catch (error) {
-          const message =
-            error instanceof Error
-              ? error.message
-              : "Nu s-a putut sterge categoria.";
-          alert(message);
-        }
-      })();
-    }
-  };
-
-  const handleDeleteSubcategory = (
-    _categoryId: string,
-    subcategoryId: string,
-  ) => {
-    if (confirm("Esti sigur ca vrei sa dezactivezi aceasta subcategorie?")) {
-      void (async () => {
-        try {
-          const snapshot = await deleteSubcategoryAction(subcategoryId);
-          applySnapshot(snapshot);
-        } catch (error) {
-          const message =
-            error instanceof Error
-              ? error.message
-              : "Nu s-a putut sterge subcategoria.";
-          alert(message);
-        }
-      })();
-    }
-  };
-
-  const handleRestoreCategory = (categoryId: string) => {
-    void (async () => {
-      try {
-        const snapshot = await restoreCategoryAction(categoryId);
-        applySnapshot(snapshot);
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Nu s-a putut reactiva categoria.";
-        alert(message);
-      }
-    })();
-  };
-
-  const handleRestoreSubcategory = (subcategoryId: string) => {
-    void (async () => {
-      try {
-        const snapshot = await restoreSubcategoryAction(subcategoryId);
-        applySnapshot(snapshot);
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Nu s-a putut reactiva subcategoria.";
-        alert(message);
-      }
-    })();
-  };
-
-  const handleHardDeleteCategory = (categoryId: string) => {
-    if (
-      !confirm(
-        "Stergi definitiv categoria din baza de date? Aceasta actiune nu poate fi anulata.",
-      )
-    ) {
-      return;
-    }
-
-    void (async () => {
-      try {
-        const snapshot = await hardDeleteCategoryAction(categoryId);
-        applySnapshot(snapshot);
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Nu s-a putut sterge definitiv categoria.";
-        alert(message);
-      }
-    })();
-  };
-
-  const handleHardDeleteSubcategory = (subcategoryId: string) => {
-    if (
-      !confirm(
-        "Stergi definitiv subcategoria din baza de date? Aceasta actiune nu poate fi anulata.",
-      )
-    ) {
-      return;
-    }
-
-    void (async () => {
-      try {
-        const snapshot = await hardDeleteSubcategoryAction(subcategoryId);
-        applySnapshot(snapshot);
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Nu s-a putut sterge definitiv subcategoria.";
-        alert(message);
-      }
-    })();
-  };
+  const {
+    handleCreateAttribute,
+    toggleNewAttributeFlag,
+    handleRemoveCustomAttribute,
+    handleSaveCategory,
+    handleSaveSubcategory,
+    handleSaveAttributes,
+    handleDeleteCategory,
+    handleDeleteSubcategory,
+    handleRestoreCategory,
+    handleRestoreSubcategory,
+    handleHardDeleteCategory,
+    handleHardDeleteSubcategory,
+  } = useCategoryActions({
+    categoryForm,
+    subcategoryForm,
+    newAttributeForm,
+    editMode,
+    selectedCategoryId,
+    selectedSubcategoryId,
+    selectedAttributes,
+    setSelectedAttributes,
+    setCustomAttributeIds,
+    setNewAttributeForm,
+    refreshPage,
+    closeModal,
+    resetNewAttributeForm,
+    runWithPendingGuard,
+    isActionPending,
+  });
 
   const toggleAttribute = (attributeId: string) => {
     setSelectedAttributes((prev) =>
@@ -727,6 +497,7 @@ export function CategoriesProvider({
     getSelectedCategory,
     filteredAttributesList,
     isNewAttributeReady,
+    isActionPending,
   };
 
   return (

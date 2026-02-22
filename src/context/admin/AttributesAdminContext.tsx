@@ -2,11 +2,15 @@
 
 import {
   createContext,
+  useEffect,
   useContext,
   useMemo,
+  useRef,
   useState,
+  useTransition,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import type {
   AttributeAdminItem,
   AttributeAdminValue,
@@ -22,6 +26,7 @@ import {
   saveAttributeAction,
   saveAttributeValueAction,
 } from "@/app/(admin)/dashboard/atribute/actions";
+import { toast } from "react-toastify";
 
 type ModalType = "attribute" | "value" | null;
 
@@ -39,6 +44,16 @@ type ValueFormState = {
   unit: string;
   slug: string;
 };
+
+type AttributesPendingAction =
+  | "saveAttribute"
+  | "saveValue"
+  | "deleteAttribute"
+  | "deleteValue"
+  | "restoreAttribute"
+  | "restoreValue"
+  | "hardDeleteAttribute"
+  | "hardDeleteValue";
 
 type AttributesAdminContextValue = {
   attributes: AttributeAdminItem[];
@@ -77,6 +92,7 @@ type AttributesAdminContextValue = {
   restoreValue: (valueId: string) => void;
   hardDeleteAttribute: (attributeId: string) => void;
   hardDeleteValue: (valueId: string) => void;
+  isActionPending: (action: AttributesPendingAction, id?: string) => boolean;
 };
 
 const AttributesAdminContext = createContext<AttributesAdminContextValue | null>(
@@ -107,9 +123,15 @@ export function AttributesAdminProvider({
   initialAttributes,
   children,
 }: AttributesAdminProviderProps) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+
   const [attributes, setAttributes] = useState<AttributeAdminItem[]>(
     initialAttributes,
   );
+  useEffect(() => {
+    setAttributes(initialAttributes);
+  }, [initialAttributes]);
   const [searchTerm, setSearchTerm] = useState("");
   const [onlyInUse, setOnlyInUse] = useState(false);
   const [expandedAttributeIds, setExpandedAttributeIds] = useState<string[]>([]);
@@ -127,6 +149,8 @@ export function AttributesAdminProvider({
     defaultAttributeForm,
   );
   const [valueForm, setValueForm] = useState<ValueFormState>(defaultValueForm);
+  const [pendingActionKeys, setPendingActionKeys] = useState<string[]>([]);
+  const pendingActionKeysRef = useRef<Set<string>>(new Set());
 
   const selectedAttribute = useMemo(
     () => attributes.find((item) => item.id === selectedAttributeId) ?? null,
@@ -153,8 +177,50 @@ export function AttributesAdminProvider({
     });
   }, [attributes, searchTerm, onlyInUse]);
 
-  const applySnapshot = (snapshot: { attributes: AttributeAdminItem[] }) => {
-    setAttributes(snapshot.attributes);
+  const refreshPage = () => {
+    startTransition(() => {
+      router.refresh();
+    });
+  };
+
+  const toastOptions = (
+    pending: string,
+    success: string,
+    fallbackError: string,
+  ) => ({
+    pending,
+    success,
+    error: {
+      render({ data }: { data: unknown }) {
+        return data instanceof Error ? data.message : fallbackError;
+      },
+    },
+  });
+
+  const getPendingKey = (action: AttributesPendingAction, id?: string) =>
+    id ? `${action}:${id}` : action;
+
+  const isActionPending = (action: AttributesPendingAction, id?: string) =>
+    pendingActionKeysRef.current.has(getPendingKey(action, id)) ||
+    pendingActionKeys.includes(getPendingKey(action, id));
+
+  const runWithPendingGuard = async <T,>(
+    action: AttributesPendingAction,
+    task: () => Promise<T>,
+    id?: string,
+  ): Promise<T | null> => {
+    const key = getPendingKey(action, id);
+    if (pendingActionKeysRef.current.has(key)) {
+      return null;
+    }
+    pendingActionKeysRef.current.add(key);
+    setPendingActionKeys((prev) => [...prev, key]);
+    try {
+      return await task();
+    } finally {
+      pendingActionKeysRef.current.delete(key);
+      setPendingActionKeys((prev) => prev.filter((item) => item !== key));
+    }
   };
 
   const toggleExpandedAttribute = (attributeId: string) => {
@@ -242,22 +308,38 @@ export function AttributesAdminProvider({
     if (!attributeForm.name.trim()) return;
 
     void (async () => {
-      try {
-        const snapshot = await saveAttributeAction({
-          id: editingAttributeId ?? undefined,
-          name: attributeForm.name,
-          slug: attributeForm.slug,
-          valueType: attributeForm.valueType,
-          isFilterable: attributeForm.isFilterable,
-          isVisible: attributeForm.isVisible,
-        });
-        applySnapshot(snapshot);
-        closeModal();
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Nu s-a putut salva atributul.";
-        alert(message);
-      }
+      const saved = await runWithPendingGuard(
+        "saveAttribute",
+        () =>
+          toast
+            .promise(
+              saveAttributeAction({
+                id: editingAttributeId ?? undefined,
+                name: attributeForm.name,
+                slug: attributeForm.slug,
+                valueType: attributeForm.valueType,
+                isFilterable: attributeForm.isFilterable,
+                isVisible: attributeForm.isVisible,
+              }),
+              toastOptions(
+                editingAttributeId
+                  ? "Se actualizeaza atributul..."
+                  : "Se creeaza atributul...",
+                editingAttributeId
+                  ? "Atributul a fost actualizat."
+                  : "Atributul a fost creat.",
+                "Nu s-a putut salva atributul.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        editingAttributeId ?? "new",
+      );
+
+      if (!saved) return;
+
+      refreshPage();
+      closeModal();
     })();
   };
 
@@ -266,26 +348,43 @@ export function AttributesAdminProvider({
       return;
 
     void (async () => {
-      try {
-        const snapshot = await saveAttributeValueAction({
-          id: editingValueId ?? undefined,
-          attributeId: selectedAttributeId,
-          label: valueForm.label,
-          value: valueForm.value,
-          unit: valueForm.unit,
-          slug: valueForm.slug,
-        });
-        applySnapshot(snapshot);
-        closeModal();
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Nu s-a putut salva valoarea.";
-        alert(message);
-      }
+      const saved = await runWithPendingGuard(
+        "saveValue",
+        () =>
+          toast
+            .promise(
+              saveAttributeValueAction({
+                id: editingValueId ?? undefined,
+                attributeId: selectedAttributeId,
+                label: valueForm.label,
+                value: valueForm.value,
+                unit: valueForm.unit,
+                slug: valueForm.slug,
+              }),
+              toastOptions(
+                editingValueId
+                  ? "Se actualizeaza valoarea..."
+                  : "Se creeaza valoarea...",
+                editingValueId
+                  ? "Valoarea a fost actualizata."
+                  : "Valoarea a fost creata.",
+                "Nu s-a putut salva valoarea.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        editingValueId ?? `${selectedAttributeId ?? "unknown"}:new`,
+      );
+
+      if (!saved) return;
+
+      refreshPage();
+      closeModal();
     })();
   };
 
   const deleteAttribute = (attribute: AttributeAdminItem) => {
+    if (isActionPending("deleteAttribute", attribute.id)) return;
     const inUse =
       attribute.linkedSubcategoriesCount > 0 || attribute.linkedVariantsCount > 0;
 
@@ -300,18 +399,31 @@ export function AttributesAdminProvider({
     }
 
     void (async () => {
-      try {
-        const snapshot = await removeAttributeAction(attribute.id);
-        applySnapshot(snapshot);
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Nu s-a putut sterge atributul.";
-        alert(message);
-      }
+      const deleted = await runWithPendingGuard(
+        "deleteAttribute",
+        () =>
+          toast
+            .promise(
+              removeAttributeAction(attribute.id),
+              toastOptions(
+                "Se dezactiveaza atributul...",
+                "Atributul a fost dezactivat.",
+                "Nu s-a putut sterge atributul.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        attribute.id,
+      );
+
+      if (!deleted) return;
+
+      refreshPage();
     })();
   };
 
   const deleteValue = (attribute: AttributeAdminItem, value: AttributeAdminValue) => {
+    if (isActionPending("deleteValue", value.id)) return;
     if (
       !confirm(
         value.usageCount > 0
@@ -323,46 +435,83 @@ export function AttributesAdminProvider({
     }
 
     void (async () => {
-      try {
-        const snapshot = await removeAttributeValueAction(value.id);
-        applySnapshot(snapshot);
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Nu s-a putut sterge valoarea.";
-        alert(message);
-      }
+      const deleted = await runWithPendingGuard(
+        "deleteValue",
+        () =>
+          toast
+            .promise(
+              removeAttributeValueAction(value.id),
+              toastOptions(
+                "Se dezactiveaza valoarea...",
+                "Valoarea a fost dezactivata.",
+                "Nu s-a putut sterge valoarea.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        value.id,
+      );
+
+      if (!deleted) return;
+
+      refreshPage();
     })();
   };
 
   const restoreAttribute = (attributeId: string) => {
+    if (isActionPending("restoreAttribute", attributeId)) return;
     void (async () => {
-      try {
-        const snapshot = await restoreAttributeAction(attributeId);
-        applySnapshot(snapshot);
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Nu s-a putut reactiva atributul.";
-        alert(message);
-      }
+      const restored = await runWithPendingGuard(
+        "restoreAttribute",
+        () =>
+          toast
+            .promise(
+              restoreAttributeAction(attributeId),
+              toastOptions(
+                "Se reactiveaza atributul...",
+                "Atributul a fost reactivat.",
+                "Nu s-a putut reactiva atributul.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        attributeId,
+      );
+
+      if (!restored) return;
+
+      refreshPage();
     })();
   };
 
   const restoreValue = (valueId: string) => {
+    if (isActionPending("restoreValue", valueId)) return;
     void (async () => {
-      try {
-        const snapshot = await restoreAttributeValueAction(valueId);
-        applySnapshot(snapshot);
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Nu s-a putut reactiva valoarea.";
-        alert(message);
-      }
+      const restored = await runWithPendingGuard(
+        "restoreValue",
+        () =>
+          toast
+            .promise(
+              restoreAttributeValueAction(valueId),
+              toastOptions(
+                "Se reactiveaza valoarea...",
+                "Valoarea a fost reactivata.",
+                "Nu s-a putut reactiva valoarea.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        valueId,
+      );
+
+      if (!restored) return;
+
+      refreshPage();
     })();
   };
 
   const hardDeleteAttribute = (attributeId: string) => {
+    if (isActionPending("hardDeleteAttribute", attributeId)) return;
     if (
       !confirm(
         "Stergi definitiv atributul din baza de date? Actiunea nu poate fi anulata.",
@@ -372,20 +521,31 @@ export function AttributesAdminProvider({
     }
 
     void (async () => {
-      try {
-        const snapshot = await hardDeleteAttributeAction(attributeId);
-        applySnapshot(snapshot);
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Nu s-a putut sterge definitiv atributul.";
-        alert(message);
-      }
+      const deleted = await runWithPendingGuard(
+        "hardDeleteAttribute",
+        () =>
+          toast
+            .promise(
+              hardDeleteAttributeAction(attributeId),
+              toastOptions(
+                "Se sterge definitiv atributul...",
+                "Atributul a fost sters definitiv.",
+                "Nu s-a putut sterge definitiv atributul.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        attributeId,
+      );
+
+      if (!deleted) return;
+
+      refreshPage();
     })();
   };
 
   const hardDeleteValue = (valueId: string) => {
+    if (isActionPending("hardDeleteValue", valueId)) return;
     if (
       !confirm(
         "Stergi definitiv valoarea din baza de date? Actiunea nu poate fi anulata.",
@@ -395,16 +555,26 @@ export function AttributesAdminProvider({
     }
 
     void (async () => {
-      try {
-        const snapshot = await hardDeleteAttributeValueAction(valueId);
-        applySnapshot(snapshot);
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Nu s-a putut sterge definitiv valoarea.";
-        alert(message);
-      }
+      const deleted = await runWithPendingGuard(
+        "hardDeleteValue",
+        () =>
+          toast
+            .promise(
+              hardDeleteAttributeValueAction(valueId),
+              toastOptions(
+                "Se sterge definitiv valoarea...",
+                "Valoarea a fost stearsa definitiv.",
+                "Nu s-a putut sterge definitiv valoarea.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        valueId,
+      );
+
+      if (!deleted) return;
+
+      refreshPage();
     })();
   };
 
@@ -442,6 +612,7 @@ export function AttributesAdminProvider({
     restoreValue,
     hardDeleteAttribute,
     hardDeleteValue,
+    isActionPending,
   };
 
   return (

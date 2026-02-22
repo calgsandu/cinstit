@@ -76,3 +76,4 @@ export type AdminOrder = {
 };
 
 export type StatusFilter = "all" | OrderStatus;
+export type DateFilter = "all" | "today" | "week" | "month";

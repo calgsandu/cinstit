@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
+import { AdminRouteLoading } from "@/components/admin/AdminRouteLoading";
 import { Package, Layers, Check } from "lucide-react";
 import {
   AddProductWizardProvider,
@@ -112,5 +113,14 @@ export function AddProductWizardClient({ data }: AddProductWizardClientProps) {
     <AddProductWizardProvider data={data}>
       <WizardLayout />
     </AddProductWizardProvider>
+  );
+}
+
+export function AddProductWizardLoading() {
+  return (
+    <AdminRouteLoading
+      title="Se incarca datele pentru wizard"
+      subtitle="Pregatim formularul de adaugare produs"
+    />
   );
 }

@@ -1,17 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { Package, Layers, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAddProductWizard } from "@/components/admin/products/add/AddProductWizardContext";
 import { saveWizardProductAction } from "@/app/(admin)/dashboard/produse/actions";
 import { useRouter } from "next/navigation";
 import { generateSlug } from "@/components/admin/products/utils";
+import { toast } from "react-toastify";
 
 export function StepReview() {
   const { state, actions } = useAddProductWizard();
   const { data } = state;
   const selectedProduct = actions.getSelectedProduct();
   const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -198,7 +201,9 @@ export function StepReview() {
         </button>
         <button
           onClick={() => {
+            if (isSubmitting) return;
             void (async () => {
+              setIsSubmitting(true);
               try {
                 const payload =
                   state.productMode === "existing"
@@ -336,24 +341,33 @@ export function StepReview() {
                         })),
                       };
 
-                await saveWizardProductAction(payload);
+                await toast.promise(saveWizardProductAction(payload), {
+                  pending: "Se salveaza produsul...",
+                  success: "Produsul a fost salvat cu succes.",
+                  error: {
+                    render({ data }) {
+                      return data instanceof Error
+                        ? data.message
+                        : "Nu s-a putut salva produsul.";
+                    },
+                  },
+                });
                 router.push("/dashboard/produse/vizualizare");
-              } catch (error) {
-                alert(
-                  error instanceof Error
-                    ? error.message
-                    : "Nu s-a putut salva produsul.",
-                );
+              } catch {
+                // Error feedback is already handled by toast.promise.
+              } finally {
+                setIsSubmitting(false);
               }
             })();
           }}
+          disabled={isSubmitting}
           className={cn(
-            "flex items-center gap-2 px-8 py-3 rounded-full font-bold bg-green-600 text-white hover:bg-green-700 transition-all duration-200",
+            "flex items-center gap-2 px-8 py-3 rounded-full font-bold bg-green-600 text-white hover:bg-green-700 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed",
             "font-anton",
           )}
         >
           <Check className="w-5 h-5" strokeWidth={3} />
-          Salveaza Produsul
+          {isSubmitting ? "Se salveaza..." : "Salveaza Produsul"}
         </button>
       </div>
     </div>

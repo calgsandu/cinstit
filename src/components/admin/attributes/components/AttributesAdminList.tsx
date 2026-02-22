@@ -65,12 +65,19 @@ function AttributeCard({ attribute, titleClassName }: AttributeCardProps) {
     deleteAttribute,
     restoreAttribute,
     hardDeleteAttribute,
+    isActionPending,
   } = useAttributesAdmin();
 
   const isExpanded = expandedAttributeIds.includes(attribute.id);
   const isActive = attribute.isActive !== false;
   const inUse =
     attribute.linkedSubcategoriesCount > 0 || attribute.linkedVariantsCount > 0;
+  const isDeletingAttribute = isActionPending("deleteAttribute", attribute.id);
+  const isRestoringAttribute = isActionPending("restoreAttribute", attribute.id);
+  const isHardDeletingAttribute = isActionPending(
+    "hardDeleteAttribute",
+    attribute.id,
+  );
 
   return (
     <div
@@ -212,11 +219,13 @@ function AttributeCard({ attribute, titleClassName }: AttributeCardProps) {
               </button>
               <button
                 onClick={() => deleteAttribute(attribute)}
+                disabled={isDeletingAttribute}
                 className={cn(
                   "p-2 rounded-full transition-colors",
                   isExpanded
                     ? "hover:bg-red-500/20 text-red-300"
                     : "hover:bg-red-100 text-red-500",
+                  isDeletingAttribute && "opacity-50 cursor-not-allowed",
                 )}
                 title="Dezactiveaza atribut"
               >
@@ -227,11 +236,13 @@ function AttributeCard({ attribute, titleClassName }: AttributeCardProps) {
             <>
               <button
                 onClick={() => restoreAttribute(attribute.id)}
+                disabled={isRestoringAttribute}
                 className={cn(
                   "p-2 rounded-full transition-colors",
                   isExpanded
                     ? "hover:bg-emerald-500/20 text-emerald-200"
                     : "hover:bg-emerald-100 text-emerald-700",
+                  isRestoringAttribute && "opacity-50 cursor-not-allowed",
                 )}
                 title="Reactiveaza atribut"
               >
@@ -239,11 +250,13 @@ function AttributeCard({ attribute, titleClassName }: AttributeCardProps) {
               </button>
               <button
                 onClick={() => hardDeleteAttribute(attribute.id)}
+                disabled={isHardDeletingAttribute}
                 className={cn(
                   "p-2 rounded-full transition-colors",
                   isExpanded
                     ? "hover:bg-red-500/20 text-red-300"
                     : "hover:bg-red-100 text-red-600",
+                  isHardDeletingAttribute && "opacity-50 cursor-not-allowed",
                 )}
                 title="Sterge definitiv atribut"
               >
@@ -366,9 +379,17 @@ function AttributeValueRow({
   attribute: AttributeAdminItem;
   value: AttributeAdminValue;
 }) {
-  const { openEditValueModal, deleteValue, restoreValue, hardDeleteValue } =
-    useAttributesAdmin();
+  const {
+    openEditValueModal,
+    deleteValue,
+    restoreValue,
+    hardDeleteValue,
+    isActionPending,
+  } = useAttributesAdmin();
   const isActive = value.isActive !== false;
+  const isDeletingValue = isActionPending("deleteValue", value.id);
+  const isRestoringValue = isActionPending("restoreValue", value.id);
+  const isHardDeletingValue = isActionPending("hardDeleteValue", value.id);
 
   return (
     <div
@@ -438,7 +459,8 @@ function AttributeValueRow({
             </button>
             <button
               onClick={() => deleteValue(attribute, value)}
-              className="p-2 rounded-lg hover:bg-red-100 text-red-500 transition-colors"
+              disabled={isDeletingValue}
+              className="p-2 rounded-lg hover:bg-red-100 text-red-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               title="Dezactiveaza valoarea"
             >
               <Trash2 className="w-4 h-4" strokeWidth={2.5} />
@@ -448,14 +470,16 @@ function AttributeValueRow({
           <>
             <button
               onClick={() => restoreValue(value.id)}
-              className="p-2 rounded-lg hover:bg-emerald-100 text-emerald-700 transition-colors"
+              disabled={isRestoringValue}
+              className="p-2 rounded-lg hover:bg-emerald-100 text-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               title="Reactiveaza valoarea"
             >
               <RotateCcw className="w-4 h-4" strokeWidth={2.5} />
             </button>
             <button
               onClick={() => hardDeleteValue(value.id)}
-              className="p-2 rounded-lg hover:bg-red-100 text-red-600 transition-colors"
+              disabled={isHardDeletingValue}
+              className="p-2 rounded-lg hover:bg-red-100 text-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               title="Sterge definitiv valoarea"
             >
               <Trash2 className="w-4 h-4" strokeWidth={2.5} />
@@ -475,7 +499,8 @@ function AttributeValueRow({
             </button>
             <button
               onClick={() => deleteValue(attribute, value)}
-              className="p-2 rounded-lg hover:bg-red-100 text-red-500 transition-colors"
+              disabled={isDeletingValue}
+              className="p-2 rounded-lg hover:bg-red-100 text-red-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               title="Dezactiveaza valoarea"
             >
               <Trash2 className="w-4 h-4" strokeWidth={2.5} />
@@ -485,14 +510,16 @@ function AttributeValueRow({
           <>
             <button
               onClick={() => restoreValue(value.id)}
-              className="p-2 rounded-lg hover:bg-emerald-100 text-emerald-700 transition-colors"
+              disabled={isRestoringValue}
+              className="p-2 rounded-lg hover:bg-emerald-100 text-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               title="Reactiveaza valoarea"
             >
               <RotateCcw className="w-4 h-4" strokeWidth={2.5} />
             </button>
             <button
               onClick={() => hardDeleteValue(value.id)}
-              className="p-2 rounded-lg hover:bg-red-100 text-red-600 transition-colors"
+              disabled={isHardDeletingValue}
+              className="p-2 rounded-lg hover:bg-red-100 text-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               title="Sterge definitiv valoarea"
             >
               <Trash2 className="w-4 h-4" strokeWidth={2.5} />

@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -158,8 +159,12 @@ type ProviderProps = {
 
 export function AddProductWizardProvider({ data, children }: ProviderProps) {
   const searchParams = useSearchParams();
-  const idSeq = useRef(2);
-  const nextId = () => String(idSeq.current++);
+  const idSeq = useRef(1);
+  const tempIdPrefix = useRef("tmp-");
+  const nextId = useCallback(
+    () => `${tempIdPrefix.current}${idSeq.current++}`,
+    [],
+  );
 
   const modeParam = searchParams.get("mode");
   const productIdParam = searchParams.get("productId");
@@ -220,35 +225,47 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
   ]);
   const [expandedVariant, setExpandedVariant] = useState<string>("1");
 
-  const getSelectedProduct = () =>
-    data.existingProducts.find((p) => p.id === selectedProductId);
+  const getSelectedProduct = useCallback(
+    () => data.existingProducts.find((p) => p.id === selectedProductId),
+    [data.existingProducts, selectedProductId],
+  );
 
-  const getSelectedBrandName = () =>
-    brandOptions.find((b) => b.id === selectedBrand)?.name ?? "";
+  const getSelectedBrandName = useCallback(
+    () => brandOptions.find((b) => b.id === selectedBrand)?.name ?? "",
+    [brandOptions, selectedBrand],
+  );
 
-  const getBaseVariantName = () =>
-    productMode === "existing"
-      ? (getSelectedProduct()?.name ?? "")
-      : productName;
+  const getBaseVariantName = useCallback(
+    () =>
+      productMode === "existing"
+        ? (getSelectedProduct()?.name ?? "")
+        : productName,
+    [getSelectedProduct, productMode, productName],
+  );
 
-  const getCurrentSubcategoryId = () =>
-    productMode === "existing"
-      ? (getSelectedProduct()?.subcategoryId ?? "")
-      : selectedSubcategory;
+  const getCurrentSubcategoryId = useCallback(
+    () =>
+      productMode === "existing"
+        ? (getSelectedProduct()?.subcategoryId ?? "")
+        : selectedSubcategory,
+    [getSelectedProduct, productMode, selectedSubcategory],
+  );
 
-  const getAllowedAttributes = () => {
+  const getAllowedAttributes = useCallback(() => {
     const subcategoryId = getCurrentSubcategoryId();
     const linkedIds = new Set(data.attributesBySubcategory[subcategoryId] ?? []);
     return data.attributes.map((attribute) => ({
       ...attribute,
       linkedToSubcategory: linkedIds.has(attribute.id),
     }));
-  };
+  }, [data.attributes, data.attributesBySubcategory, getCurrentSubcategoryId]);
 
   useEffect(() => {
     const availableAttributeIds = new Set(
       data.attributes.map((attribute) => attribute.id),
     );
+    // Sync variant attributes with the currently available attribute catalog.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setVariants((prev) =>
       prev.map((variant) => ({
         ...variant,
@@ -259,10 +276,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
         ),
       })),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productMode, selectedProductId, selectedSubcategory, data.attributes]);
 
-  const ensureVariantDefaults = () => {
+  const ensureVariantDefaults = useCallback(() => {
     const baseName = getBaseVariantName();
     if (!baseName) return;
 
@@ -282,9 +298,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
         };
       }),
     );
-  };
+  }, [getBaseVariantName, getSelectedBrandName]);
 
-  const addVariant = () => {
+  const addVariant = useCallback(() => {
     const baseName = getBaseVariantName();
     const newVariant: Variant = {
       id: nextId(),
@@ -303,9 +319,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     };
     setVariants((prev) => [...prev, newVariant]);
     setExpandedVariant(newVariant.id);
-  };
+  }, [getBaseVariantName, getSelectedBrandName, nextId]);
 
-  const removeVariant = (variantId: string) => {
+  const removeVariant = useCallback((variantId: string) => {
     setVariants((prev) => {
       if (prev.length <= 1) return prev;
       const next = prev.filter((v) => v.id !== variantId);
@@ -314,15 +330,15 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
       }
       return next;
     });
-  };
+  }, [expandedVariant]);
 
-  const updateVariant = (variantId: string, updates: Partial<Variant>) => {
+  const updateVariant = useCallback((variantId: string, updates: Partial<Variant>) => {
     setVariants((prev) =>
       prev.map((v) => (v.id === variantId ? { ...v, ...updates } : v)),
     );
-  };
+  }, []);
 
-  const updateVariantName = (variantId: string, name: string) => {
+  const updateVariantName = useCallback((variantId: string, name: string) => {
     setVariants((prev) =>
       prev.map((variant) => {
         if (variant.id !== variantId) return variant;
@@ -336,9 +352,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
         return { ...variant, name: nextName, slug: nextSlug, sku: nextSku };
       }),
     );
-  };
+  }, [getSelectedBrandName]);
 
-  const updateVariantSlug = (variantId: string, slug: string) => {
+  const updateVariantSlug = useCallback((variantId: string, slug: string) => {
     setVariants((prev) =>
       prev.map((variant) => {
         if (variant.id !== variantId) return variant;
@@ -346,9 +362,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
         return { ...variant, slug, slugEdited: trimmed !== "" };
       }),
     );
-  };
+  }, []);
 
-  const updateVariantSku = (variantId: string, sku: string) => {
+  const updateVariantSku = useCallback((variantId: string, sku: string) => {
     setVariants((prev) =>
       prev.map((variant) => {
         if (variant.id !== variantId) return variant;
@@ -356,9 +372,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
         return { ...variant, sku, skuEdited: trimmed !== "" };
       }),
     );
-  };
+  }, []);
 
-  const addPrice = (variantId: string) => {
+  const addPrice = useCallback((variantId: string) => {
     setVariants((prev) =>
       prev.map((v) =>
         v.id === variantId
@@ -372,9 +388,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
           : v,
       ),
     );
-  };
+  }, [nextId]);
 
-  const removePrice = (variantId: string, priceId: string) => {
+  const removePrice = useCallback((variantId: string, priceId: string) => {
     setVariants((prev) =>
       prev.map((v) =>
         v.id === variantId
@@ -382,9 +398,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
           : v,
       ),
     );
-  };
+  }, []);
 
-  const updatePrice = (
+  const updatePrice = useCallback((
     variantId: string,
     priceId: string,
     updates: Partial<VariantPrice>,
@@ -401,9 +417,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
           : v,
       ),
     );
-  };
+  }, []);
 
-  const addImage = (variantId: string) => {
+  const addImage = useCallback((variantId: string) => {
     const variant = variants.find((v) => v.id === variantId);
     const newImage: VariantImage = {
       id: nextId(),
@@ -416,9 +432,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
         v.id === variantId ? { ...v, images: [...v.images, newImage] } : v,
       ),
     );
-  };
+  }, [nextId, variants]);
 
-  const removeImage = (variantId: string, imageId: string) => {
+  const removeImage = useCallback((variantId: string, imageId: string) => {
     setVariants((prev) =>
       prev.map((v) =>
         v.id === variantId
@@ -426,9 +442,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
           : v,
       ),
     );
-  };
+  }, []);
 
-  const updateImage = (
+  const updateImage = useCallback((
     variantId: string,
     imageId: string,
     updates: Partial<VariantImage>,
@@ -445,9 +461,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
           : v,
       ),
     );
-  };
+  }, []);
 
-  const setPrimaryImage = (variantId: string, imageId: string) => {
+  const setPrimaryImage = useCallback((variantId: string, imageId: string) => {
     setVariants((prev) =>
       prev.map((v) =>
         v.id === variantId
@@ -461,9 +477,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
           : v,
       ),
     );
-  };
+  }, []);
 
-  const addAttribute = (variantId: string, attributeId: string) => {
+  const addAttribute = useCallback((variantId: string, attributeId: string) => {
     const attr = getAllowedAttributes().find((a) => a.id === attributeId);
     if (!attr) return;
 
@@ -496,9 +512,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
           : v,
       ),
     );
-  };
+  }, [getAllowedAttributes, variants]);
 
-  const removeAttribute = (variantId: string, attributeId: string) => {
+  const removeAttribute = useCallback((variantId: string, attributeId: string) => {
     setVariants((prev) =>
       prev.map((v) =>
         v.id === variantId
@@ -511,9 +527,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
           : v,
       ),
     );
-  };
+  }, []);
 
-  const updateAttribute = (
+  const updateAttribute = useCallback((
     variantId: string,
     attributeId: string,
     value: string,
@@ -530,9 +546,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
           : v,
       ),
     );
-  };
+  }, []);
 
-  const upsertAttribute = (variantId: string, attribute: VariantAttribute) => {
+  const upsertAttribute = useCallback((variantId: string, attribute: VariantAttribute) => {
     setVariants((prev) =>
       prev.map((variant) =>
         variant.id === variantId
@@ -548,9 +564,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
           : variant,
       ),
     );
-  };
+  }, []);
 
-  const canProceedToStep2 = () => {
+  const canProceedToStep2 = useCallback(() => {
     if (productMode === "existing") {
       return selectedProductId !== "";
     }
@@ -559,9 +575,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
       selectedCategory !== "" &&
       selectedSubcategory !== ""
     );
-  };
+  }, [productMode, selectedCategory, selectedProductId, selectedSubcategory, productName]);
 
-  const canProceedToStep3 = () =>
+  const canProceedToStep3 = useCallback(() =>
     (() => {
       const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -591,9 +607,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
           )
         );
       });
-    })();
+    })(), [variants]);
 
-  const state: WizardState = {
+  const state = useMemo<WizardState>(() => ({
     data,
     currentStep,
     productMode,
@@ -615,9 +631,31 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     brandDropdownOpen,
     variants,
     expandedVariant,
-  };
+  }), [
+    data,
+    currentStep,
+    productMode,
+    selectedProductId,
+    productDropdownOpen,
+    productName,
+    productDescription,
+    productMetaTitle,
+    productMetaDescription,
+    productSlug,
+    productSlugEdited,
+    selectedCategory,
+    selectedSubcategory,
+    brandOptions,
+    selectedBrand,
+    newBrandName,
+    categoryDropdownOpen,
+    subcategoryDropdownOpen,
+    brandDropdownOpen,
+    variants,
+    expandedVariant,
+  ]);
 
-  const actions: WizardActions = {
+  const actions = useMemo<WizardActions>(() => ({
     setCurrentStep,
     setProductMode,
     setSelectedProductId,
@@ -669,7 +707,53 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
 
     canProceedToStep2,
     canProceedToStep3,
-  };
+  }), [
+    setCurrentStep,
+    setProductMode,
+    setSelectedProductId,
+    setProductDropdownOpen,
+    setProductName,
+    setProductDescription,
+    setProductMetaTitle,
+    setProductMetaDescription,
+    setProductSlug,
+    setProductSlugEdited,
+    setSelectedCategory,
+    setSelectedSubcategory,
+    setBrandOptions,
+    setSelectedBrand,
+    setNewBrandName,
+    setCategoryDropdownOpen,
+    setSubcategoryDropdownOpen,
+    setBrandDropdownOpen,
+    setVariants,
+    setExpandedVariant,
+    nextId,
+    getSelectedProduct,
+    getSelectedBrandName,
+    getBaseVariantName,
+    getAllowedAttributes,
+    ensureVariantDefaults,
+    addVariant,
+    removeVariant,
+    updateVariant,
+    updateVariantName,
+    updateVariantSlug,
+    updateVariantSku,
+    addPrice,
+    removePrice,
+    updatePrice,
+    addImage,
+    removeImage,
+    updateImage,
+    setPrimaryImage,
+    addAttribute,
+    removeAttribute,
+    updateAttribute,
+    upsertAttribute,
+    canProceedToStep2,
+    canProceedToStep3,
+  ]);
 
   const value = useMemo(() => ({ state, actions }), [state, actions]);
 

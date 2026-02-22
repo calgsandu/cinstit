@@ -1,15 +1,20 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import {
   buildSignedUploadParams,
   buildUnsignedUploadParams,
   cloudinaryUploadUrl,
 } from "@/lib/server/cloudinary";
+import { parseOrThrow } from "@/lib/utils/normalizers";
 
 export const runtime = "nodejs";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const FOLDER_PREFIX = "e-cinstit/";
 const FOLDER_PATTERN = /^[a-z0-9/_-]+$/;
+const uploadInputSchema = z.object({
+  folder: z.string().trim().optional(),
+});
 
 const toErrorMessage = (status: number, fallback: string) => {
   if (status === 400) {
@@ -42,10 +47,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Imaginea depaseste limita de 10MB." }, { status: 400 });
     }
 
-    const folder =
-      typeof folderRaw === "string" && folderRaw.trim()
-        ? folderRaw.trim()
-        : undefined;
+    const { folder } = parseOrThrow(uploadInputSchema, {
+      folder: typeof folderRaw === "string" ? folderRaw : undefined,
+    });
     if (folder) {
       if (!FOLDER_PATTERN.test(folder) || !folder.startsWith(FOLDER_PREFIX)) {
         return NextResponse.json(

@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useEffect,
   useContext,
   useMemo,
   useState,
@@ -43,17 +44,30 @@ const UsersListContext = createContext<UsersListContextValue | null>(null);
 type UsersListProviderProps = {
   users: AdminUser[];
   orders: AdminOrder[];
+  initialSearchTerm?: string;
+  initialRoleFilter?: RoleFilter;
+  totalItems?: number;
   children: ReactNode;
 };
 
 export function UsersListProvider({
   users,
   orders,
+  initialSearchTerm = "",
+  initialRoleFilter = "all",
+  totalItems,
   children,
 }: UsersListProviderProps) {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>(initialRoleFilter);
   const [expandedRows, setExpandedRows] = useState<string[]>([]);
+
+  useEffect(() => {
+    setSearchTerm(initialSearchTerm);
+  }, [initialSearchTerm]);
+  useEffect(() => {
+    setRoleFilter(initialRoleFilter);
+  }, [initialRoleFilter]);
 
   const toggleRow = (id: string) => {
     setExpandedRows((prev) =>
@@ -61,25 +75,14 @@ export function UsersListProvider({
     );
   };
 
-  const filteredUsers = useMemo(() => {
-    return users.filter((user) => {
-      const matchesSearch = [user.email, user.name, user.id]
-        .filter(Boolean)
-        .some((value) =>
-          value?.toLowerCase().includes(searchTerm.toLowerCase()),
-        );
-      const matchesRole =
-        roleFilter === "all" ? true : user.role === roleFilter;
-      return matchesSearch && matchesRole;
-    });
-  }, [users, searchTerm, roleFilter]);
+  const filteredUsers = useMemo(() => users, [users]);
 
   const stats = useMemo(() => {
-    const total = users.length;
+    const total = totalItems ?? users.length;
     const admins = users.filter((user) => user.role === "admin").length;
     const banned = users.filter((user) => user.banned).length;
     return { total, admins, banned };
-  }, [users]);
+  }, [users, totalItems]);
 
   const ordersByUserId = useMemo(() => {
     const map = new Map<

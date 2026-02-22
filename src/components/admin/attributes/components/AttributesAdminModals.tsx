@@ -1,8 +1,8 @@
 "use client";
 
-import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAttributesAdmin } from "@/context/admin/AttributesAdminContext";
+import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 
 type AttributesAdminModalsProps = {
   titleClassName: string;
@@ -24,29 +24,38 @@ export function AttributesAdminModals({ titleClassName }: AttributesAdminModalsP
     handleValueLabelChange,
     saveAttribute,
     saveValue,
+    isActionPending,
   } = useAttributesAdmin();
 
   if (!modalType) return null;
 
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-cinstit-secondary rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto border-2 border-cinstit-brown shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-cinstit-brown/20 sticky top-0 bg-cinstit-secondary rounded-t-3xl">
-          <h2 className={cn("text-xl text-cinstit-brown", titleClassName)}>
-            {modalType === "attribute" &&
-              (editingAttributeId ? "Editeaza Atribut" : "Adauga Atribut")}
-            {modalType === "value" &&
-              (editingValueId ? "Editeaza Valoare" : "Adauga Valoare")}
-          </h2>
-          <button
-            onClick={closeModal}
-            className="p-2 rounded-full hover:bg-cinstit-brown/10 text-cinstit-brown transition-colors"
-          >
-            <X className="w-5 h-5" strokeWidth={2.5} />
-          </button>
-        </div>
+  const isSavingAttribute = isActionPending(
+    "saveAttribute",
+    editingAttributeId ?? "new",
+  );
+  const isSavingValue = isActionPending(
+    "saveValue",
+    editingValueId ?? `${selectedAttribute?.id ?? "unknown"}:new`,
+  );
 
-        <div className="p-6 space-y-4">
+  const title =
+    modalType === "attribute"
+      ? editingAttributeId
+        ? "Editeaza Atribut"
+        : "Adauga Atribut"
+      : editingValueId
+        ? "Editeaza Valoare"
+        : "Adauga Valoare";
+
+  return (
+    <AccessibleDialog
+      title={title}
+      onClose={closeModal}
+      closeLabel="Inchide dialog atribut"
+      titleClassName={cn("text-xl text-cinstit-brown", titleClassName)}
+    >
+      <div className="flex max-h-[90vh] flex-col">
+        <div className="p-6 space-y-4 overflow-y-auto">
           {modalType === "attribute" && (
             <>
               <div>
@@ -198,15 +207,15 @@ export function AttributesAdminModals({ titleClassName }: AttributesAdminModalsP
                   type="text"
                   value={valueForm.value}
                   onChange={(event) => handleValueNameChange(event.target.value)}
-                    placeholder={
-                      selectedAttribute?.valueType === "color"
-                        ? "ex: #123FA4"
+                  placeholder={
+                    selectedAttribute?.valueType === "color"
+                      ? "ex: #123FA4"
                       : selectedAttribute?.valueType === "number"
                         ? "ex: 120"
                         : selectedAttribute?.valueType === "boolean"
                           ? "ex: true"
-                        : "ex: Rosu"
-                    }
+                          : "ex: Rosu"
+                  }
                   className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown"
                 />
               </div>
@@ -278,6 +287,8 @@ export function AttributesAdminModals({ titleClassName }: AttributesAdminModalsP
               if (modalType === "value") saveValue();
             }}
             disabled={
+              (modalType === "attribute" && isSavingAttribute) ||
+              (modalType === "value" && isSavingValue) ||
               (modalType === "attribute" && !attributeForm.name.trim()) ||
               (modalType === "value" &&
                 (!valueForm.label.trim() || !valueForm.value.trim()))
@@ -285,9 +296,12 @@ export function AttributesAdminModals({ titleClassName }: AttributesAdminModalsP
             className={cn(
               "px-6 py-2.5 rounded-full font-bold transition-colors",
               titleClassName,
-              (modalType === "attribute" && !attributeForm.name.trim()) ||
+              (modalType === "attribute" &&
+                (isSavingAttribute || !attributeForm.name.trim())) ||
                 (modalType === "value" &&
-                  (!valueForm.label.trim() || !valueForm.value.trim()))
+                  (isSavingValue ||
+                    !valueForm.label.trim() ||
+                    !valueForm.value.trim()))
                 ? "bg-gray-300 text-gray-500 cursor-not-allowed"
                 : "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis",
             )}
@@ -298,6 +312,6 @@ export function AttributesAdminModals({ titleClassName }: AttributesAdminModalsP
           </button>
         </div>
       </div>
-    </div>
+    </AccessibleDialog>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   ChevronDown,
   ChevronUp,
@@ -17,6 +18,9 @@ import type {
   Subcategory,
 } from "@/components/admin/categories/types";
 import { useCategories } from "@/context/admin/CategoriesContext";
+
+const IMAGE_BLUR_PLACEHOLDER =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 
 type CategoriesListProps = {
   titleClassName: string;
@@ -60,6 +64,7 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
     handleDeleteCategory,
     handleRestoreCategory,
     handleHardDeleteCategory,
+    isActionPending,
   } = useCategories();
 
   const isExpanded = expandedCategories.includes(category.id);
@@ -67,6 +72,12 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
   const totalProducts = category.subcategories.reduce(
     (acc, sub) => acc + sub.productCount,
     0,
+  );
+  const isDeletingCategory = isActionPending("deleteCategory", category.id);
+  const isRestoringCategory = isActionPending("restoreCategory", category.id);
+  const isHardDeletingCategory = isActionPending(
+    "hardDeleteCategory",
+    category.id,
   );
 
   return (
@@ -106,7 +117,7 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
           <div className="flex items-center gap-3 md:gap-4 min-w-0">
             <div
               className={cn(
-                "w-14 h-14 md:w-16 md:h-16 rounded-full flex items-center justify-center text-2xl shrink-0 overflow-hidden ring-2",
+                "relative w-14 h-14 md:w-16 md:h-16 rounded-full flex items-center justify-center text-2xl shrink-0 overflow-hidden ring-2",
                 !isActive
                   ? "bg-gray-200 ring-gray-300"
                   : isExpanded
@@ -115,10 +126,15 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
               )}
             >
               {category.image ? (
-                <img
+                <Image
                   src={category.image}
                   alt={category.name}
-                  className="w-full h-full object-cover object-center"
+                  fill
+                  sizes="(max-width: 768px) 56px, 64px"
+                  quality={70}
+                  placeholder="blur"
+                  blurDataURL={IMAGE_BLUR_PLACEHOLDER}
+                  className="object-cover object-center"
                 />
               ) : (
                 category.icon || "📁"
@@ -180,6 +196,7 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
                     ? "hover:bg-cinstit-secondary/20 text-cinstit-secondary"
                     : "hover:bg-cinstit-main text-cinstit-brown",
                 )}
+                aria-label="Adauga subcategorie"
                 title="Adauga subcategorie"
               >
                 <Plus className="w-5 h-5" strokeWidth={2.5} />
@@ -195,6 +212,7 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
                     ? "hover:bg-cinstit-secondary/20 text-cinstit-secondary"
                     : "hover:bg-cinstit-highlight text-cinstit-brown",
                 )}
+                aria-label="Editeaza categoria"
                 title="Editeaza categoria"
               >
                 <Edit3 className="w-5 h-5" strokeWidth={2.5} />
@@ -204,12 +222,15 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
                   event.stopPropagation();
                   handleDeleteCategory(category.id);
                 }}
+                disabled={isDeletingCategory}
                 className={cn(
                   "p-2 rounded-full transition-colors",
                   isExpanded
                     ? "hover:bg-red-500/20 text-red-300"
                     : "hover:bg-red-100 text-red-500",
+                  isDeletingCategory && "opacity-50 cursor-not-allowed",
                 )}
+                aria-label="Dezactiveaza categoria"
                 title="Dezactiveaza categoria"
               >
                 <Trash2 className="w-5 h-5" strokeWidth={2.5} />
@@ -222,12 +243,15 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
                   event.stopPropagation();
                   handleRestoreCategory(category.id);
                 }}
+                disabled={isRestoringCategory}
                 className={cn(
                   "p-2 rounded-full transition-colors",
                   isExpanded
                     ? "hover:bg-emerald-500/20 text-emerald-200"
                     : "hover:bg-emerald-100 text-emerald-700",
+                  isRestoringCategory && "opacity-50 cursor-not-allowed",
                 )}
+                aria-label="Reactiveaza categoria"
                 title="Reactiveaza categoria"
               >
                 <RotateCcw className="w-5 h-5" strokeWidth={2.5} />
@@ -237,12 +261,15 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
                   event.stopPropagation();
                   handleHardDeleteCategory(category.id);
                 }}
+                disabled={isHardDeletingCategory}
                 className={cn(
                   "p-2 rounded-full transition-colors",
                   isExpanded
                     ? "hover:bg-red-500/20 text-red-300"
                     : "hover:bg-red-100 text-red-600",
+                  isHardDeletingCategory && "opacity-50 cursor-not-allowed",
                 )}
+                aria-label="Sterge definitiv categoria"
                 title="Sterge definitiv categoria"
               >
                 <Trash2 className="w-5 h-5" strokeWidth={2.5} />
@@ -257,6 +284,7 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
                 ? "hover:bg-cinstit-secondary/20"
                 : "hover:bg-cinstit-highlight",
             )}
+            aria-label={isExpanded ? "Strange categoria" : "Extinde categoria"}
           >
             {isExpanded ? (
               <ChevronUp className="w-6 h-6" strokeWidth={2.5} />
@@ -355,8 +383,21 @@ function SubcategoryCard({ categoryId, subcategory }: SubcategoryRowProps) {
     handleDeleteSubcategory,
     handleRestoreSubcategory,
     handleHardDeleteSubcategory,
+    isActionPending,
   } = useCategories();
   const isActive = subcategory.isActive !== false;
+  const isDeletingSubcategory = isActionPending(
+    "deleteSubcategory",
+    subcategory.id,
+  );
+  const isRestoringSubcategory = isActionPending(
+    "restoreSubcategory",
+    subcategory.id,
+  );
+  const isHardDeletingSubcategory = isActionPending(
+    "hardDeleteSubcategory",
+    subcategory.id,
+  );
 
   return (
     <div
@@ -453,6 +494,7 @@ function SubcategoryCard({ categoryId, subcategory }: SubcategoryRowProps) {
               onClick={() => openAttributesModal(categoryId, subcategory)}
               disabled={!isActive}
               className="p-2 rounded-lg bg-white hover:bg-cinstit-main text-cinstit-brown transition-colors border border-cinstit-brown/10 disabled:opacity-40 disabled:cursor-not-allowed"
+              aria-label="Gestioneaza atribute"
               title="Gestioneaza atribute"
             >
               <Settings2 className="w-4 h-4" strokeWidth={2.5} />
@@ -461,6 +503,7 @@ function SubcategoryCard({ categoryId, subcategory }: SubcategoryRowProps) {
               onClick={() => openEditSubcategoryModal(categoryId, subcategory)}
               disabled={!isActive}
               className="p-2 rounded-lg bg-white hover:bg-cinstit-highlight text-cinstit-brown transition-colors border border-cinstit-brown/10 disabled:opacity-40 disabled:cursor-not-allowed"
+              aria-label="Editeaza subcategoria"
               title="Editeaza"
             >
               <Edit3 className="w-4 h-4" strokeWidth={2.5} />
@@ -470,7 +513,9 @@ function SubcategoryCard({ categoryId, subcategory }: SubcategoryRowProps) {
                 onClick={() =>
                   handleDeleteSubcategory(categoryId, subcategory.id)
                 }
-                className="p-2 rounded-lg bg-white hover:bg-red-100 text-red-500 transition-colors border border-cinstit-brown/10"
+                disabled={isDeletingSubcategory}
+                className="p-2 rounded-lg bg-white hover:bg-red-100 text-red-500 transition-colors border border-cinstit-brown/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Dezactiveaza subcategoria"
                 title="Dezactiveaza"
               >
                 <Trash2 className="w-4 h-4" strokeWidth={2.5} />
@@ -479,14 +524,18 @@ function SubcategoryCard({ categoryId, subcategory }: SubcategoryRowProps) {
               <>
                 <button
                   onClick={() => handleRestoreSubcategory(subcategory.id)}
-                  className="p-2 rounded-lg bg-white hover:bg-emerald-100 text-emerald-700 transition-colors border border-cinstit-brown/10"
+                  disabled={isRestoringSubcategory}
+                  className="p-2 rounded-lg bg-white hover:bg-emerald-100 text-emerald-700 transition-colors border border-cinstit-brown/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                  aria-label="Reactiveaza subcategoria"
                   title="Reactiveaza"
                 >
                   <RotateCcw className="w-4 h-4" strokeWidth={2.5} />
                 </button>
                 <button
                   onClick={() => handleHardDeleteSubcategory(subcategory.id)}
-                  className="p-2 rounded-lg bg-white hover:bg-red-100 text-red-600 transition-colors border border-cinstit-brown/10"
+                  disabled={isHardDeletingSubcategory}
+                  className="p-2 rounded-lg bg-white hover:bg-red-100 text-red-600 transition-colors border border-cinstit-brown/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                  aria-label="Sterge definitiv subcategoria"
                   title="Sterge definitiv"
                 >
                   <Trash2 className="w-4 h-4" strokeWidth={2.5} />
@@ -508,8 +557,21 @@ function SubcategoryRow({ categoryId, subcategory }: SubcategoryRowProps) {
     handleDeleteSubcategory,
     handleRestoreSubcategory,
     handleHardDeleteSubcategory,
+    isActionPending,
   } = useCategories();
   const isActive = subcategory.isActive !== false;
+  const isDeletingSubcategory = isActionPending(
+    "deleteSubcategory",
+    subcategory.id,
+  );
+  const isRestoringSubcategory = isActionPending(
+    "restoreSubcategory",
+    subcategory.id,
+  );
+  const isHardDeletingSubcategory = isActionPending(
+    "hardDeleteSubcategory",
+    subcategory.id,
+  );
 
   return (
     <div
@@ -601,6 +663,7 @@ function SubcategoryRow({ categoryId, subcategory }: SubcategoryRowProps) {
           onClick={() => openAttributesModal(categoryId, subcategory)}
           disabled={!isActive}
           className="p-2 rounded-lg hover:bg-cinstit-main text-cinstit-brown transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Gestioneaza atribute"
           title="Gestioneaza atribute"
         >
           <Settings2 className="w-4 h-4" strokeWidth={2.5} />
@@ -609,6 +672,7 @@ function SubcategoryRow({ categoryId, subcategory }: SubcategoryRowProps) {
           onClick={() => openEditSubcategoryModal(categoryId, subcategory)}
           disabled={!isActive}
           className="p-2 rounded-lg hover:bg-cinstit-highlight text-cinstit-brown transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Editeaza subcategoria"
           title="Editeaza"
         >
           <Edit3 className="w-4 h-4" strokeWidth={2.5} />
@@ -616,7 +680,9 @@ function SubcategoryRow({ categoryId, subcategory }: SubcategoryRowProps) {
         {isActive ? (
           <button
             onClick={() => handleDeleteSubcategory(categoryId, subcategory.id)}
-            className="p-2 rounded-lg hover:bg-red-100 text-red-500 transition-colors"
+            disabled={isDeletingSubcategory}
+            className="p-2 rounded-lg hover:bg-red-100 text-red-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            aria-label="Dezactiveaza subcategoria"
             title="Dezactiveaza"
           >
             <Trash2 className="w-4 h-4" strokeWidth={2.5} />
@@ -625,14 +691,18 @@ function SubcategoryRow({ categoryId, subcategory }: SubcategoryRowProps) {
           <>
             <button
               onClick={() => handleRestoreSubcategory(subcategory.id)}
-              className="p-2 rounded-lg hover:bg-emerald-100 text-emerald-700 transition-colors"
+              disabled={isRestoringSubcategory}
+              className="p-2 rounded-lg hover:bg-emerald-100 text-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-label="Reactiveaza subcategoria"
               title="Reactiveaza"
             >
               <RotateCcw className="w-4 h-4" strokeWidth={2.5} />
             </button>
             <button
               onClick={() => handleHardDeleteSubcategory(subcategory.id)}
-              className="p-2 rounded-lg hover:bg-red-100 text-red-600 transition-colors"
+              disabled={isHardDeletingSubcategory}
+              className="p-2 rounded-lg hover:bg-red-100 text-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-label="Sterge definitiv subcategoria"
               title="Sterge definitiv"
             >
               <Trash2 className="w-4 h-4" strokeWidth={2.5} />

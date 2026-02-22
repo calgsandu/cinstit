@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { adrese } from "@/lib/db/schema";
+import { parseOrThrow } from "@/lib/utils/normalizers";
 
 export type CreateAddressDTO = {
   oras: string;
@@ -16,6 +18,77 @@ export type CreateAddressDTO = {
 export type CheckoutDTO =
   | { userAddressId: number; address?: never }
   | { userAddressId?: never; address: CreateAddressDTO };
+
+const requiredStringSchema = z.string().trim().min(1, "Camp obligatoriu.");
+const citySchema = requiredStringSchema.max(100);
+const streetSchema = requiredStringSchema.max(255);
+const optionalTrimmedMaxSchema = (max: number) =>
+  z
+    .union([z.string(), z.null()])
+    .optional()
+    .transform((value) => {
+      if (value === null) return undefined;
+      const trimmed = value?.trim();
+      return trimmed && trimmed.length > 0 ? trimmed : undefined;
+    })
+    .pipe(z.string().max(max).optional());
+const optionalLabelSchema = optionalTrimmedMaxSchema(100);
+const optionalRecipientSchema = optionalTrimmedMaxSchema(255);
+const optionalPhoneSchema = optionalTrimmedMaxSchema(20);
+const optionalRegionSchema = optionalTrimmedMaxSchema(100);
+const optionalPostalCodeSchema = optionalTrimmedMaxSchema(20);
+const optionalCountrySchema = optionalTrimmedMaxSchema(100);
+const positiveIdSchema = z.coerce.number().int().positive("ID invalid.");
+const optionalUserIdSchema = z
+  .union([z.string(), z.null()])
+  .optional()
+  .transform((value) => {
+    if (value === null) return undefined;
+    const trimmed = value?.trim();
+    return trimmed && trimmed.length > 0 ? trimmed : undefined;
+  });
+
+const createAddressSchema = z.object({
+  oras: citySchema,
+  strada: streetSchema,
+  regiune: optionalRegionSchema,
+  codPostal: optionalPostalCodeSchema,
+  tara: optionalCountrySchema,
+  telefon: optionalPhoneSchema,
+  numeDestinatar: optionalRecipientSchema,
+  label: optionalLabelSchema,
+});
+
+const cloneAddressSchema = z.object({
+  addressId: positiveIdSchema,
+  userId: optionalUserIdSchema,
+});
+
+const createUserAddressInputSchema = z.object({
+  userId: requiredStringSchema,
+  payload: createAddressSchema,
+});
+
+const createSnapshotAddressInputSchema = z.object({
+  userId: optionalUserIdSchema,
+  payload: createAddressSchema,
+});
+
+const updateAddressPayloadSchema = createAddressSchema
+  .partial()
+  .extend({ esteDefault: z.boolean().optional() });
+
+const updateAddressInputSchema = z.object({
+  addressId: positiveIdSchema,
+  userId: optionalUserIdSchema,
+  payload: updateAddressPayloadSchema,
+});
+
+const updateUserAddressInputSchema = z.object({
+  userId: requiredStringSchema,
+  addressId: positiveIdSchema,
+  payload: updateAddressPayloadSchema,
+});
 
 const normalizeAddress = (payload: CreateAddressDTO) => ({
   oras: payload.oras.trim(),
@@ -44,14 +117,15 @@ export const cloneAddressToSnapshot = async ({
   addressId: number;
   userId?: string | null;
 }) => {
-  const source = await ensureAddressExists(addressId);
+  const input = parseOrThrow(cloneAddressSchema, { addressId, userId });
+  const source = await ensureAddressExists(input.addressId);
   if (!source) {
     throw new Error("Adresa nu a fost gasita.");
   }
   if (source.tip !== "user") {
     throw new Error("Doar adresele de tip user pot fi clonate.");
   }
-  if (userId && source.userId && source.userId !== userId) {
+  if (input.userId && source.userId && source.userId !== input.userId) {
     throw new Error("Adresa nu apartine utilizatorului curent.");
   }
 
@@ -59,7 +133,7 @@ export const cloneAddressToSnapshot = async ({
   const [created] = await db
     .insert(adrese)
     .values({
-      userId: userId ?? source.userId,
+      userId: input.userId ?? source.userId,
       tip: "snapshot",
       label: source.label,
       numeDestinatar: source.numeDestinatar,
@@ -89,11 +163,12 @@ export const createUserAddress = async ({
   userId: string;
   payload: CreateAddressDTO;
 }) => {
-  const normalized = normalizeAddress(payload);
+  const input = parseOrThrow(createUserAddressInputSchema, { userId, payload });
+  const normalized = normalizeAddress(input.payload);
   const [created] = await db
     .insert(adrese)
     .values({
-      userId,
+      userId: input.userId,
       tip: "user",
       label: normalized.label,
       numeDestinatar: normalized.numeDestinatar,
@@ -121,12 +196,13 @@ export const createSnapshotAddress = async ({
   userId?: string | null;
   payload: CreateAddressDTO;
 }) => {
-  const normalized = normalizeAddress(payload);
+  const input = parseOrThrow(createSnapshotAddressInputSchema, { userId, payload });
+  const normalized = normalizeAddress(input.payload);
   const now = new Date().toISOString();
   const [created] = await db
     .insert(adrese)
     .values({
-      userId: userId ?? null,
+      userId: input.userId ?? null,
       tip: "snapshot",
       label: normalized.label,
       numeDestinatar: normalized.numeDestinatar,
@@ -157,26 +233,31 @@ export const updateAddress = async ({
   userId?: string | null;
   payload: Partial<CreateAddressDTO> & { esteDefault?: boolean };
 }) => {
-  const address = await ensureAddressExists(addressId);
+  const input = parseOrThrow(updateAddressInputSchema, {
+    addressId,
+    userId,
+    payload,
+  });
+  const address = await ensureAddressExists(input.addressId);
   if (!address) {
     throw new Error("Adresa nu a fost gasita.");
   }
   if (address.tip === "snapshot") {
     throw new Error("Snapshot-urile nu pot fi modificate.");
   }
-  if (userId && address.userId && address.userId !== userId) {
+  if (input.userId && address.userId && address.userId !== input.userId) {
     throw new Error("Adresa nu apartine utilizatorului curent.");
   }
 
-  const normalized = payload.oras || payload.strada ? normalizeAddress({
-    oras: payload.oras ?? address.oras,
-    strada: payload.strada ?? address.strada,
-    regiune: payload.regiune ?? address.regiune,
-    codPostal: payload.codPostal ?? address.codPostal,
-    tara: payload.tara ?? address.tara,
-    telefon: payload.telefon ?? address.telefon,
-    numeDestinatar: payload.numeDestinatar ?? address.numeDestinatar,
-    label: payload.label ?? address.label,
+  const normalized = input.payload.oras || input.payload.strada ? normalizeAddress({
+    oras: input.payload.oras ?? address.oras,
+    strada: input.payload.strada ?? address.strada,
+    regiune: input.payload.regiune ?? address.regiune,
+    codPostal: input.payload.codPostal ?? address.codPostal,
+    tara: input.payload.tara ?? address.tara,
+    telefon: input.payload.telefon ?? address.telefon,
+    numeDestinatar: input.payload.numeDestinatar ?? address.numeDestinatar,
+    label: input.payload.label ?? address.label,
   }) : null;
 
   await db
@@ -190,9 +271,9 @@ export const updateAddress = async ({
       regiune: normalized?.regiune ?? address.regiune,
       codPostal: normalized?.codPostal ?? address.codPostal,
       tara: normalized?.tara ?? address.tara,
-      esteDefault: payload.esteDefault ?? address.esteDefault,
+      esteDefault: input.payload.esteDefault ?? address.esteDefault,
     })
-    .where(eq(adrese.id, addressId));
+    .where(eq(adrese.id, input.addressId));
 };
 
 export const updateUserAddress = async ({
@@ -203,4 +284,11 @@ export const updateUserAddress = async ({
   userId: string;
   addressId: number;
   payload: Partial<CreateAddressDTO> & { esteDefault?: boolean };
-}) => updateAddress({ userId, addressId, payload });
+}) => {
+  const input = parseOrThrow(updateUserAddressInputSchema, {
+    userId,
+    addressId,
+    payload,
+  });
+  return updateAddress(input);
+};

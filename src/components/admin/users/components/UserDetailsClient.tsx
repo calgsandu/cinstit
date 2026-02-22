@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   MapPin,
   ShoppingBag,
-  ShoppingCart,
   Star,
   User,
 } from "lucide-react";
@@ -27,6 +26,7 @@ import { orderStatusMap } from "@/components/admin/orders/constants";
 import { formatMoney } from "@/components/admin/orders/utils";
 import { InfoRow } from "@/components/admin/InfoRow";
 import { toggleUserBanAction } from "@/app/(admin)/dashboard/utilizatori/actions";
+import { toast } from "react-toastify";
 
 type UserDetailsClientProps = {
   user: AdminUser | null;
@@ -117,18 +117,31 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
     }
     setPendingBan(true);
     try {
-      await toggleUserBanAction({
-        userId: resolvedUser.id,
-        banned: next,
-      });
+      await toast.promise(
+        toggleUserBanAction({
+          userId: resolvedUser.id,
+          banned: next,
+        }),
+        {
+          pending: next
+            ? "Se blocheaza utilizatorul..."
+            : "Se deblocheaza utilizatorul...",
+          success: next
+            ? "Utilizatorul a fost blocat."
+            : "Utilizatorul a fost deblocat.",
+          error: {
+            render({ data }) {
+              return data instanceof Error
+                ? data.message
+                : "Nu am putut actualiza statusul utilizatorului.";
+            },
+          },
+        },
+      );
       setLocalBanned(next);
       router.refresh();
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Nu am putut actualiza statusul utilizatorului.";
-      alert(message);
+    } catch {
+      // Error feedback is already handled by toast.promise.
     } finally {
       setPendingBan(false);
     }

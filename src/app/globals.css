@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -9,6 +8,7 @@
   --color-cinstit-brown: #4e1f00;
   --color-cinstit-browndeschis: #74512d;
   --color-cinstit-red: #c21807;
+  --color-cinstit-success: #d9f7be;
   --color-cinstit-blue: #2a9df4;
   --color-cinstit-highlight: #FFE1A0;
   --radius-sm: calc(var(--radius) - 4px);
@@ -130,5 +130,56 @@
 }
 
 .font-anton {
-  font-family: var(--font-anton);
+  font-family: var(--font-anton, "Arial Black", Arial, Helvetica, sans-serif);
+}
+
+.admin-toast {
+  background: #eef8ee !important;
+  color: #4e1f00 !important;
+  border: 1px solid rgba(78, 31, 0, 0.22) !important;
+  border-radius: 0.75rem !important;
+  min-height: 56px !important;
+  padding: 12px 14px !important;
+  width: min(92vw, 420px) !important;
+}
+
+.admin-toast.Toastify__toast--success {
+  background: #c9efc6 !important;
+  color: #1f3b08 !important;
+  border-color: rgba(34, 139, 34, 0.35) !important;
+}
+
+.admin-toast.Toastify__toast--error {
+  background: #fbe3df !important;
+  color: #8a1c12 !important;
+  border-color: rgba(194, 24, 7, 0.35) !important;
+}
+
+.admin-toast-body {
+  margin: 0;
+  padding: 0;
+  line-height: 1.45;
+  font-size: 0.95rem;
+  padding-right: 8px;
+}
+
+.admin-toast-progress {
+  background: #4e1f00 !important;
+}
+
+.Toastify__progress-bar--success.admin-toast-progress {
+  background: #2f6f1f !important;
+}
+
+.Toastify__progress-bar--error.admin-toast-progress {
+  background: #c21807 !important;
+}
+
+.admin-toast .Toastify__close-button {
+  color: #4e1f00;
+  opacity: 0.75;
+}
+
+.admin-toast .Toastify__close-button:hover {
+  opacity: 1;
 }

@@ -93,15 +93,17 @@ export const livrari = pgTable(
     telefon: varchar({ length: 20 }),
     trackingCode: varchar("tracking_code", { length: 255 }),
     cost: numeric({ precision: 12, scale: 2 }),
-    status: statusLivrare().default("pregatire"),
+    status: statusLivrare().notNull().default("pregatire"),
   },
   (table) => [
+    check("livrari_cost_nonnegative", sql`${table.cost} is null or ${table.cost} >= 0`),
     index("livrari_comanda_id_idx").on(table.comandaId),
+    unique("livrari_comanda_id_unique").on(table.comandaId),
     foreignKey({
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
       name: "livrari_comanda_id_comenzi_id_fk",
-    }).onDelete("cascade"),
+    }).onDelete("restrict"),
   ],
 );
 
@@ -111,7 +113,7 @@ export const preturi = pgTable(
     id: serial().primaryKey().notNull(),
     variantaProdusId: integer("varianta_produs_id").notNull(),
     valoare: numeric({ precision: 12, scale: 2 }).notNull(),
-    valuta: varchar({ length: 10 }).default("MDL"),
+    valuta: varchar({ length: 10 }).notNull().default("MDL"),
     tip: tipPret().notNull(),
     validDin: timestamp("valid_din", {
       withTimezone: true,
@@ -182,9 +184,9 @@ export const varianteProduse = pgTable(
     nume: varchar({ length: 255 }).notNull(),
     slug: varchar({ length: 255 }).notNull(),
     sku: varchar({ length: 100 }),
-    esteActiva: boolean("este_activa").default(true),
-    esteNou: boolean("este_nou").default(false),
-    esteTop: boolean("este_top").default(false),
+    esteActiva: boolean("este_activa").notNull().default(true),
+    esteNou: boolean("este_nou").notNull().default(false),
+    esteTop: boolean("este_top").notNull().default(false),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
@@ -221,7 +223,7 @@ export const adrese = pgTable(
     regiune: varchar({ length: 100 }),
     codPostal: varchar("cod_postal", { length: 20 }),
     tara: varchar({ length: 100 }).default("MD"),
-    esteDefault: boolean("este_default").default(false),
+    esteDefault: boolean("este_default").notNull().default(false),
     sursaAdresaId: integer("sursa_adresa_id"),
     lockedAt: timestamp("locked_at", { withTimezone: true, mode: "string" }),
     createdAt: timestamp("created_at", {
@@ -233,6 +235,10 @@ export const adrese = pgTable(
     check(
       "adrese_snapshot_locked_at",
       sql`${table.tip} <> 'snapshot' or ${table.lockedAt} is not null`,
+    ),
+    check(
+      "adrese_user_requires_user_id",
+      sql`${table.tip} <> 'user' or ${table.userId} is not null`,
     ),
     foreignKey({
       columns: [table.sursaAdresaId],
@@ -341,7 +347,7 @@ export const itemeComanda = pgTable(
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
       name: "iteme_comanda_comanda_id_comenzi_id_fk",
-    }).onDelete("cascade"),
+    }).onDelete("restrict"),
     foreignKey({
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
@@ -452,13 +458,13 @@ export const comenzi = pgTable(
     userId: text("user_id"),
     emailVizitator: varchar("email_vizitator", { length: 255 }),
     telefon: varchar({ length: 20 }),
-    esteGuest: boolean("este_guest").default(false),
+    esteGuest: boolean("este_guest").notNull().default(false),
     adresaId: integer("adresa_id").notNull(),
     subtotal: numeric({ precision: 12, scale: 2 }),
     taxa: numeric({ precision: 12, scale: 2 }),
     discount: numeric({ precision: 12, scale: 2 }),
     total: numeric({ precision: 12, scale: 2 }),
-    status: statusComanda().default("in_asteptare"),
+    status: statusComanda().notNull().default("in_asteptare"),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
@@ -553,12 +559,13 @@ export const plati = pgTable(
     }).defaultNow(),
   },
   (table) => [
+    check("plati_valoare_nonnegative", sql`${table.valoare} is null or ${table.valoare} >= 0`),
     index("plati_comanda_id_idx").on(table.comandaId),
     foreignKey({
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
       name: "plati_comanda_id_comenzi_id_fk",
-    }).onDelete("cascade"),
+    }).onDelete("restrict"),
   ],
 );
 

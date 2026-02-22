@@ -1,6 +1,11 @@
 "use client";
 
-import { useMemo, useState, useEffect, type ReactNode } from "react";
+import {
+  useMemo,
+  useState,
+  useEffect,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -9,7 +14,6 @@ import {
   PenSquare,
   TrendingUp,
   History,
-  X,
   Edit3,
   Trash2,
   ChevronDown,
@@ -21,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
+import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 import type {
   VariantaDetalii,
   Pret,
@@ -32,7 +37,7 @@ import type {
 import {
   motivLabels,
   tipPretLabels,
-} from "@/components/admin/products/mocks";
+} from "@/components/admin/products/constants";
 import {
   adjustVariantStockAction,
   closeVariantPriceAction,
@@ -47,8 +52,13 @@ import {
   formatDate,
   getActivePrice,
 } from "@/components/admin/products/utils";
+import { usePendingActionGuard } from "@/components/admin/products/components/usePendingActionGuard";
 import { uploadImageFile } from "@/lib/client/upload-image";
 import Image from "next/image";
+import { toast } from "react-toastify";
+
+const IMAGE_BLUR_PLACEHOLDER =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 
 type VariantDetailsClientProps = {
   initialDetalii: VariantaDetalii;
@@ -87,39 +97,86 @@ export function VariantDetailsClient({
   } | null>(null);
   const [variantModalOpen, setVariantModal] = useState(false);
   const [isPriceHistoryOpen, setPriceHistoryOpen] = useState(false);
+  const { isActionPending, runGuarded } = usePendingActionGuard();
+
+  const toastOptions = (
+    pending: string,
+    success: string,
+    fallbackError: string,
+  ) => ({
+    pending,
+    success,
+    error: {
+      render({ data }: { data: unknown }) {
+        return data instanceof Error ? data.message : fallbackError;
+      },
+    },
+  });
+
+  const getDeleteAttributeKey = (attributeId: number) =>
+    `attribute:${attributeId}:delete`;
+  const getDeleteImageKey = (imageId: number) => `image:${imageId}:delete`;
+  const getSetPrimaryImageKey = (imageId: number) => `image:${imageId}:primary`;
+  const getClosePriceKey = (priceId: number) => `price:${priceId}:close`;
 
   const handleDeleteAttribute = (attributeId: number) => {
+    const actionKey = getDeleteAttributeKey(attributeId);
+    if (isActionPending(actionKey)) {
+      return;
+    }
     if (!confirm("Esti sigur ca vrei sa stergi acest atribut?")) {
       return;
     }
-    void (async () => {
-      try {
-        const snapshot = await deleteVariantAttributeAction({
-          variantId,
-          linkId: attributeId,
-        });
-        setDetalii(snapshot);
-      } catch (error) {
-        alert(error instanceof Error ? error.message : "Nu s-a putut sterge atributul.");
-      }
-    })();
+    void runGuarded(actionKey, async () => {
+      const snapshot = await toast
+        .promise(
+          deleteVariantAttributeAction({
+            variantId,
+            linkId: attributeId,
+          }),
+          toastOptions(
+            "Se sterge atributul...",
+            "Atributul a fost sters.",
+            "Nu s-a putut sterge atributul.",
+          ),
+        )
+        .catch(() => null);
+
+      if (!snapshot) return null;
+
+      setDetalii(snapshot);
+      return snapshot;
+    });
   };
 
   const handleDeleteImage = (imageId: number) => {
+    const actionKey = getDeleteImageKey(imageId);
+    if (isActionPending(actionKey)) {
+      return;
+    }
     if (!confirm("Stergi aceasta imagine?")) {
       return;
     }
-    void (async () => {
-      try {
-        const snapshot = await deleteVariantImageAction({
-          variantId,
-          imageId,
-        });
-        setDetalii(snapshot);
-      } catch (error) {
-        alert(error instanceof Error ? error.message : "Nu s-a putut sterge imaginea.");
-      }
-    })();
+    void runGuarded(actionKey, async () => {
+      const snapshot = await toast
+        .promise(
+          deleteVariantImageAction({
+            variantId,
+            imageId,
+          }),
+          toastOptions(
+            "Se sterge imaginea...",
+            "Imaginea a fost stearsa.",
+            "Nu s-a putut sterge imaginea.",
+          ),
+        )
+        .catch(() => null);
+
+      if (!snapshot) return null;
+
+      setDetalii(snapshot);
+      return snapshot;
+    });
   };
 
   const pretActiv = useMemo(
@@ -160,6 +217,20 @@ export function VariantDetailsClient({
     pretActiv ? pret.id !== pretActiv.id : true,
   );
   const priceHistoryCount = priceHistory.length;
+  const stockAdjustActionKey = "stock:adjust";
+  const saveAttributeActionKey =
+    attrModal && attrModal.mode === "edit"
+      ? `attribute:${attrModal.entry?.id ?? "unknown"}:save`
+      : "attribute:new:save";
+  const saveImageActionKey =
+    imageModal && imageModal.mode === "edit"
+      ? `image:${imageModal.image?.id ?? "unknown"}:save`
+      : "image:new:save";
+  const saveVariantActionKey = "variant:save";
+  const savePriceActionKey =
+    priceModal && priceModal.mode === "edit"
+      ? `price:${priceModal.price?.id ?? "unknown"}:save`
+      : "price:new:save";
 
   return (
     <AdminGrid>
@@ -357,25 +428,32 @@ export function VariantDetailsClient({
                       <PriceHistoryCard
                         key={pret.id}
                         pret={pret}
+                        isClosing={isActionPending(getClosePriceKey(pret.id))}
                         onEdit={() =>
                           setPriceModal({ mode: "edit", price: pret })
                         }
                         onClose={() => {
-                          void (async () => {
-                            try {
-                              const snapshot = await closeVariantPriceAction({
-                                variantId,
-                                priceId: pret.id,
-                              });
-                              setDetalii(snapshot);
-                            } catch (error) {
-                              alert(
-                                error instanceof Error
-                                  ? error.message
-                                  : "Nu s-a putut inchide pretul.",
-                              );
-                            }
-                          })();
+                          const actionKey = getClosePriceKey(pret.id);
+                          void runGuarded(actionKey, async () => {
+                            const snapshot = await toast
+                              .promise(
+                                closeVariantPriceAction({
+                                  variantId,
+                                  priceId: pret.id,
+                                }),
+                                toastOptions(
+                                  "Se inchide pretul...",
+                                  "Pretul a fost inchis.",
+                                  "Nu s-a putut inchide pretul.",
+                                ),
+                              )
+                              .catch(() => null);
+
+                            if (!snapshot) return null;
+
+                            setDetalii(snapshot);
+                            return snapshot;
+                          });
                         }}
                       />
                     ))}
@@ -486,25 +564,35 @@ export function VariantDetailsClient({
                 <ImageCard
                   key={imagine.id}
                   imagine={imagine}
+                  isSettingPrimary={isActionPending(
+                    getSetPrimaryImageKey(imagine.id),
+                  )}
+                  isDeleting={isActionPending(getDeleteImageKey(imagine.id))}
                   onSetPrimary={() => {
-                    void (async () => {
-                      try {
-                        const snapshot = await saveVariantImageAction({
-                          variantId,
-                          imageId: imagine.id,
-                          url: imagine.url,
-                          alt: imagine.alt,
-                          isPrimary: true,
-                        });
-                        setDetalii(snapshot);
-                      } catch (error) {
-                        alert(
-                          error instanceof Error
-                            ? error.message
-                            : "Nu s-a putut seta imaginea principala.",
-                        );
-                      }
-                    })();
+                    const actionKey = getSetPrimaryImageKey(imagine.id);
+                    void runGuarded(actionKey, async () => {
+                      const snapshot = await toast
+                        .promise(
+                          saveVariantImageAction({
+                            variantId,
+                            imageId: imagine.id,
+                            url: imagine.url,
+                            alt: imagine.alt,
+                            isPrimary: true,
+                          }),
+                          toastOptions(
+                            "Se actualizeaza imaginea principala...",
+                            "Imaginea principala a fost actualizata.",
+                            "Nu s-a putut seta imaginea principala.",
+                          ),
+                        )
+                        .catch(() => null);
+
+                      if (!snapshot) return null;
+
+                      setDetalii(snapshot);
+                      return snapshot;
+                    });
                   }}
                   onEdit={() => setImageModal({ mode: "edit", image: imagine })}
                   onDelete={() => handleDeleteImage(imagine.id)}
@@ -538,6 +626,7 @@ export function VariantDetailsClient({
                 <AttributeCard
                   key={atribut.id}
                   atribut={atribut}
+                  isDeleting={isActionPending(getDeleteAttributeKey(atribut.id))}
                   onEdit={() => setAttrModal({ mode: "edit", entry: atribut })}
                   onDelete={() => handleDeleteAttribute(atribut.id)}
                 />
@@ -556,58 +645,78 @@ export function VariantDetailsClient({
           <PriceModal
             mode={priceModal.mode}
             price={priceModal.price}
-            onClose={() => setPriceModal(null)}
+            isSubmitting={isActionPending(savePriceActionKey)}
+            onClose={() => {
+              if (!isActionPending(savePriceActionKey)) {
+                setPriceModal(null);
+              }
+            }}
             onSubmit={(payload) => {
-              void (async () => {
-                try {
-                  const snapshot = await saveVariantPriceAction({
-                    variantId,
-                    priceId:
-                      priceModal.mode === "edit"
-                        ? priceModal.price?.id
-                        : undefined,
-                    tip: payload.tip,
-                    valoare: payload.valoare,
-                    valuta: payload.valuta,
-                    validDin: payload.validDin,
-                    validPana: payload.validPana,
-                  });
-                  setDetalii(snapshot);
-                  setPriceModal(null);
-                } catch (error) {
-                  alert(
-                    error instanceof Error
-                      ? error.message
-                      : "Nu s-a putut salva pretul.",
-                  );
-                }
-              })();
+              void runGuarded(savePriceActionKey, async () => {
+                const snapshot = await toast
+                  .promise(
+                    saveVariantPriceAction({
+                      variantId,
+                      priceId:
+                        priceModal.mode === "edit"
+                          ? priceModal.price?.id
+                          : undefined,
+                      tip: payload.tip,
+                      valoare: payload.valoare,
+                      valuta: payload.valuta,
+                      validDin: payload.validDin,
+                      validPana: payload.validPana,
+                    }),
+                    toastOptions(
+                      "Se salveaza pretul...",
+                      "Pretul a fost salvat.",
+                      "Nu s-a putut salva pretul.",
+                    ),
+                  )
+                  .catch(() => null);
+
+                if (!snapshot) return null;
+
+                setDetalii(snapshot);
+                setPriceModal(null);
+                return snapshot;
+              });
             }}
           />
         )}
         {stockModalOpen && detalii && (
           <StockModal
             currentStock={detalii.stoc.curent}
-            onClose={() => setStockModalOpen(false)}
+            isSubmitting={isActionPending(stockAdjustActionKey)}
+            onClose={() => {
+              if (!isActionPending(stockAdjustActionKey)) {
+                setStockModalOpen(false);
+              }
+            }}
             onSubmit={(payload) => {
-              void (async () => {
-                try {
-                  const snapshot = await adjustVariantStockAction({
-                    variantId,
-                    delta: payload.delta,
-                    motiv: payload.motiv,
-                    nota: payload.nota,
-                  });
-                  setDetalii(snapshot);
-                  setStockModalOpen(false);
-                } catch (error) {
-                  alert(
-                    error instanceof Error
-                      ? error.message
-                      : "Nu s-a putut salva ajustarea de stoc.",
-                  );
-                }
-              })();
+              void runGuarded(stockAdjustActionKey, async () => {
+                const snapshot = await toast
+                  .promise(
+                    adjustVariantStockAction({
+                      variantId,
+                      delta: payload.delta,
+                      motiv: payload.motiv,
+                      nota: payload.nota,
+                    }),
+                    toastOptions(
+                      "Se actualizeaza stocul...",
+                      "Stocul a fost actualizat.",
+                      "Nu s-a putut salva ajustarea de stoc.",
+                    ),
+                  )
+                  .catch(() => null);
+
+                if (!snapshot) return null;
+
+                setDetalii(snapshot);
+                setStockModalOpen(false);
+                return snapshot;
+              });
             }}
           />
         )}
@@ -622,29 +731,41 @@ export function VariantDetailsClient({
             existingAttributeSlugs={detalii.atribute
               .filter((item) => item.id !== attrModal.entry?.id)
               .map((item) => item.atribut.slug.toLowerCase())}
-            onClose={() => setAttrModal(null)}
+            isSubmitting={isActionPending(saveAttributeActionKey)}
+            onClose={() => {
+              if (!isActionPending(saveAttributeActionKey)) {
+                setAttrModal(null);
+              }
+            }}
             onSubmit={(payload) => {
-              void (async () => {
-                try {
-                  const snapshot = await saveVariantAttributeAction({
-                    variantId,
-                    linkId:
-                      attrModal.mode === "edit" ? attrModal.entry?.id : undefined,
-                    attributeId: payload.atributId,
-                    valueId: payload.valoareId,
-                    newAttribute: payload.newAttribute,
-                    newValue: payload.newValue,
-                  });
-                  setDetalii(snapshot);
-                  setAttrModal(null);
-                } catch (error) {
-                  alert(
-                    error instanceof Error
-                      ? error.message
-                      : "Nu s-a putut salva atributul.",
-                  );
-                }
-              })();
+              void runGuarded(saveAttributeActionKey, async () => {
+                const snapshot = await toast
+                  .promise(
+                    saveVariantAttributeAction({
+                      variantId,
+                      linkId:
+                        attrModal.mode === "edit"
+                          ? attrModal.entry?.id
+                          : undefined,
+                      attributeId: payload.atributId,
+                      valueId: payload.valoareId,
+                      newAttribute: payload.newAttribute,
+                      newValue: payload.newValue,
+                    }),
+                    toastOptions(
+                      "Se salveaza atributul...",
+                      "Atributul a fost salvat.",
+                      "Nu s-a putut salva atributul.",
+                    ),
+                  )
+                  .catch(() => null);
+
+                if (!snapshot) return null;
+
+                setDetalii(snapshot);
+                setAttrModal(null);
+                return snapshot;
+              });
             }}
           />
         )}
@@ -652,28 +773,40 @@ export function VariantDetailsClient({
           <ImageModal
             mode={imageModal.mode}
             image={imageModal.image}
-            onClose={() => setImageModal(null)}
+            isSubmitting={isActionPending(saveImageActionKey)}
+            onClose={() => {
+              if (!isActionPending(saveImageActionKey)) {
+                setImageModal(null);
+              }
+            }}
             onSubmit={(payload) => {
-              void (async () => {
-                try {
-                  const snapshot = await saveVariantImageAction({
-                    variantId,
-                    imageId:
-                      imageModal.mode === "edit" ? imageModal.image?.id : undefined,
-                    url: payload.url,
-                    alt: payload.alt,
-                    isPrimary: payload.estePrincipala,
-                  });
-                  setDetalii(snapshot);
-                  setImageModal(null);
-                } catch (error) {
-                  alert(
-                    error instanceof Error
-                      ? error.message
-                      : "Nu s-a putut salva imaginea.",
-                  );
-                }
-              })();
+              void runGuarded(saveImageActionKey, async () => {
+                const snapshot = await toast
+                  .promise(
+                    saveVariantImageAction({
+                      variantId,
+                      imageId:
+                        imageModal.mode === "edit"
+                          ? imageModal.image?.id
+                          : undefined,
+                      url: payload.url,
+                      alt: payload.alt,
+                      isPrimary: payload.estePrincipala,
+                    }),
+                    toastOptions(
+                      "Se salveaza imaginea...",
+                      "Imaginea a fost salvata.",
+                      "Nu s-a putut salva imaginea.",
+                    ),
+                  )
+                  .catch(() => null);
+
+                if (!snapshot) return null;
+
+                setDetalii(snapshot);
+                setImageModal(null);
+                return snapshot;
+              });
             }}
           />
         )}
@@ -687,73 +820,44 @@ export function VariantDetailsClient({
               esteNou: detalii.varianta.esteNou ?? false,
               esteTop: detalii.varianta.esteTop ?? false,
             }}
-            onClose={() => setVariantModal(false)}
+            isSubmitting={isActionPending(saveVariantActionKey)}
+            onClose={() => {
+              if (!isActionPending(saveVariantActionKey)) {
+                setVariantModal(false);
+              }
+            }}
             onSubmit={(payload) => {
-              void (async () => {
-                try {
-                  const snapshot = await updateVariantMetaAction({
-                    variantId,
-                    name: payload.nume,
-                    slug: payload.slug,
-                    sku: payload.sku,
-                    isActive: payload.esteActiva,
-                    isNew: payload.esteNou,
-                    isTop: payload.esteTop,
-                  });
-                  setDetalii(snapshot);
-                  setVariantModal(false);
-                } catch (error) {
-                  alert(
-                    error instanceof Error
-                      ? error.message
-                      : "Nu s-au putut salva modificarile variantei.",
-                  );
-                }
-              })();
+              void runGuarded(saveVariantActionKey, async () => {
+                const snapshot = await toast
+                  .promise(
+                    updateVariantMetaAction({
+                      variantId,
+                      name: payload.nume,
+                      slug: payload.slug,
+                      sku: payload.sku,
+                      isActive: payload.esteActiva,
+                      isNew: payload.esteNou,
+                      isTop: payload.esteTop,
+                    }),
+                    toastOptions(
+                      "Se actualizeaza varianta...",
+                      "Varianta a fost actualizata.",
+                      "Nu s-au putut salva modificarile variantei.",
+                    ),
+                  )
+                  .catch(() => null);
+
+                if (!snapshot) return null;
+
+                setDetalii(snapshot);
+                setVariantModal(false);
+                return snapshot;
+              });
             }}
           />
         )}
       </AdminPanel>
     </AdminGrid>
-  );
-}
-
-// Component: InfoCard
-function InfoCard({
-  icon,
-  title,
-  value,
-  subtitle,
-}: {
-  icon: ReactNode;
-  title: string;
-  value: string;
-  subtitle?: string;
-}) {
-  return (
-    <div className="bg-white rounded-2xl border-2 border-cinstit-brown/10 p-4 md:p-5 flex items-center justify-between">
-      <div className="min-w-0 flex-1">
-        <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
-          {title}
-        </p>
-        <p
-          className={cn(
-            "text-2xl md:text-3xl font-bold text-cinstit-brown mt-1 word-break-words",
-            "font-anton",
-          )}
-        >
-          {value}
-        </p>
-        {subtitle && (
-          <p className="text-xs md:text-sm text-cinstit-brown/60 mt-1">
-            {subtitle}
-          </p>
-        )}
-      </div>
-      <div className="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-cinstit-secondary text-cinstit-brown flex items-center justify-center shrink-0 ml-3">
-        {icon}
-      </div>
-    </div>
   );
 }
 
@@ -802,12 +906,18 @@ function ImageCard({
   onSetPrimary,
   onEdit,
   onDelete,
+  isSettingPrimary = false,
+  isDeleting = false,
 }: {
   imagine: ImagineProdus;
   onSetPrimary: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  isSettingPrimary?: boolean;
+  isDeleting?: boolean;
 }) {
+  const disableActions = isSettingPrimary || isDeleting;
+
   return (
     <div
       className={cn(
@@ -817,12 +927,16 @@ function ImageCard({
           : "border-cinstit-brown/10",
       )}
     >
-      <div className="w-full h-56 sm:h-72 rounded-xl bg-white overflow-hidden border border-cinstit-brown/10">
-        <img
+      <div className="relative w-full h-56 sm:h-72 rounded-xl bg-white overflow-hidden border border-cinstit-brown/10">
+        <Image
           src={imagine.url}
           alt={imagine.alt}
-          className="w-full h-full object-contain bg-white"
-          loading="lazy"
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 60vw, 40vw"
+          quality={75}
+          placeholder="blur"
+          blurDataURL={IMAGE_BLUR_PLACEHOLDER}
+          className="object-contain bg-white"
         />
       </div>
       <div className="mt-3 flex flex-col flex-1 min-w-0">
@@ -843,25 +957,28 @@ function ImageCard({
           {!imagine.estePrincipala && (
             <button
               type="button"
-              className="text-xs font-semibold text-cinstit-brown border border-cinstit-brown/40 rounded-full px-3 py-1 hover:bg-cinstit-main transition-colors"
+              disabled={disableActions}
+              className="text-xs font-semibold text-cinstit-brown border border-cinstit-brown/40 rounded-full px-3 py-1 hover:bg-cinstit-main transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               onClick={onSetPrimary}
             >
-              Seteaza principala
+              {isSettingPrimary ? "Se seteaza..." : "Seteaza principala"}
             </button>
           )}
           <button
             type="button"
-            className="text-xs text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1 hover:bg-cinstit-highlight transition-colors"
+            disabled={disableActions}
+            className="text-xs text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1 hover:bg-cinstit-highlight transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             onClick={onEdit}
           >
             Editeaza
           </button>
           <button
             type="button"
-            className="text-xs text-red-500 hover:text-red-600"
+            disabled={disableActions}
+            className="text-xs text-red-500 hover:text-red-600 disabled:opacity-60 disabled:cursor-not-allowed"
             onClick={onDelete}
           >
-            Sterge
+            {isDeleting ? "Se sterge..." : "Sterge"}
           </button>
         </div>
       </div>
@@ -874,10 +991,12 @@ function AttributeCard({
   atribut,
   onEdit,
   onDelete,
+  isDeleting = false,
 }: {
   atribut: VariantaAtribut;
   onEdit: () => void;
   onDelete: () => void;
+  isDeleting?: boolean;
 }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between border border-cinstit-brown/10 rounded-xl px-4 py-3 gap-3">
@@ -901,17 +1020,20 @@ function AttributeCard({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            disabled={isDeleting}
             onClick={onEdit}
-            className="inline-flex items-center gap-1 text-xs md:text-sm text-cinstit-brown/70 hover:text-cinstit-brown"
+            className="inline-flex items-center gap-1 text-xs md:text-sm text-cinstit-brown/70 hover:text-cinstit-brown disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Edit3 className="w-3 h-3 md:w-4 md:h-4" /> Schimba
           </button>
           <button
             type="button"
+            disabled={isDeleting}
             onClick={onDelete}
-            className="inline-flex items-center gap-1 text-xs md:text-sm text-red-500 hover:text-red-600"
+            className="inline-flex items-center gap-1 text-xs md:text-sm text-red-500 hover:text-red-600 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Trash2 className="w-3 h-3 md:w-4 md:h-4" /> Sterge
+            <Trash2 className="w-3 h-3 md:w-4 md:h-4" />{" "}
+            {isDeleting ? "Se sterge..." : "Sterge"}
           </button>
         </div>
       </div>
@@ -924,10 +1046,12 @@ function PriceHistoryCard({
   pret,
   onEdit,
   onClose,
+  isClosing = false,
 }: {
   pret: Pret;
   onEdit: () => void;
   onClose: () => void;
+  isClosing?: boolean;
 }) {
   return (
     <div className="border border-cinstit-brown/10 rounded-xl px-4 py-3 flex flex-col gap-2">
@@ -948,17 +1072,19 @@ function PriceHistoryCard({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            disabled={isClosing}
             onClick={onEdit}
-            className="px-3 py-2 border border-cinstit-brown/30 rounded-full text-xs md:text-sm font-semibold text-cinstit-brown/80 hover:border-cinstit-brown transition-colors"
+            className="px-3 py-2 border border-cinstit-brown/30 rounded-full text-xs md:text-sm font-semibold text-cinstit-brown/80 hover:border-cinstit-brown transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             Editeaza
           </button>
           <button
             type="button"
+            disabled={isClosing}
             onClick={onClose}
-            className="px-3 py-2 border border-red-200 text-xs md:text-sm font-semibold text-red-500 rounded-full hover:bg-red-50 transition-colors"
+            className="px-3 py-2 border border-red-200 text-xs md:text-sm font-semibold text-red-500 rounded-full hover:bg-red-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Inchide
+            {isClosing ? "Se inchide..." : "Inchide"}
           </button>
         </div>
       </div>
@@ -1020,11 +1146,13 @@ type PriceFormValues = {
 function PriceModal({
   mode,
   price,
+  isSubmitting = false,
   onClose,
   onSubmit,
 }: {
   mode: "create" | "edit";
   price?: Pret;
+  isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: PriceFormValues) => void;
 }) {
@@ -1039,12 +1167,15 @@ function PriceModal({
   return (
     <Modal
       onClose={onClose}
+      disableClose={isSubmitting}
       title={mode === "create" ? "Adauga pret" : "Editeaza pret"}
     >
       <form
         className="space-y-4"
+        aria-busy={isSubmitting}
         onSubmit={(e) => {
           e.preventDefault();
+          if (isSubmitting) return;
           onSubmit({ ...form, valoare: Number(form.valoare) });
         }}
       >
@@ -1117,6 +1248,7 @@ function PriceModal({
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
           <button
             type="button"
+            disabled={isSubmitting}
             className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
             onClick={onClose}
           >
@@ -1124,9 +1256,10 @@ function PriceModal({
           </button>
           <button
             type="submit"
-            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
+            disabled={isSubmitting}
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Salveaza
+            {isSubmitting ? "Se salveaza..." : "Salveaza"}
           </button>
         </div>
       </form>
@@ -1183,10 +1316,12 @@ type AttributeFormValues = {
 
 function StockModal({
   currentStock,
+  isSubmitting = false,
   onClose,
   onSubmit,
 }: {
   currentStock: number;
+  isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: StockFormValues) => void;
 }) {
@@ -1198,11 +1333,13 @@ function StockModal({
   const projectedStock = currentStock + form.delta;
 
   return (
-    <Modal onClose={onClose} title="Ajustare stoc">
+    <Modal onClose={onClose} disableClose={isSubmitting} title="Ajustare stoc">
       <form
         className="space-y-4"
+        aria-busy={isSubmitting}
         onSubmit={(e) => {
           e.preventDefault();
+          if (isSubmitting) return;
           onSubmit({ ...form, delta: Number(form.delta) });
         }}
       >
@@ -1264,6 +1401,7 @@ function StockModal({
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
           <button
             type="button"
+            disabled={isSubmitting}
             className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
             onClick={onClose}
           >
@@ -1271,9 +1409,10 @@ function StockModal({
           </button>
           <button
             type="submit"
-            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
+            disabled={isSubmitting}
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Salveaza
+            {isSubmitting ? "Se salveaza..." : "Salveaza"}
           </button>
         </div>
       </form>
@@ -1284,11 +1423,13 @@ function StockModal({
 function ImageModal({
   mode,
   image,
+  isSubmitting = false,
   onClose,
   onSubmit,
 }: {
   mode: "create" | "edit";
   image?: ImagineProdus;
+  isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: ImageFormValues) => void;
 }) {
@@ -1302,6 +1443,7 @@ function ImageModal({
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setUploading] = useState(false);
+  const isBusy = isUploading || isSubmitting;
 
   useEffect(() => {
     return () => {
@@ -1314,12 +1456,15 @@ function ImageModal({
   return (
     <Modal
       onClose={onClose}
+      disableClose={isBusy}
       title={mode === "create" ? "Adauga imagine" : "Editeaza imagine"}
     >
       <form
         className="space-y-4"
+        aria-busy={isBusy}
         onSubmit={(e) => {
           e.preventDefault();
+          if (isBusy) return;
           void (async () => {
             try {
               if (form.source === "url" && !form.url.trim()) {
@@ -1484,6 +1629,7 @@ function ImageModal({
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
           <button
             type="button"
+            disabled={isBusy}
             className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
             onClick={onClose}
           >
@@ -1491,10 +1637,10 @@ function ImageModal({
           </button>
           <button
             type="submit"
-            disabled={isUploading}
-            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
+            disabled={isBusy}
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {isUploading ? "Se incarca..." : "Salveaza"}
+            {isBusy ? "Se proceseaza..." : "Salveaza"}
           </button>
         </div>
       </form>
@@ -1504,21 +1650,25 @@ function ImageModal({
 
 function VariantModal({
   initial,
+  isSubmitting = false,
   onClose,
   onSubmit,
 }: {
   initial: VariantFormValues;
+  isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: VariantFormValues) => void;
 }) {
   const [form, setForm] = useState<VariantFormValues>(initial);
 
   return (
-    <Modal onClose={onClose} title="Editeaza varianta">
+    <Modal onClose={onClose} disableClose={isSubmitting} title="Editeaza varianta">
       <form
         className="space-y-4"
+        aria-busy={isSubmitting}
         onSubmit={(e) => {
           e.preventDefault();
+          if (isSubmitting) return;
           onSubmit(form);
         }}
       >
@@ -1610,6 +1760,7 @@ function VariantModal({
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
           <button
             type="button"
+            disabled={isSubmitting}
             className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
             onClick={onClose}
           >
@@ -1617,9 +1768,10 @@ function VariantModal({
           </button>
           <button
             type="submit"
-            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
+            disabled={isSubmitting}
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Salveaza
+            {isSubmitting ? "Se salveaza..." : "Salveaza"}
           </button>
         </div>
       </form>
@@ -1631,6 +1783,7 @@ function AttributeModal({
   mode,
   entry,
   attributeOptions,
+  isSubmitting = false,
   onClose,
   onSubmit,
   existingAttributeIds,
@@ -1646,6 +1799,7 @@ function AttributeModal({
     linkedToSubcategory: boolean;
     valori: { id: number; valoare: string; slug: string }[];
   }[];
+  isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: AttributeFormValues) => void;
   existingAttributeIds: number[];
@@ -1691,12 +1845,15 @@ function AttributeModal({
   return (
     <Modal
       onClose={onClose}
+      disableClose={isSubmitting}
       title={mode === "create" ? "Adauga atribut" : "Editeaza atribut"}
     >
       <form
         className="space-y-4"
+        aria-busy={isSubmitting}
         onSubmit={(e) => {
           e.preventDefault();
+          if (isSubmitting) return;
           const normalizedAttributeSlug = form.slug.trim().toLowerCase();
           const normalizedValueSlug = form.valoareSlug.trim().toLowerCase();
           const isExistingAttribute = attributeSource === "existing";
@@ -2061,6 +2218,7 @@ function AttributeModal({
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
           <button
             type="button"
+            disabled={isSubmitting}
             className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
             onClick={onClose}
           >
@@ -2068,9 +2226,10 @@ function AttributeModal({
           </button>
           <button
             type="submit"
-            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
+            disabled={isSubmitting}
+            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Salveaza
+            {isSubmitting ? "Se salveaza..." : "Salveaza"}
           </button>
         </div>
       </form>
@@ -2082,28 +2241,20 @@ function Modal({
   children,
   title,
   onClose,
+  disableClose = false,
 }: {
   children: React.ReactNode;
   title: string;
   onClose: () => void;
+  disableClose?: boolean;
 }) {
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-cinstit-secondary rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto border-2 border-cinstit-brown shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-cinstit-brown/20 sticky top-0 bg-cinstit-secondary rounded-t-3xl">
-          <h3 className="text-xl md:text-2xl text-cinstit-brown font-anton">
-            {title}
-          </h3>
-          <button
-            type="button"
-            className="p-2 rounded-full hover:bg-cinstit-brown/10 text-cinstit-brown transition-colors"
-            onClick={onClose}
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="p-6">{children}</div>
-      </div>
-    </div>
+    <AccessibleDialog
+      title={title}
+      onClose={disableClose ? () => {} : onClose}
+      titleClassName="text-xl md:text-2xl text-cinstit-brown font-anton"
+    >
+      <div className="p-6">{children}</div>
+    </AccessibleDialog>
   );
 }
