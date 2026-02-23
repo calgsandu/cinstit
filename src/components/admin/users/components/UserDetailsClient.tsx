@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -25,6 +25,7 @@ import type { AdminOrder } from "@/components/admin/orders/types";
 import { orderStatusMap } from "@/components/admin/orders/constants";
 import { formatMoney } from "@/components/admin/orders/utils";
 import { InfoRow } from "@/components/admin/InfoRow";
+import { SummaryCard } from "@/components/admin/SummaryCard";
 import { toggleUserBanAction } from "@/app/(admin)/dashboard/utilizatori/actions";
 import { toast } from "react-toastify";
 
@@ -32,35 +33,6 @@ type UserDetailsClientProps = {
   user: AdminUser | null;
   orders: AdminOrder[];
 };
-
-const SummaryCardLocal = ({
-  icon,
-  title,
-  value,
-  subtitle,
-}: {
-  icon: ReactNode;
-  title: string;
-  value: string;
-  subtitle: string;
-}) => (
-  <div className="bg-white rounded-2xl p-5 border border-cinstit-brown/10">
-    <div className="flex items-start justify-between gap-4">
-      <div>
-        <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
-          {title}
-        </p>
-        <p
-          className={cn("text-3xl font-bold text-cinstit-brown", "font-anton")}
-        >
-          {value}
-        </p>
-        <p className="text-sm text-cinstit-brown/70">{subtitle}</p>
-      </div>
-      <div className="text-cinstit-brown/50">{icon}</div>
-    </div>
-  </div>
-);
 
 export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
   const router = useRouter();
@@ -240,7 +212,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
 
         <div className="grid gap-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <SummaryCardLocal
+            <SummaryCard
               icon={<User className="w-5 h-5" />}
               title="Rol"
               value={roleLabels[resolvedUser.role]}
@@ -250,13 +222,13 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                   : "Email neverificat"
               }
             />
-            <SummaryCardLocal
+            <SummaryCard
               icon={<ShoppingBag className="w-5 h-5" />}
               title="Comenzi"
               value={String(userOrders.length)}
               subtitle="Comenzi totale"
             />
-            <SummaryCardLocal
+            <SummaryCard
               icon={<Star className="w-5 h-5" />}
               title="Status"
               value={banLabels[String(currentBanned) as "true" | "false"]}
@@ -264,7 +236,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                 currentBanned ? "Acces restrictionat" : "Acces activ"
               }
             />
-            <SummaryCardLocal
+            <SummaryCard
               icon={<MapPin className="w-5 h-5" />}
               title="Adrese"
               value={String(addresses.length)}

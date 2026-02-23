@@ -8,6 +8,11 @@ export type PaginationMeta = {
   offset: number;
 };
 
+export type PaginationView = Pick<
+  PaginationMeta,
+  "page" | "pageSize" | "totalItems" | "totalPages"
+>;
+
 export const parsePageParam = (value?: string | null): number => {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed <= 0) return 1;

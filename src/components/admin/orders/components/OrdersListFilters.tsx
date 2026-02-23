@@ -3,13 +3,8 @@
 import { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, Search } from "lucide-react";
-import {
-  useOrdersList,
-} from "@/context/admin/OrdersListContext";
-import type {
-  DateFilter,
-  StatusFilter,
-} from "@/components/admin/orders/types";
+import { useOrdersList } from "@/context/admin/OrdersListContext";
+import type { DateFilter, StatusFilter } from "@/components/admin/orders/types";
 
 const statusFilterOptions: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "Tot" },

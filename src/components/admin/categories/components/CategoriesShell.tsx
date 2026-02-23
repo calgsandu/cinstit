@@ -1,19 +1,15 @@
 "use client";
 
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
+import { ListPagination } from "@/components/admin/ListPagination";
 import { CategoriesHeader } from "@/components/admin/categories/components/CategoriesHeader";
 import { CategoriesSearch } from "@/components/admin/categories/components/CategoriesSearch";
 import { CategoriesList } from "@/components/admin/categories/components/CategoriesList";
 import { CategoriesModals } from "@/components/admin/categories/components/CategoriesModals";
-import { PaginationControls } from "@/components/admin/PaginationControls";
+import type { PaginationView } from "@/lib/pagination";
 
 type CategoriesShellProps = {
-  pagination: {
-    page: number;
-    pageSize: number;
-    totalItems: number;
-    totalPages: number;
-  };
+  pagination: PaginationView;
 };
 
 export function CategoriesShell({ pagination }: CategoriesShellProps) {
@@ -23,13 +19,7 @@ export function CategoriesShell({ pagination }: CategoriesShellProps) {
         <CategoriesHeader titleClassName="font-anton" />
         <CategoriesSearch />
         <CategoriesList titleClassName="font-anton" />
-        <PaginationControls
-          className="mt-6"
-          page={pagination.page}
-          pageSize={pagination.pageSize}
-          totalItems={pagination.totalItems}
-          totalPages={pagination.totalPages}
-        />
+        <ListPagination pagination={pagination} />
       </AdminPanel>
       <CategoriesModals titleClassName="font-anton" />
     </AdminGrid>

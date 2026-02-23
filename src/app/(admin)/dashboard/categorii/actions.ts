@@ -33,6 +33,20 @@ const revalidateCategories = () => {
   revalidatePath(categoriesPath);
 };
 
+const getCategoriesSnapshot = async () => {
+  revalidateCategories();
+  return getCategoriesPageData();
+};
+
+const runCategoryIdMutation = async (
+  rawId: string,
+  mutation: (id: number) => Promise<void>,
+) => {
+  const parsedId = parseOrThrow(idActionSchema, rawId);
+  await mutation(parsedId);
+  return getCategoriesSnapshot();
+};
+
 export const saveCategoryAction = async (payload: {
   id?: string;
   name: string;
@@ -50,15 +64,11 @@ export const saveCategoryAction = async (payload: {
     await createCategory(input);
   }
 
-  revalidateCategories();
-  return getCategoriesPageData();
+  return getCategoriesSnapshot();
 };
 
 export const deleteCategoryAction = async (categoryId: string) => {
-  const parsedCategoryId = parseOrThrow(idActionSchema, categoryId);
-  await deleteCategory(parsedCategoryId);
-  revalidateCategories();
-  return getCategoriesPageData();
+  return runCategoryIdMutation(categoryId, deleteCategory);
 };
 
 export const saveSubcategoryAction = async (payload: {
@@ -88,43 +98,27 @@ export const saveSubcategoryAction = async (payload: {
     });
   }
 
-  revalidateCategories();
-  return getCategoriesPageData();
+  return getCategoriesSnapshot();
 };
 
 export const deleteSubcategoryAction = async (subcategoryId: string) => {
-  const parsedSubcategoryId = parseOrThrow(idActionSchema, subcategoryId);
-  await deleteSubcategory(parsedSubcategoryId);
-  revalidateCategories();
-  return getCategoriesPageData();
+  return runCategoryIdMutation(subcategoryId, deleteSubcategory);
 };
 
 export const restoreCategoryAction = async (categoryId: string) => {
-  const parsedCategoryId = parseOrThrow(idActionSchema, categoryId);
-  await restoreCategory(parsedCategoryId);
-  revalidateCategories();
-  return getCategoriesPageData();
+  return runCategoryIdMutation(categoryId, restoreCategory);
 };
 
 export const hardDeleteCategoryAction = async (categoryId: string) => {
-  const parsedCategoryId = parseOrThrow(idActionSchema, categoryId);
-  await hardDeleteCategory(parsedCategoryId);
-  revalidateCategories();
-  return getCategoriesPageData();
+  return runCategoryIdMutation(categoryId, hardDeleteCategory);
 };
 
 export const restoreSubcategoryAction = async (subcategoryId: string) => {
-  const parsedSubcategoryId = parseOrThrow(idActionSchema, subcategoryId);
-  await restoreSubcategory(parsedSubcategoryId);
-  revalidateCategories();
-  return getCategoriesPageData();
+  return runCategoryIdMutation(subcategoryId, restoreSubcategory);
 };
 
 export const hardDeleteSubcategoryAction = async (subcategoryId: string) => {
-  const parsedSubcategoryId = parseOrThrow(idActionSchema, subcategoryId);
-  await hardDeleteSubcategory(parsedSubcategoryId);
-  revalidateCategories();
-  return getCategoriesPageData();
+  return runCategoryIdMutation(subcategoryId, hardDeleteSubcategory);
 };
 
 export const saveSubcategoryAttributesAction = async (payload: {
@@ -144,8 +138,7 @@ export const saveSubcategoryAttributesAction = async (payload: {
     attributeIds: existingIds,
   });
 
-  revalidateCategories();
-  return getCategoriesPageData();
+  return getCategoriesSnapshot();
 };
 
 export const createAttributeAction = async (payload: {
@@ -159,8 +152,7 @@ export const createAttributeAction = async (payload: {
   const input = parseOrThrow(categoryAttributeCreateSchema, payload);
   const createdAttributeId = await createAttribute(input);
 
-  revalidateCategories();
-  const snapshot = await getCategoriesPageData();
+  const snapshot = await getCategoriesSnapshot();
 
   return {
     ...snapshot,
@@ -169,8 +161,5 @@ export const createAttributeAction = async (payload: {
 };
 
 export const deleteAttributeAction = async (attributeId: string) => {
-  const parsedAttributeId = parseOrThrow(idActionSchema, attributeId);
-  await deleteAttribute(parsedAttributeId);
-  revalidateCategories();
-  return getCategoriesPageData();
+  return runCategoryIdMutation(attributeId, deleteAttribute);
 };

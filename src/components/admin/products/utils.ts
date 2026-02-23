@@ -1,4 +1,5 @@
 import type { Pret, TipPret } from "./types";
+import { generateSlug as generateSharedSlug } from "@/lib/utils/slug";
 
 export function formatDate(value: string) {
   return new Date(value).toLocaleString("ro-RO", {
@@ -47,12 +48,7 @@ export function overlaps(
 }
 
 export function generateSlug(text: string) {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  return generateSharedSlug(text);
 }
 
 export function generateSku(brandName: string, text: string) {

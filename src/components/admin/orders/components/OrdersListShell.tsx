@@ -1,18 +1,14 @@
 "use client";
 
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
+import { ListPagination } from "@/components/admin/ListPagination";
 import { OrdersListHeader } from "@/components/admin/orders/components/OrdersListHeader";
 import { OrdersListFilters } from "@/components/admin/orders/components/OrdersListFilters";
 import { OrdersListItems } from "@/components/admin/orders/components/OrdersListItems";
-import { PaginationControls } from "@/components/admin/PaginationControls";
+import type { PaginationView } from "@/lib/pagination";
 
 type OrdersListShellProps = {
-  pagination: {
-    page: number;
-    pageSize: number;
-    totalItems: number;
-    totalPages: number;
-  };
+  pagination: PaginationView;
 };
 
 export function OrdersListShell({ pagination }: OrdersListShellProps) {
@@ -22,13 +18,7 @@ export function OrdersListShell({ pagination }: OrdersListShellProps) {
         <OrdersListHeader titleClassName="font-anton" />
         <OrdersListFilters />
         <OrdersListItems titleClassName="font-anton" />
-        <PaginationControls
-          className="mt-6"
-          page={pagination.page}
-          pageSize={pagination.pageSize}
-          totalItems={pagination.totalItems}
-          totalPages={pagination.totalPages}
-        />
+        <ListPagination pagination={pagination} />
       </AdminPanel>
     </AdminGrid>
   );

@@ -26,6 +26,11 @@ const revalidateProducts = () => {
   revalidatePath("/dashboard/produse/adauga");
 };
 
+const getProductsSnapshot = async () => {
+  revalidateProducts();
+  return getProductsListData();
+};
+
 const nonEmptyString = z.string().trim().min(1, "Camp obligatoriu.");
 const positiveNumber = z.coerce.number().int().positive("ID invalid.");
 const slugString = z
@@ -282,22 +287,16 @@ export const saveWizardProductAction = async (payload: unknown) => {
   return result;
 };
 
-export const getProductsSnapshotAction = async () => {
-  return getProductsListData();
-};
-
 export const updateProductBasicAction = async (payload: unknown) => {
   const input = parseOrThrow(updateProductSchema, payload);
   await updateProductBasic(input);
-  revalidateProducts();
-  return getProductsListData();
+  return getProductsSnapshot();
 };
 
 export const softDeleteProductAction = async (payload: unknown) => {
   const input = parseOrThrow(deleteProductSchema, payload);
   await softDeleteProduct(input.productId);
-  revalidateProducts();
-  return getProductsListData();
+  return getProductsSnapshot();
 };
 
 const fetchVariantOrThrow = async (variantId: number) => {

@@ -29,6 +29,20 @@ const revalidateAdminPages = () => {
   revalidatePath(categoriesPath);
 };
 
+const getAttributesSnapshot = async () => {
+  revalidateAdminPages();
+  return getAttributesAdminData();
+};
+
+const runAttributeIdMutation = async (
+  rawId: string,
+  mutation: (id: number) => Promise<void>,
+) => {
+  const parsedId = parseOrThrow(idActionSchema, rawId);
+  await mutation(parsedId);
+  return getAttributesSnapshot();
+};
+
 export const saveAttributeAction = async (payload: {
   id?: string;
   name: string;
@@ -45,29 +59,19 @@ export const saveAttributeAction = async (payload: {
     await createAttribute(input);
   }
 
-  revalidateAdminPages();
-  return getAttributesAdminData();
+  return getAttributesSnapshot();
 };
 
 export const removeAttributeAction = async (attributeId: string) => {
-  const parsedAttributeId = parseOrThrow(idActionSchema, attributeId);
-  await deleteAttribute(parsedAttributeId);
-  revalidateAdminPages();
-  return getAttributesAdminData();
+  return runAttributeIdMutation(attributeId, deleteAttribute);
 };
 
 export const restoreAttributeAction = async (attributeId: string) => {
-  const parsedAttributeId = parseOrThrow(idActionSchema, attributeId);
-  await restoreAttribute(parsedAttributeId);
-  revalidateAdminPages();
-  return getAttributesAdminData();
+  return runAttributeIdMutation(attributeId, restoreAttribute);
 };
 
 export const hardDeleteAttributeAction = async (attributeId: string) => {
-  const parsedAttributeId = parseOrThrow(idActionSchema, attributeId);
-  await hardDeleteAttribute(parsedAttributeId);
-  revalidateAdminPages();
-  return getAttributesAdminData();
+  return runAttributeIdMutation(attributeId, hardDeleteAttribute);
 };
 
 export const saveAttributeValueAction = async (payload: {
@@ -98,27 +102,17 @@ export const saveAttributeValueAction = async (payload: {
     });
   }
 
-  revalidateAdminPages();
-  return getAttributesAdminData();
+  return getAttributesSnapshot();
 };
 
 export const removeAttributeValueAction = async (valueId: string) => {
-  const parsedValueId = parseOrThrow(idActionSchema, valueId);
-  await deleteAttributeValue(parsedValueId);
-  revalidateAdminPages();
-  return getAttributesAdminData();
+  return runAttributeIdMutation(valueId, deleteAttributeValue);
 };
 
 export const restoreAttributeValueAction = async (valueId: string) => {
-  const parsedValueId = parseOrThrow(idActionSchema, valueId);
-  await restoreAttributeValue(parsedValueId);
-  revalidateAdminPages();
-  return getAttributesAdminData();
+  return runAttributeIdMutation(valueId, restoreAttributeValue);
 };
 
 export const hardDeleteAttributeValueAction = async (valueId: string) => {
-  const parsedValueId = parseOrThrow(idActionSchema, valueId);
-  await hardDeleteAttributeValue(parsedValueId);
-  revalidateAdminPages();
-  return getAttributesAdminData();
+  return runAttributeIdMutation(valueId, hardDeleteAttributeValue);
 };

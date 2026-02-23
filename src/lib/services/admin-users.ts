@@ -127,13 +127,6 @@ const resolveUsersTable = async (): Promise<UsersTableRef | null> => {
   return splitTableName(tableName);
 };
 
-const getUsersTableRows = async (): Promise<NeonUserRow[]> => {
-  const usersTable = await resolveUsersTable();
-  if (!usersTable) return [];
-  const result = await queryUsersTable(usersTable.schemaName, usersTable.tableName);
-  return result.rows;
-};
-
 const getUserByIdRow = async (userId: string): Promise<NeonUserRow | null> => {
   const normalizedUserId = userId.trim();
   if (!normalizedUserId) return null;
@@ -595,39 +588,6 @@ const getOrdersForUsers = async (userIds: string[]): Promise<AdminOrder[]> => {
     plati: paymentsByOrderId.get(row.id) ?? [],
     livrare: null,
   }));
-};
-
-export const getAdminUsersPageData = async (): Promise<{
-  users: AdminUser[];
-  orders: AdminOrder[];
-}> => {
-  const rawUsers = await getUsersTableRows();
-  const userIds = rawUsers.map((user) => user.id);
-
-  const [{ addressesByUserId, wishlistByUserId, cartByUserId }, orders] =
-    await Promise.all([getUserRelations(userIds), getOrdersForUsers(userIds)]);
-
-  const users: AdminUser[] = rawUsers.map((row) => {
-    const createdAt = toIso(row.created_at);
-    const updatedAt = toIso(row.updated_at ?? row.created_at);
-
-    return {
-      id: row.id,
-      email: row.email ?? "",
-      name: row.name ?? undefined,
-      role: normalizeRole(row.role),
-      banned: row.banned ?? false,
-      emailVerified: row.email_verified ?? false,
-      createdAt,
-      updatedAt,
-      lastLogin: toOptionalIso(row.last_login),
-      addresses: addressesByUserId.get(row.id) ?? [],
-      wishlist: wishlistByUserId.get(row.id) ?? [],
-      cart: cartByUserId.get(row.id) ?? [],
-    };
-  });
-
-  return { users, orders };
 };
 
 export const getAdminUsersPageDataPaginated = async ({
