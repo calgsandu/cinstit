@@ -29,6 +29,34 @@
       "when": 1772200000000,
       "tag": "0003_integrity_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1772300000000,
+      "tag": "0004_variant_cleanup_cascade",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1772400000000,
+      "tag": "0005_category_subcategory_cascade",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1772500000000,
+      "tag": "0006_drop_analytics_page_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1772600000000,
+      "tag": "0007_admin_perf_indexes",
+      "breakpoints": true
     }
   ]
 }

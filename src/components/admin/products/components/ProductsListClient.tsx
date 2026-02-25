@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
+import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import {
   Search,
   ChevronDown,
@@ -13,6 +14,7 @@ import {
   Plus,
   Edit3,
   Trash2,
+  RotateCcw,
   Package,
 } from "lucide-react";
 import type {
@@ -20,12 +22,24 @@ import type {
   ProductVariant,
 } from "@/components/admin/products/types";
 import {
+  hardDeleteProductAction,
+  restoreProductAction,
   softDeleteProductAction,
   updateProductBasicAction,
 } from "@/app/(admin)/dashboard/produse/actions";
 import { ProductEditModal } from "@/components/admin/products/components/ProductEditModal";
 import { PaginationControls } from "@/components/admin/PaginationControls";
 import { toast } from "react-toastify";
+import { useSyncedState } from "@/lib/hooks/useSyncedState";
+import { useToggleList } from "@/lib/hooks/useToggleList";
+import { EmptyState } from "@/components/admin/EmptyState";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import {
+  AdminPageHeader,
+  adminGhostButtonClass,
+  adminInputClass,
+  adminPrimaryButtonClass,
+} from "@/components/admin/admin-ui";
 
 const IMAGE_BLUR_PLACEHOLDER =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
@@ -45,23 +59,22 @@ export function ProductsListClient({
   pagination,
 }: ProductsListClientProps) {
   const router = useRouter();
-  const [rows, setRows] = useState<Product[]>(products);
-  const [expandedRows, setExpandedRows] = useState<string[]>([]);
+  const [rows] = useSyncedState<Product[]>(products);
+  const { items: expandedRows, toggleItem: toggleRow } = useToggleList<string>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>("");
   const [selectedBrand, setSelectedBrand] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-
-  useEffect(() => {
-    setRows(products);
-  }, [products]);
-
-  const toggleRow = (id: string) => {
-    setExpandedRows((prev) =>
-      prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id],
-    );
-  };
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone?: "default" | "danger";
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [confirmPending, setConfirmPending] = useState(false);
 
   const getStockColor = (stock: number) => {
     if (stock > 5) return "bg-green-500";
@@ -99,7 +112,7 @@ export function ProductsListClient({
   }, [sortedProducts, selectedCategory]);
 
   const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
     return sortedProducts.filter((product) => {
       if (selectedCategory && product.category !== selectedCategory)
         return false;
@@ -123,51 +136,57 @@ export function ProductsListClient({
     selectedCategory,
     selectedSubcategory,
     selectedBrand,
-    searchQuery,
+    deferredSearchQuery,
   ]);
+
+  const handleClearFilters = () => {
+    setSearchQuery("");
+    setSelectedCategory("");
+    setSelectedSubcategory("");
+    setSelectedBrand("");
+  };
+
+  const openConfirm = (config: {
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone?: "default" | "danger";
+    onConfirm: () => Promise<void>;
+  }) => {
+    setConfirmState(config);
+  };
+
+  const handleConfirm = async () => {
+    if (!confirmState) return;
+    setConfirmPending(true);
+    try {
+      await confirmState.onConfirm();
+      setConfirmState(null);
+    } finally {
+      setConfirmPending(false);
+    }
+  };
 
   return (
     <AdminGrid>
       <AdminPanel className="p-4 md:p-8 overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-          <div>
-            <h1
-              className={cn("text-3xl text-cinstit-brown mb-1", "font-anton")}
+        <AdminPageHeader
+          title="Produse & Variante"
+          description="Gestioneaza produsele, variantele si stocurile"
+          titleClassName="font-anton"
+          actions={
+            <Link
+              href="/dashboard/produse/adauga"
+              className={cn(adminPrimaryButtonClass, "w-full md:w-auto", "font-anton")}
             >
-              Produse & Variante
-            </h1>
-            <p className="text-cinstit-brown/70 font-medium">
-              Gestioneaza produsele, variantele si stocurile
-            </p>
-          </div>
+              <Plus className="w-5 h-5" strokeWidth={3} />
+              Adauga Produs
+            </Link>
+          }
+        />
 
-          <Link
-            href="/dashboard/produse/adauga"
-            className={cn(
-              "w-full md:w-auto justify-center flex items-center gap-2 bg-cinstit-brown text-cinstit-secondary px-6 py-3 rounded-full font-bold hover:bg-cinstit-browndeschis transition-colors",
-              "font-anton",
-            )}
-          >
-            <Plus className="w-5 h-5" strokeWidth={3} />
-            Adauga Produs
-          </Link>
-        </div>
-
-        <div className="relative mb-4">
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
-            <Search className="w-6 h-6 stroke-[2.5px]" />
-          </div>
-          <input
-            type="text"
-            placeholder="Cauta dupa nume, brand sau categorie..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white border-2 border-cinstit-brown/30 rounded-full py-3 pl-12 pr-4 text-cinstit-brown placeholder:text-cinstit-brown/50 focus:outline-none focus:border-cinstit-brown transition-colors font-medium"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
-          <label className="flex flex-col gap-2">
+        <div className="grid grid-cols-1 min-[520px]:grid-cols-3 gap-3 mb-4">
+          <div className="flex flex-col gap-2 min-w-0">
             <span
               className={cn(
                 "text-xs uppercase tracking-wide font-bold text-cinstit-brown/60",
@@ -176,48 +195,26 @@ export function ProductsListClient({
             >
               Categorie
             </span>
-            <div className="relative">
-              <select
-                value={selectedCategory}
-                onChange={(e) => {
-                  const nextCategory = e.target.value;
-                  setSelectedCategory(nextCategory);
-                  setSelectedBrand("");
+            <AdminDropdown
+              value={selectedCategory}
+              onChange={(nextCategory) => {
+                setSelectedCategory(nextCategory);
+                setSelectedBrand("");
+                setSelectedSubcategory("");
+              }}
+              options={[
+                { value: "", label: "Toate" },
+                ...categories.map((category) => ({
+                  value: category,
+                  label: category,
+                })),
+              ]}
+              placeholder="Toate"
+              buttonClassName="rounded-full text-sm font-semibold bg-white"
+            />
+          </div>
 
-                  if (!nextCategory) {
-                    setSelectedSubcategory("");
-                    return;
-                  }
-
-                  const nextSubcategories = Array.from(
-                    new Set(
-                      sortedProducts
-                        .filter((p) => p.category === nextCategory)
-                        .map((p) => p.subcategory),
-                    ),
-                  ).sort((a, b) => a.localeCompare(b, "ro"));
-
-                  setSelectedSubcategory(nextSubcategories[0] ?? "");
-                }}
-                className={cn(
-                  "w-full appearance-none bg-white border-2 border-cinstit-brown/30 text-cinstit-brown px-5 py-3 rounded-full font-bold focus:outline-none focus:border-cinstit-brown transition-colors",
-                  "font-anton",
-                )}
-              >
-                <option value="">Toate</option>
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
-              <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
-                <ChevronDown className="w-5 h-5 stroke-[3px]" />
-              </div>
-            </div>
-          </label>
-
-          <label className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 min-w-0">
             <span
               className={cn(
                 "text-xs uppercase tracking-wide font-bold text-cinstit-brown/60",
@@ -226,30 +223,23 @@ export function ProductsListClient({
             >
               Subcategorie
             </span>
-            <div className="relative">
-              <select
-                value={selectedSubcategory}
-                onChange={(e) => setSelectedSubcategory(e.target.value)}
-                disabled={!selectedCategory}
-                className={cn(
-                  "w-full appearance-none bg-white border-2 border-cinstit-brown/30 text-cinstit-brown px-5 py-3 rounded-full font-bold focus:outline-none focus:border-cinstit-brown transition-colors disabled:opacity-60 disabled:cursor-not-allowed",
-                  "font-anton",
-                )}
-              >
-                <option value="">Toate</option>
-                {subcategories.map((subcategory) => (
-                  <option key={subcategory} value={subcategory}>
-                    {subcategory}
-                  </option>
-                ))}
-              </select>
-              <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
-                <ChevronDown className="w-5 h-5 stroke-[3px]" />
-              </div>
-            </div>
-          </label>
+            <AdminDropdown
+              value={selectedSubcategory}
+              onChange={setSelectedSubcategory}
+              disabled={!selectedCategory}
+              options={[
+                { value: "", label: "Toate" },
+                ...subcategories.map((subcategory) => ({
+                  value: subcategory,
+                  label: subcategory,
+                })),
+              ]}
+              placeholder="Toate"
+              buttonClassName="rounded-full text-sm font-semibold bg-white"
+            />
+          </div>
 
-          <label className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 min-w-0">
             <span
               className={cn(
                 "text-xs uppercase tracking-wide font-bold text-cinstit-brown/60",
@@ -258,31 +248,52 @@ export function ProductsListClient({
             >
               Brand
             </span>
-            <div className="relative">
-              <select
-                value={selectedBrand}
-                onChange={(e) => setSelectedBrand(e.target.value)}
-                className={cn(
-                  "w-full appearance-none bg-white border-2 border-cinstit-brown/30 text-cinstit-brown px-5 py-3 rounded-full font-bold focus:outline-none focus:border-cinstit-brown transition-colors",
-                  "font-anton",
-                )}
-              >
-                <option value="">Toate</option>
-                {brands.map((brand) => (
-                  <option key={brand} value={brand}>
-                    {brand}
-                  </option>
-                ))}
-              </select>
-              <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
-                <ChevronDown className="w-5 h-5 stroke-[3px]" />
-              </div>
-            </div>
+            <AdminDropdown
+              value={selectedBrand}
+              onChange={setSelectedBrand}
+              options={[
+                { value: "", label: "Toate" },
+                ...brands.map((brand) => ({ value: brand, label: brand })),
+              ]}
+              placeholder="Toate"
+              buttonClassName="rounded-full text-sm font-semibold bg-white"
+            />
+          </div>
+        </div>
+
+        <div className="relative mb-6">
+          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-cinstit-brown">
+            <Search className="w-6 h-6 stroke-[2.5px]" />
+          </div>
+          <label htmlFor="products-search" className="sr-only">
+            Cauta produse
           </label>
+          <input
+            id="products-search"
+            type="text"
+            placeholder="Cauta dupa nume, brand sau categorie..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className={cn(adminInputClass, "rounded-full py-3 pl-12 pr-4 font-medium")}
+          />
         </div>
 
         <div className="space-y-4 md:flex-1 md:overflow-y-auto md:pr-2">
-          {filteredProducts.map((product) => {
+          {filteredProducts.length === 0 ? (
+            <EmptyState
+              title="Nu exista produse pentru filtrele curente."
+              description="Reseteaza filtrele pentru a vedea din nou toate produsele."
+              action={
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className={adminGhostButtonClass}
+                >
+                  Reseteaza filtrele
+                </button>
+              }
+            />
+          ) : filteredProducts.map((product) => {
             const isExpanded = expandedRows.includes(product.id);
             const totalStock = getTotalStock(product.variants);
             const isInactive = product.status === "Inactiv";
@@ -375,79 +386,176 @@ export function ProductsListClient({
                   </button>
 
                   <div className="flex items-center gap-2 flex-wrap justify-end md:justify-normal">
-                    <Link
-                      href={`/dashboard/produse/adauga?mode=existing&productId=${product.id}&step=2`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                      }}
-                      className={cn(
-                        "p-2 rounded-full transition-colors",
-                        isExpanded
-                          ? "hover:bg-cinstit-secondary/20 text-cinstit-secondary"
-                          : "hover:bg-cinstit-highlight text-cinstit-brown",
-                      )}
-                      title="Adauga varianta"
-                    >
-                      <Plus className="w-5 h-5" strokeWidth={2.5} />
-                    </Link>
-
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingProduct(product);
-                      }}
-                      className={cn(
-                        "p-2 rounded-full transition-colors",
-                        isExpanded
-                          ? "hover:bg-cinstit-secondary/20 text-cinstit-secondary"
-                          : "hover:bg-cinstit-highlight text-cinstit-brown",
-                      )}
-                      title="Editeaza produs"
-                    >
-                      <Edit3 className="w-5 h-5" strokeWidth={2.5} />
-                    </button>
-
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (
-                          confirm("Esti sigur ca vrei sa stergi acest produs?")
-                        ) {
-                          void (async () => {
-                            try {
-                              await toast.promise(
-                                softDeleteProductAction({
-                                  productId: product.dbId,
-                                }),
-                                {
-                                  pending: "Se sterge produsul...",
-                                  success: "Produsul a fost sters.",
-                                  error: {
-                                    render({ data }) {
-                                      return data instanceof Error
-                                        ? data.message
-                                        : "Nu s-a putut sterge produsul.";
+                    {isInactive ? (
+                      <>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openConfirm({
+                              title: "Restabilesti produsul?",
+                              description:
+                                "Produsul si variantele sale vor deveni din nou active.",
+                              confirmLabel: "Restabileste",
+                              onConfirm: async () => {
+                                try {
+                                  await toast.promise(
+                                    restoreProductAction({
+                                      productId: product.dbId,
+                                    }),
+                                    {
+                                      pending: "Se restabileste produsul...",
+                                      success: "Produsul a fost restabilit.",
+                                      error: {
+                                        render({ data }) {
+                                          return data instanceof Error
+                                            ? data.message
+                                            : "Nu s-a putut restabili produsul.";
+                                        },
+                                      },
                                     },
-                                  },
-                                },
-                              );
-                              router.refresh();
-                            } catch {
-                              // Error feedback is already handled by toast.promise.
-                            }
-                          })();
-                        }
-                      }}
-                      className={cn(
-                        "p-2 rounded-full transition-colors",
-                        isExpanded
-                          ? "hover:bg-red-500/20 text-red-300"
-                          : "hover:bg-red-100 text-red-500",
-                      )}
-                      title="Sterge produs"
-                    >
-                      <Trash2 className="w-5 h-5" strokeWidth={2.5} />
-                    </button>
+                                  );
+                                  router.refresh();
+                                } catch {
+                                  // Error feedback is already handled by toast.promise.
+                                }
+                              },
+                            });
+                          }}
+                          className={cn(
+                            "p-2 rounded-full transition-colors",
+                            isExpanded
+                              ? "hover:bg-cinstit-secondary/20 text-cinstit-secondary"
+                              : "hover:bg-cinstit-highlight text-cinstit-brown",
+                          )}
+                          title="Restabileste produs"
+                        >
+                          <RotateCcw className="w-5 h-5" strokeWidth={2.5} />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openConfirm({
+                              title: "Stergi definitiv produsul?",
+                              description:
+                                "Aceasta actiune este permanenta si nu poate fi anulata.",
+                              confirmLabel: "Sterge definitiv",
+                              tone: "danger",
+                              onConfirm: async () => {
+                                try {
+                                  await toast.promise(
+                                    hardDeleteProductAction({
+                                      productId: product.dbId,
+                                    }),
+                                    {
+                                      pending: "Se sterge definitiv produsul...",
+                                      success: "Produsul a fost sters definitiv.",
+                                      error: {
+                                        render({ data }) {
+                                          return data instanceof Error
+                                            ? data.message
+                                            : "Nu s-a putut sterge definitiv produsul.";
+                                        },
+                                      },
+                                    },
+                                  );
+                                  router.refresh();
+                                } catch {
+                                  // Error feedback is already handled by toast.promise.
+                                }
+                              },
+                            });
+                          }}
+                          className={cn(
+                            "p-2 rounded-full transition-colors",
+                            isExpanded
+                              ? "hover:bg-red-500/20 text-red-300"
+                              : "hover:bg-red-100 text-red-500",
+                          )}
+                          title="Sterge definitiv produs"
+                        >
+                          <Trash2 className="w-5 h-5" strokeWidth={2.5} />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <Link
+                          href={`/dashboard/produse/adauga?mode=existing&productId=${product.id}&step=2`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                          }}
+                          className={cn(
+                            "p-2 rounded-full transition-colors",
+                            isExpanded
+                              ? "hover:bg-cinstit-secondary/20 text-cinstit-secondary"
+                              : "hover:bg-cinstit-highlight text-cinstit-brown",
+                          )}
+                          title="Adauga varianta"
+                        >
+                          <Plus className="w-5 h-5" strokeWidth={2.5} />
+                        </Link>
+
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingProduct(product);
+                          }}
+                          className={cn(
+                            "p-2 rounded-full transition-colors",
+                            isExpanded
+                              ? "hover:bg-cinstit-secondary/20 text-cinstit-secondary"
+                              : "hover:bg-cinstit-highlight text-cinstit-brown",
+                          )}
+                          title="Editeaza produs"
+                        >
+                          <Edit3 className="w-5 h-5" strokeWidth={2.5} />
+                        </button>
+
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openConfirm({
+                              title: "Stergi produsul?",
+                              description:
+                                "Produsul va fi marcat inactiv si poate fi restabilit ulterior.",
+                              confirmLabel: "Sterge",
+                              tone: "danger",
+                              onConfirm: async () => {
+                                try {
+                                  await toast.promise(
+                                    softDeleteProductAction({
+                                      productId: product.dbId,
+                                    }),
+                                    {
+                                      pending: "Se sterge produsul...",
+                                      success: "Produsul a fost sters.",
+                                      error: {
+                                        render({ data }) {
+                                          return data instanceof Error
+                                            ? data.message
+                                            : "Nu s-a putut sterge produsul.";
+                                        },
+                                      },
+                                    },
+                                  );
+                                  router.refresh();
+                                } catch {
+                                  // Error feedback is already handled by toast.promise.
+                                }
+                              },
+                            });
+                          }}
+                          className={cn(
+                            "p-2 rounded-full transition-colors",
+                            isExpanded
+                              ? "hover:bg-red-500/20 text-red-300"
+                              : "hover:bg-red-100 text-red-500",
+                          )}
+                          title="Sterge produs"
+                        >
+                          <Trash2 className="w-5 h-5" strokeWidth={2.5} />
+                        </button>
+                      </>
+                    )}
 
                     <button
                       onClick={() => toggleRow(product.id)}
@@ -471,180 +579,102 @@ export function ProductsListClient({
                 {isExpanded && (
                   <div className="p-4 bg-cinstit-secondary/50 space-y-3">
                     <div className="space-y-2">
-                      <div className="hidden md:grid grid-cols-12 gap-4 px-4 py-2 text-sm font-bold text-cinstit-brown/60">
-                        <div className="col-span-5">Varianta</div>
-                        <div className="col-span-3 text-left">Slug</div>
-                        <div className="col-span-2 text-center">Stoc</div>
-                        <div className="col-span-2 text-center">Pret</div>
-                      </div>
-
                       {product.variants.map((variant) => (
                         <Link
                           key={variant.id}
                           href={`/dashboard/produse/variante/${variant.id}`}
                           className={cn(
-                            "block w-full rounded-2xl border transition-colors text-left overflow-hidden",
-                            variant.stock > 0
+                            "block w-full rounded-2xl border p-4 md:p-5 transition-colors text-left",
+                            variant.status === "Inactiv"
+                              ? "bg-cinstit-secondary/40 border-cinstit-brown/10 opacity-70 grayscale hover:border-cinstit-brown/20"
+                              : variant.stock > 0
                               ? "bg-white border-cinstit-brown/10 hover:border-cinstit-brown/30"
                               : "bg-cinstit-secondary/40 border-cinstit-brown/10 opacity-70 grayscale hover:border-cinstit-brown/20",
                           )}
                         >
-                          <div className="md:hidden p-5 space-y-3">
-                            <div className="flex items-start gap-3">
-                              <div
-                                className={cn(
-                                  "w-14 h-14 rounded-2xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10 shrink-0",
-                                  variant.stock > 0
-                                    ? "bg-cinstit-highlight"
-                                    : "bg-cinstit-secondary",
-                                )}
-                              >
-                                {variant.image ? (
-                                  <Image
-                                    src={variant.image}
-                                    alt={variant.name}
-                                    width={56}
-                                    height={56}
-                                    sizes="56px"
-                                    quality={70}
-                                    placeholder="blur"
-                                    blurDataURL={IMAGE_BLUR_PLACEHOLDER}
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : (
-                                  <span className="text-xs text-cinstit-brown/60 font-bold">
-                                    Img
-                                  </span>
-                                )}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="font-bold text-cinstit-brown whitespace-normal">
-                                  {variant.name}
-                                </p>
-                                <p className="text-xs text-cinstit-brown/60">
-                                  SKU{" "}
-                                  <span className="font-mono">
-                                    {variant.sku}
-                                  </span>
-                                </p>
-                              </div>
+                          <div className="flex items-start gap-3">
+                            <div
+                              className={cn(
+                                "h-14 w-14 md:h-16 md:w-16 rounded-2xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10 shrink-0",
+                                variant.stock > 0
+                                  ? "bg-cinstit-highlight"
+                                  : "bg-cinstit-secondary",
+                              )}
+                            >
+                              {variant.image ? (
+                                <Image
+                                  src={variant.image}
+                                  alt={variant.name}
+                                  width={64}
+                                  height={64}
+                                  sizes="64px"
+                                  quality={70}
+                                  placeholder="blur"
+                                  blurDataURL={IMAGE_BLUR_PLACEHOLDER}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span className="text-xs text-cinstit-brown/60 font-bold">
+                                  Img
+                                </span>
+                              )}
                             </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                              <div className="bg-cinstit-secondary/60 rounded-xl p-3">
-                                <p className="text-xs text-cinstit-brown/60 font-bold uppercase tracking-wide">
-                                  Stoc
-                                </p>
-                                <div className="mt-1 flex items-center gap-2">
-                                  <div
-                                    className={cn(
-                                      "w-3 h-3 rounded-full",
-                                      getStockColor(variant.stock),
-                                    )}
-                                  />
-                                  <span className="font-bold text-cinstit-brown">
-                                    {variant.stock} buc
-                                  </span>
-                                </div>
-                              </div>
-
-                              <div className="bg-cinstit-secondary/60 rounded-xl p-3">
-                                <p className="text-xs text-cinstit-brown/60 font-bold uppercase tracking-wide">
-                                  Pret
-                                </p>
-                                <p
-                                  className={cn(
-                                    "mt-1 font-bold text-cinstit-brown",
-                                    "font-anton",
-                                  )}
-                                >
-                                  {variant.price.toLocaleString()} LEI
-                                </p>
-                              </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="font-bold text-cinstit-brown whitespace-normal max-[420px]:text-sm">
+                                {variant.name}
+                              </p>
+                              <p className="text-xs text-cinstit-brown/60">
+                                SKU <span className="font-mono">{variant.sku}</span>
+                              </p>
+                              <p className="text-xs text-cinstit-brown/60 mt-1">
+                                Slug:{" "}
+                                <span className="font-mono break-all">{variant.slug ?? "-"}</span>
+                              </p>
+                              <p className="text-xs text-cinstit-brown/60 mt-1">
+                                Status: {variant.status}
+                              </p>
                             </div>
                           </div>
 
-                          <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-5 items-center">
-                            <div className="col-span-5 min-w-0">
-                              <div className="flex items-center gap-3">
+                          <div className="mt-4 grid grid-cols-2 gap-3">
+                            <div className="bg-cinstit-secondary/60 rounded-xl p-3">
+                              <p className="text-xs text-cinstit-brown/60 font-bold uppercase tracking-wide">
+                                Stoc
+                              </p>
+                              <div className="mt-1 flex items-center gap-2">
                                 <div
                                   className={cn(
-                                    "w-16 h-16 rounded-2xl flex items-center justify-center overflow-hidden border border-cinstit-brown/10",
-                                    variant.stock > 0
-                                      ? "bg-cinstit-highlight"
-                                      : "bg-cinstit-secondary",
+                                    "w-3 h-3 rounded-full",
+                                    getStockColor(variant.stock),
                                   )}
-                                >
-                                  {variant.image ? (
-                                    <Image
-                                      src={variant.image}
-                                      alt={variant.name}
-                                      width={64}
-                                      height={64}
-                                      sizes="64px"
-                                      quality={70}
-                                      placeholder="blur"
-                                      blurDataURL={IMAGE_BLUR_PLACEHOLDER}
-                                      className="w-full h-full object-cover"
-                                    />
-                                  ) : (
-                                    <span className="text-xs text-cinstit-brown/60 font-bold">
-                                      Img
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="font-bold text-cinstit-brown whitespace-normal">
-                                    {variant.name}
-                                  </p>
-                                  <p className="text-xs text-cinstit-brown/60">
-                                    SKU{" "}
-                                    <span className="font-mono">
-                                      {variant.sku}
-                                    </span>
-                                  </p>
-                                </div>
+                                />
+                                <span className="font-bold text-cinstit-brown">
+                                  {variant.stock} buc
+                                </span>
                               </div>
                             </div>
-
-                            <div className="col-span-3 min-w-0">
-                              <span className="block w-full text-sm text-cinstit-brown/60 font-mono bg-cinstit-secondary px-2 py-1 rounded truncate">
-                                {variant.slug ?? "-"}
-                              </span>
-                            </div>
-
-                            <div className="col-span-2 flex items-center justify-center gap-2">
-                              <div
-                                className={cn(
-                                  "w-3 h-3 rounded-full",
-                                  getStockColor(variant.stock),
-                                )}
-                              />
-                              <span className="font-bold text-cinstit-brown">
-                                {variant.stock} buc
-                              </span>
-                            </div>
-
-                            <div
-                              className={cn(
-                                "col-span-2 text-center font-bold text-cinstit-brown",
-                                "font-anton",
-                              )}
-                            >
-                              {variant.price.toLocaleString()} LEI
+                            <div className="bg-cinstit-secondary/60 rounded-xl p-3">
+                              <p className="text-xs text-cinstit-brown/60 font-bold uppercase tracking-wide">
+                                Pret
+                              </p>
+                              <p className={cn("mt-1 font-bold text-cinstit-brown", "font-anton")}>
+                                {variant.price.toLocaleString()} LEI
+                              </p>
                             </div>
                           </div>
                         </Link>
                       ))}
                     </div>
 
-                    <Link
-                      href={`/dashboard/produse/adauga?mode=existing&productId=${product.id}&step=2`}
-                      className="mt-3 w-full py-3 border-2 border-dashed border-cinstit-brown/30 rounded-xl text-cinstit-brown/60 hover:border-cinstit-brown hover:text-cinstit-brown transition-colors flex items-center justify-center gap-2 font-medium"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Adauga varianta
-                    </Link>
+                    {!isInactive && (
+                      <Link
+                        href={`/dashboard/produse/adauga?mode=existing&productId=${product.id}&step=2`}
+                        className="mt-3 w-full py-3 border-2 border-dashed border-cinstit-brown/30 rounded-xl text-cinstit-brown/60 hover:border-cinstit-brown hover:text-cinstit-brown transition-colors flex items-center justify-center gap-2 font-medium"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Adauga varianta
+                      </Link>
+                    )}
                   </div>
                 )}
               </div>
@@ -683,6 +713,19 @@ export function ProductsListClient({
             }}
           />
         )}
+        <ConfirmDialog
+          open={!!confirmState}
+          title={confirmState?.title ?? ""}
+          description={confirmState?.description ?? ""}
+          confirmLabel={confirmState?.confirmLabel}
+          tone={confirmState?.tone}
+          pending={confirmPending}
+          onClose={() => {
+            if (confirmPending) return;
+            setConfirmState(null);
+          }}
+          onConfirm={handleConfirm}
+        />
       </AdminPanel>
     </AdminGrid>
   );

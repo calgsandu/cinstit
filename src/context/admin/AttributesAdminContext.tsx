@@ -5,7 +5,6 @@ import {
   useEffect,
   useContext,
   useMemo,
-  useRef,
   useState,
   useTransition,
   type ReactNode,
@@ -27,6 +26,8 @@ import {
   saveAttributeValueAction,
 } from "@/app/(admin)/dashboard/atribute/actions";
 import { toast } from "react-toastify";
+import { usePendingActionGuard } from "@/lib/hooks/usePendingActionGuard";
+import { useToggleList } from "@/lib/hooks/useToggleList";
 
 type ModalType = "attribute" | "value" | null;
 
@@ -134,7 +135,10 @@ export function AttributesAdminProvider({
   }, [initialAttributes]);
   const [searchTerm, setSearchTerm] = useState("");
   const [onlyInUse, setOnlyInUse] = useState(false);
-  const [expandedAttributeIds, setExpandedAttributeIds] = useState<string[]>([]);
+  const {
+    items: expandedAttributeIds,
+    toggleItem: toggleExpandedAttribute,
+  } = useToggleList<string>([]);
 
   const [modalType, setModalType] = useState<ModalType>(null);
   const [selectedAttributeId, setSelectedAttributeId] = useState<string | null>(
@@ -149,8 +153,7 @@ export function AttributesAdminProvider({
     defaultAttributeForm,
   );
   const [valueForm, setValueForm] = useState<ValueFormState>(defaultValueForm);
-  const [pendingActionKeys, setPendingActionKeys] = useState<string[]>([]);
-  const pendingActionKeysRef = useRef<Set<string>>(new Set());
+  const { isActionPending: isPending, runGuarded } = usePendingActionGuard();
 
   const selectedAttribute = useMemo(
     () => attributes.find((item) => item.id === selectedAttributeId) ?? null,
@@ -201,8 +204,7 @@ export function AttributesAdminProvider({
     id ? `${action}:${id}` : action;
 
   const isActionPending = (action: AttributesPendingAction, id?: string) =>
-    pendingActionKeysRef.current.has(getPendingKey(action, id)) ||
-    pendingActionKeys.includes(getPendingKey(action, id));
+    isPending(getPendingKey(action, id));
 
   const runWithPendingGuard = async <T,>(
     action: AttributesPendingAction,
@@ -210,25 +212,7 @@ export function AttributesAdminProvider({
     id?: string,
   ): Promise<T | null> => {
     const key = getPendingKey(action, id);
-    if (pendingActionKeysRef.current.has(key)) {
-      return null;
-    }
-    pendingActionKeysRef.current.add(key);
-    setPendingActionKeys((prev) => [...prev, key]);
-    try {
-      return await task();
-    } finally {
-      pendingActionKeysRef.current.delete(key);
-      setPendingActionKeys((prev) => prev.filter((item) => item !== key));
-    }
-  };
-
-  const toggleExpandedAttribute = (attributeId: string) => {
-    setExpandedAttributeIds((prev) =>
-      prev.includes(attributeId)
-        ? prev.filter((id) => id !== attributeId)
-        : [...prev, attributeId],
-    );
+    return runGuarded(key, task);
   };
 
   const closeModal = () => {

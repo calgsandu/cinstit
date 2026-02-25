@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { useAttributesAdmin } from "@/context/admin/AttributesAdminContext";
 import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 
@@ -109,25 +110,26 @@ export function AttributesAdminModals({ titleClassName }: AttributesAdminModalsP
                   >
                     Tip Valoare
                   </label>
-                  <select
+                  <AdminDropdown
                     value={attributeForm.valueType}
-                    onChange={(event) =>
+                    onChange={(value) =>
                       setAttributeForm((prev) => ({
                         ...prev,
-                        valueType: event.target.value as
+                        valueType: value as
                           | "text"
                           | "color"
                           | "number"
                           | "boolean",
                       }))
                     }
-                    className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium focus:outline-none focus:border-cinstit-brown"
-                  >
-                    <option value="text">Text</option>
-                    <option value="color">Culoare (HEX)</option>
-                    <option value="number">Numeric</option>
-                    <option value="boolean">Boolean (true/false)</option>
-                  </select>
+                    options={[
+                      { value: "text", label: "Text" },
+                      { value: "color", label: "Culoare (HEX)" },
+                      { value: "number", label: "Numeric" },
+                      { value: "boolean", label: "Boolean (true/false)" },
+                    ]}
+                    buttonClassName="w-full px-4 py-3 bg-white font-medium"
+                  />
                 </div>
                 <button
                   type="button"

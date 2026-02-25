@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
   ChevronUp,
@@ -23,19 +24,44 @@ import {
 import { formatDate } from "@/components/admin/users/utils";
 import { orderStatusMap } from "@/components/admin/orders/constants";
 import type { OrderStatus } from "@/components/admin/orders/types";
+import { EmptyState } from "@/components/admin/EmptyState";
+import { adminGhostButtonClass } from "@/components/admin/admin-ui";
 
 type UsersListItemsProps = {
   titleClassName: string;
 };
 
 export function UsersListItems({ titleClassName }: UsersListItemsProps) {
-  const { filteredUsers } = useUsersList();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { filteredUsers, setSearchTerm, setRoleFilter } = useUsersList();
+  const handleClearFilters = () => {
+    setSearchTerm("");
+    setRoleFilter("all");
+    router.replace(pathname);
+  };
 
   return (
     <div className="mt-6 space-y-4 md:flex-1 md:overflow-y-auto md:pr-2">
-      {filteredUsers.map((user) => (
-        <UserCard key={user.id} user={user} titleClassName={titleClassName} />
-      ))}
+      {filteredUsers.length === 0 ? (
+        <EmptyState
+          title="Nu exista utilizatori pentru filtrele curente."
+          description="Reseteaza filtrele pentru a vedea din nou toti utilizatorii."
+          action={
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className={adminGhostButtonClass}
+            >
+              Reseteaza filtrele
+            </button>
+          }
+        />
+      ) : (
+        filteredUsers.map((user) => (
+          <UserCard key={user.id} user={user} titleClassName={titleClassName} />
+        ))
+      )}
     </div>
   );
 }
@@ -101,9 +127,9 @@ function UserCard({ user, titleClassName }: UserCardProps) {
           <Link
             href={`/dashboard/utilizatori/${user.id}`}
             className={cn(
-              "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide",
+              "px-3 py-1 rounded-full text-sm font-bold",
               isExpanded
-                ? "bg-cinstit-secondary/20 text-cinstit-secondary"
+                ? "bg-cinstit-secondary text-cinstit-brown"
                 : "bg-cinstit-main text-cinstit-brown",
             )}
           >

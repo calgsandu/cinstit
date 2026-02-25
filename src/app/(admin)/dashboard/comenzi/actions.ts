@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import {
   getAdminOrderDetailsData,
@@ -9,8 +9,16 @@ import {
 } from "@/lib/services/admin-orders";
 import type { AdminOrder } from "@/components/admin/orders/types";
 import { parseOrThrow } from "@/lib/utils/normalizers";
+import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 
 const ordersPath = "/dashboard/comenzi";
+const mutationGuard = createAdminMutationGuard({
+  scope: "admin-orders",
+  maxPayloadBytes: 256 * 1024,
+  perClientMax: 25,
+  globalMax: 120,
+});
+const logAction = mutationGuard.log;
 
 const orderStatusSchema = z.enum([
   "in_asteptare",
@@ -65,6 +73,7 @@ const updateOrderDeliverySchema = z.object({
 const revalidateOrders = (orderId: number) => {
   revalidatePath(ordersPath);
   revalidatePath(`${ordersPath}/${orderId}`);
+  revalidateTag("admin-dashboard", "max");
 };
 
 const getOrderOrThrow = async (orderId: number): Promise<AdminOrder> => {
@@ -80,16 +89,37 @@ export const updateOrderStatusAction = async (payload: {
   status: z.infer<typeof orderStatusSchema>;
 }) => {
   const input = parseOrThrow(updateOrderStatusSchema, payload);
+  return mutationGuard.runIdempotent(
+    {
+      action: "updateOrderStatusAction",
+      payload: input,
+      rateLimitKey: String(input.orderId),
+    },
+    async () => {
+      try {
+        await updateAdminOrderStatus({
+          orderId: input.orderId,
+          status: input.status,
+        });
 
-  await updateAdminOrderStatus({
-    orderId: input.orderId,
-    status: input.status,
-  });
+        revalidateOrders(input.orderId);
 
-  revalidateOrders(input.orderId);
-
-  const order = await getOrderOrThrow(input.orderId);
-  return { ok: true as const, order };
+        const order = await getOrderOrThrow(input.orderId);
+        logAction("updateOrderStatus", "success", {
+          orderId: input.orderId,
+          status: input.status,
+        });
+        return { ok: true as const, order };
+      } catch (error) {
+        logAction("updateOrderStatus", "error", {
+          orderId: input.orderId,
+          status: input.status,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
 };
 
 export const updateOrderDeliveryAction = async (payload: {
@@ -102,19 +132,40 @@ export const updateOrderDeliveryAction = async (payload: {
   status: z.infer<typeof deliveryStatusSchema>;
 }) => {
   const input = parseOrThrow(updateOrderDeliverySchema, payload);
+  return mutationGuard.runIdempotent(
+    {
+      action: "updateOrderDeliveryAction",
+      payload: input,
+      rateLimitKey: String(input.orderId),
+    },
+    async () => {
+      try {
+        await upsertAdminOrderDelivery({
+          orderId: input.orderId,
+          metoda: input.metoda,
+          curier: input.curier,
+          telefon: input.telefon,
+          trackingCode: input.trackingCode,
+          cost: input.cost,
+          status: input.status,
+        });
 
-  await upsertAdminOrderDelivery({
-    orderId: input.orderId,
-    metoda: input.metoda,
-    curier: input.curier,
-    telefon: input.telefon,
-    trackingCode: input.trackingCode,
-    cost: input.cost,
-    status: input.status,
-  });
+        revalidateOrders(input.orderId);
 
-  revalidateOrders(input.orderId);
-
-  const order = await getOrderOrThrow(input.orderId);
-  return { ok: true as const, order };
+        const order = await getOrderOrThrow(input.orderId);
+        logAction("updateOrderDelivery", "success", {
+          orderId: input.orderId,
+          status: input.status,
+        });
+        return { ok: true as const, order };
+      } catch (error) {
+        logAction("updateOrderDelivery", "error", {
+          orderId: input.orderId,
+          status: input.status,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
 };

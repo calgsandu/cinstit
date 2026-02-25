@@ -132,6 +132,15 @@ const attributeUnitSchema = z.string().trim().max(20).optional();
 const attributeValueSlugSchema = nonEmptyStringSchema.max(100).regex(slugPattern);
 const priceValueSchema = z.coerce.number().positive().max(9999999999.99);
 const stockNoteSchema = z.string().trim().optional();
+const imageUrlSchema = z
+  .string()
+  .trim()
+  .url("URL-ul imaginii este invalid.")
+  .max(2048, "URL-ul imaginii este prea lung.");
+const MAX_WIZARD_VARIANTS = 50;
+const MAX_VARIANT_PRICES = 5;
+const MAX_VARIANT_IMAGES = 20;
+const MAX_VARIANT_ATTRIBUTES = 50;
 const paginationInputSchema = z.object({
   page: z.coerce.number().int().positive().optional(),
   pageSize: z.coerce.number().int().positive().optional(),
@@ -157,15 +166,19 @@ const saveWizardPayloadSchema = z.discriminatedUnion("mode", [
                 type: z.enum(["standard", "reducere", "promo"]),
               }),
             )
-            .min(1),
-          images: z.array(
+            .min(1)
+            .max(MAX_VARIANT_PRICES),
+          images: z
+            .array(
             z.object({
-              url: z.string().trim(),
+              url: imageUrlSchema,
               alt: altSchema,
               isPrimary: z.boolean(),
             }),
-          ),
-          attributes: z.array(
+            )
+            .max(MAX_VARIANT_IMAGES),
+          attributes: z
+            .array(
             z.object({
               attributeId: optionalPositiveIdSchema,
               value: z.string().optional(),
@@ -188,10 +201,12 @@ const saveWizardPayloadSchema = z.discriminatedUnion("mode", [
                 })
                 .optional(),
             }),
-          ),
+            )
+            .max(MAX_VARIANT_ATTRIBUTES),
         }),
       )
-      .min(1),
+      .min(1)
+      .max(MAX_WIZARD_VARIANTS),
   }),
   z.object({
     mode: z.literal("new"),
@@ -221,15 +236,19 @@ const saveWizardPayloadSchema = z.discriminatedUnion("mode", [
                 type: z.enum(["standard", "reducere", "promo"]),
               }),
             )
-            .min(1),
-          images: z.array(
+            .min(1)
+            .max(MAX_VARIANT_PRICES),
+          images: z
+            .array(
             z.object({
-              url: z.string().trim(),
+              url: imageUrlSchema,
               alt: altSchema,
               isPrimary: z.boolean(),
             }),
-          ),
-          attributes: z.array(
+            )
+            .max(MAX_VARIANT_IMAGES),
+          attributes: z
+            .array(
             z.object({
               attributeId: optionalPositiveIdSchema,
               value: z.string().optional(),
@@ -252,10 +271,12 @@ const saveWizardPayloadSchema = z.discriminatedUnion("mode", [
                 })
                 .optional(),
             }),
-          ),
+            )
+            .max(MAX_VARIANT_ATTRIBUTES),
         }),
       )
-      .min(1),
+      .min(1)
+      .max(MAX_WIZARD_VARIANTS),
   }),
 ]);
 const updateProductBasicSchema = z.object({
@@ -293,7 +314,7 @@ const adjustVariantStockSchema = z.object({
 const saveVariantImageSchema = z.object({
   variantId: positiveIdSchema,
   imageId: optionalPositiveIdSchema,
-  url: nonEmptyStringSchema,
+  url: imageUrlSchema,
   alt: altSchema,
   isPrimary: z.boolean(),
 });
@@ -554,6 +575,7 @@ const mapVariantRows = ({
       stock: latestStockByVariant.get(row.id) ?? 0,
       price: getActivePriceValue(variantPrices),
       sku: row.sku ?? "—",
+      status: row.deletedAt ? "Inactiv" : "Activ",
     });
     variantsByProduct.set(row.produsId, bucket);
   });
@@ -593,10 +615,7 @@ const buildProductsFromRows = async (
     })
     .from(varianteProduse)
     .where(
-      and(
-        inArray(varianteProduse.produsId, productIds),
-        isNull(varianteProduse.deletedAt),
-      ),
+      inArray(varianteProduse.produsId, productIds),
     );
 
   const variantIds = variantRows.map((row) => row.id);
@@ -1165,6 +1184,145 @@ export const softDeleteProduct = async (productId: number) => {
         }
       });
   });
+};
+
+export const restoreProduct = async (productId: number) => {
+  const parsedProductId = parseOrThrow(positiveIdSchema, productId);
+  await db.transaction(async (tx) => {
+    await tx
+      .update(produse)
+      .set({ deletedAt: null })
+      .where(and(eq(produse.id, parsedProductId), sql`${produse.deletedAt} is not null`))
+      .returning({ id: produse.id })
+      .then((rows) => {
+        if (!rows[0]) {
+          throw new Error("Produsul nu exista sau nu este sters.");
+        }
+      });
+
+    await tx
+      .update(varianteProduse)
+      .set({ deletedAt: null })
+      .where(
+        and(
+          eq(varianteProduse.produsId, parsedProductId),
+          sql`${varianteProduse.deletedAt} is not null`,
+        ),
+      );
+  });
+};
+
+export const hardDeleteProduct = async (productId: number) => {
+  const parsedProductId = parseOrThrow(positiveIdSchema, productId);
+
+  try {
+    await db
+      .delete(produse)
+      .where(and(eq(produse.id, parsedProductId), sql`${produse.deletedAt} is not null`))
+      .returning({ id: produse.id })
+      .then((rows) => {
+        if (!rows[0]) {
+          throw new Error(
+            "Produsul trebuie sa fie soft sters inainte de stergerea definitiva.",
+          );
+        }
+      });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as { code?: string }).code === "23503"
+    ) {
+      throw new Error(
+        "Produsul nu poate fi sters definitiv deoarece este referit in alte inregistrari.",
+      );
+    }
+    throw error;
+  }
+};
+
+export const softDeleteVariant = async (variantId: number) => {
+  const parsedVariantId = parseOrThrow(positiveIdSchema, variantId);
+  const deletedAt = nowIso();
+
+  const [updated] = await db
+    .update(varianteProduse)
+    .set({ deletedAt })
+    .where(and(eq(varianteProduse.id, parsedVariantId), isNull(varianteProduse.deletedAt)))
+    .returning({ id: varianteProduse.id });
+
+  if (!updated) {
+    throw new Error("Varianta nu exista sau este deja stearsa.");
+  }
+};
+
+export const restoreVariant = async (variantId: number) => {
+  const parsedVariantId = parseOrThrow(positiveIdSchema, variantId);
+  await db.transaction(async (tx) => {
+    const [variantRow] = await tx
+      .select({
+        id: varianteProduse.id,
+        productId: varianteProduse.produsId,
+        deletedAt: varianteProduse.deletedAt,
+      })
+      .from(varianteProduse)
+      .where(eq(varianteProduse.id, parsedVariantId))
+      .limit(1);
+
+    if (!variantRow || !variantRow.deletedAt) {
+      throw new Error("Varianta nu exista sau nu este stearsa.");
+    }
+
+    const [productRow] = await tx
+      .select({ deletedAt: produse.deletedAt })
+      .from(produse)
+      .where(eq(produse.id, variantRow.productId))
+      .limit(1);
+
+    if (!productRow) {
+      throw new Error("Produsul parinte nu exista.");
+    }
+    if (productRow.deletedAt) {
+      throw new Error(
+        "Nu poti restabili varianta cat timp produsul parinte este soft sters.",
+      );
+    }
+
+    await tx
+      .update(varianteProduse)
+      .set({ deletedAt: null })
+      .where(eq(varianteProduse.id, parsedVariantId));
+  });
+};
+
+export const hardDeleteVariant = async (variantId: number) => {
+  const parsedVariantId = parseOrThrow(positiveIdSchema, variantId);
+
+  try {
+    const [deleted] = await db
+      .delete(varianteProduse)
+      .where(and(eq(varianteProduse.id, parsedVariantId), sql`${varianteProduse.deletedAt} is not null`))
+      .returning({ id: varianteProduse.id });
+
+    if (!deleted) {
+      throw new Error(
+        "Varianta trebuie sa fie soft stearsa inainte de stergerea definitiva.",
+      );
+    }
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as { code?: string }).code === "23503"
+    ) {
+      throw new Error(
+        "Varianta nu poate fi stearsa definitiv deoarece este referita in alte inregistrari.",
+      );
+    }
+    throw error;
+  }
 };
 
 export const updateProductBasic = async (payload: {

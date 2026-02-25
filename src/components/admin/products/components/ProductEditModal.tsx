@@ -1,8 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
 import type { Product } from "@/components/admin/products/types";
+import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
+import {
+  AdminFormField,
+  adminInputClass,
+  adminPrimaryButtonClass,
+  adminSecondaryButtonClass,
+} from "@/components/admin/admin-ui";
+import { cn } from "@/lib/utils";
 
 type ProductEditModalProps = {
   product: Product;
@@ -38,20 +45,12 @@ export function ProductEditModal({
   const [isSaving, setSaving] = useState(false);
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-cinstit-secondary rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border-2 border-cinstit-brown shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-cinstit-brown/20 sticky top-0 bg-cinstit-secondary rounded-t-3xl">
-          <h2 className="text-2xl text-cinstit-brown font-anton">Editeaza produs</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-full hover:bg-cinstit-brown/10 text-cinstit-brown transition-colors"
-            disabled={isSaving}
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
+    <AccessibleDialog
+      title="Editeaza produs"
+      onClose={onClose}
+      titleClassName={cn("text-2xl", "font-anton")}
+      panelClassName="max-w-2xl"
+    >
         <form
           className="space-y-4 p-6"
           onSubmit={(e) => {
@@ -73,10 +72,10 @@ export function ProductEditModal({
             })();
           }}
         >
-          <label className="block text-sm font-medium text-cinstit-brown">
-            Nume produs *
+          <AdminFormField label="Nume produs" htmlFor="product-edit-name" required>
             <input
-              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+              id="product-edit-name"
+              className={adminInputClass}
               value={form.name}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, name: e.target.value }))
@@ -84,12 +83,12 @@ export function ProductEditModal({
               required
               maxLength={255}
             />
-          </label>
+          </AdminFormField>
 
-          <label className="block text-sm font-medium text-cinstit-brown">
-            Slug *
+          <AdminFormField label="Slug" htmlFor="product-edit-slug" required>
             <input
-              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3 font-mono"
+              id="product-edit-slug"
+              className={cn(adminInputClass, "font-mono")}
               value={form.slug}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, slug: e.target.value }))
@@ -97,12 +96,12 @@ export function ProductEditModal({
               required
               maxLength={255}
             />
-          </label>
+          </AdminFormField>
 
-          <label className="block text-sm font-medium text-cinstit-brown">
-            Descriere
+          <AdminFormField label="Descriere" htmlFor="product-edit-description">
             <textarea
-              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3 resize-none"
+              id="product-edit-description"
+              className={cn(adminInputClass, "resize-none")}
               value={form.description}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, description: e.target.value }))
@@ -110,24 +109,27 @@ export function ProductEditModal({
               rows={4}
               maxLength={5000}
             />
-          </label>
+          </AdminFormField>
 
-          <label className="block text-sm font-medium text-cinstit-brown">
-            Meta Title (SEO)
+          <AdminFormField label="Meta Title (SEO)" htmlFor="product-edit-meta-title">
             <input
-              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+              id="product-edit-meta-title"
+              className={adminInputClass}
               value={form.metaTitle}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, metaTitle: e.target.value }))
               }
               maxLength={255}
             />
-          </label>
+          </AdminFormField>
 
-          <label className="block text-sm font-medium text-cinstit-brown">
-            Meta Description (SEO)
+          <AdminFormField
+            label="Meta Description (SEO)"
+            htmlFor="product-edit-meta-description"
+          >
             <textarea
-              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3 resize-none"
+              id="product-edit-meta-description"
+              className={cn(adminInputClass, "resize-none")}
               value={form.metaDescription}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, metaDescription: e.target.value }))
@@ -135,12 +137,12 @@ export function ProductEditModal({
               rows={3}
               maxLength={500}
             />
-          </label>
+          </AdminFormField>
 
-          <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end border-t-2 border-cinstit-brown/20 sticky bottom-0 bg-cinstit-secondary">
+          <div className="sticky bottom-0 flex flex-col-reverse gap-3 border-t-2 border-cinstit-brown/20 bg-cinstit-secondary pt-4 sm:flex-row sm:justify-end">
             <button
               type="button"
-              className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
+              className={adminSecondaryButtonClass}
               onClick={onClose}
               disabled={isSaving}
             >
@@ -148,14 +150,13 @@ export function ProductEditModal({
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors disabled:opacity-60"
+              className={adminPrimaryButtonClass}
               disabled={isSaving || !form.name.trim() || !form.slug.trim()}
             >
               {isSaving ? "Se salveaza..." : "Salveaza modificarile"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AccessibleDialog>
   );
 }

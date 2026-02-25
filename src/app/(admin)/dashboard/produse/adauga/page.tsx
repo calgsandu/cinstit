@@ -1,8 +1,6 @@
-import { SuspenseSection } from "@/components/admin/SuspenseSection";
-import {
-  AddProductWizardClient,
-  AddProductWizardLoading,
-} from "@/components/admin/products/add/components/AddProductWizardClient";
+import { Suspense } from "react";
+import { AddProductWizardClient } from "@/components/admin/products/add/components/AddProductWizardClient";
+import { AdminRouteLoading } from "@/components/admin/AdminRouteLoading";
 import { getAddProductWizardData } from "@/lib/services/products";
 
 async function AddProductWizardSection() {
@@ -12,8 +10,8 @@ async function AddProductWizardSection() {
 
 export default function AddProductPage() {
   return (
-    <SuspenseSection fallback={<AddProductWizardLoading />}>
+    <Suspense fallback={<AdminRouteLoading />}>
       <AddProductWizardSection />
-    </SuspenseSection>
+    </Suspense>
   );
 }

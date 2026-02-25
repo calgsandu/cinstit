@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
   ChevronUp,
@@ -14,6 +15,8 @@ import { useOrdersList } from "@/context/admin/OrdersListContext";
 import { orderStatusMap } from "@/components/admin/orders/constants";
 import { formatDateTime, formatMoney } from "@/components/admin/orders/utils";
 import type { AdminOrder } from "@/components/admin/orders/types";
+import { EmptyState } from "@/components/admin/EmptyState";
+import { adminGhostButtonClass } from "@/components/admin/admin-ui";
 
 type OrdersListItemsProps = {
   titleClassName: string;
@@ -23,17 +26,46 @@ const computeItemsCount = (order: AdminOrder) =>
   order.items.reduce((sum, item) => sum + item.cantitate, 0);
 
 export function OrdersListItems({ titleClassName }: OrdersListItemsProps) {
-  const { sortedOrders } = useOrdersList();
+  const router = useRouter();
+  const pathname = usePathname();
+  const {
+    sortedOrders,
+    setSearchTerm,
+    setStatusFilter,
+    setDateFilter,
+  } = useOrdersList();
+  const handleClearFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("all");
+    setDateFilter("all");
+    router.replace(pathname);
+  };
 
   return (
     <div className="mt-6 space-y-4 md:flex-1 md:overflow-y-auto md:pr-2">
-      {sortedOrders.map((order) => (
-        <OrderCard
-          key={order.id}
-          order={order}
-          titleClassName={titleClassName}
+      {sortedOrders.length === 0 ? (
+        <EmptyState
+          title="Nu exista comenzi pentru filtrele curente."
+          description="Reseteaza filtrele pentru a vedea din nou toate comenzile."
+          action={
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className={adminGhostButtonClass}
+            >
+              Reseteaza filtrele
+            </button>
+          }
         />
-      ))}
+      ) : (
+        sortedOrders.map((order) => (
+          <OrderCard
+            key={order.id}
+            order={order}
+            titleClassName={titleClassName}
+          />
+        ))
+      )}
     </div>
   );
 }
@@ -106,9 +138,9 @@ function OrderCard({ order, titleClassName }: OrderCardProps) {
           <Link
             href={`/dashboard/comenzi/${order.id}`}
             className={cn(
-              "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide",
+              "px-3 py-1 rounded-full text-sm font-bold",
               isExpanded
-                ? "bg-cinstit-secondary/20 text-cinstit-secondary"
+                ? "bg-cinstit-secondary text-cinstit-brown"
                 : "bg-cinstit-main text-cinstit-brown",
             )}
           >

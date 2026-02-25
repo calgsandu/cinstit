@@ -4,34 +4,50 @@ import { revalidatePath } from "next/cache";
 import {
   adjustVariantStock,
   closeVariantPrice,
+  hardDeleteVariant,
   deleteVariantAttribute,
   deleteVariantImage,
-  getProductsListData,
+  hardDeleteProduct,
   getVariantDetailsById,
+  restoreProduct,
+  restoreVariant,
   saveVariantAttribute,
   saveVariantImage,
   saveVariantPrice,
   saveWizardProduct,
   softDeleteProduct,
+  softDeleteVariant,
   updateProductBasic,
   updateVariantMeta,
 } from "@/lib/services/products";
 import { parseOrThrow } from "@/lib/validations/admin-actions";
+import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { z } from "zod";
 
 const productsPath = "/dashboard/produse/vizualizare";
+const MAX_WIZARD_VARIANTS = 50;
+const MAX_VARIANT_PRICES = 5;
+const MAX_VARIANT_IMAGES = 20;
+const MAX_VARIANT_ATTRIBUTES = 50;
+const mutationGuard = createAdminMutationGuard({
+  scope: "admin-products",
+  maxPayloadBytes: 2 * 1024 * 1024,
+  perClientMax: 30,
+  globalMax: 160,
+});
+const logAction = mutationGuard.log;
 
 const revalidateProducts = () => {
   revalidatePath(productsPath);
   revalidatePath("/dashboard/produse/adauga");
 };
 
-const getProductsSnapshot = async () => {
-  revalidateProducts();
-  return getProductsListData();
-};
-
 const nonEmptyString = z.string().trim().min(1, "Camp obligatoriu.");
+const imageUrlSchema = z
+  .string()
+  .trim()
+  .url("URL-ul imaginii este invalid.")
+  .max(2048, "URL-ul imaginii este prea lung.");
 const positiveNumber = z.coerce.number().int().positive("ID invalid.");
 const slugString = z
   .string()
@@ -130,18 +146,33 @@ const saveWizardSchema = z.object({
               type: z.enum(["standard", "reducere", "promo"]),
             }),
           )
-          .min(1),
-        images: z.array(
+          .min(1)
+          .max(
+            MAX_VARIANT_PRICES,
+            `Maximum ${MAX_VARIANT_PRICES} preturi per varianta.`,
+          ),
+        images: z
+          .array(
           z.object({
-            url: z.string().trim(),
+            url: imageUrlSchema,
             alt: z.string().trim().max(255),
             isPrimary: z.boolean(),
           }),
-        ),
-        attributes: z.array(wizardAttributeItemSchema),
+          )
+          .max(
+            MAX_VARIANT_IMAGES,
+            `Maximum ${MAX_VARIANT_IMAGES} imagini per varianta.`,
+          ),
+        attributes: z
+          .array(wizardAttributeItemSchema)
+          .max(
+            MAX_VARIANT_ATTRIBUTES,
+            `Maximum ${MAX_VARIANT_ATTRIBUTES} atribute per varianta.`,
+          ),
       }),
     )
-    .min(1),
+    .min(1)
+    .max(MAX_WIZARD_VARIANTS, `Maximum ${MAX_WIZARD_VARIANTS} variante.`),
 });
 
 const updateProductSchema = z.object({
@@ -198,7 +229,7 @@ const stockSchema = z.object({
 const imageSchema = z.object({
   variantId: positiveNumber,
   imageId: positiveNumber.optional(),
-  url: nonEmptyString,
+  url: imageUrlSchema,
   alt: nonEmptyString.max(255),
   isPrimary: z.boolean(),
 });
@@ -267,36 +298,264 @@ const deleteAttributeSchema = z.object({
   variantId: positiveNumber,
   linkId: positiveNumber,
 });
+const deleteVariantSchema = z.object({
+  variantId: positiveNumber,
+});
 
 export const saveWizardProductAction = async (payload: unknown) => {
   const input = parseOrThrow(saveWizardSchema, payload);
-  const result = await saveWizardProduct(
-    input.mode === "existing"
-      ? {
-          mode: "existing",
-          productId: input.productId!,
-          variants: input.variants,
-        }
-      : {
-          mode: "new",
-          product: input.product!,
-          variants: input.variants,
-        },
+  return mutationGuard.runIdempotent(
+    {
+      action: "saveWizardProduct",
+      payload: input,
+      rateLimitKey: input.mode === "existing" ? String(input.productId ?? "existing") : "new",
+    },
+    async () => {
+      try {
+        const result = await saveWizardProduct(
+          input.mode === "existing"
+            ? {
+                mode: "existing",
+                productId: input.productId!,
+                variants: input.variants,
+              }
+            : {
+                mode: "new",
+                product: input.product!,
+                variants: input.variants,
+              },
+        );
+        revalidateProducts();
+        logAction("saveWizardProduct", "success", {
+          mode: input.mode,
+          variants: input.variants.length,
+          productId: result.productId,
+        });
+        return result;
+      } catch (error) {
+        logAction("saveWizardProduct", "error", {
+          mode: input.mode,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
   );
-  revalidateProducts();
-  return result;
 };
 
 export const updateProductBasicAction = async (payload: unknown) => {
   const input = parseOrThrow(updateProductSchema, payload);
-  await updateProductBasic(input);
-  return getProductsSnapshot();
+  await mutationGuard.enforce({
+    action: "updateProductBasic",
+    payload: input,
+    rateLimitKey: String(input.productId),
+  });
+  try {
+    await updateProductBasic(input);
+    revalidateProducts();
+    logAction("updateProductBasic", "success", { productId: input.productId });
+    return { ok: true as const, productId: input.productId };
+  } catch (error) {
+    logAction("updateProductBasic", "error", {
+      productId: input.productId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };
 
 export const softDeleteProductAction = async (payload: unknown) => {
   const input = parseOrThrow(deleteProductSchema, payload);
-  await softDeleteProduct(input.productId);
-  return getProductsSnapshot();
+  await mutationGuard.enforce({
+    action: "softDeleteProduct",
+    payload: input,
+    rateLimitKey: String(input.productId),
+  });
+  try {
+    await softDeleteProduct(input.productId);
+    revalidateProducts();
+    logAction("softDeleteProduct", "success", { productId: input.productId });
+    return { ok: true as const, productId: input.productId };
+  } catch (error) {
+    logAction("softDeleteProduct", "error", {
+      productId: input.productId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
+};
+
+export const softDeleteVariantAction = async (payload: unknown) => {
+  const input = parseOrThrow(deleteVariantSchema, payload);
+  await mutationGuard.enforce({
+    action: "softDeleteVariant",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await softDeleteVariant(input.variantId);
+    revalidateProducts();
+    logAction("softDeleteVariant", "success", { variantId: input.variantId });
+    return { ok: true as const, variantId: input.variantId };
+  } catch (error) {
+    logAction("softDeleteVariant", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
+};
+
+export const restoreVariantAction = async (payload: unknown) => {
+  const input = parseOrThrow(deleteVariantSchema, payload);
+  await mutationGuard.enforce({
+    action: "restoreVariant",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await restoreVariant(input.variantId);
+    revalidateProducts();
+    logAction("restoreVariant", "success", { variantId: input.variantId });
+    return { ok: true as const, variantId: input.variantId };
+  } catch (error) {
+    logAction("restoreVariant", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
+};
+
+export const hardDeleteVariantAction = async (payload: unknown) => {
+  const input = parseOrThrow(deleteVariantSchema, payload);
+  await mutationGuard.enforce({
+    action: "hardDeleteVariant",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await hardDeleteVariant(input.variantId);
+    revalidateProducts();
+    logAction("hardDeleteVariant", "success", { variantId: input.variantId });
+    return { ok: true as const, variantId: input.variantId };
+  } catch (error) {
+    logAction("hardDeleteVariant", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
+};
+
+export const softDeleteVariantDetailsAction = async (payload: unknown) => {
+  const input = parseOrThrow(deleteVariantSchema, payload);
+  await mutationGuard.enforce({
+    action: "softDeleteVariantDetails",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await softDeleteVariant(input.variantId);
+    logAction("softDeleteVariantDetails", "success", {
+      variantId: input.variantId,
+    });
+    return fetchVariantOrThrow(input.variantId);
+  } catch (error) {
+    logAction("softDeleteVariantDetails", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
+};
+
+export const restoreVariantDetailsAction = async (payload: unknown) => {
+  const input = parseOrThrow(deleteVariantSchema, payload);
+  await mutationGuard.enforce({
+    action: "restoreVariantDetails",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await restoreVariant(input.variantId);
+    logAction("restoreVariantDetails", "success", {
+      variantId: input.variantId,
+    });
+    return fetchVariantOrThrow(input.variantId);
+  } catch (error) {
+    logAction("restoreVariantDetails", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
+};
+
+export const hardDeleteVariantDetailsAction = async (payload: unknown) => {
+  const input = parseOrThrow(deleteVariantSchema, payload);
+  await mutationGuard.enforce({
+    action: "hardDeleteVariantDetails",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await hardDeleteVariant(input.variantId);
+    logAction("hardDeleteVariantDetails", "success", {
+      variantId: input.variantId,
+    });
+    revalidateProducts();
+    revalidatePath(`/dashboard/produse/variante/${input.variantId}`);
+    return { success: true };
+  } catch (error) {
+    logAction("hardDeleteVariantDetails", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
+};
+
+export const restoreProductAction = async (payload: unknown) => {
+  const input = parseOrThrow(deleteProductSchema, payload);
+  await mutationGuard.enforce({
+    action: "restoreProduct",
+    payload: input,
+    rateLimitKey: String(input.productId),
+  });
+  try {
+    await restoreProduct(input.productId);
+    revalidateProducts();
+    logAction("restoreProduct", "success", { productId: input.productId });
+    return { ok: true as const, productId: input.productId };
+  } catch (error) {
+    logAction("restoreProduct", "error", {
+      productId: input.productId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
+};
+
+export const hardDeleteProductAction = async (payload: unknown) => {
+  const input = parseOrThrow(deleteProductSchema, payload);
+  await mutationGuard.enforce({
+    action: "hardDeleteProduct",
+    payload: input,
+    rateLimitKey: String(input.productId),
+  });
+  try {
+    await hardDeleteProduct(input.productId);
+    revalidateProducts();
+    logAction("hardDeleteProduct", "success", { productId: input.productId });
+    return { ok: true as const, productId: input.productId };
+  } catch (error) {
+    logAction("hardDeleteProduct", "error", {
+      productId: input.productId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };
 
 const fetchVariantOrThrow = async (variantId: number) => {
@@ -311,48 +570,160 @@ const fetchVariantOrThrow = async (variantId: number) => {
 
 export const updateVariantMetaAction = async (payload: unknown) => {
   const input = parseOrThrow(variantMetaSchema, payload);
-  await updateVariantMeta(input);
-  return fetchVariantOrThrow(input.variantId);
+  await mutationGuard.enforce({
+    action: "updateVariantMeta",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await updateVariantMeta(input);
+    logAction("updateVariantMeta", "success", { variantId: input.variantId });
+    return fetchVariantOrThrow(input.variantId);
+  } catch (error) {
+    logAction("updateVariantMeta", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };
 
 export const saveVariantPriceAction = async (payload: unknown) => {
   const input = parseOrThrow(variantPriceSchema, payload);
-  await saveVariantPrice(input);
-  return fetchVariantOrThrow(input.variantId);
+  await mutationGuard.enforce({
+    action: "saveVariantPrice",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await saveVariantPrice(input);
+    logAction("saveVariantPrice", "success", { variantId: input.variantId });
+    return fetchVariantOrThrow(input.variantId);
+  } catch (error) {
+    logAction("saveVariantPrice", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };
 
 export const closeVariantPriceAction = async (payload: unknown) => {
   const input = parseOrThrow(closePriceSchema, payload);
-  await closeVariantPrice(input.priceId, input.variantId);
-  return fetchVariantOrThrow(input.variantId);
+  await mutationGuard.enforce({
+    action: "closeVariantPrice",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await closeVariantPrice(input.priceId, input.variantId);
+    logAction("closeVariantPrice", "success", { variantId: input.variantId });
+    return fetchVariantOrThrow(input.variantId);
+  } catch (error) {
+    logAction("closeVariantPrice", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };
 
 export const adjustVariantStockAction = async (payload: unknown) => {
   const input = parseOrThrow(stockSchema, payload);
-  await adjustVariantStock(input);
-  return fetchVariantOrThrow(input.variantId);
+  await mutationGuard.enforce({
+    action: "adjustVariantStock",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await adjustVariantStock(input);
+    logAction("adjustVariantStock", "success", { variantId: input.variantId });
+    return fetchVariantOrThrow(input.variantId);
+  } catch (error) {
+    logAction("adjustVariantStock", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };
 
 export const saveVariantImageAction = async (payload: unknown) => {
   const input = parseOrThrow(imageSchema, payload);
-  await saveVariantImage(input);
-  return fetchVariantOrThrow(input.variantId);
+  await mutationGuard.enforce({
+    action: "saveVariantImage",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await saveVariantImage(input);
+    logAction("saveVariantImage", "success", { variantId: input.variantId });
+    return fetchVariantOrThrow(input.variantId);
+  } catch (error) {
+    logAction("saveVariantImage", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };
 
 export const deleteVariantImageAction = async (payload: unknown) => {
   const input = parseOrThrow(deleteImageSchema, payload);
-  await deleteVariantImage(input.variantId, input.imageId);
-  return fetchVariantOrThrow(input.variantId);
+  await mutationGuard.enforce({
+    action: "deleteVariantImage",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await deleteVariantImage(input.variantId, input.imageId);
+    logAction("deleteVariantImage", "success", { variantId: input.variantId });
+    return fetchVariantOrThrow(input.variantId);
+  } catch (error) {
+    logAction("deleteVariantImage", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };
 
 export const saveVariantAttributeAction = async (payload: unknown) => {
   const input = parseOrThrow(attributeSchema, payload);
-  await saveVariantAttribute(input);
-  return fetchVariantOrThrow(input.variantId);
+  await mutationGuard.enforce({
+    action: "saveVariantAttribute",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await saveVariantAttribute(input);
+    logAction("saveVariantAttribute", "success", { variantId: input.variantId });
+    return fetchVariantOrThrow(input.variantId);
+  } catch (error) {
+    logAction("saveVariantAttribute", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };
 
 export const deleteVariantAttributeAction = async (payload: unknown) => {
   const input = parseOrThrow(deleteAttributeSchema, payload);
-  await deleteVariantAttribute(input.variantId, input.linkId);
-  return fetchVariantOrThrow(input.variantId);
+  await mutationGuard.enforce({
+    action: "deleteVariantAttribute",
+    payload: input,
+    rateLimitKey: String(input.variantId),
+  });
+  try {
+    await deleteVariantAttribute(input.variantId, input.linkId);
+    logAction("deleteVariantAttribute", "success", { variantId: input.variantId });
+    return fetchVariantOrThrow(input.variantId);
+  } catch (error) {
+    logAction("deleteVariantAttribute", "error", {
+      variantId: input.variantId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };

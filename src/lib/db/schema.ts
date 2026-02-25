@@ -75,7 +75,7 @@ export const itemeCos = pgTable(
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
       name: "iteme_cos_varianta_produs_id_variante_produse_id_fk",
-    }).onDelete("restrict"),
+    }).onDelete("cascade"),
     unique("iteme_cos_cos_id_varianta_produs_id_unique").on(
       table.cosId,
       table.variantaProdusId,
@@ -169,7 +169,7 @@ export const subcategorii = pgTable(
       columns: [table.categorieId],
       foreignColumns: [categorii.id],
       name: "subcategorii_categorie_id_categorii_id_fk",
-    }).onDelete("restrict"),
+    }).onDelete("cascade"),
     uniqueIndex("subcategorii_categorie_id_slug_unique")
       .on(table.categorieId, table.slug)
       .where(sql`${table.deletedAt} is null`),
@@ -275,7 +275,7 @@ export const dorinteItems = pgTable(
       columns: [table.variantaProdusId],
       foreignColumns: [varianteProduse.id],
       name: "dorinte_items_varianta_produs_id_variante_produse_id_fk",
-    }).onDelete("restrict"),
+    }).onDelete("cascade"),
     unique("dorinte_items_dorinte_id_varianta_produs_id_unique").on(
       table.dorinteId,
       table.variantaProdusId,
@@ -437,6 +437,10 @@ export const administrareStock = pgTable(
     index("administrare_stock_varianta_produs_id_idx").on(
       table.variantaProdusId,
     ),
+    index("administrare_stock_varianta_produs_id_created_at_idx").on(
+      table.variantaProdusId,
+      table.createdAt,
+    ),
     index("administrare_stock_comanda_id_idx").on(table.comandaId),
     foreignKey({
       columns: [table.variantaProdusId],
@@ -489,6 +493,8 @@ export const comenzi = pgTable(
     ),
     index("comenzi_user_id_idx").on(table.userId),
     index("comenzi_adresa_id_idx").on(table.adresaId),
+    index("comenzi_created_at_idx").on(table.createdAt),
+    index("comenzi_status_created_at_idx").on(table.status, table.createdAt),
     check(
       "comenzi_guest_consistency",
       sql`(
@@ -533,6 +539,10 @@ export const imaginiProduse = pgTable(
   },
   (table) => [
     index("imagini_produse_varianta_produs_id_idx").on(table.variantaProdusId),
+    index("imagini_produse_varianta_produs_id_created_at_idx").on(
+      table.variantaProdusId,
+      table.createdAt,
+    ),
     uniqueIndex("imagini_produse_principala_unique")
       .on(table.variantaProdusId)
       .where(sql`${table.estePrincipala} = true`),
@@ -561,6 +571,7 @@ export const plati = pgTable(
   (table) => [
     check("plati_valoare_nonnegative", sql`${table.valoare} is null or ${table.valoare} >= 0`),
     index("plati_comanda_id_idx").on(table.comandaId),
+    index("plati_comanda_id_created_at_idx").on(table.comandaId, table.createdAt),
     foreignKey({
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],

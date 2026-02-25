@@ -26,8 +26,16 @@ import {
   subcategoryAttributesSaveSchema,
   subcategorySaveSchema,
 } from "@/lib/validations/admin-actions";
+import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 
 const categoriesPath = "/dashboard/categorii";
+const mutationGuard = createAdminMutationGuard({
+  scope: "admin-categories",
+  maxPayloadBytes: 512 * 1024,
+  perClientMax: 30,
+  globalMax: 140,
+});
+const logAction = mutationGuard.log;
 
 const revalidateCategories = () => {
   revalidatePath(categoriesPath);
@@ -39,12 +47,27 @@ const getCategoriesSnapshot = async () => {
 };
 
 const runCategoryIdMutation = async (
+  mutationKey: string,
   rawId: string,
   mutation: (id: number) => Promise<void>,
 ) => {
   const parsedId = parseOrThrow(idActionSchema, rawId);
-  await mutation(parsedId);
-  return getCategoriesSnapshot();
+  await mutationGuard.enforce({
+    action: mutationKey,
+    payload: { id: parsedId },
+    rateLimitKey: String(parsedId),
+  });
+  try {
+    await mutation(parsedId);
+    logAction(mutationKey, "success", { id: parsedId });
+    return getCategoriesSnapshot();
+  } catch (error) {
+    logAction(mutationKey, "error", {
+      id: parsedId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };
 
 export const saveCategoryAction = async (payload: {
@@ -57,18 +80,36 @@ export const saveCategoryAction = async (payload: {
   metaDescription?: string;
 }) => {
   const input = parseOrThrow(categorySaveSchema, payload);
-
-  if (input.id) {
-    await updateCategory(input.id, input);
-  } else {
-    await createCategory(input);
-  }
-
-  return getCategoriesSnapshot();
+  const action = input.id ? "updateCategory" : "createCategory";
+  return mutationGuard.runIdempotent(
+    {
+      action: "saveCategoryAction",
+      payload: input,
+      rateLimitKey: String(input.id ?? "new"),
+    },
+    async () => {
+      try {
+        if (input.id) {
+          await updateCategory(input.id, input);
+        } else {
+          await createCategory(input);
+        }
+        logAction(action, "success", { id: input.id ?? null, slug: input.slug });
+        return getCategoriesSnapshot();
+      } catch (error) {
+        logAction(action, "error", {
+          id: input.id ?? null,
+          slug: input.slug,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
 };
 
 export const deleteCategoryAction = async (categoryId: string) => {
-  return runCategoryIdMutation(categoryId, deleteCategory);
+  return runCategoryIdMutation("deleteCategory", categoryId, deleteCategory);
 };
 
 export const saveSubcategoryAction = async (payload: {
@@ -80,45 +121,84 @@ export const saveSubcategoryAction = async (payload: {
   metaDescription?: string;
 }) => {
   const input = parseOrThrow(subcategorySaveSchema, payload);
-
-  if (input.id) {
-    await updateSubcategory(input.id, {
-      name: input.name,
-      slug: input.slug,
-      metaTitle: input.metaTitle,
-      metaDescription: input.metaDescription,
-    });
-  } else {
-    await createSubcategory({
-      categoryId: input.categoryId,
-      name: input.name,
-      slug: input.slug,
-      metaTitle: input.metaTitle,
-      metaDescription: input.metaDescription,
-    });
-  }
-
-  return getCategoriesSnapshot();
+  const action = input.id ? "updateSubcategory" : "createSubcategory";
+  return mutationGuard.runIdempotent(
+    {
+      action: "saveSubcategoryAction",
+      payload: input,
+      rateLimitKey: String(input.id ?? input.categoryId),
+    },
+    async () => {
+      try {
+        if (input.id) {
+          await updateSubcategory(input.id, {
+            name: input.name,
+            slug: input.slug,
+            metaTitle: input.metaTitle,
+            metaDescription: input.metaDescription,
+          });
+        } else {
+          await createSubcategory({
+            categoryId: input.categoryId,
+            name: input.name,
+            slug: input.slug,
+            metaTitle: input.metaTitle,
+            metaDescription: input.metaDescription,
+          });
+        }
+        logAction(action, "success", {
+          id: input.id ?? null,
+          categoryId: input.categoryId,
+          slug: input.slug,
+        });
+        return getCategoriesSnapshot();
+      } catch (error) {
+        logAction(action, "error", {
+          id: input.id ?? null,
+          categoryId: input.categoryId,
+          slug: input.slug,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
 };
 
 export const deleteSubcategoryAction = async (subcategoryId: string) => {
-  return runCategoryIdMutation(subcategoryId, deleteSubcategory);
+  return runCategoryIdMutation(
+    "deleteSubcategory",
+    subcategoryId,
+    deleteSubcategory,
+  );
 };
 
 export const restoreCategoryAction = async (categoryId: string) => {
-  return runCategoryIdMutation(categoryId, restoreCategory);
+  return runCategoryIdMutation("restoreCategory", categoryId, restoreCategory);
 };
 
 export const hardDeleteCategoryAction = async (categoryId: string) => {
-  return runCategoryIdMutation(categoryId, hardDeleteCategory);
+  return runCategoryIdMutation(
+    "hardDeleteCategory",
+    categoryId,
+    hardDeleteCategory,
+  );
 };
 
 export const restoreSubcategoryAction = async (subcategoryId: string) => {
-  return runCategoryIdMutation(subcategoryId, restoreSubcategory);
+  return runCategoryIdMutation(
+    "restoreSubcategory",
+    subcategoryId,
+    restoreSubcategory,
+  );
 };
 
 export const hardDeleteSubcategoryAction = async (subcategoryId: string) => {
-  return runCategoryIdMutation(subcategoryId, hardDeleteSubcategory);
+  return runCategoryIdMutation(
+    "hardDeleteSubcategory",
+    subcategoryId,
+    hardDeleteSubcategory,
+  );
 };
 
 export const saveSubcategoryAttributesAction = async (payload: {
@@ -133,12 +213,32 @@ export const saveSubcategoryAttributesAction = async (payload: {
     throw new Error("Unele atribute selectate nu mai sunt disponibile.");
   }
 
-  await upsertSubcategoryAttributes({
-    subcategoryId: input.subcategoryId,
-    attributeIds: existingIds,
-  });
-
-  return getCategoriesSnapshot();
+  return mutationGuard.runIdempotent(
+    {
+      action: "saveSubcategoryAttributesAction",
+      payload: input,
+      rateLimitKey: String(input.subcategoryId),
+    },
+    async () => {
+      try {
+        await upsertSubcategoryAttributes({
+          subcategoryId: input.subcategoryId,
+          attributeIds: existingIds,
+        });
+        logAction("saveSubcategoryAttributes", "success", {
+          subcategoryId: input.subcategoryId,
+          count: existingIds.length,
+        });
+        return getCategoriesSnapshot();
+      } catch (error) {
+        logAction("saveSubcategoryAttributes", "error", {
+          subcategoryId: input.subcategoryId,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
 };
 
 export const createAttributeAction = async (payload: {
@@ -150,16 +250,35 @@ export const createAttributeAction = async (payload: {
   values: { label: string; value: string; unit?: string; slug: string }[];
 }) => {
   const input = parseOrThrow(categoryAttributeCreateSchema, payload);
-  const createdAttributeId = await createAttribute(input);
-
-  const snapshot = await getCategoriesSnapshot();
-
-  return {
-    ...snapshot,
-    createdAttributeId: String(createdAttributeId),
-  };
+  return mutationGuard.runIdempotent(
+    {
+      action: "createAttributeAction",
+      payload: input,
+      rateLimitKey: input.slug,
+    },
+    async () => {
+      try {
+        const createdAttributeId = await createAttribute(input);
+        const snapshot = await getCategoriesSnapshot();
+        logAction("createAttribute", "success", {
+          createdAttributeId,
+          slug: input.slug,
+        });
+        return {
+          ...snapshot,
+          createdAttributeId: String(createdAttributeId),
+        };
+      } catch (error) {
+        logAction("createAttribute", "error", {
+          slug: input.slug,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
 };
 
 export const deleteAttributeAction = async (attributeId: string) => {
-  return runCategoryIdMutation(attributeId, deleteAttribute);
+  return runCategoryIdMutation("deleteAttribute", attributeId, deleteAttribute);
 };

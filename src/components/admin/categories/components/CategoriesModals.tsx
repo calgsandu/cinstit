@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { uploadImageFile } from "@/lib/client/upload-image";
 import { useCategories } from "@/context/admin/CategoriesContext";
 import { generateSlug } from "@/components/admin/categories/utils";
@@ -557,25 +558,26 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                     >
                       Tip valoare
                     </label>
-                    <select
+                    <AdminDropdown
                       value={newAttributeForm.valueType}
-                      onChange={(event) =>
+                      onChange={(value) =>
                         setNewAttributeForm((prev) => ({
                           ...prev,
-                          valueType: event.target.value as
+                          valueType: value as
                             | "text"
                             | "color"
                             | "number"
                             | "boolean",
                         }))
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown"
-                    >
-                      <option value="text">Text</option>
-                      <option value="color">Color (HEX)</option>
-                      <option value="number">Number</option>
-                      <option value="boolean">Boolean</option>
-                    </select>
+                      options={[
+                        { value: "text", label: "Text" },
+                        { value: "color", label: "Color (HEX)" },
+                        { value: "number", label: "Number" },
+                        { value: "boolean", label: "Boolean" },
+                      ]}
+                      buttonClassName="w-full px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm"
+                    />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">

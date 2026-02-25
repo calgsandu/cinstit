@@ -50,45 +50,45 @@ export function PaginationControls({
   const nextUrl = createPageUrl(pathname, searchParams, page + 1, totalPages);
 
   const buttonBaseClass =
-    "inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors";
+    "inline-flex w-full items-center justify-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-colors sm:w-auto sm:px-3 sm:text-sm";
 
   return (
     <div
       className={cn(
-        "rounded-2xl border border-cinstit-brown/15 bg-white/80 px-4 py-3",
+        "rounded-2xl border border-cinstit-brown/15 bg-white/80 px-3 py-3 sm:px-4",
         className,
       )}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm font-medium text-cinstit-brown/70">
+        <p className="text-sm font-medium text-cinstit-brown/70 text-center sm:text-left">
           Afisare {from}-{to} din {totalItems}
         </p>
 
-        <div className="flex items-center justify-between gap-2 sm:justify-end">
+        <div className="grid grid-cols-3 items-center gap-2 sm:flex sm:justify-end">
           {canGoPrev ? (
             <Link
               href={prevUrl}
               className={cn(
                 buttonBaseClass,
-                "border-cinstit-brown/25 text-cinstit-brown hover:bg-cinstit-highlight",
+                "border-cinstit-brown/25 text-cinstit-brown hover:bg-cinstit-highlight whitespace-nowrap",
               )}
             >
               <ChevronLeft className="h-4 w-4" />
-              Inapoi
+              <span className="hidden sm:inline">Inapoi</span>
             </Link>
           ) : (
             <span
               className={cn(
                 buttonBaseClass,
-                "cursor-not-allowed border-cinstit-brown/10 text-cinstit-brown/40",
+                "cursor-not-allowed border-cinstit-brown/10 text-cinstit-brown/40 whitespace-nowrap",
               )}
             >
               <ChevronLeft className="h-4 w-4" />
-              Inapoi
+              <span className="hidden sm:inline">Inapoi</span>
             </span>
           )}
 
-          <span className="min-w-24 text-center text-sm font-semibold text-cinstit-brown">
+          <span className="min-w-0 text-center text-xs font-semibold text-cinstit-brown sm:min-w-24 sm:text-sm">
             Pagina {page} / {Math.max(totalPages, 1)}
           </span>
 
@@ -97,20 +97,20 @@ export function PaginationControls({
               href={nextUrl}
               className={cn(
                 buttonBaseClass,
-                "border-cinstit-brown/25 text-cinstit-brown hover:bg-cinstit-highlight",
+                "border-cinstit-brown/25 text-cinstit-brown hover:bg-cinstit-highlight whitespace-nowrap",
               )}
             >
-              Inainte
+              <span className="hidden sm:inline">Inainte</span>
               <ChevronRight className="h-4 w-4" />
             </Link>
           ) : (
             <span
               className={cn(
                 buttonBaseClass,
-                "cursor-not-allowed border-cinstit-brown/10 text-cinstit-brown/40",
+                "cursor-not-allowed border-cinstit-brown/10 text-cinstit-brown/40 whitespace-nowrap",
               )}
             >
-              Inainte
+              <span className="hidden sm:inline">Inainte</span>
               <ChevronRight className="h-4 w-4" />
             </span>
           )}

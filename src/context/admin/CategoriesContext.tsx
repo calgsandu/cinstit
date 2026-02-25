@@ -5,7 +5,6 @@ import {
   useEffect,
   useContext,
   useMemo,
-  useRef,
   useState,
   useTransition,
   type ReactNode,
@@ -31,6 +30,8 @@ import {
   defaultNewAttributeForm,
   defaultSubcategoryForm,
 } from "@/context/admin/categories-shared";
+import { usePendingActionGuard } from "@/lib/hooks/usePendingActionGuard";
+import { useToggleList } from "@/lib/hooks/useToggleList";
 
 type CategoriesContextValue = {
   searchTerm: string;
@@ -113,7 +114,6 @@ export function CategoriesProvider({
   const [, startTransition] = useTransition();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [attributes, setAttributes] = useState<Attribute[]>(initialAttributes);
 
@@ -148,8 +148,7 @@ export function CategoriesProvider({
   const [newAttributeValueError, setNewAttributeValueError] = useState<
     string | null
   >(null);
-  const [pendingActionKeys, setPendingActionKeys] = useState<string[]>([]);
-  const pendingActionKeysRef = useRef<Set<string>>(new Set());
+  const { isActionPending: isPending, runGuarded } = usePendingActionGuard();
 
   const refreshPage = () => {
     startTransition(() => {
@@ -161,8 +160,7 @@ export function CategoriesProvider({
     id ? `${action}:${id}` : action;
 
   const isActionPending = (action: CategoriesPendingAction, id?: string) =>
-    pendingActionKeysRef.current.has(getPendingKey(action, id)) ||
-    pendingActionKeys.includes(getPendingKey(action, id));
+    isPending(getPendingKey(action, id));
 
   const runWithPendingGuard = async <T,>(
     action: CategoriesPendingAction,
@@ -170,24 +168,11 @@ export function CategoriesProvider({
     id?: string,
   ): Promise<T | null> => {
     const key = getPendingKey(action, id);
-    if (pendingActionKeysRef.current.has(key)) {
-      return null;
-    }
-    pendingActionKeysRef.current.add(key);
-    setPendingActionKeys((prev) => [...prev, key]);
-    try {
-      return await task();
-    } finally {
-      pendingActionKeysRef.current.delete(key);
-      setPendingActionKeys((prev) => prev.filter((item) => item !== key));
-    }
+    return runGuarded(key, task);
   };
 
-  const toggleCategory = (id: string) => {
-    setExpandedCategories((prev) =>
-      prev.includes(id) ? prev.filter((catId) => catId !== id) : [...prev, id],
-    );
-  };
+  const { items: expandedCategories, toggleItem: toggleCategory } =
+    useToggleList<string>([]);
 
   const filteredCategories = useMemo(
     () =>

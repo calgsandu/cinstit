@@ -4,12 +4,10 @@ import { cn } from "@/lib/utils";
 
 type AdminRouteLoadingProps = {
   title?: string;
-  subtitle?: string;
 };
 
 export function AdminRouteLoading({
   title = "Se incarca",
-  subtitle = "Asteapta putin",
 }: AdminRouteLoadingProps) {
   return (
     <AdminGrid>
@@ -18,7 +16,6 @@ export function AdminRouteLoading({
           <div className="flex flex-col items-center gap-3 text-cinstit-brown">
             <LoadingSpinner className="h-10 w-10 border-4" />
             <p className={cn("text-xl uppercase", "font-anton")}>{title}</p>
-            <p className="text-sm text-cinstit-brown/70 font-medium">{subtitle}</p>
           </div>
         </div>
       </AdminPanel>

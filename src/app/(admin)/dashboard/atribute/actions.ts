@@ -20,9 +20,17 @@ import {
   idActionSchema,
   parseOrThrow,
 } from "@/lib/validations/admin-actions";
+import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 
 const attributesPath = "/dashboard/atribute";
 const categoriesPath = "/dashboard/categorii";
+const mutationGuard = createAdminMutationGuard({
+  scope: "admin-attributes",
+  maxPayloadBytes: 512 * 1024,
+  perClientMax: 30,
+  globalMax: 140,
+});
+const logAction = mutationGuard.log;
 
 const revalidateAdminPages = () => {
   revalidatePath(attributesPath);
@@ -35,12 +43,27 @@ const getAttributesSnapshot = async () => {
 };
 
 const runAttributeIdMutation = async (
+  mutationKey: string,
   rawId: string,
   mutation: (id: number) => Promise<void>,
 ) => {
   const parsedId = parseOrThrow(idActionSchema, rawId);
-  await mutation(parsedId);
-  return getAttributesSnapshot();
+  await mutationGuard.enforce({
+    action: mutationKey,
+    payload: { id: parsedId },
+    rateLimitKey: String(parsedId),
+  });
+  try {
+    await mutation(parsedId);
+    logAction(mutationKey, "success", { id: parsedId });
+    return getAttributesSnapshot();
+  } catch (error) {
+    logAction(mutationKey, "error", {
+      id: parsedId,
+      message: error instanceof Error ? error.message : "unknown_error",
+    });
+    throw error;
+  }
 };
 
 export const saveAttributeAction = async (payload: {
@@ -52,26 +75,52 @@ export const saveAttributeAction = async (payload: {
   isVisible: boolean;
 }) => {
   const input = parseOrThrow(attributeSaveSchema, payload);
-
-  if (input.id) {
-    await updateAttribute(input.id, input);
-  } else {
-    await createAttribute(input);
-  }
-
-  return getAttributesSnapshot();
+  const action = input.id ? "updateAttribute" : "createAttribute";
+  return mutationGuard.runIdempotent(
+    {
+      action: "saveAttributeAction",
+      payload: input,
+      rateLimitKey: String(input.id ?? "new"),
+    },
+    async () => {
+      try {
+        if (input.id) {
+          await updateAttribute(input.id, input);
+        } else {
+          await createAttribute(input);
+        }
+        logAction(action, "success", { id: input.id ?? null, slug: input.slug });
+        return getAttributesSnapshot();
+      } catch (error) {
+        logAction(action, "error", {
+          id: input.id ?? null,
+          slug: input.slug,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
 };
 
 export const removeAttributeAction = async (attributeId: string) => {
-  return runAttributeIdMutation(attributeId, deleteAttribute);
+  return runAttributeIdMutation("removeAttribute", attributeId, deleteAttribute);
 };
 
 export const restoreAttributeAction = async (attributeId: string) => {
-  return runAttributeIdMutation(attributeId, restoreAttribute);
+  return runAttributeIdMutation(
+    "restoreAttribute",
+    attributeId,
+    restoreAttribute,
+  );
 };
 
 export const hardDeleteAttributeAction = async (attributeId: string) => {
-  return runAttributeIdMutation(attributeId, hardDeleteAttribute);
+  return runAttributeIdMutation(
+    "hardDeleteAttribute",
+    attributeId,
+    hardDeleteAttribute,
+  );
 };
 
 export const saveAttributeValueAction = async (payload: {
@@ -83,36 +132,71 @@ export const saveAttributeValueAction = async (payload: {
   slug: string;
 }) => {
   const input = parseOrThrow(attributeValueSaveSchema, payload);
-
-  if (input.id) {
-    await updateAttributeValue(input.id, {
-      attributeId: input.attributeId,
-      label: input.label,
-      value: input.value,
-      unit: input.unit,
-      slug: input.slug,
-    });
-  } else {
-    await createAttributeValue({
-      attributeId: input.attributeId,
-      label: input.label,
-      value: input.value,
-      unit: input.unit,
-      slug: input.slug,
-    });
-  }
-
-  return getAttributesSnapshot();
+  const action = input.id ? "updateAttributeValue" : "createAttributeValue";
+  return mutationGuard.runIdempotent(
+    {
+      action: "saveAttributeValueAction",
+      payload: input,
+      rateLimitKey: String(input.id ?? input.attributeId),
+    },
+    async () => {
+      try {
+        if (input.id) {
+          await updateAttributeValue(input.id, {
+            attributeId: input.attributeId,
+            label: input.label,
+            value: input.value,
+            unit: input.unit,
+            slug: input.slug,
+          });
+        } else {
+          await createAttributeValue({
+            attributeId: input.attributeId,
+            label: input.label,
+            value: input.value,
+            unit: input.unit,
+            slug: input.slug,
+          });
+        }
+        logAction(action, "success", {
+          id: input.id ?? null,
+          attributeId: input.attributeId,
+          slug: input.slug,
+        });
+        return getAttributesSnapshot();
+      } catch (error) {
+        logAction(action, "error", {
+          id: input.id ?? null,
+          attributeId: input.attributeId,
+          slug: input.slug,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
 };
 
 export const removeAttributeValueAction = async (valueId: string) => {
-  return runAttributeIdMutation(valueId, deleteAttributeValue);
+  return runAttributeIdMutation(
+    "removeAttributeValue",
+    valueId,
+    deleteAttributeValue,
+  );
 };
 
 export const restoreAttributeValueAction = async (valueId: string) => {
-  return runAttributeIdMutation(valueId, restoreAttributeValue);
+  return runAttributeIdMutation(
+    "restoreAttributeValue",
+    valueId,
+    restoreAttributeValue,
+  );
 };
 
 export const hardDeleteAttributeValueAction = async (valueId: string) => {
-  return runAttributeIdMutation(valueId, hardDeleteAttributeValue);
+  return runAttributeIdMutation(
+    "hardDeleteAttributeValue",
+    valueId,
+    hardDeleteAttributeValue,
+  );
 };

@@ -5,6 +5,8 @@ import {
   Tag,
   Trash2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Plus,
   Sparkles,
   Star,
@@ -16,14 +18,24 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { useAddProductWizard } from "@/components/admin/products/add/AddProductWizardContext";
 import { uploadImageFile } from "@/lib/client/upload-image";
 import { generateSlug } from "@/components/admin/products/utils";
 import type { VariantAttribute } from "@/components/admin/products/types";
+import { useAttributeOptionState } from "@/lib/hooks/useAttributeOptionState";
 
 export function StepVariants() {
   const { state, actions } = useAddProductWizard();
   const attributeOptions = actions.getAllowedAttributes();
+  const priceTypeOptions: Array<{
+    value: "standard" | "reducere" | "promo";
+    label: string;
+  }> = [
+    { value: "standard", label: "Standard" },
+    { value: "reducere", label: "Reducere" },
+    { value: "promo", label: "Promo" },
+  ];
   const [uploadingImageKey, setUploadingImageKey] = useState<string | null>(
     null,
   );
@@ -87,7 +99,7 @@ export function StepVariants() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {showValidationErrors && hasStep3Errors && (
         <div
           role="alert"
@@ -123,7 +135,7 @@ export function StepVariants() {
         >
           <div
             className={cn(
-              "w-full flex items-center justify-between px-6 py-4 transition-colors",
+              "w-full flex items-center justify-between px-4 md:px-6 py-3 md:py-4 transition-colors",
               state.expandedVariant === variant.id
                 ? "bg-cinstit-brown text-cinstit-secondary"
                 : "bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main",
@@ -136,11 +148,11 @@ export function StepVariants() {
                   state.expandedVariant === variant.id ? "" : variant.id,
                 )
               }
-              className="flex items-center justify-between gap-3 flex-1 text-left"
+              className="flex items-center justify-between gap-2 md:gap-3 flex-1 text-left"
             >
-              <div className="flex items-center gap-3">
-                <Tag className="w-5 h-5" strokeWidth={2.5} />
-                <span className={cn("text-lg", "font-anton")}>
+              <div className="flex items-center gap-2 md:gap-3 min-w-0">
+                <Tag className="w-4 h-4 md:w-5 md:h-5 shrink-0" strokeWidth={2.5} />
+                <span className={cn("text-base md:text-lg leading-tight break-words", "font-anton")}>
                   {variant.name?.trim()
                     ? variant.name
                     : `Varianta ${index + 1}`}
@@ -148,7 +160,7 @@ export function StepVariants() {
               </div>
               <ChevronDown
                 className={cn(
-                  "w-5 h-5 transition-transform",
+                  "w-4 h-4 md:w-5 md:h-5 transition-transform shrink-0",
                   state.expandedVariant === variant.id && "rotate-180",
                 )}
               />
@@ -165,7 +177,7 @@ export function StepVariants() {
           </div>
 
           {state.expandedVariant === variant.id && (
-            <div className="p-6 space-y-6">
+            <div className="p-4 md:p-6 space-y-5 md:space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
                   <label
@@ -281,7 +293,7 @@ export function StepVariants() {
                 >
                   Optiuni
                 </label>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-2.5 md:gap-3 justify-center md:justify-start">
                   <button
                     onClick={() =>
                       actions.updateVariant(variant.id, {
@@ -289,13 +301,13 @@ export function StepVariants() {
                       })
                     }
                     className={cn(
-                      "flex items-center gap-2 px-4 py-2 rounded-full border-2 font-bold transition-all",
+                      "w-full sm:w-auto min-w-[132px] md:min-w-0 justify-center flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-full border-2 font-bold transition-all text-base md:text-lg",
                       variant.isActive
                         ? "bg-green-500 border-green-500 text-white"
                         : "bg-white border-cinstit-brown/30 text-cinstit-brown",
                     )}
                   >
-                    <Eye className="w-4 h-4" />
+                    <Eye className="w-3.5 h-3.5 md:w-4 md:h-4" />
                     Activa
                   </button>
                   <button
@@ -305,13 +317,13 @@ export function StepVariants() {
                       })
                     }
                     className={cn(
-                      "flex items-center gap-2 px-4 py-2 rounded-full border-2 font-bold transition-all",
+                      "w-full sm:w-auto min-w-[132px] md:min-w-0 justify-center flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-full border-2 font-bold transition-all text-base md:text-lg",
                       variant.isNew
                         ? "bg-cinstit-blue border-cinstit-blue text-white"
                         : "bg-white border-cinstit-brown/30 text-cinstit-brown",
                     )}
                   >
-                    <Sparkles className="w-4 h-4" />
+                    <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4" />
                     Nou
                   </button>
                   <button
@@ -321,13 +333,13 @@ export function StepVariants() {
                       })
                     }
                     className={cn(
-                      "flex items-center gap-2 px-4 py-2 rounded-full border-2 font-bold transition-all",
+                      "w-full sm:w-auto min-w-[132px] md:min-w-0 justify-center flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-full border-2 font-bold transition-all text-base md:text-lg",
                       variant.isTop
                         ? "bg-cinstit-main border-cinstit-main text-cinstit-brown"
                         : "bg-white border-cinstit-brown/30 text-cinstit-brown",
                     )}
                   >
-                    <Star className="w-4 h-4" />
+                    <Star className="w-3.5 h-3.5 md:w-4 md:h-4" />
                     Top
                   </button>
                 </div>
@@ -377,7 +389,7 @@ export function StepVariants() {
                   {variant.prices.map((price) => (
                     <div
                       key={price.id}
-                      className="flex flex-wrap items-center gap-3"
+                      className="flex flex-col md:flex-row md:items-center gap-2.5 md:gap-3"
                     >
                       <input
                         type="number"
@@ -394,40 +406,32 @@ export function StepVariants() {
                           variantValidation.invalidPriceIds.has(price.id)
                         }
                         className={cn(
-                          "flex-1 min-w-[150px] px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none transition-colors",
+                          "w-full md:flex-1 md:min-w-[150px] px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none transition-colors",
                           showVariantErrors &&
                             variantValidation.invalidPriceIds.has(price.id)
                             ? "border-red-400 focus:border-red-500"
                             : "border-cinstit-brown/30 focus:border-cinstit-brown",
                         )}
                       />
-                      <select
-                        value={price.type}
-                        onChange={(e) =>
-                          actions.updatePrice(variant.id, price.id, {
-                            type: e.target.value as
-                              | "standard"
-                              | "reducere"
-                              | "promo",
-                          })
-                        }
-                        aria-invalid={
-                          showVariantErrors &&
-                          variantValidation.duplicatePriceTypes.has(price.type)
-                        }
-                        className={cn(
-                          "px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium focus:outline-none transition-colors",
-                          showVariantErrors &&
-                            variantValidation.duplicatePriceTypes.has(price.type)
-                            ? "border-red-400 focus:border-red-500"
-                            : "border-cinstit-brown/30 focus:border-cinstit-brown",
-                        )}
-                      >
-                        <option value="standard">Standard</option>
-                        <option value="reducere">Reducere</option>
-                        <option value="promo">Promo</option>
-                      </select>
-                      <span className="text-cinstit-brown font-bold">MDL</span>
+                      <div className="w-full md:min-w-[190px] md:w-auto">
+                        <AdminDropdown
+                          value={price.type}
+                          onChange={(value) =>
+                            actions.updatePrice(variant.id, price.id, {
+                              type: value as "standard" | "reducere" | "promo",
+                            })
+                          }
+                          options={priceTypeOptions}
+                          buttonClassName={cn(
+                            showVariantErrors &&
+                              variantValidation.duplicatePriceTypes.has(price.type) &&
+                              "border-red-400 focus:border-red-500",
+                          )}
+                        />
+                      </div>
+                      <span className="text-cinstit-brown/90 font-bold text-sm md:text-base self-end md:self-auto">
+                        MDL
+                      </span>
                       {variant.prices.length > 1 && (
                         <button
                           onClick={() =>
@@ -459,7 +463,7 @@ export function StepVariants() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
                   <label
                     className={cn("text-sm text-cinstit-brown block", "font-anton")}
                   >
@@ -468,7 +472,7 @@ export function StepVariants() {
                   <button
                     type="button"
                     onClick={() => setAttributeModalVariantId(variant.id)}
-                    className="flex items-center gap-2 px-4 py-2 border border-cinstit-brown/30 rounded-full text-cinstit-brown font-semibold hover:bg-cinstit-highlight transition-colors"
+                    className="w-fit flex items-center gap-2 px-4 py-2 border border-cinstit-brown/30 rounded-full text-cinstit-brown font-semibold hover:bg-cinstit-highlight transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                     Asociaza
@@ -520,9 +524,9 @@ export function StepVariants() {
                   {variant.images.map((image) => (
                     <div
                       key={image.id}
-                      className="flex flex-wrap items-center gap-3 p-4 bg-cinstit-secondary rounded-xl"
+                      className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 md:p-4 bg-cinstit-secondary rounded-xl"
                     >
-                      <div className="relative w-20 h-20 bg-gray-200 rounded-lg flex items-center justify-center overflow-hidden border-2 border-cinstit-brown/20">
+                      <div className="relative w-20 h-20 self-center sm:self-auto bg-gray-200 rounded-lg flex items-center justify-center overflow-hidden border-2 border-cinstit-brown/20">
                         {image.url ? (
                           <img
                             src={image.url}
@@ -533,7 +537,7 @@ export function StepVariants() {
                           <ImageIcon className="w-8 h-8 text-gray-400" />
                         )}
                       </div>
-                      <div className="flex-1 min-w-[200px] space-y-2">
+                      <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-2">
                         <input
                           type="text"
                           value={image.url}
@@ -602,7 +606,7 @@ export function StepVariants() {
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2">
                         <button
                           onClick={() =>
                             actions.setPrimaryImage(variant.id, image.id)
@@ -649,9 +653,9 @@ export function StepVariants() {
 
       <button
         onClick={actions.addVariant}
-        className="flex items-center gap-2 px-6 py-4 border-2 border-dashed border-cinstit-brown/30 rounded-2xl text-cinstit-brown/70 hover:border-cinstit-brown hover:text-cinstit-brown transition-colors w-full justify-center font-bold"
+        className="flex items-center gap-1.5 md:gap-2 px-4 md:px-6 py-3 md:py-4 border-2 border-dashed border-cinstit-brown/30 rounded-2xl text-cinstit-brown/70 hover:border-cinstit-brown hover:text-cinstit-brown transition-colors w-full justify-center font-bold text-base md:text-lg"
       >
-        <Plus className="w-5 h-5" strokeWidth={3} />
+        <Plus className="w-4 h-4 md:w-5 md:h-5" strokeWidth={3} />
         <span className={"font-anton"}>Adauga alta varianta</span>
       </button>
 
@@ -659,10 +663,11 @@ export function StepVariants() {
         <button
           onClick={() => actions.setCurrentStep(1)}
           className={cn(
-            "flex items-center gap-2 px-8 py-3 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-all duration-200",
+            "flex items-center gap-1.5 md:gap-2 px-5 md:px-8 py-2.5 md:py-3 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-all duration-200 text-base md:text-lg",
             "font-anton",
           )}
         >
+          <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" strokeWidth={3} />
           Inapoi
         </button>
         <button
@@ -679,7 +684,7 @@ export function StepVariants() {
             actions.setCurrentStep(3);
           }}
           className={cn(
-            "flex items-center gap-2 px-8 py-3 rounded-full font-bold transition-all duration-200",
+            "flex items-center gap-1.5 md:gap-2 px-5 md:px-8 py-2.5 md:py-3 rounded-full font-bold transition-all duration-200 text-base md:text-lg",
             "font-anton",
             hasStep3Errors
               ? "bg-gray-300 text-gray-700 hover:bg-gray-400"
@@ -687,6 +692,7 @@ export function StepVariants() {
           )}
         >
           Continua
+          <ChevronRight className="w-4 h-4 md:w-5 md:h-5" strokeWidth={3} />
         </button>
       </div>
 
@@ -734,15 +740,17 @@ function WizardAttributeModal({
   onClose: () => void;
   onSubmit: (attribute: VariantAttribute) => void;
 }) {
-  const [attributeSource, setAttributeSource] = useState<"existing" | "new">(
-    "existing",
-  );
-  const [valueSource, setValueSource] = useState<"existing" | "new">(
-    "existing",
-  );
-  const [attributeDisplayMode, setAttributeDisplayMode] = useState<
-    "all" | "linked" | "global"
-  >("all");
+  const {
+    attributeSource,
+    setAttributeSource,
+    valueSource,
+    setValueSource,
+    attributeDisplayMode,
+    setAttributeDisplayMode,
+    filteredAttributeOptions,
+    linkedAttributeOptions,
+    globalAttributeOptions,
+  } = useAttributeOptionState(attributeOptions);
   const [attributeId, setAttributeId] = useState<string>("");
   const [attributeName, setAttributeName] = useState("");
   const [attributeSlug, setAttributeSlug] = useState("");
@@ -757,21 +765,6 @@ function WizardAttributeModal({
   const [valueSlug, setValueSlug] = useState("");
   const [valueSlugEdited, setValueSlugEdited] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const filteredAttributeOptions = useMemo(() => {
-    return attributeOptions.filter((option) => {
-      if (attributeDisplayMode === "linked") return option.linkedToSubcategory;
-      if (attributeDisplayMode === "global") return !option.linkedToSubcategory;
-      return true;
-    });
-  }, [attributeDisplayMode, attributeOptions]);
-
-  const linkedAttributeOptions = filteredAttributeOptions.filter(
-    (option) => option.linkedToSubcategory,
-  );
-  const globalAttributeOptions = filteredAttributeOptions.filter(
-    (option) => !option.linkedToSubcategory,
-  );
 
   const currentAttributeOption =
     attributeSource === "existing"
@@ -980,47 +973,42 @@ function WizardAttributeModal({
 
                 <label className="block text-sm font-medium text-cinstit-brown">
                   Selecteaza atribut
-                  <select
-                    className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                    value={attributeId}
-                    onChange={(e) => {
-                      const nextAttributeId = e.target.value;
-                      const selected = attributeOptions.find(
-                        (item) => item.id === nextAttributeId,
-                      );
-                      setAttributeId(nextAttributeId);
-                      setAttributeName(selected?.name ?? "");
-                      setAttributeSlug(selected?.slug ?? "");
-                      setValueType(selected?.valueType ?? "text");
-                      setIsFilterable(selected?.isFilterable ?? true);
-                      setIsVisible(selected?.isVisible ?? true);
-                      setValueId("");
-                      setValueLabel("");
-                      setValue("");
-                      setValueSlug("");
-                      setValueSlugEdited(false);
-                    }}
-                  >
-                    <option value="">Alege atribut</option>
-                    {linkedAttributeOptions.length > 0 && (
-                      <optgroup label="Atribute din subcategorie">
-                        {linkedAttributeOptions.map((option) => (
-                          <option key={option.id} value={option.id}>
-                            {option.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {globalAttributeOptions.length > 0 && (
-                      <optgroup label="Atribute globale">
-                        {globalAttributeOptions.map((option) => (
-                          <option key={option.id} value={option.id}>
-                            {option.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                  </select>
+                  <div className="mt-1">
+                    <AdminDropdown
+                      value={attributeId}
+                      onChange={(nextAttributeId) => {
+                        const selected = attributeOptions.find(
+                          (item) => item.id === nextAttributeId,
+                        );
+                        setAttributeId(nextAttributeId);
+                        setAttributeName(selected?.name ?? "");
+                        setAttributeSlug(selected?.slug ?? "");
+                        setValueType(selected?.valueType ?? "text");
+                        setIsFilterable(selected?.isFilterable ?? true);
+                        setIsVisible(selected?.isVisible ?? true);
+                        setValueId("");
+                        setValueLabel("");
+                        setValue("");
+                        setValueSlug("");
+                        setValueSlugEdited(false);
+                      }}
+                      options={[
+                        { value: "", label: "Alege atribut" },
+                        ...linkedAttributeOptions.map((option) => ({
+                          value: option.id,
+                          label: option.name,
+                          group: "Atribute din subcategorie",
+                        })),
+                        ...globalAttributeOptions.map((option) => ({
+                          value: option.id,
+                          label: option.name,
+                          group: "Atribute globale",
+                        })),
+                      ]}
+                      placeholder="Alege atribut"
+                      buttonClassName="bg-white"
+                    />
+                  </div>
                 </label>
 
                 {filteredAttributeOptions.length === 0 && (
@@ -1056,20 +1044,23 @@ function WizardAttributeModal({
 
                 <label className="block text-sm font-medium text-cinstit-brown">
                   Tip valoare
-                  <select
-                    className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                    value={valueType}
-                    onChange={(e) =>
-                      setValueType(
-                        e.target.value as "text" | "color" | "number" | "boolean",
-                      )
-                    }
-                  >
-                    <option value="text">Text</option>
-                    <option value="color">Color</option>
-                    <option value="number">Number</option>
-                    <option value="boolean">Boolean</option>
-                  </select>
+                  <div className="mt-1">
+                    <AdminDropdown
+                      value={valueType}
+                      onChange={(value) =>
+                        setValueType(
+                          value as "text" | "color" | "number" | "boolean",
+                        )
+                      }
+                      options={[
+                        { value: "text", label: "Text" },
+                        { value: "color", label: "Color" },
+                        { value: "number", label: "Number" },
+                        { value: "boolean", label: "Boolean" },
+                      ]}
+                      buttonClassName="bg-white"
+                    />
+                  </div>
                 </label>
 
                 <div className="sm:col-span-2 flex gap-6 flex-wrap">
@@ -1133,30 +1124,33 @@ function WizardAttributeModal({
             {valueSource === "existing" && currentAttributeOption ? (
               <label className="block text-sm font-medium text-cinstit-brown">
                 Selecteaza valoare
-                <select
-                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                  value={valueId}
-                  onChange={(e) => {
-                    const nextValueId = e.target.value;
-                    const selected = currentAttributeOption.values.find(
-                      (item) => item.id === nextValueId,
-                    );
-                    setValueId(nextValueId);
-                    setValueLabel(selected?.label ?? "");
-                    setValue(selected?.value ?? "");
-                    setValueSlug(selected?.slug ?? "");
-                    setValueSlugEdited(true);
-                  }}
-                >
-                  <option value="">Alege valoare</option>
-                  {currentAttributeOption.values.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label === option.value
-                        ? option.value
-                        : `${option.label} (${option.value})`}
-                    </option>
-                  ))}
-                </select>
+                <div className="mt-1">
+                  <AdminDropdown
+                    value={valueId}
+                    onChange={(nextValueId) => {
+                      const selected = currentAttributeOption.values.find(
+                        (item) => item.id === nextValueId,
+                      );
+                      setValueId(nextValueId);
+                      setValueLabel(selected?.label ?? "");
+                      setValue(selected?.value ?? "");
+                      setValueSlug(selected?.slug ?? "");
+                      setValueSlugEdited(true);
+                    }}
+                    options={[
+                      { value: "", label: "Alege valoare" },
+                      ...currentAttributeOption.values.map((option) => ({
+                        value: option.id,
+                        label:
+                          option.label === option.value
+                            ? option.value
+                            : `${option.label} (${option.value})`,
+                      })),
+                    ]}
+                    placeholder="Alege valoare"
+                    buttonClassName="bg-white"
+                  />
+                </div>
               </label>
             ) : (
               <div className="grid gap-3 sm:grid-cols-3">

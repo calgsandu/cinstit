@@ -74,6 +74,7 @@ export type ProductVariant = {
   stock: number;
   price: number;
   sku: string;
+  status: "Activ" | "Inactiv";
 };
 
 export type Product = {

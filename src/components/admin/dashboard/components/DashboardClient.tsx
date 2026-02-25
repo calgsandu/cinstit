@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { AdminPanel } from "@/components/admin/AdminShell";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { useElementSize } from "@/lib/hooks/useElementSize";
 import {
   PieChart,
   Pie,
@@ -100,6 +100,23 @@ const formatOneDecimal = (value: number) =>
 const trendBadgeClass = (value: number) =>
   value >= 0 ? "text-green-600 bg-green-100" : "text-red-700 bg-red-100";
 
+function DashboardInlineLoading({
+  label,
+  spinnerClassName,
+}: {
+  label: string;
+  spinnerClassName?: string;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 text-cinstit-brown">
+      <LoadingSpinner className={spinnerClassName} />
+      <span className={cn("text-sm uppercase tracking-wide", "font-anton")}>
+        {label}
+      </span>
+    </div>
+  );
+}
+
 export function DashboardGraphs({
   revenueData,
   pieData,
@@ -107,62 +124,14 @@ export function DashboardGraphs({
 }: DashboardGraphsProps) {
   const pieTotal = Math.max(stats.topProductsTotal, 1);
   const hasSalesData = pieData.length > 0 && stats.topProductsTotal > 0;
-  const revenueChartRef = useRef<HTMLDivElement | null>(null);
-  const pieChartRef = useRef<HTMLDivElement | null>(null);
-  const [revenueChartSize, setRevenueChartSize] = useState({ width: 0, height: 0 });
-  const [pieChartSize, setPieChartSize] = useState({ width: 0, height: 0 });
-
-  useEffect(() => {
-    const revenueElement = revenueChartRef.current;
-    if (!revenueElement) return;
-
-    const updateRevenueSize = () => {
-      const rect = revenueElement.getBoundingClientRect();
-      setRevenueChartSize({
-        width: Math.max(Math.floor(rect.width), 0),
-        height: Math.max(Math.floor(rect.height), 0),
-      });
-    };
-
-    updateRevenueSize();
-
-    if (typeof ResizeObserver === "undefined") return;
-
-    const observer = new ResizeObserver(() => {
-      updateRevenueSize();
-    });
-
-    observer.observe(revenueElement);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const pieElement = pieChartRef.current;
-    if (!pieElement) return;
-
-    const updatePieSize = () => {
-      const rect = pieElement.getBoundingClientRect();
-      setPieChartSize({
-        width: Math.max(Math.floor(rect.width), 0),
-        height: Math.max(Math.floor(rect.height), 0),
-      });
-    };
-
-    updatePieSize();
-
-    if (typeof ResizeObserver === "undefined") return;
-
-    const observer = new ResizeObserver(() => {
-      updatePieSize();
-    });
-
-    observer.observe(pieElement);
-    return () => observer.disconnect();
-  }, []);
+  const { ref: revenueChartRef, size: revenueChartSize } =
+    useElementSize<HTMLDivElement>();
+  const { ref: pieChartRef, size: pieChartSize } =
+    useElementSize<HTMLDivElement>();
 
   return (
     <>
-      <AdminPanel className="p-4 overflow-hidden row-span-2 max-h-[500px]">
+      <AdminPanel className="row-span-2 overflow-hidden p-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
           <div>
             <h2 className={cn("text-2xl md:text-4xl uppercase text-cinstit-brown mb-1", "font-anton")}>
@@ -334,12 +303,7 @@ function DashboardCardSkeleton({ className }: { className?: string }) {
         className,
       )}
     >
-      <div className="flex flex-col items-center gap-3 text-cinstit-brown">
-        <LoadingSpinner />
-        <span className={cn("text-xs uppercase tracking-wide", "font-anton")}>
-          Se incarca
-        </span>
-      </div>
+      <DashboardInlineLoading label="Se incarca" />
     </div>
   );
 }
@@ -479,14 +443,12 @@ export function DashboardStatsCards({ stats }: DashboardStatsCardsProps) {
 export function DashboardGraphsSkeleton() {
   return (
     <>
-      <AdminPanel className="p-4 overflow-hidden row-span-2 max-h-[500px]">
+      <AdminPanel className="row-span-2 overflow-hidden p-4">
         <div className="h-full min-h-[250px] flex items-center justify-center">
-          <div className="flex flex-col items-center gap-3 text-cinstit-brown">
-            <LoadingSpinner className="h-9 w-9 border-4" />
-            <span className={cn("text-sm uppercase tracking-wide", "font-anton")}>
-              Se incarca
-            </span>
-          </div>
+          <DashboardInlineLoading
+            label="Se incarca"
+            spinnerClassName="h-9 w-9 border-4"
+          />
         </div>
       </AdminPanel>
 
@@ -498,12 +460,10 @@ export function DashboardGraphsSkeleton() {
         )}
       >
         <div className="h-full min-h-[320px] flex items-center justify-center">
-          <div className="flex flex-col items-center gap-3 text-cinstit-brown">
-            <LoadingSpinner className="h-9 w-9 border-4" />
-            <span className={cn("text-sm uppercase tracking-wide", "font-anton")}>
-              Se incarca datele
-            </span>
-          </div>
+          <DashboardInlineLoading
+            label="Se incarca datele"
+            spinnerClassName="h-9 w-9 border-4"
+          />
         </div>
       </div>
     </>

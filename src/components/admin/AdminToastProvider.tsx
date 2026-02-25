@@ -16,8 +16,9 @@ export function AdminToastProvider() {
       theme="light"
       transition={Slide}
       icon={false}
-      toastClassName={() => "admin-toast"}
-      bodyClassName={() => "admin-toast-body"}
+      toastClassName={(context) =>
+        `admin-toast admin-toast--${context?.type ?? "default"}`
+      }
       progressClassName="admin-toast-progress"
     />
   );

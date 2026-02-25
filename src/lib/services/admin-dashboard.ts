@@ -1,5 +1,5 @@
 import { pool } from "@/lib/db";
-import { cache } from "react";
+import { unstable_cache } from "next/cache";
 
 type DashboardChartPoint = {
   name: string;
@@ -74,7 +74,7 @@ const percentChange = (current: number, previous: number) => {
   return ((current - previous) / previous) * 100;
 };
 
-export const getAdminDashboardData = cache(async (): Promise<AdminDashboardData> => {
+const getAdminDashboardDataUncached = async (): Promise<AdminDashboardData> => {
   const now = new Date();
   const todayStart = startOfUtcDay(now);
   const sevenDayStart = addUtcDays(todayStart, -6);
@@ -297,4 +297,13 @@ export const getAdminDashboardData = cache(async (): Promise<AdminDashboardData>
     pieData,
     stats,
   };
-});
+};
+
+export const getAdminDashboardData = unstable_cache(
+  getAdminDashboardDataUncached,
+  ["admin-dashboard:data"],
+  {
+    revalidate: 60,
+    tags: ["admin-dashboard"],
+  },
+);

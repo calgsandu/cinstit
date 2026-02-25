@@ -1,5 +1,5 @@
+import { Suspense } from "react";
 import { AdminGrid } from "@/components/admin/AdminShell";
-import { SuspenseSection } from "@/components/admin/SuspenseSection";
 import {
   DashboardGraphs,
   DashboardGraphsSkeleton,
@@ -47,13 +47,13 @@ async function DashboardStatsCardsSection() {
 export default function DashboardPage() {
   return (
     <AdminGrid>
-      <SuspenseSection fallback={<DashboardGraphsSkeleton />}>
+      <Suspense fallback={<DashboardGraphsSkeleton />}>
         <DashboardGraphsSection />
-      </SuspenseSection>
+      </Suspense>
 
-      <SuspenseSection fallback={<DashboardStatsCardsSkeleton />}>
+      <Suspense fallback={<DashboardStatsCardsSkeleton />}>
         <DashboardStatsCardsSection />
-      </SuspenseSection>
+      </Suspense>
     </AdminGrid>
   );
 }

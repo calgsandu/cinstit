@@ -178,6 +178,10 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     hasValidPreselect && initialStep !== 1
       ? (data.existingProducts.find((p) => p.id === productIdParam)?.name ?? "")
       : "";
+  const preselectedProductBrand =
+    hasValidPreselect && initialStep !== 1
+      ? (data.existingProducts.find((p) => p.id === productIdParam)?.brand ?? "")
+      : "";
 
   const [currentStep, setCurrentStep] = useState<Step>(() =>
     hasValidPreselect ? initialStep : 1,
@@ -189,7 +193,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
   const [selectedProductId, setSelectedProductId] = useState<string>(() =>
     hasValidPreselect ? (productIdParam as string) : "",
   );
-  const [productDropdownOpen, setProductDropdownOpen] = useState(false);
+  const [productDropdownOpen, setProductDropdownOpenRaw] = useState(false);
 
   const [productName, setProductName] = useState("");
   const [productDescription, setProductDescription] = useState("");
@@ -202,9 +206,53 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
   const [brandOptions, setBrandOptions] = useState<BrandOption[]>(data.brands);
   const [selectedBrand, setSelectedBrand] = useState("");
   const [newBrandName, setNewBrandName] = useState("");
-  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
-  const [subcategoryDropdownOpen, setSubcategoryDropdownOpen] = useState(false);
-  const [brandDropdownOpen, setBrandDropdownOpen] = useState(false);
+  const [categoryDropdownOpen, setCategoryDropdownOpenRaw] = useState(false);
+  const [subcategoryDropdownOpen, setSubcategoryDropdownOpenRaw] = useState(false);
+  const [brandDropdownOpen, setBrandDropdownOpenRaw] = useState(false);
+
+  const setProductDropdownOpen = useCallback((open: boolean) => {
+    if (open) {
+      setProductDropdownOpenRaw(true);
+      setCategoryDropdownOpenRaw(false);
+      setSubcategoryDropdownOpenRaw(false);
+      setBrandDropdownOpenRaw(false);
+      return;
+    }
+    setProductDropdownOpenRaw(false);
+  }, []);
+
+  const setCategoryDropdownOpen = useCallback((open: boolean) => {
+    if (open) {
+      setCategoryDropdownOpenRaw(true);
+      setProductDropdownOpenRaw(false);
+      setSubcategoryDropdownOpenRaw(false);
+      setBrandDropdownOpenRaw(false);
+      return;
+    }
+    setCategoryDropdownOpenRaw(false);
+  }, []);
+
+  const setSubcategoryDropdownOpen = useCallback((open: boolean) => {
+    if (open) {
+      setSubcategoryDropdownOpenRaw(true);
+      setProductDropdownOpenRaw(false);
+      setCategoryDropdownOpenRaw(false);
+      setBrandDropdownOpenRaw(false);
+      return;
+    }
+    setSubcategoryDropdownOpenRaw(false);
+  }, []);
+
+  const setBrandDropdownOpen = useCallback((open: boolean) => {
+    if (open) {
+      setBrandDropdownOpenRaw(true);
+      setProductDropdownOpenRaw(false);
+      setCategoryDropdownOpenRaw(false);
+      setSubcategoryDropdownOpenRaw(false);
+      return;
+    }
+    setBrandDropdownOpenRaw(false);
+  }, []);
 
   const [variants, setVariants] = useState<Variant[]>([
     {
@@ -212,7 +260,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
       name: preselectedProductName,
       slug: preselectedProductName ? generateSlug(preselectedProductName) : "",
       slugEdited: false,
-      sku: "",
+      sku: preselectedProductName
+        ? generateSku(preselectedProductBrand, preselectedProductName)
+        : "",
       skuEdited: false,
       isActive: true,
       isNew: false,
@@ -225,14 +275,36 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
   ]);
   const [expandedVariant, setExpandedVariant] = useState<string>("1");
 
+  const createDefaultVariant = useCallback(
+    (baseName: string, brandName: string): Variant => ({
+      id: nextId(),
+      name: baseName,
+      slug: baseName ? generateSlug(baseName) : "",
+      slugEdited: false,
+      sku: baseName ? generateSku(brandName, baseName) : "",
+      skuEdited: false,
+      isActive: true,
+      isNew: false,
+      isTop: false,
+      prices: [{ id: nextId(), value: "", type: "standard" }],
+      images: [],
+      stock: "",
+      attributes: [],
+    }),
+    [nextId],
+  );
+
   const getSelectedProduct = useCallback(
     () => data.existingProducts.find((p) => p.id === selectedProductId),
     [data.existingProducts, selectedProductId],
   );
 
   const getSelectedBrandName = useCallback(
-    () => brandOptions.find((b) => b.id === selectedBrand)?.name ?? "",
-    [brandOptions, selectedBrand],
+    () =>
+      productMode === "existing"
+        ? (getSelectedProduct()?.brand?.trim() ?? "")
+        : (brandOptions.find((b) => b.id === selectedBrand)?.name ?? ""),
+    [brandOptions, getSelectedProduct, productMode, selectedBrand],
   );
 
   const getBaseVariantName = useCallback(
@@ -259,6 +331,46 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
       linkedToSubcategory: linkedIds.has(attribute.id),
     }));
   }, [data.attributes, data.attributesBySubcategory, getCurrentSubcategoryId]);
+
+  const baseVariantName = getBaseVariantName();
+  const resolvedBrandName = getSelectedBrandName();
+  const variantSourceKey =
+    productMode === "existing" ? `existing:${selectedProductId}` : "new";
+  const lastVariantSourceKeyRef = useRef(variantSourceKey);
+
+  useEffect(() => {
+    if (lastVariantSourceKeyRef.current === variantSourceKey) return;
+    lastVariantSourceKeyRef.current = variantSourceKey;
+
+    const nextVariant = createDefaultVariant(baseVariantName, resolvedBrandName);
+    // Reset variants whenever source context changes (new/existing or selected product).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setVariants([nextVariant]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setExpandedVariant(nextVariant.id);
+  }, [
+    baseVariantName,
+    createDefaultVariant,
+    resolvedBrandName,
+    variantSourceKey,
+  ]);
+
+  useEffect(() => {
+    // Keep auto-generated SKU in sync with brand changes for variants not manually edited.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setVariants((prev) =>
+      prev.map((variant) =>
+        variant.skuEdited
+          ? variant
+          : {
+              ...variant,
+              sku: variant.name.trim()
+                ? generateSku(resolvedBrandName, variant.name)
+                : "",
+            },
+      ),
+    );
+  }, [resolvedBrandName]);
 
   useEffect(() => {
     const availableAttributeIds = new Set(
@@ -302,24 +414,10 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
 
   const addVariant = useCallback(() => {
     const baseName = getBaseVariantName();
-    const newVariant: Variant = {
-      id: nextId(),
-      name: baseName,
-      slug: baseName ? generateSlug(baseName) : "",
-      slugEdited: false,
-      sku: baseName ? generateSku(getSelectedBrandName(), baseName) : "",
-      skuEdited: false,
-      isActive: true,
-      isNew: false,
-      isTop: false,
-      prices: [{ id: nextId(), value: "", type: "standard" }],
-      images: [],
-      stock: "",
-      attributes: [],
-    };
+    const newVariant = createDefaultVariant(baseName, getSelectedBrandName());
     setVariants((prev) => [...prev, newVariant]);
     setExpandedVariant(newVariant.id);
-  }, [getBaseVariantName, getSelectedBrandName, nextId]);
+  }, [createDefaultVariant, getBaseVariantName, getSelectedBrandName]);
 
   const removeVariant = useCallback((variantId: string) => {
     setVariants((prev) => {

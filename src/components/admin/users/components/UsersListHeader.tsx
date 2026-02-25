@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { StatChip } from "@/components/admin/StatChip";
 import { useUsersList } from "@/context/admin/UsersListContext";
+import { adminSubtitleClass, adminTitleClass } from "@/components/admin/admin-ui";
 
 type UsersListHeaderProps = {
   titleClassName: string;
@@ -12,18 +13,18 @@ export function UsersListHeader({ titleClassName }: UsersListHeaderProps) {
   const { stats } = useUsersList();
 
   return (
-    <header className="grid grid-cols-12 gap-6 pb-2">
+    <header className="grid grid-cols-12 gap-3 sm:gap-6 pb-1 sm:pb-2">
       <div className="col-span-12 lg:col-span-5">
-        <h1 className={cn("text-3xl text-cinstit-brown mb-1", titleClassName)}>
+        <h1 className={cn(adminTitleClass, titleClassName)}>
           Utilizatori
         </h1>
-        <p className="text-cinstit-brown/70 font-medium">
+        <p className={adminSubtitleClass}>
           Gestioneaza clientii, rolurile si activitatea
         </p>
       </div>
 
       <div className="col-span-12 lg:col-span-7">
-        <div className="grid grid-cols-3 max-[560px]:grid-cols-1 gap-2 w-full lg:max-w-[560px] lg:ml-auto">
+        <div className="grid grid-cols-3 gap-1 sm:gap-2 w-full lg:max-w-[560px] lg:ml-auto">
           <StatChip label="Total" value={stats.total.toString()} />
           <StatChip label="Admini" value={stats.admins.toString()} />
           <StatChip

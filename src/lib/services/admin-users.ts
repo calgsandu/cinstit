@@ -61,6 +61,21 @@ type UsersTableRef = {
   tableName: string;
 };
 
+type OrderBaseRow = {
+  id: number;
+  userId: string | null;
+  emailVizitator: string | null;
+  telefon: string | null;
+  esteGuest: boolean | null;
+  subtotal: string | null;
+  taxa: string | null;
+  discount: string | null;
+  total: string | null;
+  status: string | null;
+  createdAt: string | null;
+  adresaId: number;
+};
+
 const paginationInputSchema = z.object({
   page: z.coerce.number().int().positive().optional(),
   pageSize: z.coerce.number().int().positive().optional(),
@@ -72,6 +87,15 @@ const setBannedInputSchema = z.object({
   userId: userIdSchema,
   banned: z.boolean(),
 });
+const USERS_METADATA_CACHE_TTL_MS = 5 * 60 * 1000;
+const USERS_LIST_MAX_ORDERS_PER_USER = 5;
+let usersTableRefCache:
+  | { value: UsersTableRef | null; expiresAt: number }
+  | null = null;
+const usersTableColumnsCache = new Map<
+  string,
+  { columns: Set<string>; expiresAt: number }
+>();
 
 const quoteIdentifier = (value: string) => `"${value.replaceAll('"', '""')}"`;
 
@@ -96,7 +120,37 @@ const normalizeRole = (value?: string | null): UserRole => {
   return "user";
 };
 
+const getUsersTableColumns = async (schemaName: string, tableName: string) => {
+  const tableKey = `${schemaName}.${tableName}`;
+  const now = Date.now();
+  const cached = usersTableColumnsCache.get(tableKey);
+  if (cached && cached.expiresAt > now) {
+    return cached.columns;
+  }
+
+  const columnsResult = await pool.query<{ column_name: string }>(
+    `
+      select column_name
+      from information_schema.columns
+      where table_schema = $1 and table_name = $2
+    `,
+    [schemaName, tableName],
+  );
+  const columns = new Set(columnsResult.rows.map((row) => row.column_name));
+  usersTableColumnsCache.set(tableKey, {
+    columns,
+    expiresAt: now + USERS_METADATA_CACHE_TTL_MS,
+  });
+
+  return columns;
+};
+
 const resolveUsersTable = async (): Promise<UsersTableRef | null> => {
+  const now = Date.now();
+  if (usersTableRefCache && usersTableRefCache.expiresAt > now) {
+    return usersTableRefCache.value;
+  }
+
   const configuredUsersTable = process.env.NEON_USERS_TABLE?.trim();
   if (configuredUsersTable) {
     const existsResult = await pool.query<{ exists: boolean }>(
@@ -104,7 +158,12 @@ const resolveUsersTable = async (): Promise<UsersTableRef | null> => {
       [configuredUsersTable],
     );
     if (existsResult.rows[0]?.exists) {
-      return splitTableName(configuredUsersTable);
+      const resolved = splitTableName(configuredUsersTable);
+      usersTableRefCache = {
+        value: resolved,
+        expiresAt: now + USERS_METADATA_CACHE_TTL_MS,
+      };
+      return resolved;
     }
   }
 
@@ -122,9 +181,13 @@ const resolveUsersTable = async (): Promise<UsersTableRef | null> => {
   `);
 
   const tableName = tableResult.rows[0]?.table_name;
-  if (!tableName) return null;
+  const resolved = tableName ? splitTableName(tableName) : null;
+  usersTableRefCache = {
+    value: resolved,
+    expiresAt: now + USERS_METADATA_CACHE_TTL_MS,
+  };
 
-  return splitTableName(tableName);
+  return resolved;
 };
 
 const getUserByIdRow = async (userId: string): Promise<NeonUserRow | null> => {
@@ -164,16 +227,7 @@ const queryUsersTable = async (
   const normalizedSearch = options?.q?.trim() ?? "";
   const hasSearch = normalizedSearch.length > 0;
   const roleFilter = options?.role ?? "all";
-
-  const columnsResult = await pool.query<{ column_name: string }>(
-    `
-      select column_name
-      from information_schema.columns
-      where table_schema = $1 and table_name = $2
-    `,
-    [schemaName, baseTableName],
-  );
-  const columns = new Set(columnsResult.rows.map((row) => row.column_name));
+  const columns = await getUsersTableColumns(schemaName, baseTableName);
   const has = (columnName: string) => columns.has(columnName);
 
   if (!has("id")) {
@@ -422,29 +476,80 @@ const getUserRelations = async (userIds: string[]): Promise<UserRelations> => {
   return { addressesByUserId, wishlistByUserId, cartByUserId };
 };
 
-const getOrdersForUsers = async (userIds: string[]): Promise<AdminOrder[]> => {
+const getOrdersForUsers = async (
+  userIds: string[],
+  options?: { maxOrdersPerUser?: number },
+): Promise<AdminOrder[]> => {
   if (userIds.length === 0) {
     return [];
   }
 
-  const orderRows = await db
-    .select({
-      id: comenzi.id,
-      userId: comenzi.userId,
-      emailVizitator: comenzi.emailVizitator,
-      telefon: comenzi.telefon,
-      esteGuest: comenzi.esteGuest,
-      subtotal: comenzi.subtotal,
-      taxa: comenzi.taxa,
-      discount: comenzi.discount,
-      total: comenzi.total,
-      status: comenzi.status,
-      createdAt: comenzi.createdAt,
-      adresaId: comenzi.adresaId,
-    })
-    .from(comenzi)
-    .where(inArray(comenzi.userId, userIds))
-    .orderBy(desc(comenzi.createdAt));
+  const maxOrdersPerUser = options?.maxOrdersPerUser;
+  const hasPerUserLimit =
+    typeof maxOrdersPerUser === "number" && Number.isFinite(maxOrdersPerUser) && maxOrdersPerUser > 0;
+  const orderRows: OrderBaseRow[] = hasPerUserLimit
+    ? (
+        await pool.query<OrderBaseRow>(
+          `
+            with ranked_orders as (
+              select
+                c.id,
+                c.user_id as "userId",
+                c.email_vizitator as "emailVizitator",
+                c.telefon,
+                c.este_guest as "esteGuest",
+                c.subtotal::text as subtotal,
+                c.taxa::text as taxa,
+                c.discount::text as discount,
+                c.total::text as total,
+                c.status::text as status,
+                c.created_at::text as "createdAt",
+                c.adresa_id as "adresaId",
+                row_number() over (
+                  partition by c.user_id
+                  order by c.created_at desc
+                ) as rn
+              from comenzi c
+              where c.user_id = any($1::text[])
+            )
+            select
+              id,
+              "userId",
+              "emailVizitator",
+              telefon,
+              "esteGuest",
+              subtotal,
+              taxa,
+              discount,
+              total,
+              status,
+              "createdAt",
+              "adresaId"
+            from ranked_orders
+            where rn <= $2::int
+            order by "createdAt" desc
+          `,
+          [userIds, Math.trunc(maxOrdersPerUser)],
+        )
+      ).rows
+    : await db
+        .select({
+          id: comenzi.id,
+          userId: comenzi.userId,
+          emailVizitator: comenzi.emailVizitator,
+          telefon: comenzi.telefon,
+          esteGuest: comenzi.esteGuest,
+          subtotal: comenzi.subtotal,
+          taxa: comenzi.taxa,
+          discount: comenzi.discount,
+          total: comenzi.total,
+          status: comenzi.status,
+          createdAt: comenzi.createdAt,
+          adresaId: comenzi.adresaId,
+        })
+        .from(comenzi)
+        .where(inArray(comenzi.userId, userIds))
+        .orderBy(desc(comenzi.createdAt));
 
   if (orderRows.length === 0) {
     return [];
@@ -634,7 +739,12 @@ export const getAdminUsersPageDataPaginated = async ({
 
   const userIds = raw.rows.map((user) => user.id);
   const [{ addressesByUserId, wishlistByUserId, cartByUserId }, orders] =
-    await Promise.all([getUserRelations(userIds), getOrdersForUsers(userIds)]);
+    await Promise.all([
+      getUserRelations(userIds),
+      getOrdersForUsers(userIds, {
+        maxOrdersPerUser: USERS_LIST_MAX_ORDERS_PER_USER,
+      }),
+    ]);
 
   const users: AdminUser[] = raw.rows.map((row) => ({
     id: row.id,
@@ -713,15 +823,10 @@ export const setAdminUserBanned = async (payload: {
     throw new Error("Nu am gasit tabelul de utilizatori Neon.");
   }
 
-  const columnsResult = await pool.query<{ column_name: string }>(
-    `
-      select column_name
-      from information_schema.columns
-      where table_schema = $1 and table_name = $2
-    `,
-    [usersTable.schemaName, usersTable.tableName],
+  const columns = await getUsersTableColumns(
+    usersTable.schemaName,
+    usersTable.tableName,
   );
-  const columns = new Set(columnsResult.rows.map((row) => row.column_name));
   const hasColumn = (columnName: string) => columns.has(columnName);
 
   if (!hasColumn("id")) {

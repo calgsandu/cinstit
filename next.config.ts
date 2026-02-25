@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "res.cloudinary.com",
       },
+      {
+        protocol: "https",
+        hostname: "cdn-ultra.esempla.com",
+      },
+      {
+        protocol: "https",
+        hostname: "cdn.omd.md",
+      },
     ],
   },
 };

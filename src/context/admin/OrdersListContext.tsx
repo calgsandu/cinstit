@@ -2,10 +2,8 @@
 
 import {
   createContext,
-  useEffect,
   useContext,
   useMemo,
-  useState,
   type ReactNode,
 } from "react";
 import type {
@@ -13,6 +11,8 @@ import type {
   DateFilter,
   StatusFilter,
 } from "@/components/admin/orders/types";
+import { useSyncedState } from "@/lib/hooks/useSyncedState";
+import { useToggleList } from "@/lib/hooks/useToggleList";
 
 type OrdersListContextValue = {
   orders: AdminOrder[];
@@ -52,27 +52,12 @@ export function OrdersListProvider({
   totalItems,
   children,
 }: OrdersListProviderProps) {
-  const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
+  const [searchTerm, setSearchTerm] = useSyncedState(initialSearchTerm);
   const [statusFilter, setStatusFilter] =
-    useState<StatusFilter>(initialStatusFilter);
-  const [dateFilter, setDateFilter] = useState<DateFilter>(initialDateFilter);
-  const [expandedRows, setExpandedRows] = useState<number[]>([]);
-
-  useEffect(() => {
-    setSearchTerm(initialSearchTerm);
-  }, [initialSearchTerm]);
-  useEffect(() => {
-    setStatusFilter(initialStatusFilter);
-  }, [initialStatusFilter]);
-  useEffect(() => {
-    setDateFilter(initialDateFilter);
-  }, [initialDateFilter]);
-
-  const toggleRow = (id: number) => {
-    setExpandedRows((prev) =>
-      prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id],
-    );
-  };
+    useSyncedState<StatusFilter>(initialStatusFilter);
+  const [dateFilter, setDateFilter] =
+    useSyncedState<DateFilter>(initialDateFilter);
+  const { items: expandedRows, toggleItem: toggleRow } = useToggleList<number>([]);
 
   const filteredOrders = useMemo(() => orders, [orders]);
 

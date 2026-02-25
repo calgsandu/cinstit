@@ -26,6 +26,7 @@ import { orderStatusMap } from "@/components/admin/orders/constants";
 import { formatMoney } from "@/components/admin/orders/utils";
 import { InfoRow } from "@/components/admin/InfoRow";
 import { SummaryCard } from "@/components/admin/SummaryCard";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { toggleUserBanAction } from "@/app/(admin)/dashboard/utilizatori/actions";
 import { toast } from "react-toastify";
 
@@ -38,6 +39,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
   const router = useRouter();
   const [pendingBan, setPendingBan] = useState(false);
   const [localBanned, setLocalBanned] = useState(user?.banned ?? false);
+  const [confirmBanOpen, setConfirmBanOpen] = useState(false);
 
   const resolvedUser = user;
   const currentBanned = resolvedUser ? localBanned : false;
@@ -83,10 +85,6 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
   const handleToggleBan = async () => {
     if (!resolvedUser) return;
     const next = !currentBanned;
-    const label = next ? "blochezi" : "deblochezi";
-    if (!confirm(`Esti sigur ca vrei sa ${label} acest utilizator?`)) {
-      return;
-    }
     setPendingBan(true);
     try {
       await toast.promise(
@@ -194,7 +192,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={handleToggleBan}
+                onClick={() => setConfirmBanOpen(true)}
                 disabled={pendingBan}
                   className={cn(
                   "px-5 py-3 rounded-full border-2 font-semibold flex items-center gap-2 transition-colors",
@@ -468,6 +466,26 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
             </div>
           </div>
         </div>
+        <ConfirmDialog
+          open={confirmBanOpen}
+          title={currentBanned ? "Deblochezi utilizatorul?" : "Blochezi utilizatorul?"}
+          description={
+            currentBanned
+              ? "Utilizatorul va putea accesa din nou contul."
+              : "Utilizatorul nu va mai putea folosi contul pana la deblocare."
+          }
+          confirmLabel={currentBanned ? "Deblocheaza" : "Blocheaza"}
+          tone={currentBanned ? "default" : "danger"}
+          pending={pendingBan}
+          onClose={() => {
+            if (pendingBan) return;
+            setConfirmBanOpen(false);
+          }}
+          onConfirm={async () => {
+            await handleToggleBan();
+            setConfirmBanOpen(false);
+          }}
+        />
       </AdminPanel>
     </AdminGrid>
   );

@@ -1,5 +1,5 @@
-import { AddProductWizardLoading } from "@/components/admin/products/add/components/AddProductWizardClient";
+import { AdminRouteLoading } from "@/components/admin/AdminRouteLoading";
 
 export default function Loading() {
-  return <AddProductWizardLoading />;
+  return <AdminRouteLoading />;
 }

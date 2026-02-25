@@ -2,15 +2,15 @@
 
 import {
   createContext,
-  useEffect,
   useContext,
   useMemo,
-  useState,
   type ReactNode,
 } from "react";
 import type { AdminUser, RoleFilter } from "@/components/admin/users/types";
 import type { AdminOrder, OrderStatus } from "@/components/admin/orders/types";
 import { formatMoney } from "@/components/admin/orders/utils";
+import { useSyncedState } from "@/lib/hooks/useSyncedState";
+import { useToggleList } from "@/lib/hooks/useToggleList";
 
 type UsersListContextValue = {
   users: AdminUser[];
@@ -58,22 +58,10 @@ export function UsersListProvider({
   totalItems,
   children,
 }: UsersListProviderProps) {
-  const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>(initialRoleFilter);
-  const [expandedRows, setExpandedRows] = useState<string[]>([]);
-
-  useEffect(() => {
-    setSearchTerm(initialSearchTerm);
-  }, [initialSearchTerm]);
-  useEffect(() => {
-    setRoleFilter(initialRoleFilter);
-  }, [initialRoleFilter]);
-
-  const toggleRow = (id: string) => {
-    setExpandedRows((prev) =>
-      prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id],
-    );
-  };
+  const [searchTerm, setSearchTerm] = useSyncedState(initialSearchTerm);
+  const [roleFilter, setRoleFilter] =
+    useSyncedState<RoleFilter>(initialRoleFilter);
+  const { items: expandedRows, toggleItem: toggleRow } = useToggleList<string>([]);
 
   const filteredUsers = useMemo(() => users, [users]);
 

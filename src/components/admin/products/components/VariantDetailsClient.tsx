@@ -26,6 +26,8 @@ import {
 import { cn } from "@/lib/utils";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
 import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
+import { AdminDropdown } from "@/components/admin/AdminDropdown";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import type {
   VariantaDetalii,
   Pret,
@@ -43,9 +45,12 @@ import {
   closeVariantPriceAction,
   deleteVariantAttributeAction,
   deleteVariantImageAction,
+  hardDeleteVariantDetailsAction,
+  restoreVariantDetailsAction,
   saveVariantAttributeAction,
   saveVariantImageAction,
   saveVariantPriceAction,
+  softDeleteVariantDetailsAction,
   updateVariantMetaAction,
 } from "@/app/(admin)/dashboard/produse/actions";
 import {
@@ -54,6 +59,7 @@ import {
 } from "@/components/admin/products/utils";
 import { usePendingActionGuard } from "@/components/admin/products/components/usePendingActionGuard";
 import { uploadImageFile } from "@/lib/client/upload-image";
+import { useAttributeOptionState } from "@/lib/hooks/useAttributeOptionState";
 import Image from "next/image";
 import { toast } from "react-toastify";
 
@@ -97,6 +103,14 @@ export function VariantDetailsClient({
   } | null>(null);
   const [variantModalOpen, setVariantModal] = useState(false);
   const [isPriceHistoryOpen, setPriceHistoryOpen] = useState(false);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone?: "default" | "danger";
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [confirmPending, setConfirmPending] = useState(false);
   const { isActionPending, runGuarded } = usePendingActionGuard();
 
   const toastOptions = (
@@ -118,34 +132,59 @@ export function VariantDetailsClient({
   const getDeleteImageKey = (imageId: number) => `image:${imageId}:delete`;
   const getSetPrimaryImageKey = (imageId: number) => `image:${imageId}:primary`;
   const getClosePriceKey = (priceId: number) => `price:${priceId}:close`;
+  const softDeleteVariantActionKey = "variant:soft-delete";
+  const restoreVariantActionKey = "variant:restore";
+  const hardDeleteVariantActionKey = "variant:hard-delete";
+  const openConfirm = (config: {
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone?: "default" | "danger";
+    onConfirm: () => Promise<void>;
+  }) => setConfirmState(config);
+  const handleConfirm = async () => {
+    if (!confirmState) return;
+    setConfirmPending(true);
+    try {
+      await confirmState.onConfirm();
+      setConfirmState(null);
+    } finally {
+      setConfirmPending(false);
+    }
+  };
 
   const handleDeleteAttribute = (attributeId: number) => {
     const actionKey = getDeleteAttributeKey(attributeId);
     if (isActionPending(actionKey)) {
       return;
     }
-    if (!confirm("Esti sigur ca vrei sa stergi acest atribut?")) {
-      return;
-    }
-    void runGuarded(actionKey, async () => {
-      const snapshot = await toast
-        .promise(
-          deleteVariantAttributeAction({
-            variantId,
-            linkId: attributeId,
-          }),
-          toastOptions(
-            "Se sterge atributul...",
-            "Atributul a fost sters.",
-            "Nu s-a putut sterge atributul.",
-          ),
-        )
-        .catch(() => null);
+    openConfirm({
+      title: "Stergi atributul variantei?",
+      description: "Atributul va fi eliminat din aceasta varianta.",
+      confirmLabel: "Sterge atributul",
+      tone: "danger",
+      onConfirm: async () => {
+        await runGuarded(actionKey, async () => {
+          const snapshot = await toast
+            .promise(
+              deleteVariantAttributeAction({
+                variantId,
+                linkId: attributeId,
+              }),
+              toastOptions(
+                "Se sterge atributul...",
+                "Atributul a fost sters.",
+                "Nu s-a putut sterge atributul.",
+              ),
+            )
+            .catch(() => null);
 
-      if (!snapshot) return null;
+          if (!snapshot) return null;
 
-      setDetalii(snapshot);
-      return snapshot;
+          setDetalii(snapshot);
+          return snapshot;
+        });
+      },
     });
   };
 
@@ -154,28 +193,33 @@ export function VariantDetailsClient({
     if (isActionPending(actionKey)) {
       return;
     }
-    if (!confirm("Stergi aceasta imagine?")) {
-      return;
-    }
-    void runGuarded(actionKey, async () => {
-      const snapshot = await toast
-        .promise(
-          deleteVariantImageAction({
-            variantId,
-            imageId,
-          }),
-          toastOptions(
-            "Se sterge imaginea...",
-            "Imaginea a fost stearsa.",
-            "Nu s-a putut sterge imaginea.",
-          ),
-        )
-        .catch(() => null);
+    openConfirm({
+      title: "Stergi imaginea?",
+      description: "Imaginea va fi eliminata din galeria acestei variante.",
+      confirmLabel: "Sterge imaginea",
+      tone: "danger",
+      onConfirm: async () => {
+        await runGuarded(actionKey, async () => {
+          const snapshot = await toast
+            .promise(
+              deleteVariantImageAction({
+                variantId,
+                imageId,
+              }),
+              toastOptions(
+                "Se sterge imaginea...",
+                "Imaginea a fost stearsa.",
+                "Nu s-a putut sterge imaginea.",
+              ),
+            )
+            .catch(() => null);
 
-      if (!snapshot) return null;
+          if (!snapshot) return null;
 
-      setDetalii(snapshot);
-      return snapshot;
+          setDetalii(snapshot);
+          return snapshot;
+        });
+      },
     });
   };
 
@@ -231,6 +275,7 @@ export function VariantDetailsClient({
     priceModal && priceModal.mode === "edit"
       ? `price:${priceModal.price?.id ?? "unknown"}:save`
       : "price:new:save";
+  const isVariantDeleted = !!detalii.varianta.deletedAt;
 
   return (
     <AdminGrid>
@@ -245,8 +290,8 @@ export function VariantDetailsClient({
             <ArrowLeft className="w-4 h-4" /> Inapoi la produse
           </button>
 
-          <div className="flex flex-col gap-4">
-            <div>
+          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div className="min-w-0 flex-1">
               <p className="text-xs text-cinstit-brown/60 uppercase tracking-[0.2em] mb-1">
                 ID varianta #{detalii.varianta.id}
               </p>
@@ -288,35 +333,129 @@ export function VariantDetailsClient({
               </div>
             </div>
 
-            {/* Action Buttons - Mobile optimized */}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 md:justify-end md:max-w-[520px]">
               <button
                 type="button"
                 onClick={() => setVariantModal(true)}
-                className="flex-1 min-w-[140px] px-4 py-2.5 rounded-full border-2 border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center justify-center gap-2 text-sm hover:border-cinstit-brown transition-colors"
+                disabled={isVariantDeleted}
+                className="px-3 py-2 rounded-full border-2 border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center justify-center gap-1.5 text-xs md:text-sm hover:border-cinstit-brown transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <PenSquare className="w-4 h-4" />
                 <span>Editeaza</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setImageModal({ mode: "create" })}
-                className="flex-1 min-w-[140px] px-4 py-2.5 rounded-full border-2 border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center justify-center gap-2 text-sm hover:border-cinstit-brown transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Imagine</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setPriceModal({ mode: "create" })}
-                className={cn(
-                  "flex-1 min-w-[140px] px-4 py-2.5 rounded-full bg-cinstit-brown text-cinstit-secondary font-bold flex items-center justify-center gap-2 text-sm hover:bg-cinstit-browndeschis transition-colors",
-                  "font-anton",
-                )}
-              >
-                <Plus className="w-4 h-4" />
-                <span>Pret nou</span>
-              </button>
+              {!isVariantDeleted ? (
+                <button
+                  type="button"
+                  disabled={isActionPending(softDeleteVariantActionKey)}
+                  onClick={() => {
+                    openConfirm({
+                      title: "Stergi varianta?",
+                      description:
+                        "Varianta va fi marcata ca stearsa si poate fi restabilita ulterior.",
+                      confirmLabel: "Sterge varianta",
+                      tone: "danger",
+                      onConfirm: async () => {
+                        await runGuarded(softDeleteVariantActionKey, async () => {
+                          const snapshot = await toast
+                            .promise(
+                              softDeleteVariantDetailsAction({ variantId }),
+                              toastOptions(
+                                "Se sterge varianta...",
+                                "Varianta a fost stearsa.",
+                                "Nu s-a putut sterge varianta.",
+                              ),
+                            )
+                            .catch(() => null);
+
+                          if (!snapshot) return null;
+                          setDetalii(snapshot);
+                          return snapshot;
+                        });
+                      },
+                    });
+                  }}
+                  className="px-3 py-2 rounded-full border-2 border-red-200 text-red-600 font-semibold flex items-center justify-center gap-1.5 text-xs md:text-sm hover:bg-red-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>
+                    {isActionPending(softDeleteVariantActionKey)
+                      ? "Se sterge..."
+                      : "Sterge varianta"}
+                  </span>
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={isActionPending(restoreVariantActionKey)}
+                    onClick={() => {
+                      void runGuarded(restoreVariantActionKey, async () => {
+                        const snapshot = await toast
+                          .promise(
+                            restoreVariantDetailsAction({ variantId }),
+                            toastOptions(
+                              "Se restabileste varianta...",
+                              "Varianta a fost restabilita.",
+                              "Nu s-a putut restabili varianta.",
+                            ),
+                          )
+                          .catch(() => null);
+
+                        if (!snapshot) return null;
+                        setDetalii(snapshot);
+                        return snapshot;
+                      });
+                    }}
+                    className="px-3 py-2 rounded-full border-2 border-green-400 text-green-700 font-semibold flex items-center justify-center gap-1.5 text-xs md:text-sm hover:bg-green-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    <History className="w-4 h-4" />
+                    <span>
+                      {isActionPending(restoreVariantActionKey)
+                        ? "Se restabileste..."
+                        : "Restabileste"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isActionPending(hardDeleteVariantActionKey)}
+                    onClick={() => {
+                      openConfirm({
+                        title: "Stergi definitiv varianta?",
+                        description:
+                          "Aceasta actiune este permanenta si nu poate fi anulata.",
+                        confirmLabel: "Sterge definitiv",
+                        tone: "danger",
+                        onConfirm: async () => {
+                          await runGuarded(hardDeleteVariantActionKey, async () => {
+                            const result = await toast
+                              .promise(
+                                hardDeleteVariantDetailsAction({ variantId }),
+                                toastOptions(
+                                  "Se sterge definitiv varianta...",
+                                  "Varianta a fost stearsa definitiv.",
+                                  "Nu s-a putut sterge definitiv varianta.",
+                                ),
+                              )
+                              .catch(() => null);
+
+                            if (!result) return null;
+                            router.push("/dashboard/produse/vizualizare");
+                            return result;
+                          });
+                        },
+                      });
+                    }}
+                    className="px-3 py-2 rounded-full border-2 border-red-200 text-red-600 font-semibold flex items-center justify-center gap-1.5 text-xs md:text-sm hover:bg-red-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>
+                      {isActionPending(hardDeleteVariantActionKey)
+                        ? "Se sterge..."
+                        : "Sterge definitiv"}
+                    </span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -856,6 +995,19 @@ export function VariantDetailsClient({
             }}
           />
         )}
+        <ConfirmDialog
+          open={!!confirmState}
+          title={confirmState?.title ?? ""}
+          description={confirmState?.description ?? ""}
+          confirmLabel={confirmState?.confirmLabel}
+          tone={confirmState?.tone}
+          pending={confirmPending}
+          onClose={() => {
+            if (confirmPending) return;
+            setConfirmState(null);
+          }}
+          onConfirm={handleConfirm}
+        />
       </AdminPanel>
     </AdminGrid>
   );
@@ -1181,19 +1333,19 @@ function PriceModal({
       >
         <label className="block text-sm font-medium text-cinstit-brown">
           Tip pret
-          <select
-            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-            value={form.tip}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, tip: e.target.value as TipPret }))
-            }
-          >
-            {Object.entries(tipPretLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <div className="mt-1">
+            <AdminDropdown
+              value={form.tip}
+              onChange={(value) =>
+                setForm((prev) => ({ ...prev, tip: value as TipPret }))
+              }
+              options={Object.entries(tipPretLabels).map(([value, label]) => ({
+                value,
+                label,
+              }))}
+              buttonClassName="bg-white"
+            />
+          </div>
         </label>
 
         <label className="block text-sm font-medium text-cinstit-brown">
@@ -1368,22 +1520,22 @@ function StockModal({
 
         <label className="block text-sm font-medium text-cinstit-brown">
           Motiv
-          <select
-            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-            value={form.motiv}
-            onChange={(e) =>
-              setForm((prev) => ({
-                ...prev,
-                motiv: e.target.value as StockEntry["motiv"],
-              }))
-            }
-          >
-            {Object.entries(motivLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <div className="mt-1">
+            <AdminDropdown
+              value={form.motiv}
+              onChange={(value) =>
+                setForm((prev) => ({
+                  ...prev,
+                  motiv: value as StockEntry["motiv"],
+                }))
+              }
+              options={Object.entries(motivLabels).map(([value, label]) => ({
+                value,
+                label,
+              }))}
+              buttonClassName="bg-white"
+            />
+          </div>
         </label>
 
         <label className="block text-sm font-medium text-cinstit-brown">
@@ -1816,31 +1968,22 @@ function AttributeModal({
     isFilterable: true,
     isVisible: true,
   }));
-  const [attributeSource, setAttributeSource] = useState<"existing" | "new">(
-    entry ? "existing" : "existing",
-  );
-  const [valueSource, setValueSource] = useState<"existing" | "new">(
-    entry ? "existing" : "existing",
-  );
-  const [attributeDisplayMode, setAttributeDisplayMode] = useState<
-    "all" | "linked" | "global"
-  >("all");
+  const {
+    attributeSource,
+    setAttributeSource,
+    valueSource,
+    setValueSource,
+    attributeDisplayMode,
+    setAttributeDisplayMode,
+    filteredAttributeOptions,
+    linkedAttributeOptions,
+    globalAttributeOptions,
+  } = useAttributeOptionState(attributeOptions);
   const [error, setError] = useState<string | null>(null);
 
   const currentAttributeOption = form.atributId
     ? attributeOptions.find((option) => option.id === form.atributId)
     : undefined;
-  const filteredAttributeOptions = attributeOptions.filter((option) => {
-    if (attributeDisplayMode === "linked") return option.linkedToSubcategory;
-    if (attributeDisplayMode === "global") return !option.linkedToSubcategory;
-    return true;
-  });
-  const linkedAttributeOptions = filteredAttributeOptions.filter(
-    (option) => option.linkedToSubcategory,
-  );
-  const globalAttributeOptions = filteredAttributeOptions.filter(
-    (option) => !option.linkedToSubcategory,
-  );
 
   return (
     <Modal
@@ -2003,46 +2146,42 @@ function AttributeModal({
               </div>
               <label className="block text-sm font-medium text-cinstit-brown">
                 Selecteaza atribut
-                <select
-                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                  value={form.atributId ?? ""}
-                  onChange={(e) => {
-                    const selectedId = Number(e.target.value) || undefined;
-                    const selected = attributeOptions.find(
-                      (item) => item.id === selectedId,
-                    );
-                    setForm((prev) => ({
-                      ...prev,
-                      atributId: selectedId,
-                      nume: selected?.nume ?? "",
-                      slug: selected?.slug ?? "",
-                      valoareId: undefined,
-                      valoare: "",
-                      valoareSlug: "",
-                    }));
-                    setValueSource("existing");
-                  }}
-                >
-                  <option value="">Alege atribut</option>
-                  {linkedAttributeOptions.length > 0 && (
-                    <optgroup label="Atribute din subcategorie">
-                      {linkedAttributeOptions.map((option) => (
-                        <option key={option.id} value={option.id}>
-                          {option.nume}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {globalAttributeOptions.length > 0 && (
-                    <optgroup label="Atribute globale">
-                      {globalAttributeOptions.map((option) => (
-                        <option key={option.id} value={option.id}>
-                          {option.nume}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
+                <div className="mt-1">
+                  <AdminDropdown
+                    value={String(form.atributId ?? "")}
+                    onChange={(value) => {
+                      const selectedId = Number(value) || undefined;
+                      const selected = attributeOptions.find(
+                        (item) => item.id === selectedId,
+                      );
+                      setForm((prev) => ({
+                        ...prev,
+                        atributId: selectedId,
+                        nume: selected?.nume ?? "",
+                        slug: selected?.slug ?? "",
+                        valoareId: undefined,
+                        valoare: "",
+                        valoareSlug: "",
+                      }));
+                      setValueSource("existing");
+                    }}
+                    options={[
+                      { value: "", label: "Alege atribut" },
+                      ...linkedAttributeOptions.map((option) => ({
+                        value: String(option.id),
+                        label: option.nume,
+                        group: "Atribute din subcategorie",
+                      })),
+                      ...globalAttributeOptions.map((option) => ({
+                        value: String(option.id),
+                        label: option.nume,
+                        group: "Atribute globale",
+                      })),
+                    ]}
+                    placeholder="Alege atribut"
+                    buttonClassName="bg-white"
+                  />
+                </div>
               </label>
               {filteredAttributeOptions.length === 0 && (
                 <p className="text-xs text-cinstit-brown/60">
@@ -2074,25 +2213,28 @@ function AttributeModal({
               </label>
               <label className="block text-sm font-medium text-cinstit-brown">
                 Tip valoare
-                <select
-                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                  value={form.valueType}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      valueType: e.target.value as
-                        | "text"
-                        | "color"
-                        | "number"
-                        | "boolean",
-                    }))
-                  }
-                >
-                  <option value="text">Text</option>
-                  <option value="color">Color</option>
-                  <option value="number">Number</option>
-                  <option value="boolean">Boolean</option>
-                </select>
+                <div className="mt-1">
+                  <AdminDropdown
+                    value={form.valueType}
+                    onChange={(value) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        valueType: value as
+                          | "text"
+                          | "color"
+                          | "number"
+                          | "boolean",
+                      }))
+                    }
+                    options={[
+                      { value: "text", label: "Text" },
+                      { value: "color", label: "Color" },
+                      { value: "number", label: "Number" },
+                      { value: "boolean", label: "Boolean" },
+                    ]}
+                    buttonClassName="bg-white"
+                  />
+                </div>
               </label>
               <div className="sm:col-span-2 flex gap-6 flex-wrap">
                 <label className="flex items-center gap-2 text-sm text-cinstit-brown">
@@ -2160,29 +2302,32 @@ function AttributeModal({
           {valueSource === "existing" && currentAttributeOption ? (
             <label className="block text-sm font-medium text-cinstit-brown">
               Selecteaza valoare
-              <select
-                className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                value={form.valoareId ?? ""}
-                onChange={(e) => {
-                  const id = Number(e.target.value) || undefined;
-                  const selected = currentAttributeOption.valori.find(
-                    (value) => value.id === id,
-                  );
-                  setForm((prev) => ({
-                    ...prev,
-                    valoareId: id,
-                    valoare: selected?.valoare ?? "",
-                    valoareSlug: selected?.slug ?? "",
-                  }));
-                }}
-              >
-                <option value="">Alege valoare</option>
-                {currentAttributeOption.valori.map((value) => (
-                  <option key={value.id} value={value.id}>
-                    {value.valoare}
-                  </option>
-                ))}
-              </select>
+              <div className="mt-1">
+                <AdminDropdown
+                  value={String(form.valoareId ?? "")}
+                  onChange={(value) => {
+                    const id = Number(value) || undefined;
+                    const selected = currentAttributeOption.valori.find(
+                      (item) => item.id === id,
+                    );
+                    setForm((prev) => ({
+                      ...prev,
+                      valoareId: id,
+                      valoare: selected?.valoare ?? "",
+                      valoareSlug: selected?.slug ?? "",
+                    }));
+                  }}
+                  options={[
+                    { value: "", label: "Alege valoare" },
+                    ...currentAttributeOption.valori.map((item) => ({
+                      value: String(item.id),
+                      label: item.valoare,
+                    })),
+                  ]}
+                  placeholder="Alege valoare"
+                  buttonClassName="bg-white"
+                />
+              </div>
             </label>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">

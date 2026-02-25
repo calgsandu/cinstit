@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Truck, Receipt, MapPin, Package, User } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
 import {
   deliveryStatusMap,
@@ -302,19 +303,16 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
               <label className="text-sm font-semibold text-cinstit-brown" htmlFor="order-status-select">
                 Status comanda
               </label>
-              <select
-                id="order-status-select"
+              <AdminDropdown
                 value={statusDraft}
-                onChange={(event) => setStatusDraft(event.target.value as OrderStatus)}
-                className="px-3 py-2 rounded-xl border border-cinstit-brown/20 text-cinstit-brown bg-white"
+                onChange={(value) => setStatusDraft(value as OrderStatus)}
                 disabled={statusPending}
-              >
-                {orderStatusOptions.map(([key, meta]) => (
-                  <option key={key} value={key}>
-                    {meta.label}
-                  </option>
-                ))}
-              </select>
+                options={orderStatusOptions.map(([key, meta]) => ({
+                  value: key,
+                  label: meta.label,
+                }))}
+                buttonClassName="bg-white px-3 py-2 border border-cinstit-brown/20"
+              />
               <div className="flex flex-wrap gap-3">
                 <button
                   type="submit"
@@ -347,28 +345,25 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 <label className="text-sm font-semibold text-cinstit-brown" htmlFor="delivery-status-select">
                   Status livrare
                 </label>
-                <select
-                  id="delivery-status-select"
+                <AdminDropdown
                   value={deliveryDraft.status}
-                  onChange={(event) =>
+                  onChange={(value) =>
                     setDeliveryDraft((current) =>
                       current
                         ? {
                             ...current,
-                            status: event.target.value as DeliveryStatus,
+                            status: value as DeliveryStatus,
                           }
                         : current,
                     )
                   }
-                  className="px-3 py-2 rounded-xl border border-cinstit-brown/20 text-cinstit-brown bg-white"
                   disabled={deliveryPending}
-                >
-                  {deliveryStatusOptions.map(([key, meta]) => (
-                    <option key={key} value={key}>
-                      {meta.label}
-                    </option>
-                  ))}
-                </select>
+                  options={deliveryStatusOptions.map(([key, meta]) => ({
+                    value: key,
+                    label: meta.label,
+                  }))}
+                  buttonClassName="bg-white px-3 py-2 border border-cinstit-brown/20"
+                />
 
                 <label className="text-sm font-semibold text-cinstit-brown" htmlFor="delivery-method-input">
                   Metoda
