@@ -1,0 +1,408 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import type { CategoryAttributeDefinition } from "@/components/CategoryPageClient";
+
+export interface Filters {
+  priceRange: { min: number; max: number };
+  brands: string[];
+  subcategories: string[];
+  attributeValues: Record<string, string[]>;
+  attributeRanges: Record<string, { min: number; max: number }>;
+}
+
+interface FilterSidebarProps {
+  filters: Filters;
+  availableBrands: string[];
+  availableSubcategories: Array<{ slug: string; label: string }>;
+  showSubcategoryFilter?: boolean;
+  availableAttributes: CategoryAttributeDefinition[];
+  onFiltersChange: (filters: Filters) => void;
+  minPrice: number;
+  maxPrice: number;
+}
+
+const normalizeColorHex = (value?: string | null) => {
+  const input = value?.trim();
+  if (!input) return null;
+  const withHash = input.startsWith("#") ? input : `#${input}`;
+  return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(withHash)
+    ? withHash.toUpperCase()
+    : null;
+};
+
+const FilterSidebar = ({
+  filters,
+  availableBrands,
+  availableSubcategories,
+  showSubcategoryFilter = true,
+  availableAttributes,
+  onFiltersChange,
+  minPrice,
+  maxPrice,
+}: FilterSidebarProps) => {
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
+    price: true,
+    subcategories: true,
+    brand: true,
+  });
+
+  const attributeById = useMemo(
+    () => new Map(availableAttributes.map((attribute) => [attribute.id, attribute])),
+    [availableAttributes],
+  );
+
+  const toggleSection = (section: string) => {
+    setExpandedSections((prev) => ({ ...prev, [section]: !(prev[section] ?? true) }));
+  };
+
+  const handlePriceChange = (type: "min" | "max", value: string) => {
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue)) return;
+
+    onFiltersChange({
+      ...filters,
+      priceRange: {
+        ...filters.priceRange,
+        [type]: numericValue,
+      },
+    });
+  };
+
+  const handleBrandToggle = (brand: string) => {
+    const next = filters.brands.includes(brand)
+      ? filters.brands.filter((item) => item !== brand)
+      : [...filters.brands, brand];
+
+    onFiltersChange({
+      ...filters,
+      brands: next,
+    });
+  };
+
+  const handleSubcategoryToggle = (subcategorySlug: string) => {
+    const next = filters.subcategories.includes(subcategorySlug)
+      ? filters.subcategories.filter((item) => item !== subcategorySlug)
+      : [...filters.subcategories, subcategorySlug];
+
+    onFiltersChange({
+      ...filters,
+      subcategories: next,
+    });
+  };
+
+  const handleAttributeValueToggle = (attributeId: string, valueId: string) => {
+    const current = filters.attributeValues[attributeId] ?? [];
+    const next = current.includes(valueId)
+      ? current.filter((id) => id !== valueId)
+      : [...current, valueId];
+
+    const nextValues = { ...filters.attributeValues };
+    if (next.length === 0) {
+      delete nextValues[attributeId];
+    } else {
+      nextValues[attributeId] = next;
+    }
+
+    onFiltersChange({
+      ...filters,
+      attributeValues: nextValues,
+    });
+  };
+
+  const handleAttributeRangeChange = (
+    attributeId: string,
+    type: "min" | "max",
+    rawValue: string,
+  ) => {
+    const numericValue = Number(rawValue);
+    const definition = attributeById.get(attributeId);
+    if (!definition?.range || !Number.isFinite(numericValue)) return;
+
+    const current = filters.attributeRanges[attributeId] ?? definition.range;
+    const nextRange = {
+      ...current,
+      [type]: numericValue,
+    };
+
+    const clamped = {
+      min: Math.max(definition.range.min, Math.min(nextRange.min, definition.range.max)),
+      max: Math.max(definition.range.min, Math.min(nextRange.max, definition.range.max)),
+    };
+
+    if (clamped.min > clamped.max) {
+      if (type === "min") {
+        clamped.max = clamped.min;
+      } else {
+        clamped.min = clamped.max;
+      }
+    }
+
+    onFiltersChange({
+      ...filters,
+      attributeRanges: {
+        ...filters.attributeRanges,
+        [attributeId]: clamped,
+      },
+    });
+  };
+
+  return (
+    <div className="bg-cinstit-secondary rounded-3xl p-6 space-y-4 border-2 border-cinstit-browndeschis">
+      <div>
+        <button
+          onClick={() => toggleSection("price")}
+          className="w-full flex justify-between items-center text-2xl font-bold text-cinstit-brown mb-3"
+        >
+          <span>Pret</span>
+          {expandedSections.price ? <ChevronUp className="w-6 h-6" /> : <ChevronDown className="w-6 h-6" />}
+        </button>
+        {expandedSections.price && (
+          <div className="space-y-4 overflow-hidden">
+            <div className="px-2 my-4">
+              <div className="relative h-2 bg-cinstit-main rounded-full">
+                <div
+                  className="absolute h-full bg-cinstit-brown rounded-full"
+                  style={{
+                    left: `${((filters.priceRange.min - minPrice) / Math.max(maxPrice - minPrice, 1)) * 100}%`,
+                    right: `${100 - ((filters.priceRange.max - minPrice) / Math.max(maxPrice - minPrice, 1)) * 100}%`,
+                  }}
+                />
+                <input
+                  type="range"
+                  min={minPrice}
+                  max={maxPrice}
+                  value={filters.priceRange.min}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (value <= filters.priceRange.max) {
+                      handlePriceChange("min", event.target.value);
+                    }
+                  }}
+                  className="absolute w-full h-2 bg-transparent appearance-none pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-cinstit-brown [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-cinstit-secondary [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-cinstit-brown [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-cinstit-secondary"
+                />
+                <input
+                  type="range"
+                  min={minPrice}
+                  max={maxPrice}
+                  value={filters.priceRange.max}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (value >= filters.priceRange.min) {
+                      handlePriceChange("max", event.target.value);
+                    }
+                  }}
+                  className="absolute w-full h-2 bg-transparent appearance-none pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-cinstit-brown [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-cinstit-secondary [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-cinstit-brown [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-cinstit-secondary"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 m-3">
+              <input
+                type="number"
+                value={filters.priceRange.min}
+                onChange={(event) => handlePriceChange("min", event.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-cinstit-main border-2 border-cinstit-browndeschis text-cinstit-brown font-semibold focus:outline-none focus:ring-2 focus:ring-cinstit-brown"
+              />
+              <span className="text-cinstit-brown font-bold">-</span>
+              <input
+                type="number"
+                value={filters.priceRange.max}
+                onChange={(event) => handlePriceChange("max", event.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-cinstit-main border-2 border-cinstit-browndeschis text-cinstit-brown font-semibold focus:outline-none focus:ring-2 focus:ring-cinstit-brown"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {showSubcategoryFilter && availableSubcategories.length > 0 && (
+        <div>
+          <button
+            onClick={() => toggleSection("subcategories")}
+            className="w-full flex justify-between items-center text-2xl font-bold text-cinstit-brown mb-3"
+          >
+            <span>Subcategorii</span>
+            {expandedSections.subcategories ? (
+              <ChevronUp className="w-6 h-6" />
+            ) : (
+              <ChevronDown className="w-6 h-6" />
+            )}
+          </button>
+          {expandedSections.subcategories && (
+            <div className="space-y-2 overflow-hidden max-h-64 overflow-y-auto">
+              {availableSubcategories.map((subcategory) => (
+                <label
+                  key={subcategory.slug}
+                  className="flex items-center gap-2 cursor-pointer hover:bg-cinstit-main/50 p-2 rounded-lg transition-colors"
+                >
+                  <input
+                    type="checkbox"
+                    checked={filters.subcategories.includes(subcategory.slug)}
+                    onChange={() => handleSubcategoryToggle(subcategory.slug)}
+                    className="w-5 h-5 accent-cinstit-brown"
+                  />
+                  <span className="text-cinstit-brown font-semibold text-lg">{subcategory.label}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {availableBrands.length > 0 && (
+        <div>
+          <button
+            onClick={() => toggleSection("brand")}
+            className="w-full flex justify-between items-center text-2xl font-bold text-cinstit-brown mb-3"
+          >
+            <span>Brand</span>
+            {expandedSections.brand ? <ChevronUp className="w-6 h-6" /> : <ChevronDown className="w-6 h-6" />}
+          </button>
+          {expandedSections.brand && (
+            <div className="space-y-2 overflow-hidden max-h-64 overflow-y-auto">
+              {availableBrands.map((brand) => (
+                <label
+                  key={brand}
+                  className="flex items-center gap-2 cursor-pointer hover:bg-cinstit-main/50 p-2 rounded-lg transition-colors"
+                >
+                  <input
+                    type="checkbox"
+                    checked={filters.brands.includes(brand)}
+                    onChange={() => handleBrandToggle(brand)}
+                    className="w-5 h-5 accent-cinstit-brown"
+                  />
+                  <span className="text-cinstit-brown font-semibold text-lg">{brand}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {availableAttributes.map((attribute) => {
+        const sectionKey = `attribute-${attribute.id}`;
+        const isExpanded = expandedSections[sectionKey] ?? true;
+
+        return (
+          <div key={attribute.id}>
+            <button
+              onClick={() => toggleSection(sectionKey)}
+              className="w-full flex justify-between items-center text-2xl font-bold text-cinstit-brown mb-3"
+            >
+              <span>{attribute.name}</span>
+              {isExpanded ? <ChevronUp className="w-6 h-6" /> : <ChevronDown className="w-6 h-6" />}
+            </button>
+
+            {isExpanded && attribute.valueType !== "number" && (
+              <div className="space-y-2 overflow-hidden max-h-64 overflow-y-auto">
+                {attribute.values.map((value) => {
+                  const isChecked = (filters.attributeValues[attribute.id] ?? []).includes(value.id);
+                  const colorHex = attribute.valueType === "color" ? normalizeColorHex(value.value) : null;
+
+                  return (
+                    <label
+                      key={value.id}
+                      className="flex items-center gap-2 cursor-pointer hover:bg-cinstit-main/50 p-2 rounded-lg transition-colors"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => handleAttributeValueToggle(attribute.id, value.id)}
+                        className="w-5 h-5 accent-cinstit-brown"
+                      />
+                      {colorHex && (
+                        <span
+                          className="w-5 h-5 rounded-full border border-cinstit-browndeschis"
+                          style={{ backgroundColor: colorHex }}
+                        />
+                      )}
+                      <span className="text-cinstit-brown font-semibold text-lg">{value.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+
+            {isExpanded && attribute.valueType === "number" && attribute.range && (
+              <div className="space-y-4 overflow-hidden">
+                <div className="px-2 my-4">
+                  <div className="relative h-2 bg-cinstit-main rounded-full">
+                    <div
+                      className="absolute h-full bg-cinstit-brown rounded-full"
+                      style={{
+                        left: `${(((filters.attributeRanges[attribute.id]?.min ?? attribute.range.min) - attribute.range.min) /
+                          Math.max(attribute.range.max - attribute.range.min, 1)) * 100}%`,
+                        right: `${100 -
+                          (((filters.attributeRanges[attribute.id]?.max ?? attribute.range.max) - attribute.range.min) /
+                            Math.max(attribute.range.max - attribute.range.min, 1)) *
+                            100}%`,
+                      }}
+                    />
+                    <input
+                      type="range"
+                      min={attribute.range.min}
+                      max={attribute.range.max}
+                      value={filters.attributeRanges[attribute.id]?.min ?? attribute.range.min}
+                      onChange={(event) =>
+                        handleAttributeRangeChange(attribute.id, "min", event.target.value)
+                      }
+                      className="absolute w-full h-2 bg-transparent appearance-none pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-cinstit-brown [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-cinstit-secondary [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-cinstit-brown [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-cinstit-secondary"
+                    />
+                    <input
+                      type="range"
+                      min={attribute.range.min}
+                      max={attribute.range.max}
+                      value={filters.attributeRanges[attribute.id]?.max ?? attribute.range.max}
+                      onChange={(event) =>
+                        handleAttributeRangeChange(attribute.id, "max", event.target.value)
+                      }
+                      className="absolute w-full h-2 bg-transparent appearance-none pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-cinstit-brown [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-cinstit-secondary [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-cinstit-brown [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-cinstit-secondary"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 m-3">
+                  <input
+                    type="number"
+                    value={filters.attributeRanges[attribute.id]?.min ?? attribute.range.min}
+                    onChange={(event) =>
+                      handleAttributeRangeChange(attribute.id, "min", event.target.value)
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-cinstit-main border-2 border-cinstit-browndeschis text-cinstit-brown font-semibold focus:outline-none focus:ring-2 focus:ring-cinstit-brown"
+                  />
+                  <span className="text-cinstit-brown font-bold">-</span>
+                  <input
+                    type="number"
+                    value={filters.attributeRanges[attribute.id]?.max ?? attribute.range.max}
+                    onChange={(event) =>
+                      handleAttributeRangeChange(attribute.id, "max", event.target.value)
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-cinstit-main border-2 border-cinstit-browndeschis text-cinstit-brown font-semibold focus:outline-none focus:ring-2 focus:ring-cinstit-brown"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      <button
+        onClick={() =>
+          onFiltersChange({
+            priceRange: { min: minPrice, max: maxPrice },
+            brands: [],
+            subcategories: [],
+            attributeValues: {},
+            attributeRanges: {},
+          })
+        }
+        className="w-full mt-4 px-4 py-3 bg-cinstit-brown text-cinstit-secondary font-bold text-lg rounded-xl hover:bg-cinstit-browndeschis transition-colors"
+      >
+        Sterge filtre
+      </button>
+    </div>
+  );
+};
+
+export default FilterSidebar;

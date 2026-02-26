@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Tag,
   Trash2,
@@ -853,20 +853,35 @@ function WizardAttributeModal({
     filteredAttributeOptions,
     linkedAttributeOptions,
     globalAttributeOptions,
-  } = useAttributeOptionState(attributeOptions);
-  const [attributeId, setAttributeId] = useState<string>("");
-  const [attributeName, setAttributeName] = useState("");
-  const [attributeSlug, setAttributeSlug] = useState("");
+  } = useAttributeOptionState(attributeOptions, {
+    initialAttributeSource: initialAttribute?.attributeSource ?? "existing",
+    initialValueSource: initialAttribute?.valueSource ?? "existing",
+  });
+  const [attributeId, setAttributeId] = useState<string>(
+    initialAttribute?.attributeSource === "existing"
+      ? initialAttribute.attributeId
+      : "",
+  );
+  const [attributeName, setAttributeName] = useState(
+    initialAttribute?.attributeName || "",
+  );
+  const [attributeSlug, setAttributeSlug] = useState(
+    initialAttribute?.attributeSlug || "",
+  );
   const [valueType, setValueType] = useState<
     "text" | "color" | "number" | "boolean"
-  >("text");
-  const [isFilterable, setIsFilterable] = useState(true);
-  const [isVisible, setIsVisible] = useState(true);
-  const [valueId, setValueId] = useState<string>("");
-  const [valueLabel, setValueLabel] = useState("");
-  const [value, setValue] = useState("");
-  const [valueSlug, setValueSlug] = useState("");
-  const [valueSlugEdited, setValueSlugEdited] = useState(false);
+  >(initialAttribute?.valueType ?? "text");
+  const [isFilterable, setIsFilterable] = useState(
+    initialAttribute?.isFilterable ?? true,
+  );
+  const [isVisible, setIsVisible] = useState(initialAttribute?.isVisible ?? true);
+  const [valueId, setValueId] = useState<string>(initialAttribute?.valueId || "");
+  const [valueLabel, setValueLabel] = useState(initialAttribute?.valueLabel || "");
+  const [value, setValue] = useState(initialAttribute?.value || "");
+  const [valueSlug, setValueSlug] = useState(initialAttribute?.valueSlug || "");
+  const [valueSlugEdited, setValueSlugEdited] = useState(
+    Boolean(initialAttribute?.valueSlug),
+  );
   const [error, setError] = useState<string | null>(null);
   const isEditing = !!initialAttribute;
 
@@ -874,28 +889,6 @@ function WizardAttributeModal({
     attributeSource === "existing"
       ? attributeOptions.find((option) => option.id === attributeId)
       : undefined;
-
-  useEffect(() => {
-    if (!initialAttribute) return;
-
-    const nextAttributeSource = initialAttribute.attributeSource ?? "existing";
-    const nextValueSource = initialAttribute.valueSource ?? "existing";
-    setAttributeSource(nextAttributeSource);
-    setValueSource(nextValueSource);
-    setAttributeId(
-      nextAttributeSource === "existing" ? initialAttribute.attributeId : "",
-    );
-    setAttributeName(initialAttribute.attributeName || "");
-    setAttributeSlug(initialAttribute.attributeSlug || "");
-    setValueType(initialAttribute.valueType ?? "text");
-    setIsFilterable(initialAttribute.isFilterable ?? true);
-    setIsVisible(initialAttribute.isVisible ?? true);
-    setValueId(initialAttribute.valueId || "");
-    setValueLabel(initialAttribute.valueLabel || "");
-    setValue(initialAttribute.value || "");
-    setValueSlug(initialAttribute.valueSlug || "");
-    setValueSlugEdited(true);
-  }, [initialAttribute, setAttributeSource, setValueSource]);
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -1290,9 +1283,9 @@ function WizardAttributeModal({
                 </div>
               </label>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-3">
-                <label className="block text-sm font-medium text-cinstit-brown">
-                  Nume valoare
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-sm font-medium text-cinstit-brown sm:col-span-2">
+                  Eticheta valoare *
                   <input
                     className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
                     value={valueLabel}
@@ -1308,7 +1301,7 @@ function WizardAttributeModal({
                   />
                 </label>
                 <label className="block text-sm font-medium text-cinstit-brown">
-                  Valoare concreta
+                  Valoare concreta *
                   <input
                     className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
                     value={value}
@@ -1324,7 +1317,7 @@ function WizardAttributeModal({
                   />
                 </label>
                 <label className="block text-sm font-medium text-cinstit-brown">
-                  Slug valoare
+                  Slug valoare *
                   <input
                     className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
                     value={valueSlug}

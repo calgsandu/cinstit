@@ -368,7 +368,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
   const resolvedBrandName = getSelectedBrandName();
   const variantSourceKey =
     productMode === "existing" ? `existing:${selectedProductId}` : "new";
-  const lastVariantSourceKeyRef = useRef(variantSourceKey);
+  const lastVariantSourceKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (lastVariantSourceKeyRef.current === variantSourceKey) return;
@@ -427,12 +427,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
       nextExpandedVariantId = draftNewVariant.id;
     }
     // Common attributes are scoped to the current wizard selection context.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCommonAttributes([]);
     // Reset variants whenever source context changes (new/existing or selected product).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setVariants(nextVariants);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setExpandedVariant(nextExpandedVariantId);
   }, [
     data.existingProducts,
@@ -446,7 +443,6 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
 
   useEffect(() => {
     // Keep auto-generated SKU in sync with brand changes for variants not manually edited.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setVariants((prev) =>
       prev.map((variant) =>
         variant.skuEdited
@@ -465,7 +461,6 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     const availableAttributeIds = new Set(
       data.attributes.map((attribute) => attribute.id),
     );
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCommonAttributes((prev) =>
       prev.filter(
         (item) =>
@@ -474,7 +469,6 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
       ),
     );
     // Sync variant attributes with the currently available attribute catalog.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setVariants((prev) =>
       prev.map((variant) => ({
         ...variant,

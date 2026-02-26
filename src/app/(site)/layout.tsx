@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: {
     default: 'Cinstit | Magazin Online: Electronice, Casă, Auto și multe altele',

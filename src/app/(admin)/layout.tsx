@@ -3,6 +3,8 @@ import React from "react";
 import { SidemenuProvider } from "@/context/admin/SidemenuContext";
 import { AdminToastProvider } from "@/components/admin/AdminToastProvider";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Admin | Cinstit",
   robots: {
