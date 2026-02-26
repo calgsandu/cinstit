@@ -12,6 +12,7 @@ export type ProductColorOption = {
 
 export type ProductView = {
   id: string;
+  variantId: number;
   slug: string;
   title: string;
   description?: string;

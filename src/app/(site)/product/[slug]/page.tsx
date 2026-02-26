@@ -229,6 +229,7 @@ export default async function ProductPage({ params }: PageProps) {
 
   const product: ProductView = {
     id: String(details.varianta.dbId),
+    variantId: details.varianta.dbId,
     slug: variantMeta.variantSlug,
     title: variantMeta.productName ?? details.varianta.nume,
     description: variantMeta.productDescription ?? undefined,

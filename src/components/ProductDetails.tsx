@@ -1,6 +1,10 @@
+"use client";
+
+import { useState, useTransition } from "react";
 import { ShoppingCart, Heart, Banknote } from "lucide-react";
 import type { ProductView } from "@/components/product-types";
 import type { ReactNode } from "react";
+import { addToCartAction, addToWishlistAction } from "@/app/(site)/product/actions";
 
 interface ProductDetailsProps {
   product: ProductView;
@@ -17,6 +21,35 @@ export default function ProductDetails({
     oldPriceNumber && oldPriceNumber > priceNumber
       ? Math.round(((oldPriceNumber - priceNumber) / oldPriceNumber) * 100)
       : null;
+
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const handleAddToCart = () => {
+    startTransition(async () => {
+      try {
+        await addToCartAction(product.variantId, 1);
+        setFeedback("Produs adaugat in cos");
+        setTimeout(() => setFeedback(null), 1500);
+      } catch {
+        setFeedback("Nu am putut adauga in cos");
+        setTimeout(() => setFeedback(null), 1500);
+      }
+    });
+  };
+
+  const handleAddToWishlist = () => {
+    startTransition(async () => {
+      try {
+        await addToWishlistAction(product.variantId);
+        setFeedback("Produs adaugat la favorite");
+        setTimeout(() => setFeedback(null), 1500);
+      } catch {
+        setFeedback("Nu am putut adauga la favorite");
+        setTimeout(() => setFeedback(null), 1500);
+      }
+    });
+  };
 
   return (
     <div className="flex flex-col items-start text-left">
@@ -57,7 +90,11 @@ export default function ProductDetails({
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-stretch lg:gap-3 w-full">
-        <button className="flex items-center justify-center gap-1.5 px-4 sm:px-5 py-3 rounded-full text-base lg:text-base xl:text-lg font-bold transition w-full lg:flex-1 min-h-[56px] bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis">
+        <button
+          onClick={handleAddToCart}
+          disabled={isPending}
+          className="flex items-center justify-center gap-1.5 px-4 sm:px-5 py-3 rounded-full text-base lg:text-base xl:text-lg font-bold transition w-full lg:flex-1 min-h-[56px] bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis disabled:opacity-60"
+        >
           <ShoppingCart size={20} className="lg:w-6 lg:h-6" />
           <span className="whitespace-nowrap">Adauga in cos</span>
         </button>
@@ -67,11 +104,17 @@ export default function ProductDetails({
           <span className="whitespace-nowrap">Comanda instant</span>
         </button>
 
-        <button className="py-3.5 lg:px-4 rounded-full transition w-full lg:w-14 flex items-center justify-center gap-2 lg:gap-0 min-h-[56px] bg-[#E8DCC3] text-cinstit-brown hover:bg-[#E2C99E]">
+        <button
+          onClick={handleAddToWishlist}
+          disabled={isPending}
+          className="py-3.5 lg:px-4 rounded-full transition w-full lg:w-14 flex items-center justify-center gap-2 lg:gap-0 min-h-[56px] bg-[#E8DCC3] text-cinstit-brown hover:bg-[#E2C99E] disabled:opacity-60"
+        >
           <Heart size={20} className="lg:w-6 lg:h-6" />
           <span className="lg:hidden font-semibold">Adauga la favorite</span>
         </button>
       </div>
+
+      {feedback && <p className="mt-3 text-sm font-semibold text-cinstit-brown">{feedback}</p>}
     </div>
   );
 }
