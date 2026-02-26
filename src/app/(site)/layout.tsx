@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
 export const metadata: Metadata = {
   title: {
     default: 'Cinstit | Magazin Online: Electronice, Casă, Auto și multe altele',
@@ -81,7 +83,11 @@ export default function RootLayout({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
       />
-      {children}
+      <div>
+        <Navbar />
+        {children}
+        <Footer />
+      </div>
     </>
   );
 }

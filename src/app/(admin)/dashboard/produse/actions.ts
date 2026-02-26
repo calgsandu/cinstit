@@ -132,6 +132,7 @@ const saveWizardSchema = z.object({
   variants: z
     .array(
       z.object({
+        variantId: positiveNumber.optional(),
         name: nonEmptyString.max(255, "Numele variantei este prea lung."),
         slug: slugString,
         sku: nonEmptyString.max(100),

@@ -121,11 +121,13 @@ export type VariantAttribute = {
   valueType?: "text" | "color" | "number" | "boolean";
   isFilterable?: boolean;
   isVisible?: boolean;
+  isCommon?: boolean;
   value: string;
 };
 
 export type Variant = {
   id: string;
+  existingVariantId?: number;
   name: string;
   slug: string;
   slugEdited: boolean;

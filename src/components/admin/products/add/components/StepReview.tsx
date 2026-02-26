@@ -211,6 +211,9 @@ export function StepReview() {
                         mode: "existing" as const,
                         productId: Number(state.selectedProductId),
                         variants: state.variants.map((variant) => ({
+                          ...(variant.existingVariantId
+                            ? { variantId: variant.existingVariantId }
+                            : {}),
                           name: variant.name.trim(),
                           slug: variant.slug.trim(),
                           sku: variant.sku.trim(),

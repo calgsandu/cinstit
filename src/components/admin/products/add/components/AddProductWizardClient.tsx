@@ -18,6 +18,33 @@ type WizardData = {
     brand: string;
     subcategory: string;
     subcategoryId: string;
+    variants: {
+      id: string;
+      name: string;
+      slug: string;
+      sku: string;
+      isActive: boolean;
+      isNew: boolean;
+      isTop: boolean;
+      stock: string;
+      prices: { id: string; value: string; type: "standard" | "reducere" | "promo" }[];
+      images: { id: string; url: string; alt: string; isPrimary: boolean }[];
+      attributes: {
+        attributeId: string;
+        attributeName: string;
+        attributeSlug?: string;
+        attributeSource?: "existing" | "new";
+        valueId?: string;
+        valueLabel?: string;
+        valueSlug?: string;
+        valueSource?: "existing" | "new";
+        valueType?: "text" | "color" | "number" | "boolean";
+        isFilterable?: boolean;
+        isVisible?: boolean;
+        isCommon?: boolean;
+        value: string;
+      }[];
+    }[];
   }[];
   categories: { id: string; name: string }[];
   subcategories: Record<string, { id: string; name: string }[]>;

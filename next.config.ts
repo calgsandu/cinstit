@@ -10,15 +10,13 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "res.cloudinary.com",
+        hostname: "**",
+        pathname: "/**",
       },
       {
-        protocol: "https",
-        hostname: "cdn-ultra.esempla.com",
-      },
-      {
-        protocol: "https",
-        hostname: "cdn.omd.md",
+        protocol: "http",
+        hostname: "**",
+        pathname: "/**",
       },
     ],
   },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Tag,
   Trash2,
@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
   Upload,
   X,
+  Pencil,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
@@ -24,6 +25,10 @@ import { uploadImageFile } from "@/lib/client/upload-image";
 import { generateSlug } from "@/components/admin/products/utils";
 import type { VariantAttribute } from "@/components/admin/products/types";
 import { useAttributeOptionState } from "@/lib/hooks/useAttributeOptionState";
+
+type AttributeModalTarget =
+  | { scope: "common"; attribute?: VariantAttribute }
+  | { scope: "variant"; variantId: string; attribute?: VariantAttribute };
 
 export function StepVariants() {
   const { state, actions } = useAddProductWizard();
@@ -40,9 +45,8 @@ export function StepVariants() {
     null,
   );
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [attributeModalVariantId, setAttributeModalVariantId] = useState<
-    string | null
-  >(null);
+  const [attributeModalTarget, setAttributeModalTarget] =
+    useState<AttributeModalTarget | null>(null);
   const [showValidationErrors, setShowValidationErrors] = useState(false);
 
   const variantValidations = useMemo(() => {
@@ -100,6 +104,70 @@ export function StepVariants() {
 
   return (
     <div className="space-y-4 md:space-y-6">
+      <div className="rounded-2xl border-2 border-cinstit-brown/20 bg-white p-4 md:p-6">
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className={cn("text-sm text-cinstit-brown", "font-anton")}>
+              Atribute comune
+            </p>
+            <p className="text-xs text-cinstit-brown/70">
+              Se aplica automat pe toate variantele, apoi pot fi editate separat.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAttributeModalTarget({ scope: "common" })}
+            className="w-fit flex items-center gap-2 px-4 py-2 border border-cinstit-brown/30 rounded-full text-cinstit-brown font-semibold hover:bg-cinstit-highlight transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Adauga atribut comun
+          </button>
+        </div>
+        <div className="space-y-3">
+          {state.commonAttributes.length === 0 && (
+            <p className="text-sm text-cinstit-brown/60">
+              Nu ai adaugat inca atribute comune.
+            </p>
+          )}
+          {state.commonAttributes.map((attribute) => (
+            <div
+              key={attribute.attributeId}
+              className="flex items-center justify-between gap-3 p-3 border border-cinstit-brown/20 rounded-xl bg-cinstit-secondary"
+            >
+              <div>
+                <p className="text-xs uppercase tracking-[0.2em] text-cinstit-brown/60">
+                  {attribute.attributeName}
+                </p>
+                <p className="text-lg text-cinstit-brown font-bold">
+                  {attribute.value}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setAttributeModalTarget({
+                      scope: "common",
+                      attribute,
+                    })
+                  }
+                  className="p-2 text-cinstit-brown hover:bg-cinstit-main rounded-full transition-colors"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => actions.removeCommonAttribute(attribute.attributeId)}
+                  className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {showValidationErrors && hasStep3Errors && (
         <div
           role="alert"
@@ -471,7 +539,12 @@ export function StepVariants() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => setAttributeModalVariantId(variant.id)}
+                    onClick={() =>
+                      setAttributeModalTarget({
+                        scope: "variant",
+                        variantId: variant.id,
+                      })
+                    }
                     className="w-fit flex items-center gap-2 px-4 py-2 border border-cinstit-brown/30 rounded-full text-cinstit-brown font-semibold hover:bg-cinstit-highlight transition-colors"
                   >
                     <Plus className="w-4 h-4" />
@@ -496,15 +569,35 @@ export function StepVariants() {
                         <p className="text-lg text-cinstit-brown font-bold">
                           {attr.value}
                         </p>
+                        {attr.isCommon && (
+                          <p className="text-xs text-cinstit-brown/60">
+                            Atribut comun
+                          </p>
+                        )}
                       </div>
-                      <button
-                        onClick={() =>
-                          actions.removeAttribute(variant.id, attr.attributeId)
-                        }
-                        className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAttributeModalTarget({
+                              scope: "variant",
+                              variantId: variant.id,
+                              attribute: attr,
+                            })
+                          }
+                          className="p-2 text-cinstit-brown hover:bg-cinstit-main rounded-full transition-colors"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() =>
+                            actions.removeAttribute(variant.id, attr.attributeId)
+                          }
+                          className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -702,17 +795,25 @@ export function StepVariants() {
         </p>
       )}
 
-      {attributeModalVariantId && (
+      {attributeModalTarget && (
         <WizardAttributeModal
           existingAttributes={
-            state.variants.find((item) => item.id === attributeModalVariantId)
-              ?.attributes ?? []
+            attributeModalTarget.scope === "common"
+              ? state.commonAttributes
+              : (state.variants.find(
+                  (item) => item.id === attributeModalTarget.variantId,
+                )?.attributes ?? [])
           }
+          initialAttribute={attributeModalTarget.attribute}
           attributeOptions={attributeOptions}
-          onClose={() => setAttributeModalVariantId(null)}
+          onClose={() => setAttributeModalTarget(null)}
           onSubmit={(attribute) => {
-            actions.upsertAttribute(attributeModalVariantId, attribute);
-            setAttributeModalVariantId(null);
+            if (attributeModalTarget.scope === "common") {
+              actions.upsertCommonAttribute(attribute);
+            } else {
+              actions.upsertAttribute(attributeModalTarget.variantId, attribute);
+            }
+            setAttributeModalTarget(null);
           }}
         />
       )}
@@ -723,6 +824,7 @@ export function StepVariants() {
 function WizardAttributeModal({
   attributeOptions,
   existingAttributes,
+  initialAttribute,
   onClose,
   onSubmit,
 }: {
@@ -737,6 +839,7 @@ function WizardAttributeModal({
     values: { id: string; label: string; value: string; slug: string }[];
   }[];
   existingAttributes: VariantAttribute[];
+  initialAttribute?: VariantAttribute;
   onClose: () => void;
   onSubmit: (attribute: VariantAttribute) => void;
 }) {
@@ -765,18 +868,41 @@ function WizardAttributeModal({
   const [valueSlug, setValueSlug] = useState("");
   const [valueSlugEdited, setValueSlugEdited] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isEditing = !!initialAttribute;
 
   const currentAttributeOption =
     attributeSource === "existing"
       ? attributeOptions.find((option) => option.id === attributeId)
       : undefined;
 
+  useEffect(() => {
+    if (!initialAttribute) return;
+
+    const nextAttributeSource = initialAttribute.attributeSource ?? "existing";
+    const nextValueSource = initialAttribute.valueSource ?? "existing";
+    setAttributeSource(nextAttributeSource);
+    setValueSource(nextValueSource);
+    setAttributeId(
+      nextAttributeSource === "existing" ? initialAttribute.attributeId : "",
+    );
+    setAttributeName(initialAttribute.attributeName || "");
+    setAttributeSlug(initialAttribute.attributeSlug || "");
+    setValueType(initialAttribute.valueType ?? "text");
+    setIsFilterable(initialAttribute.isFilterable ?? true);
+    setIsVisible(initialAttribute.isVisible ?? true);
+    setValueId(initialAttribute.valueId || "");
+    setValueLabel(initialAttribute.valueLabel || "");
+    setValue(initialAttribute.value || "");
+    setValueSlug(initialAttribute.valueSlug || "");
+    setValueSlugEdited(true);
+  }, [initialAttribute, setAttributeSource, setValueSource]);
+
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-cinstit-secondary rounded-3xl w-full max-w-xl max-h-[90vh] overflow-y-auto border-2 border-cinstit-brown shadow-xl">
         <div className="flex items-center justify-between px-6 py-4 border-b-2 border-cinstit-brown/20 sticky top-0 bg-cinstit-secondary rounded-t-3xl">
           <h3 className="text-xl md:text-2xl text-cinstit-brown font-anton">
-            Adauga atribut
+            {isEditing ? "Editeaza atribut" : "Adauga atribut"}
           </h3>
           <button
             type="button"
@@ -796,11 +922,22 @@ function WizardAttributeModal({
             const existingAttributeIds = new Set(
               existingAttributes
                 .filter((attribute) => attribute.attributeSource !== "new")
+                .filter(
+                  (attribute) =>
+                    !isEditing ||
+                    attribute.attributeId !== initialAttribute?.attributeId,
+                )
                 .map((attribute) => attribute.attributeId),
             );
             const existingNewSlugs = new Set(
               existingAttributes
                 .filter((attribute) => attribute.attributeSource === "new")
+                .filter(
+                  (attribute) =>
+                    !isEditing ||
+                    (attribute.attributeSlug || "").trim() !==
+                      (initialAttribute?.attributeSlug || "").trim(),
+                )
                 .map((attribute) => (attribute.attributeSlug || "").trim()),
             );
 
@@ -1223,7 +1360,7 @@ function WizardAttributeModal({
               type="submit"
               className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
             >
-              Salveaza
+              {isEditing ? "Actualizeaza" : "Salveaza"}
             </button>
           </div>
         </form>

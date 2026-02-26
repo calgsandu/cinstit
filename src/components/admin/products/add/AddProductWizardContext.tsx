@@ -28,6 +28,19 @@ type WizardData = {
     brand: string;
     subcategory: string;
     subcategoryId: string;
+    variants: {
+      id: string;
+      name: string;
+      slug: string;
+      sku: string;
+      isActive: boolean;
+      isNew: boolean;
+      isTop: boolean;
+      stock: string;
+      prices: { id: string; value: string; type: "standard" | "reducere" | "promo" }[];
+      images: { id: string; url: string; alt: string; isPrimary: boolean }[];
+      attributes: VariantAttribute[];
+    }[];
   }[];
   categories: { id: string; name: string }[];
   subcategories: Record<string, { id: string; name: string }[]>;
@@ -64,6 +77,7 @@ type WizardState = {
   categoryDropdownOpen: boolean;
   subcategoryDropdownOpen: boolean;
   brandDropdownOpen: boolean;
+  commonAttributes: VariantAttribute[];
   variants: Variant[];
   expandedVariant: string;
 };
@@ -87,6 +101,7 @@ type WizardActions = {
   setCategoryDropdownOpen: (open: boolean) => void;
   setSubcategoryDropdownOpen: (open: boolean) => void;
   setBrandDropdownOpen: (open: boolean) => void;
+  setCommonAttributes: (updater: (prev: VariantAttribute[]) => VariantAttribute[]) => void;
   setVariants: (updater: (prev: Variant[]) => Variant[]) => void;
   setExpandedVariant: (id: string) => void;
   nextId: () => string;
@@ -131,6 +146,8 @@ type WizardActions = {
     value: string,
   ) => void;
   upsertAttribute: (variantId: string, attribute: VariantAttribute) => void;
+  upsertCommonAttribute: (attribute: VariantAttribute) => void;
+  removeCommonAttribute: (attributeId: string) => void;
 
   canProceedToStep2: () => boolean;
   canProceedToStep3: () => boolean;
@@ -209,6 +226,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
   const [categoryDropdownOpen, setCategoryDropdownOpenRaw] = useState(false);
   const [subcategoryDropdownOpen, setSubcategoryDropdownOpenRaw] = useState(false);
   const [brandDropdownOpen, setBrandDropdownOpenRaw] = useState(false);
+  const [commonAttributes, setCommonAttributes] = useState<VariantAttribute[]>([]);
 
   const setProductDropdownOpen = useCallback((open: boolean) => {
     if (open) {
@@ -274,6 +292,20 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     },
   ]);
   const [expandedVariant, setExpandedVariant] = useState<string>("1");
+  const commonAttributesRef = useRef<VariantAttribute[]>(commonAttributes);
+
+  useEffect(() => {
+    commonAttributesRef.current = commonAttributes;
+  }, [commonAttributes]);
+
+  const cloneCommonAttributes = useCallback(
+    (attributes: VariantAttribute[] = commonAttributesRef.current) =>
+      attributes.map((attribute) => ({
+        ...attribute,
+        isCommon: true,
+      })),
+    [],
+  );
 
   const createDefaultVariant = useCallback(
     (baseName: string, brandName: string): Variant => ({
@@ -289,9 +321,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
       prices: [{ id: nextId(), value: "", type: "standard" }],
       images: [],
       stock: "",
-      attributes: [],
+      attributes: cloneCommonAttributes(),
     }),
-    [nextId],
+    [cloneCommonAttributes, nextId],
   );
 
   const getSelectedProduct = useCallback(
@@ -342,16 +374,73 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     if (lastVariantSourceKeyRef.current === variantSourceKey) return;
     lastVariantSourceKeyRef.current = variantSourceKey;
 
-    const nextVariant = createDefaultVariant(baseVariantName, resolvedBrandName);
+    let nextVariants: Variant[] = [
+      createDefaultVariant(baseVariantName, resolvedBrandName),
+    ];
+    let nextExpandedVariantId = nextVariants[0]?.id ?? "";
+    if (productMode === "existing" && selectedProductId) {
+      const selectedProduct = data.existingProducts.find(
+        (product) => product.id === selectedProductId,
+      );
+      const mappedExistingVariants =
+        selectedProduct?.variants.map((variant) => ({
+          id: `existing-${variant.id}`,
+          existingVariantId: Number(variant.id),
+          name: variant.name,
+          slug: variant.slug,
+          slugEdited: true,
+          sku: variant.sku,
+          skuEdited: true,
+          isActive: variant.isActive,
+          isNew: variant.isNew,
+          isTop: variant.isTop,
+          prices: variant.prices.map((price) => ({
+            id: price.id,
+            value: price.value,
+            type: price.type,
+          })),
+          images: variant.images.map((image) => ({
+            id: image.id,
+            url: image.url,
+            alt: image.alt,
+            isPrimary: image.isPrimary,
+          })),
+          stock: variant.stock,
+          attributes: variant.attributes.map((attribute) => ({
+            ...attribute,
+            attributeSource: attribute.attributeSource ?? "existing",
+            valueSource: attribute.valueSource ?? "existing",
+            isCommon: false,
+          })),
+        })) ?? [];
+
+      const draftNewVariant = createDefaultVariant(
+        baseVariantName,
+        resolvedBrandName,
+      );
+
+      if (mappedExistingVariants.length > 0) {
+        nextVariants = [...mappedExistingVariants, draftNewVariant];
+      } else {
+        nextVariants = [draftNewVariant];
+      }
+      nextExpandedVariantId = draftNewVariant.id;
+    }
+    // Common attributes are scoped to the current wizard selection context.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCommonAttributes([]);
     // Reset variants whenever source context changes (new/existing or selected product).
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setVariants([nextVariant]);
+    setVariants(nextVariants);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setExpandedVariant(nextVariant.id);
+    setExpandedVariant(nextExpandedVariantId);
   }, [
+    data.existingProducts,
     baseVariantName,
     createDefaultVariant,
+    productMode,
     resolvedBrandName,
+    selectedProductId,
     variantSourceKey,
   ]);
 
@@ -375,6 +464,14 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
   useEffect(() => {
     const availableAttributeIds = new Set(
       data.attributes.map((attribute) => attribute.id),
+    );
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCommonAttributes((prev) =>
+      prev.filter(
+        (item) =>
+          item.attributeSource === "new" ||
+          availableAttributeIds.has(item.attributeId),
+      ),
     );
     // Sync variant attributes with the currently available attribute catalog.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -603,6 +700,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
                   valueType: attr.valueType,
                   isFilterable: attr.isFilterable,
                   isVisible: attr.isVisible,
+                  isCommon: false,
                   value: "",
                 },
               ],
@@ -656,11 +754,65 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
                 ...variant.attributes.filter(
                   (item) => item.attributeId !== attribute.attributeId,
                 ),
-                attribute,
+                {
+                  ...attribute,
+                  isCommon: false,
+                },
               ],
             }
           : variant,
       ),
+    );
+  }, []);
+
+  const upsertCommonAttribute = useCallback((attribute: VariantAttribute) => {
+    const normalized = { ...attribute, isCommon: true };
+    setCommonAttributes((prev) => [
+      ...prev.filter((item) => item.attributeId !== normalized.attributeId),
+      normalized,
+    ]);
+
+    setVariants((prev) =>
+      prev.map((variant) => {
+        const existing = variant.attributes.find(
+          (item) => item.attributeId === normalized.attributeId,
+        );
+        if (!existing) {
+          return {
+            ...variant,
+            attributes: [...variant.attributes, normalized],
+          };
+        }
+
+        if (existing.isCommon) {
+          return {
+            ...variant,
+            attributes: [
+              ...variant.attributes.filter(
+                (item) => item.attributeId !== normalized.attributeId,
+              ),
+              normalized,
+            ],
+          };
+        }
+
+        return variant;
+      }),
+    );
+  }, []);
+
+  const removeCommonAttribute = useCallback((attributeId: string) => {
+    setCommonAttributes((prev) =>
+      prev.filter((attribute) => attribute.attributeId !== attributeId),
+    );
+    setVariants((prev) =>
+      prev.map((variant) => ({
+        ...variant,
+        attributes: variant.attributes.filter(
+          (attribute) =>
+            attribute.attributeId !== attributeId || !attribute.isCommon,
+        ),
+      })),
     );
   }, []);
 
@@ -727,6 +879,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     categoryDropdownOpen,
     subcategoryDropdownOpen,
     brandDropdownOpen,
+    commonAttributes,
     variants,
     expandedVariant,
   }), [
@@ -749,6 +902,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     categoryDropdownOpen,
     subcategoryDropdownOpen,
     brandDropdownOpen,
+    commonAttributes,
     variants,
     expandedVariant,
   ]);
@@ -772,6 +926,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     setCategoryDropdownOpen,
     setSubcategoryDropdownOpen,
     setBrandDropdownOpen,
+    setCommonAttributes,
     setVariants,
     setExpandedVariant,
     nextId,
@@ -802,6 +957,8 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     removeAttribute,
     updateAttribute,
     upsertAttribute,
+    upsertCommonAttribute,
+    removeCommonAttribute,
 
     canProceedToStep2,
     canProceedToStep3,
@@ -824,6 +981,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     setCategoryDropdownOpen,
     setSubcategoryDropdownOpen,
     setBrandDropdownOpen,
+    setCommonAttributes,
     setVariants,
     setExpandedVariant,
     nextId,
@@ -849,6 +1007,8 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     removeAttribute,
     updateAttribute,
     upsertAttribute,
+    upsertCommonAttribute,
+    removeCommonAttribute,
     canProceedToStep2,
     canProceedToStep3,
   ]);

@@ -22,7 +22,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ro">
-      <body className={`${anton.variable} antialiased`}>{children}</body>
+      <body className={`${anton.variable} ${anton.className} antialiased`}>
+        {children}
+      </body>
     </html>
   );
 }

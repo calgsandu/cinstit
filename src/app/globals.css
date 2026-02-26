@@ -131,6 +131,9 @@
 
 .font-anton {
   font-family: var(--font-anton, "Arial Black", Arial, Helvetica, sans-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0.01em;
 }
 
 .admin-toast {

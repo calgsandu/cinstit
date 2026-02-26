@@ -1,7 +1,12 @@
+import Categories from "@/components/Categories";
+import Hero from "@/components/Hero";
+import ProductsTop from "@/components/ProductsTop";
 export default async function Home() {
   return (
-    <div>
-      <h1>Hello World</h1>
-    </div>
-    );
-  }
+    <>
+      <Hero />
+      <ProductsTop />
+      <Categories />
+    </>
+  );
+}
