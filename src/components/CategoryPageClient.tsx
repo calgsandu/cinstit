@@ -39,6 +39,7 @@ export type CategoryProductCard = {
   image: string;
   isNew: boolean;
   isDiscounted: boolean;
+  isWishlisted?: boolean;
   slug: string;
   isTop: boolean;
   createdAt?: string;

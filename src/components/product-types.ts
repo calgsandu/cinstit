@@ -27,6 +27,7 @@ export type ProductView = {
   category: string;
   subcategory: string;
   brand: string;
+  isWishlisted?: boolean;
   colorOptions: ProductColorOption[];
   specifications: ProductSpecification[];
 };

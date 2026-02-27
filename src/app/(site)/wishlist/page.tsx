@@ -128,6 +128,7 @@ export default function WishlistPage() {
                       isNew: item.isNew,
                       isDiscounted: item.isDiscounted,
                       slug: item.slug,
+                      isWishlisted: true,
                     }}
                   />
 

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { addCartItem } from "@/lib/services/cart";
 import { addWishlistItem } from "@/lib/services/wishlist";
-import { getOrCreateCartUserId } from "@/lib/server/cart-session";
+import { getEffectiveUserId } from "@/lib/server/user-context";
 
 const normalizeVariantId = (variantId: number) => {
   const normalized = Number(variantId);
@@ -16,7 +16,7 @@ const normalizeVariantId = (variantId: number) => {
 export const addToCartAction = async (variantId: number, quantity = 1) => {
   const normalizedVariantId = normalizeVariantId(variantId);
   const normalizedQty = Math.max(1, Math.trunc(Number(quantity) || 1));
-  const userId = await getOrCreateCartUserId();
+  const userId = await getEffectiveUserId();
 
   const snapshot = await addCartItem(userId, normalizedVariantId, normalizedQty);
   revalidatePath("/cart");
@@ -29,7 +29,7 @@ export const addToCartAction = async (variantId: number, quantity = 1) => {
 
 export const addToWishlistAction = async (variantId: number) => {
   const normalizedVariantId = normalizeVariantId(variantId);
-  const userId = await getOrCreateCartUserId();
+  const userId = await getEffectiveUserId();
 
   const snapshot = await addWishlistItem(userId, normalizedVariantId);
   revalidatePath("/wishlist");

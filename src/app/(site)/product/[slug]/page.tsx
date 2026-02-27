@@ -15,6 +15,8 @@ import {
   varianteProduseAtribute,
 } from "@/lib/db/schema";
 import { getVariantDetailsById } from "@/lib/services/products";
+import { getWishlistSnapshot } from "@/lib/services/wishlist";
+import { getEffectiveUserId } from "@/lib/server/user-context";
 
 type PageProps = {
   params: Promise<{
@@ -122,10 +124,18 @@ export default async function ProductPage({ params }: PageProps) {
     return <ProductNotFound />;
   }
 
-  const details = await getVariantDetailsById(variantMeta.variantId);
+  const [details, userId] = await Promise.all([
+    getVariantDetailsById(variantMeta.variantId),
+    getEffectiveUserId(),
+  ]);
   if (!details) {
     return <ProductNotFound />;
   }
+
+  const wishlistSnapshot = await getWishlistSnapshot(userId);
+  const isWishlisted = wishlistSnapshot.items.some(
+    (item) => item.variantId === variantMeta.variantId,
+  );
 
   const variantImageRows = details.imagini ?? [];
   const parentProductImageRows =
@@ -247,6 +257,7 @@ export default async function ProductPage({ params }: PageProps) {
     category: variantMeta.categorySlug ?? "",
     subcategory: variantMeta.subcategorySlug ?? "",
     brand: variantMeta.brandName ?? "",
+    isWishlisted,
     colorOptions,
     specifications: details.atribute.map((attribute) => ({
       label: attribute.atribut.nume,

@@ -19,6 +19,8 @@ import {
   varianteProduse,
   varianteProduseAtribute,
 } from "@/lib/db/schema";
+import { getWishlistSnapshot } from "@/lib/services/wishlist";
+import { getEffectiveUserId } from "@/lib/server/user-context";
 
 type PageProps = {
   params: Promise<{
@@ -427,7 +429,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   const { slug } = await params;
   const resolvedSearchParams = searchParams ? await searchParams : {};
   const selectedSubcategorySlug = resolvedSearchParams.sub?.trim() || undefined;
-  const data = await getCategoryPageData(slug);
+  const [data, userId] = await Promise.all([getCategoryPageData(slug), getEffectiveUserId()]);
 
   if (!data) {
     return (
@@ -447,10 +449,17 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       ),
   );
 
+  const wishlistSnapshot = await getWishlistSnapshot(userId);
+  const wishlistedVariantIds = new Set(wishlistSnapshot.items.map((item) => item.variantId));
+
   return (
     <CategoryPageClient
       data={{
         ...data,
+        products: data.products.map((product) => ({
+          ...product,
+          isWishlisted: wishlistedVariantIds.has(Number(product.id)),
+        })),
         fixedSubcategorySlug: hasSelectedSubcategory
           ? selectedSubcategorySlug
           : undefined,

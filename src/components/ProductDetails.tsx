@@ -22,19 +22,16 @@ export default function ProductDetails({
       ? Math.round(((oldPriceNumber - priceNumber) / oldPriceNumber) * 100)
       : null;
 
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [isAddedToCart, setIsAddedToCart] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
   const [isPending, startTransition] = useTransition();
 
   const handleAddToCart = () => {
     startTransition(async () => {
       try {
         await addToCartAction(product.variantId, 1);
-        setFeedback("Produs adaugat in cos");
-        setTimeout(() => setFeedback(null), 1500);
-      } catch {
-        setFeedback("Nu am putut adauga in cos");
-        setTimeout(() => setFeedback(null), 1500);
-      }
+        setIsAddedToCart(true);
+      } catch {}
     });
   };
 
@@ -42,12 +39,8 @@ export default function ProductDetails({
     startTransition(async () => {
       try {
         await addToWishlistAction(product.variantId);
-        setFeedback("Produs adaugat la favorite");
-        setTimeout(() => setFeedback(null), 1500);
-      } catch {
-        setFeedback("Nu am putut adauga la favorite");
-        setTimeout(() => setFeedback(null), 1500);
-      }
+        setIsWishlisted(true);
+      } catch {}
     });
   };
 
@@ -93,10 +86,14 @@ export default function ProductDetails({
         <button
           onClick={handleAddToCart}
           disabled={isPending}
-          className="flex items-center justify-center gap-1.5 px-4 sm:px-5 py-3 rounded-full text-base lg:text-base xl:text-lg font-bold transition w-full lg:flex-1 min-h-[56px] bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis disabled:opacity-60"
+          className={`flex items-center justify-center gap-1.5 px-4 sm:px-5 py-3 rounded-full text-base lg:text-base xl:text-lg font-bold transition w-full lg:flex-1 min-h-[56px] disabled:opacity-60 ${
+            isAddedToCart
+              ? "bg-emerald-600 text-white hover:bg-emerald-700"
+              : "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis"
+          }`}
         >
           <ShoppingCart size={20} className="lg:w-6 lg:h-6" />
-          <span className="whitespace-nowrap">Adauga in cos</span>
+          <span className="whitespace-nowrap">{isAddedToCart ? "Adaugat in cos" : "Adauga in cos"}</span>
         </button>
 
         <button className="flex items-center justify-center gap-1.5 bg-cinstit-secondary border-2 border-cinstit-brown text-cinstit-brown px-4 sm:px-5 py-3 rounded-full text-base lg:text-base xl:text-lg font-bold hover:bg-cinstit-highlight transition w-full lg:flex-1 min-h-[56px]">
@@ -107,14 +104,18 @@ export default function ProductDetails({
         <button
           onClick={handleAddToWishlist}
           disabled={isPending}
-          className="py-3.5 lg:px-4 rounded-full transition w-full lg:w-14 flex items-center justify-center gap-2 lg:gap-0 min-h-[56px] bg-[#E8DCC3] text-cinstit-brown hover:bg-[#E2C99E] disabled:opacity-60"
+          className={`py-3.5 lg:px-4 rounded-full transition w-full lg:w-14 flex items-center justify-center gap-2 lg:gap-0 min-h-[56px] disabled:opacity-60 ${
+            isWishlisted
+              ? "bg-red-50 text-red-600 hover:bg-red-100"
+              : "bg-[#E8DCC3] text-cinstit-brown hover:bg-[#E2C99E]"
+          }`}
         >
-          <Heart size={20} className="lg:w-6 lg:h-6" />
-          <span className="lg:hidden font-semibold">Adauga la favorite</span>
+          <Heart size={20} className={`lg:w-6 lg:h-6 ${isWishlisted ? "fill-current" : ""}`} />
+          <span className="lg:hidden font-semibold">
+            {isWishlisted ? "In wishlist" : "Adauga la favorite"}
+          </span>
         </button>
       </div>
-
-      {feedback && <p className="mt-3 text-sm font-semibold text-cinstit-brown">{feedback}</p>}
     </div>
   );
 }

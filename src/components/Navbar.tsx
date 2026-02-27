@@ -6,12 +6,26 @@ import SearchInput from "./SearchInput";
 import MobileElements from "./MobileElements";
 import { NavbarProvider } from "@/context/NavbarContext";
 import { getCategoriesPageData } from "@/lib/services/categories";
+import { getWishlistSnapshot } from "@/lib/services/wishlist";
+import { getCartSnapshot } from "@/lib/services/cart";
+import { getEffectiveUserId } from "@/lib/server/user-context";
 
 async function Navbar() {
-  const { categories } = await getCategoriesPageData();
+  const [categoriesData, userId] = await Promise.all([
+    getCategoriesPageData(),
+    getEffectiveUserId(),
+  ]);
+  const { categories } = categoriesData;
+  const [wishlistSnapshot, cartSnapshot] = await Promise.all([
+    getWishlistSnapshot(userId),
+    getCartSnapshot(userId),
+  ]);
+
   const activeCategories = categories.filter(
     (category) => category.isActive !== false,
   );
+  const wishlistCount = wishlistSnapshot.items.length;
+  const cartCount = cartSnapshot.totalQuantity;
 
   return (
     <NavbarProvider>
@@ -29,14 +43,14 @@ async function Navbar() {
           <Link href="/wishlist" className="relative">
             <Heart className="w-7 h-7" />
             <span className="absolute -top-2 -right-2 bg-cinstit-secondary text-cinstit-brown text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shadow">
-              0
+              {wishlistCount}
             </span>
           </Link>
 
           <Link href="/cart" className="relative">
             <ShoppingCart className="w-7 h-7" />
             <span className="absolute -top-2 -right-2 bg-cinstit-secondary text-cinstit-brown text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shadow">
-              0
+              {cartCount}
             </span>
           </Link>
 
@@ -45,7 +59,7 @@ async function Navbar() {
           </Link>
         </div>
 
-        <MobileElements />
+        <MobileElements wishlistCount={wishlistCount} cartCount={cartCount} />
       </nav>
     </NavbarProvider>
   );

@@ -8,6 +8,8 @@ import {
   varianteProduse,
 } from "@/lib/db/schema";
 import type { HomeTopProduct } from "@/components/ProductCard";
+import { getWishlistSnapshot } from "@/lib/services/wishlist";
+import { getEffectiveUserId } from "@/lib/server/user-context";
 import ProductCarousel from "./ProductCarousel";
 
 const parseNumeric = (value: string | number) => {
@@ -172,13 +174,21 @@ const getTopProducts = async (): Promise<HomeTopProduct[]> => {
 };
 
 export default async function ProductsTop() {
-  const topproducts = await getTopProducts();
+  const [topproducts, userId] = await Promise.all([getTopProducts(), getEffectiveUserId()]);
+  const wishlistSnapshot = await getWishlistSnapshot(userId);
+  const wishlistedVariantIds = new Set(wishlistSnapshot.items.map((item) => item.variantId));
+
+  const productsWithWishlist = topproducts.map((product) => ({
+    ...product,
+    isWishlisted: wishlistedVariantIds.has(Number(product.id)),
+  }));
+
   return (
     <section className="bg-cinstit-main py-10 px-4 text-center relative overflow-hidden">
       <h2 className="text-7xl md:text-6xl font-extrabold text-cinstit-brown my-12">
         Produse TOP
       </h2>
-      <ProductCarousel topproducts={topproducts} />
+      <ProductCarousel topproducts={productsWithWishlist} />
     </section>
   );
 }

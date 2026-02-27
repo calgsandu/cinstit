@@ -4,7 +4,12 @@ import { useNavbar } from "@/context/NavbarContext";
 import { Heart, Menu, Search, ShoppingCart, User, X } from "lucide-react";
 import Link from "next/link";
 
-const MobileElements = () => {
+type MobileElementsProps = {
+  wishlistCount: number;
+  cartCount: number;
+};
+
+const MobileElements = ({ wishlistCount, cartCount }: MobileElementsProps) => {
   const {
     searchOpen,
     hamburgerOpen,
@@ -33,14 +38,19 @@ const MobileElements = () => {
       {searchOpen && (
         <div className="absolute top-full left-0 w-full px-5 py-4 bg-cinstit-main shadow-md z-40">
           <div className="relative">
-            <div className="flex items-center bg-cinstit-secondary px-5 py-3 rounded-full w-full">
+            <form
+              action="/search"
+              method="get"
+              className="flex items-center bg-cinstit-secondary px-5 py-3 rounded-full w-full"
+            >
               <Search className="text-cinstit-brown opacity-80 w-5 h-5 mr-2" />
               <input
                 type="text"
+                name="q"
                 placeholder="Cauta produsul dorit"
                 className="w-full bg-transparent outline-none text-cinstit-brown placeholder:text-cinstit-brown/50 font-semibold"
               />
-            </div>
+            </form>
           </div>
         </div>
       )}
@@ -53,7 +63,7 @@ const MobileElements = () => {
                 <div className="relative">
                   <Heart className="w-6 h-6" />
                   <span className="absolute -top-1 -right-1 bg-cinstit-main  text-cinstit-brown text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                    5
+                    {wishlistCount}
                   </span>
                 </div>
                 <span className="font-semibold">Lista Dorințe</span>
@@ -65,7 +75,7 @@ const MobileElements = () => {
                 <div className="relative">
                   <ShoppingCart className="w-6 h-6" />
                   <span className="absolute -top-1 -right-1 bg-cinstit-main  text-cinstit-brown text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                    5
+                    {cartCount}
                   </span>
                 </div>
                 <span className="font-semibold">Coșul Meu</span>

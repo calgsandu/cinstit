@@ -15,6 +15,7 @@ export type HomeTopProduct = {
   isNew: boolean;
   isDiscounted: boolean;
   slug: string;
+  isWishlisted?: boolean;
 };
 
 type ProductCardProps = {
@@ -28,7 +29,8 @@ export default function ProductCard({
 }: ProductCardProps) {
   const { title, price, oldPrice, image, isNew, isDiscounted, slug } = product;
   const variantId = Number(product.id);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [isAddedToCart, setIsAddedToCart] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
   const [isPending, startTransition] = useTransition();
 
   const handleAddToCart = () => {
@@ -36,12 +38,8 @@ export default function ProductCard({
     startTransition(async () => {
       try {
         await addToCartAction(variantId, 1);
-        setFeedback("Adaugat in cos");
-        setTimeout(() => setFeedback(null), 1500);
-      } catch {
-        setFeedback("Eroare la adaugare");
-        setTimeout(() => setFeedback(null), 1500);
-      }
+        setIsAddedToCart(true);
+      } catch {}
     });
   };
 
@@ -50,12 +48,8 @@ export default function ProductCard({
     startTransition(async () => {
       try {
         await addToWishlistAction(variantId);
-        setFeedback("Adaugat la favorite");
-        setTimeout(() => setFeedback(null), 1500);
-      } catch {
-        setFeedback("Eroare la favorite");
-        setTimeout(() => setFeedback(null), 1500);
-      }
+        setIsWishlisted(true);
+      } catch {}
     });
   };
 
@@ -108,10 +102,14 @@ export default function ProductCard({
           <button
             onClick={handleAddToCart}
             disabled={isPending}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-bold transition shadow-sm bg-cinstit-brown text-cinstit-secondary disabled:opacity-60"
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-bold transition shadow-sm disabled:opacity-60 ${
+              isAddedToCart
+                ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                : "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis"
+            }`}
           >
             <ShoppingCart size={18} />
-            <span className="hidden sm:inline">Cos</span>
+            <span className="hidden sm:inline">{isAddedToCart ? "In cos" : "Cos"}</span>
           </button>
 
           <Link href={`/product/${slug}`}>
@@ -126,16 +124,17 @@ export default function ProductCard({
           <button
             onClick={handleAddToWishlist}
             disabled={isPending}
-            className="p-2.5 rounded-full text-cinstit-browndeschis hover:text-cinstit-red hover:bg-red-50 transition disabled:opacity-60"
+            className={`p-2.5 rounded-full transition disabled:opacity-60 ${
+              isWishlisted
+                ? "text-red-600 bg-red-50 hover:bg-red-100"
+                : "text-cinstit-browndeschis hover:text-cinstit-red hover:bg-red-50"
+            }`}
             aria-label="Favorite"
           >
-            <Heart size={20} />
+            <Heart size={20} className={isWishlisted ? "fill-current" : ""} />
           </button>
         </div>
 
-        {feedback && (
-          <p className="text-center text-sm font-semibold text-cinstit-brown">{feedback}</p>
-        )}
       </div>
     </div>
   );
