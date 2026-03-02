@@ -8,18 +8,17 @@ import { NavbarProvider } from "@/context/NavbarContext";
 import { getCategoriesPageData } from "@/lib/services/categories";
 import { getWishlistSnapshot } from "@/lib/services/wishlist";
 import { getCartSnapshot } from "@/lib/services/cart";
-import { getEffectiveUserId } from "@/lib/server/user-context";
+import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 async function Navbar() {
   const [categoriesData, userId] = await Promise.all([
     getCategoriesPageData(),
-    getEffectiveUserId(),
+    getExistingEffectiveUserId(),
   ]);
   const { categories } = categoriesData;
-  const [wishlistSnapshot, cartSnapshot] = await Promise.all([
-    getWishlistSnapshot(userId),
-    getCartSnapshot(userId),
-  ]);
+  const [wishlistSnapshot, cartSnapshot] = userId
+    ? await Promise.all([getWishlistSnapshot(userId), getCartSnapshot(userId)])
+    : [{ items: [] }, { items: [], subtotal: 0, totalQuantity: 0 }];
 
   const activeCategories = categories.filter(
     (category) => category.isActive !== false,

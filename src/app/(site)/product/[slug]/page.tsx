@@ -16,7 +16,7 @@ import {
 } from "@/lib/db/schema";
 import { getVariantDetailsById } from "@/lib/services/products";
 import { getWishlistSnapshot } from "@/lib/services/wishlist";
-import { getEffectiveUserId } from "@/lib/server/user-context";
+import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 type PageProps = {
   params: Promise<{
@@ -126,13 +126,13 @@ export default async function ProductPage({ params }: PageProps) {
 
   const [details, userId] = await Promise.all([
     getVariantDetailsById(variantMeta.variantId),
-    getEffectiveUserId(),
+    getExistingEffectiveUserId(),
   ]);
   if (!details) {
     return <ProductNotFound />;
   }
 
-  const wishlistSnapshot = await getWishlistSnapshot(userId);
+  const wishlistSnapshot = userId ? await getWishlistSnapshot(userId) : { items: [] };
   const isWishlisted = wishlistSnapshot.items.some(
     (item) => item.variantId === variantMeta.variantId,
   );

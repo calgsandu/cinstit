@@ -9,7 +9,7 @@ import {
 } from "@/lib/db/schema";
 import type { HomeTopProduct } from "@/components/ProductCard";
 import { getWishlistSnapshot } from "@/lib/services/wishlist";
-import { getEffectiveUserId } from "@/lib/server/user-context";
+import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 import ProductCarousel from "./ProductCarousel";
 
 const parseNumeric = (value: string | number) => {
@@ -174,8 +174,11 @@ const getTopProducts = async (): Promise<HomeTopProduct[]> => {
 };
 
 export default async function ProductsTop() {
-  const [topproducts, userId] = await Promise.all([getTopProducts(), getEffectiveUserId()]);
-  const wishlistSnapshot = await getWishlistSnapshot(userId);
+  const [topproducts, userId] = await Promise.all([
+    getTopProducts(),
+    getExistingEffectiveUserId(),
+  ]);
+  const wishlistSnapshot = userId ? await getWishlistSnapshot(userId) : { items: [] };
   const wishlistedVariantIds = new Set(wishlistSnapshot.items.map((item) => item.variantId));
 
   const productsWithWishlist = topproducts.map((product) => ({
@@ -184,8 +187,11 @@ export default async function ProductsTop() {
   }));
 
   return (
-    <section className="bg-cinstit-main py-10 px-4 text-center relative overflow-hidden">
-      <h2 className="text-7xl md:text-6xl font-extrabold text-cinstit-brown my-12">
+    <section className="bg-cinstit-secondary py-10 px-4 text-center relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute left-1/2 top-0 h-40 w-40 -translate-x-1/2 rounded-full bg-cinstit-main/20 blur-3xl" />
+      </div>
+      <h2 className="relative text-7xl md:text-6xl font-extrabold text-cinstit-brown my-12">
         Produse TOP
       </h2>
       <ProductCarousel topproducts={productsWithWishlist} />

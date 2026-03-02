@@ -56,7 +56,7 @@ export default function ProductCard({
   return (
     <div className="w-full max-w-[300px] min-w-[220px] h-full bg-cinstit-secondary rounded-3xl p-4 flex flex-col justify-between relative shadow-md border-2 border-cinstit-browndeschis overflow-hidden">
       {isNew && (
-        <div className="absolute top-4 right-4 bg-cinstit-blue text-cinstit-secondary text-sm font-bold px-3 py-1 rounded-md z-10 shadow-sm">
+        <div className="absolute top-4 right-4 bg-cinstit-main text-cinstit-brown text-sm font-bold px-3 py-1 rounded-md z-10 shadow-sm">
           NOU
         </div>
       )}
@@ -90,9 +90,7 @@ export default function ProductCard({
             </span>
           )}
           <span
-            className={`text-3xl font-extrabold ${
-              isDiscounted ? "text-cinstit-red" : "text-cinstit-brown"
-            }`}
+            className="text-3xl font-extrabold text-cinstit-brown"
           >
             {price} <span className="text-xl">LEI</span>
           </span>
@@ -114,7 +112,7 @@ export default function ProductCard({
 
           <Link href={`/product/${slug}`}>
             <button
-              className="bg-[#E8DCC3] p-2.5 rounded-full hover:bg-[#E2C99E] text-cinstit-brown transition"
+              className="bg-cinstit-main/30 p-2.5 rounded-full hover:bg-cinstit-main/45 text-cinstit-brown transition"
               aria-label="Detalii"
             >
               <Info size={20} />

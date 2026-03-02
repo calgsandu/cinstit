@@ -6,12 +6,15 @@ async function Categories() {
   const activeCategories = categories.filter((category) => category.isActive !== false);
 
   return (
-    <section className="bg-cinstit-main py-16 xs:py-20 sm:py-24 px-4 xs:px-6 text-center relative overflow-hidden">
-      <h2 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-cinstit-brown mb-16">
+    <section className="bg-cinstit-secondary py-16 xs:py-20 sm:py-24 px-4 xs:px-6 text-center relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute right-10 top-10 h-36 w-36 rounded-full bg-cinstit-main/15 blur-3xl" />
+      </div>
+      <h2 className="relative text-5xl sm:text-6xl md:text-7xl font-extrabold text-cinstit-brown mb-16">
         Categorii
       </h2>
 
-      <div className="max-w-7xl mx-auto">
+      <div className="relative max-w-7xl mx-auto">
         <div className="flex flex-wrap gap-6 justify-center">
           {activeCategories.map((category) => (
             <div

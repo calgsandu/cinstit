@@ -3,9 +3,14 @@ import { cookies } from "next/headers";
 
 const CART_USER_COOKIE = "cart_user_id";
 
+export const getCartUserId = async () => {
+  const cookieStore = await cookies();
+  return cookieStore.get(CART_USER_COOKIE)?.value?.trim() || null;
+};
+
 export const getOrCreateCartUserId = async () => {
   const cookieStore = await cookies();
-  const existing = cookieStore.get(CART_USER_COOKIE)?.value?.trim();
+  const existing = await getCartUserId();
 
   if (existing) {
     return existing;
