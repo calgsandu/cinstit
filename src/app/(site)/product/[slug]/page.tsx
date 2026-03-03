@@ -266,12 +266,54 @@ export default async function ProductPage({ params }: PageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-cinstit-main">
-      <div className="container mx-auto px-3 sm:px-4 md:px-6 py-5 sm:py-8 md:py-10">
-        <div className="bg-cinstit-secondary rounded-[28px] sm:rounded-[34px] p-4 sm:p-6 md:p-8 lg:p-9 max-w-8xl mx-auto border border-cinstit-browndeschis/50 shadow-[0_8px_30px_rgba(78,31,0,0.08)]">
-          <ProductContent product={product} />
-        </div>
+    <main className="relative overflow-hidden bg-cinstit-secondary">
+      <div className="pointer-events-none absolute left-[2%] top-24 h-14 w-14 rounded-full border-[8px] border-cinstit-main/22 sm:h-16 sm:w-16 sm:border-[8px] lg:left-[5%] lg:top-28 lg:h-20 lg:w-20 lg:border-[10px]" />
+      <div className="pointer-events-none absolute right-[4%] top-32 h-4 w-14 rounded-full bg-cinstit-red/22 sm:h-4 sm:w-16 md:right-[8%] md:top-36" />
+      <div className="pointer-events-none absolute right-[9%] top-[15rem] h-4 w-4 rounded-full bg-cinstit-blue/28 sm:h-5 sm:w-5 md:right-[12%] md:top-[18rem]" />
+      <div className="pattern-confetti pointer-events-none absolute left-[3%] top-[20rem] h-16 w-16 rounded-[1.25rem] opacity-55 sm:h-18 sm:w-18 md:h-20 md:w-20 lg:left-[8%] lg:top-[22rem] lg:h-24 lg:w-24 lg:rounded-[1.75rem]" />
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 200 80"
+        className="pointer-events-none absolute right-[1%] top-[21rem] h-8 w-18 text-cinstit-red/35 sm:h-8 sm:w-20 md:right-[4%] md:top-[24rem] md:h-10 md:w-24"
+      >
+        <path
+          d="M12 48c20-26 42-26 64 0s44 26 64 0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+      </svg>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 120 120"
+        className="pointer-events-none absolute left-[6%] bottom-[18rem] h-10 w-10 text-cinstit-blue/55 sm:h-10 sm:w-10 md:left-[14%] md:bottom-[24rem] md:h-12 md:w-12"
+      >
+        <path
+          d="M60 16c-2 18-8 26-20 28 12 2 18 10 20 28 2-18 8-26 20-28-12-2-18-10-20-28Z"
+          fill="currentColor"
+        />
+      </svg>
+      <div className="pattern-confetti pointer-events-none absolute right-[3%] bottom-[28rem] h-16 w-16 rounded-[1.25rem] opacity-55 sm:h-18 sm:w-18 md:right-[7%] md:bottom-[30rem] md:h-24 md:w-24 md:rounded-[1.75rem]" />
+      <div className="pointer-events-none absolute left-[3%] bottom-[18rem] h-12 w-12 rounded-full border-[7px] border-cinstit-main/18 sm:h-12 sm:w-12 md:left-[7%] md:bottom-[20rem] md:h-16 md:w-16 md:border-[8px]" />
+      <div className="pointer-events-none absolute right-[8%] bottom-[16rem] h-3 w-14 rounded-full bg-cinstit-red/22 sm:h-3 sm:w-14 lg:right-[14%] lg:bottom-[18rem] lg:w-18" />
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 200 80"
+        className="pointer-events-none absolute left-[3%] bottom-[8rem] h-8 w-18 text-cinstit-blue/34 sm:h-8 sm:w-20 md:left-[10%] md:bottom-[10rem] md:h-10 md:w-24"
+      >
+        <path
+          d="M12 48c20-26 42-26 64 0s44 26 64 0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+      </svg>
+
+      <div className="site-container relative py-16 md:py-20">
+        <ProductContent product={product} />
       </div>
-    </div>
+    </main>
   );
 }

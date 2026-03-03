@@ -72,7 +72,7 @@ async function Navbar() {
             </Link>
           </div>
 
-          <div className="ml-auto shrink-0 lg:ml-0">
+          <div className="absolute inset-y-0 right-2 flex shrink-0 items-center sm:right-3 lg:static lg:translate-y-0">
             <MobileElements wishlistCount={wishlistCount} cartCount={cartCount} />
           </div>
         </div>

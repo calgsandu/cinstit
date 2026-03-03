@@ -6,7 +6,7 @@ const Logo = () => {
     <div className="relative h-[68px] w-[108px] sm:h-[90px] sm:w-[138px]">
       <Link href="/" className="block w-full h-full">
         <Image
-          src="/logonou.png"
+          src="/abcd.png"
           alt="logo"
           fill
           className="object-contain"

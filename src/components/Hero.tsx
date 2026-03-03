@@ -124,8 +124,7 @@ function Hero() {
               </p>
 
               <h1 className="section-title max-w-none text-cinstit-brown leading-[0.98] tracking-[0.008em] sm:max-w-none sm:leading-[0.96] md:max-w-none md:leading-[0.98] md:tracking-[0.01em] lg:max-w-[15ch] lg:leading-[1.03] lg:tracking-[0.012em]">
-                Internet-magazin pentru casa,
-                <span className="mt-3 block">familie si business.</span>
+                Internet-magazin pentru casa, familie si business.
               </h1>
 
               <div className="max-w-none space-y-3 text-cinstit-brown/88 sm:max-w-[44ch] sm:space-y-4 md:max-w-none lg:max-w-[46ch]">
@@ -244,11 +243,11 @@ function Hero() {
         </div>
       </div>
 
-      <div className="section-wave -bottom-px text-cinstit-secondary">
+      <div className="section-wave -bottom-px text-[#f8f4e1]">
         <svg viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
           <path
             fill="currentColor"
-            d="M0,64L48,64C96,64,192,64,288,74.7C384,85,480,107,576,112C672,117,768,107,864,90.7C960,75,1056,53,1152,42.7C1248,32,1344,32,1392,32L1440,32L1440,120L1392,120C1344,120,1248,120,1152,120C1056,120,960,120,864,120C768,120,672,120,576,120C480,120,384,120,288,120C192,120,96,120,48,120L0,120Z"
+            d="M0,60L48,60C96,60,192,60,288,71C384,82,480,104,576,109C672,114,768,102,864,88C960,74,1056,58,1152,50C1248,42,1344,42,1392,42L1440,42L1440,120L1392,120C1344,120,1248,120,1152,120C1056,120,960,120,864,120C768,120,672,120,576,120C480,120,384,120,288,120C192,120,96,120,48,120L0,120Z"
           />
         </svg>
       </div>
