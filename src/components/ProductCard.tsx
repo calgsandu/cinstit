@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ShoppingCart, Info, Heart } from "lucide-react";
+import { ShoppingCart, Zap, Heart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { addToCartAction, addToWishlistAction } from "@/app/(site)/product/actions";
+import { addToCartAction, toggleWishlistAction } from "@/app/(site)/product/actions";
 
 export type HomeTopProduct = {
   id: string;
@@ -47,94 +47,91 @@ export default function ProductCard({
     if (!Number.isInteger(variantId) || variantId <= 0) return;
     startTransition(async () => {
       try {
-        await addToWishlistAction(variantId);
-        setIsWishlisted(true);
+        const result = await toggleWishlistAction(variantId, isWishlisted);
+        setIsWishlisted(result.isWishlisted);
       } catch {}
     });
   };
 
   return (
-    <div className="w-full max-w-[300px] min-w-[220px] h-full bg-cinstit-secondary rounded-3xl p-4 flex flex-col justify-between relative shadow-md border-2 border-cinstit-browndeschis overflow-hidden">
+    <div className="group relative flex h-full min-w-[220px] w-full flex-col overflow-hidden rounded-[1.5rem] bg-white p-5 shadow-[0_24px_50px_-32px_rgba(78,31,0,0.45)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-28px_rgba(78,31,0,0.5)]">
       {isNew && (
-        <div className="absolute top-4 right-4 bg-cinstit-blue text-cinstit-secondary text-sm font-bold px-3 py-1 rounded-md z-10 shadow-sm">
+        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-main px-3 py-1 text-xs font-bold tracking-[0.14em] text-cinstit-brown">
           NOU
         </div>
       )}
 
-      <Link href={`/product/${slug}`} className="flex flex-col h-full group">
-        <div className="relative w-full h-[200px] sm:h-[240px] flex items-center justify-center mb-4">
-          <div className="relative w-full h-full">
+      <Link href={`/product/${slug}`} className="flex h-full flex-col">
+        <div className="mb-5 flex min-h-[228px] items-center justify-center rounded-[1.35rem] bg-cinstit-secondary px-3 py-5">
+          <div className="relative h-[198px] w-full sm:h-[228px]">
             <Image
               src={image}
               alt={title}
               fill
-              className="object-contain drop-shadow-md"
+              className="object-contain transition-transform duration-500 group-hover:scale-[1.02]"
               sizes="(max-width: 768px) 80vw, (max-width: 1200px) 33vw, 25vw"
               priority={priority}
             />
           </div>
         </div>
 
-        <div className="px-1 mb-2">
-          <h3 className="text-base sm:text-lg font-semibold leading-snug text-cinstit-browndeschis group-hover:text-cinstit-brown transition-colors line-clamp-2 min-h-12">
+        <div className="mb-5 space-y-3 px-1">
+          <h3 className="min-h-12 text-lg font-semibold leading-snug text-cinstit-browndeschis group-hover:text-cinstit-brown line-clamp-2">
             {title}
           </h3>
+          <div className="flex items-end justify-between gap-4">
+            <div className="flex min-h-[58px] flex-col justify-end">
+              {isDiscounted && oldPrice ? (
+                <span className="text-sm font-medium text-cinstit-browndeschis/65 line-through">
+                  {oldPrice} LEI
+                </span>
+              ) : null}
+              <span
+                className={`text-2xl font-extrabold ${
+                  isDiscounted && oldPrice ? "text-cinstit-red" : "text-cinstit-brown"
+                }`}
+              >
+                {price} <span className="text-sm font-bold">LEI</span>
+              </span>
+            </div>
+          </div>
         </div>
       </Link>
 
-      <div className="mt-auto space-y-4">
-        <div className="flex flex-col items-center min-h-[60px] justify-center">
-          {isDiscounted && oldPrice && (
-            <span className="text-cinstit-browndeschis line-through text-sm font-medium">
-              {oldPrice} LEI
-            </span>
-          )}
-          <span
-            className={`text-3xl font-extrabold ${
-              isDiscounted ? "text-cinstit-red" : "text-cinstit-brown"
-            }`}
-          >
-            {price} <span className="text-xl">LEI</span>
-          </span>
-        </div>
+      <div className="mt-auto flex items-center gap-2">
+        <button
+          onClick={handleAddToCart}
+          disabled={isPending}
+          className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white disabled:opacity-60 ${
+            isAddedToCart
+              ? "bg-emerald-600 hover:bg-emerald-700"
+              : "bg-cinstit-brown hover:bg-cinstit-browndeschis"
+          }`}
+        >
+          <ShoppingCart size={18} />
+          <span>{isAddedToCart ? "În coș" : "Adaugă"}</span>
+        </button>
 
-        <div className="flex items-center justify-center gap-2">
-          <button
-            onClick={handleAddToCart}
-            disabled={isPending}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-bold transition shadow-sm disabled:opacity-60 ${
-              isAddedToCart
-                ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                : "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis"
-            }`}
-          >
-            <ShoppingCart size={18} />
-            <span className="hidden sm:inline">{isAddedToCart ? "In cos" : "Cos"}</span>
-          </button>
+        <Link
+          href={`/product/${slug}`}
+          className="flex h-12 w-12 items-center justify-center rounded-full border border-cinstit-brown/10 bg-cinstit-main/18 text-cinstit-brown transition-colors hover:bg-cinstit-main/28"
+          aria-label="Comanda rapida"
+        >
+          <Zap size={20} />
+        </Link>
 
-          <Link href={`/product/${slug}`}>
-            <button
-              className="bg-[#E8DCC3] p-2.5 rounded-full hover:bg-[#E2C99E] text-cinstit-brown transition"
-              aria-label="Detalii"
-            >
-              <Info size={20} />
-            </button>
-          </Link>
-
-          <button
-            onClick={handleAddToWishlist}
-            disabled={isPending}
-            className={`p-2.5 rounded-full transition disabled:opacity-60 ${
-              isWishlisted
-                ? "text-red-600 bg-red-50 hover:bg-red-100"
-                : "text-cinstit-browndeschis hover:text-cinstit-red hover:bg-red-50"
-            }`}
-            aria-label="Favorite"
-          >
-            <Heart size={20} className={isWishlisted ? "fill-current" : ""} />
-          </button>
-        </div>
-
+        <button
+          onClick={handleAddToWishlist}
+          disabled={isPending}
+          className={`flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-60 ${
+            isWishlisted
+              ? "bg-red-50 text-red-600 hover:bg-red-100"
+              : "border border-cinstit-brown/8 bg-cinstit-secondary/75 text-cinstit-browndeschis hover:bg-red-50 hover:text-cinstit-red"
+          }`}
+          aria-label="Favorite"
+        >
+          <Heart size={20} className={isWishlisted ? "fill-current" : ""} />
+        </button>
       </div>
     </div>
   );

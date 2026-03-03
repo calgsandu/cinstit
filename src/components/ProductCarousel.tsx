@@ -11,7 +11,7 @@ interface ProductCarouselProps {
 
 export default function ProductCarousel({ topproducts }: ProductCarouselProps) {
   const [emblaRef, emblaApi] = useEmblaCarousel({
-    align: "center",
+    align: "start",
     loop: false,
     skipSnaps: false,
     dragFree: true,
@@ -53,41 +53,23 @@ export default function ProductCarousel({ topproducts }: ProductCarouselProps) {
   }, [emblaApi, onSelect]);
 
   return (
-    <div className="relative max-w-7xl mx-auto">
-      <div className="absolute top-1/2 -left-4 z-10 -translate-y-1/2 hidden md:block">
-        <NavigationButton
-          onClick={scrollPrev}
-          disabled={!prevBtnEnabled}
-          direction="left"
-        />
-      </div>
-      <div className="absolute top-1/2 -right-4 z-10 -translate-y-1/2 hidden md:block">
-        <NavigationButton
-          onClick={scrollNext}
-          disabled={!nextBtnEnabled}
-          direction="right"
-        />
-      </div>
-
+    <div className="relative">
       <div
         className="overflow-hidden cursor-grab active:cursor-grabbing"
         ref={emblaRef}
       >
-        <div className="flex gap-6 py-8">
-          {topproducts.map((product) => (
+        <div className="flex gap-4 py-4">
+          {topproducts.map((product, index) => (
             <div
               key={product.id}
               className="
-                flex-[0_0_60%]
-                sm:flex-[0_0_45%]     
-                md:flex-[0_0_33%]       
-                lg:flex-[0_0_24%]      
-                xl:flex-[0_0_22%]    
-                min-w-0 
-
+                min-w-0
+                flex-[0_0_82%]
+                xs:flex-[0_0_72%]
+                sm:flex-[0_0_48%]
               "
             >
-              <ProductCard product={product} />
+              <ProductCard product={product} priority={index < 2} />
             </div>
           ))}
         </div>
@@ -122,11 +104,11 @@ function NavigationButton({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`bg-cinstit-brown text-cinstit-secondary p-3 rounded-full transition shadow-lg
+      className={`rounded-full border border-cinstit-brown/10 bg-white p-3 text-cinstit-brown transition shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)]
         ${
           disabled
             ? "opacity-30 cursor-not-allowed"
-            : "hover:bg-cinstit-browndeschis active:scale-95"
+            : "hover:bg-cinstit-main/30 active:scale-95"
         }
       `}
     >

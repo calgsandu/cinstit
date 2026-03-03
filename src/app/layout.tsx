@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
-import { Anton } from "next/font/google";
+import { Anton, DM_Sans } from "next/font/google";
 import "./globals.css";
 
 const anton = Anton({
   variable: "--font-anton",
   weight: "400",
+  subsets: ["latin"],
+});
+
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
 });
 
@@ -22,7 +27,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ro">
-      <body className={`${anton.variable} ${anton.className} antialiased`}>
+      <body className={`${anton.variable} ${dmSans.variable} antialiased`}>
         {children}
       </body>
     </html>

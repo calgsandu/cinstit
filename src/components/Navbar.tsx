@@ -8,18 +8,17 @@ import { NavbarProvider } from "@/context/NavbarContext";
 import { getCategoriesPageData } from "@/lib/services/categories";
 import { getWishlistSnapshot } from "@/lib/services/wishlist";
 import { getCartSnapshot } from "@/lib/services/cart";
-import { getEffectiveUserId } from "@/lib/server/user-context";
+import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 async function Navbar() {
   const [categoriesData, userId] = await Promise.all([
     getCategoriesPageData(),
-    getEffectiveUserId(),
+    getExistingEffectiveUserId(),
   ]);
   const { categories } = categoriesData;
-  const [wishlistSnapshot, cartSnapshot] = await Promise.all([
-    getWishlistSnapshot(userId),
-    getCartSnapshot(userId),
-  ]);
+  const [wishlistSnapshot, cartSnapshot] = userId
+    ? await Promise.all([getWishlistSnapshot(userId), getCartSnapshot(userId)])
+    : [{ items: [] }, { items: [], subtotal: 0, totalQuantity: 0 }];
 
   const activeCategories = categories.filter(
     (category) => category.isActive !== false,
@@ -29,37 +28,54 @@ async function Navbar() {
 
   return (
     <NavbarProvider>
-      <nav className="bg-cinstit-main px-6 py-5 flex items-center justify-between shadow-md relative z-50">
-        <div className="flex items-center gap-3">
-          <Logo />
+      <nav className="sticky top-0 z-50 border-b border-cinstit-brown/12 bg-[#f2ecd8]/96 shadow-[0_14px_30px_-22px_rgba(78,31,0,0.38)] backdrop-blur-sm">
+        <div className="site-container relative flex items-center gap-3 py-4 lg:justify-between lg:gap-4">
+          <div className="flex shrink-0 items-center gap-3">
+            <Logo />
+          </div>
+
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:hidden">
+            <NavbarCategorySidebar categories={activeCategories} />
+          </div>
+
+          <div className="hidden flex-1 items-center justify-center gap-2 sm:gap-4 lg:flex">
+            <NavbarCategorySidebar categories={activeCategories} />
+            <SearchInput />
+          </div>
+
+          <div className="hidden items-center gap-3 text-cinstit-brown lg:flex">
+            <Link
+              href="/wishlist"
+              className="relative flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)]"
+            >
+              <Heart className="h-5 w-5" />
+              <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-cinstit-main text-[10px] font-bold text-cinstit-brown">
+                {wishlistCount}
+              </span>
+            </Link>
+
+            <Link
+              href="/cart"
+              className="relative flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)]"
+            >
+              <ShoppingCart className="h-5 w-5" />
+              <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-cinstit-main text-[10px] font-bold text-cinstit-brown">
+                {cartCount}
+              </span>
+            </Link>
+
+            <Link
+              href="/account"
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)]"
+            >
+              <User className="h-5 w-5" />
+            </Link>
+          </div>
+
+          <div className="ml-auto shrink-0 lg:ml-0">
+            <MobileElements wishlistCount={wishlistCount} cartCount={cartCount} />
+          </div>
         </div>
-
-        <div className="flex items-center gap-4 flex-1 justify-center">
-          <NavbarCategorySidebar categories={activeCategories} />
-          <SearchInput />
-        </div>
-
-        <div className="hidden md:flex items-center gap-6 text-cinstit-brown">
-          <Link href="/wishlist" className="relative">
-            <Heart className="w-7 h-7" />
-            <span className="absolute -top-2 -right-2 bg-cinstit-secondary text-cinstit-brown text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shadow">
-              {wishlistCount}
-            </span>
-          </Link>
-
-          <Link href="/cart" className="relative">
-            <ShoppingCart className="w-7 h-7" />
-            <span className="absolute -top-2 -right-2 bg-cinstit-secondary text-cinstit-brown text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shadow">
-              {cartCount}
-            </span>
-          </Link>
-
-          <Link href="/account">
-            <User className="w-7 h-7" />
-          </Link>
-        </div>
-
-        <MobileElements wishlistCount={wishlistCount} cartCount={cartCount} />
       </nav>
     </NavbarProvider>
   );

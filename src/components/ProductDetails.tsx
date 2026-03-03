@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { ShoppingCart, Heart, Banknote } from "lucide-react";
 import type { ProductView } from "@/components/product-types";
 import type { ReactNode } from "react";
-import { addToCartAction, addToWishlistAction } from "@/app/(site)/product/actions";
+import { addToCartAction, toggleWishlistAction } from "@/app/(site)/product/actions";
 
 interface ProductDetailsProps {
   product: ProductView;
@@ -38,8 +38,11 @@ export default function ProductDetails({
   const handleAddToWishlist = () => {
     startTransition(async () => {
       try {
-        await addToWishlistAction(product.variantId);
-        setIsWishlisted(true);
+        const result = await toggleWishlistAction(
+          product.variantId,
+          isWishlisted,
+        );
+        setIsWishlisted(result.isWishlisted);
       } catch {}
     });
   };

@@ -19,7 +19,7 @@ const MobileElements = ({ wishlistCount, cartCount }: MobileElementsProps) => {
   } = useNavbar();
 
   return (
-    <div className="flex md:hidden items-center gap-3 text-cinstit-brown">
+    <div className="flex items-center gap-3 text-cinstit-brown lg:hidden">
       <button onClick={handleSearchMobile}>
         {searchOpen ? (
           <X className="w-6 h-6" />
@@ -36,12 +36,12 @@ const MobileElements = ({ wishlistCount, cartCount }: MobileElementsProps) => {
       </button>
 
       {searchOpen && (
-        <div className="absolute top-full left-0 w-full px-5 py-4 bg-cinstit-main shadow-md z-40">
+        <div className="absolute -left-4 -right-4 top-full z-40 border-t border-cinstit-brown/8 bg-cinstit-secondary px-4 py-3 shadow-[0_14px_26px_-18px_rgba(78,31,0,0.35)]">
           <div className="relative">
             <form
               action="/search"
               method="get"
-              className="flex items-center bg-cinstit-secondary px-5 py-3 rounded-full w-full"
+              className="flex w-full items-center rounded-full bg-white px-5 py-3 shadow-[0_12px_24px_-18px_rgba(78,31,0,0.35)]"
             >
               <Search className="text-cinstit-brown opacity-80 w-5 h-5 mr-2" />
               <input
@@ -56,7 +56,7 @@ const MobileElements = ({ wishlistCount, cartCount }: MobileElementsProps) => {
       )}
 
       {hamburgerOpen && (
-        <div className="absolute top-full right-0 bg-cinstit-secondary shadow-lg rounded-bl-2xl z-50 overflow-hidden">
+        <div className="absolute -right-4 top-full z-50 overflow-hidden rounded-bl-2xl bg-cinstit-secondary shadow-lg">
           <div className="flex flex-col gap-1 p-4 min-w-[200px]">
             <Link href="/wishlist" onClick={() => setHamburgerOpen(false)}>
               <div className="flex items-center gap-4 p-3 rounded-lg cursor-pointer text-cinstit-brown">

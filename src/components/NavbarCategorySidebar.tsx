@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Rows3, ChevronRight, X, ChevronLeft } from "lucide-react";
+import { ChevronRight, X, ChevronLeft, Store } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useNavbar } from "@/context/NavbarContext";
 import type { Category } from "@/components/admin/categories/types";
 
@@ -138,6 +139,7 @@ export default function NavbarCategorySidebar({
 }: {
   categories: Category[];
 }) {
+  const [mounted, setMounted] = useState(false);
   const {
     isSidebarOpen,
     activeCategory,
@@ -155,120 +157,130 @@ export default function NavbarCategorySidebar({
 
   const activeSubcategories = activeCategoryData?.subcategories ?? [];
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const sidebarLayer =
+    mounted
+      ? createPortal(
+          <>
+            <div
+              className={`fixed inset-0 z-[60] bg-black/50 transition-opacity duration-300 ${
+                isSidebarOpen ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+              onClick={closeSidebar}
+            />
+
+            <div
+              className={`fixed left-0 top-0 z-[70] flex h-dvh w-[65%] transform flex-col bg-cinstit-secondary shadow-2xl transition-transform duration-300 md:w-[400px] ${
+                isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+              }`}
+            >
+              <div className="flex items-center justify-between border-b border-cinstit-brown/10 bg-cinstit-secondary p-5">
+                <h2 className="flex-1 text-center text-xl font-bold text-cinstit-brown">
+                  {activeCategoryData ? activeCategoryData.name : "Categorii"}
+                </h2>
+                <button
+                  onClick={closeSidebar}
+                  className="rounded-full bg-cinstit-brown/10 p-1 transition"
+                >
+                  <X className="h-6 w-6 text-cinstit-brown" />
+                </button>
+              </div>
+
+              <div className="relative flex-1 overflow-y-auto p-4">
+                <div
+                  className={`absolute inset-0 w-full p-4 transition-transform duration-300 ${
+                    activeCategory
+                      ? "pointer-events-none -translate-x-full opacity-0"
+                      : "translate-x-0 opacity-100"
+                  }`}
+                >
+                  <div className="flex flex-col gap-2">
+                    {categoriesWithSubs.map((cat) => (
+                      <div
+                        key={cat.id}
+                        onClick={() =>
+                          cat.subcategories.length > 0
+                            ? handleCategoryClick(cat.slug)
+                            : closeSidebar()
+                        }
+                        className="group flex cursor-pointer items-center justify-between rounded-xl border-transparent p-3 transition hover:border-cinstit-brown/10 hover:bg-cinstit-main/50"
+                      >
+                        <div className="flex items-center gap-3 font-semibold text-cinstit-brown transition-transform group-hover:translate-x-1">
+                          <CategorySidebarIcon icon={cat.icon} alt={cat.name} />
+                          <span>{cat.name}</span>
+                        </div>
+                        {cat.subcategories.length > 0 && (
+                          <ChevronRight className="h-5 w-5 text-cinstit-brown/70" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div
+                  className={`absolute inset-0 w-full p-4 transition-transform duration-300 ${
+                    activeCategory
+                      ? "translate-x-0 opacity-100"
+                      : "pointer-events-none translate-x-full opacity-0"
+                  }`}
+                >
+                  <button
+                    onClick={backToCategories}
+                    className="mb-6 flex items-center gap-2 font-bold text-cinstit-brown transition hover:opacity-70"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                    Inapoi
+                  </button>
+
+                  <div className="flex flex-col gap-2">
+                    <Link
+                      href={`/category/${activeCategory}`}
+                      onClick={closeSidebar}
+                      className="mb-2 rounded-xl bg-cinstit-main/30 p-3 text-center font-medium text-cinstit-brown transition hover:bg-cinstit-main/50"
+                    >
+                      Toate produsele
+                    </Link>
+
+                    <div className="my-2 h-px w-full bg-cinstit-brown/10" />
+
+                    {activeSubcategories.length === 0 && (
+                      <p className="text-sm text-cinstit-brown/70">
+                        Nu exista inca subcategorii pentru aceasta categorie.
+                      </p>
+                    )}
+
+                    {activeSubcategories.map((sub) => (
+                      <Link
+                        key={sub.id}
+                        href={`/category/${activeCategory}?sub=${sub.slug}`}
+                        onClick={closeSidebar}
+                        className="rounded-lg p-3 text-cinstit-brown/80 transition hover:bg-cinstit-main/20 hover:text-cinstit-brown"
+                      >
+                        {sub.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </>,
+          document.body,
+        )
+      : null;
+
   return (
     <>
       <button
         onClick={toggleSidebar}
-        className="flex items-center gap-2 bg-cinstit-secondary text-cinstit-brown sm:px-6 sm:py-3 px-4 py-2 rounded-full font-semibold shadow-sm text-base whitespace-nowrap"
+        className="flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-3 py-2 text-sm font-semibold text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] sm:px-6 sm:py-3 sm:text-base"
       >
-        <Rows3 className="w-4 h-4 sm:w-6 sm:h-6" />
+        <Store className="h-4 w-4 sm:h-6 sm:w-6" />
         <span>Categorii</span>
       </button>
-
-      <div
-        className={`fixed inset-0 bg-black/50 z-60 transition-opacity duration-300 ${
-          isSidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"
-        }`}
-        onClick={closeSidebar}
-      />
-
-      <div
-        className={`fixed top-0 left-0 h-full w-[65%] md:w-[400px] bg-cinstit-secondary shadow-2xl z-70 transform transition-transform duration-300 flex flex-col ${
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="p-5 border-b border-cinstit-brown/10 flex items-center justify-between bg-cinstit-secondary">
-          <h2 className="flex-1 text-xl font-bold text-cinstit-brown text-center">
-            {activeCategoryData ? activeCategoryData.name : "Categorii"}
-          </h2>
-          <button
-            onClick={closeSidebar}
-            className="p-1 bg-cinstit-brown/10 rounded-full transition"
-          >
-            <X className="w-6 h-6 text-cinstit-brown" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 relative">
-          <div
-            className={`absolute inset-0 p-4 transition-transform duration-300 w-full ${
-              activeCategory
-                ? "-translate-x-full opacity-0 pointer-events-none"
-                : "translate-x-0 opacity-100"
-            }`}
-          >
-            <div className="flex flex-col gap-2">
-              {categoriesWithSubs.map((cat) => (
-                <div
-                  key={cat.id}
-                  onClick={() =>
-                    cat.subcategories.length > 0
-                      ? handleCategoryClick(cat.slug)
-                      : closeSidebar()
-                  }
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-cinstit-main/50 cursor-pointer border-transparent hover:border-cinstit-brown/10 transition group"
-                >
-                  <div className="flex items-center gap-3 text-cinstit-brown font-semibold group-hover:translate-x-1 transition-transform">
-                    <CategorySidebarIcon
-                      icon={cat.icon}
-                      alt={cat.name}
-                    />
-                    <span>{cat.name}</span>
-                  </div>
-                  {cat.subcategories.length > 0 && (
-                    <ChevronRight className="w-5 h-5 text-cinstit-brown/70" />
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div
-            className={`absolute inset-0 p-4 transition-transform duration-300 w-full ${
-              activeCategory
-                ? "translate-x-0 opacity-100"
-                : "translate-x-full opacity-0 pointer-events-none"
-            }`}
-          >
-            <button
-              onClick={backToCategories}
-              className="flex items-center gap-2 text-cinstit-brown font-bold mb-6 hover:opacity-70 transition"
-            >
-              <ChevronLeft className="w-5 h-5" />
-              Inapoi
-            </button>
-
-            <div className="flex flex-col gap-2">
-              <Link
-                href={`/category/${activeCategory}`}
-                onClick={closeSidebar}
-                className="p-3 rounded-xl bg-cinstit-main/30 text-cinstit-brown font-medium hover:bg-cinstit-main/50 transition text-center mb-2"
-              >
-                Toate produsele
-              </Link>
-
-              <div className="h-px bg-cinstit-brown/10 my-2 w-full"></div>
-
-              {activeSubcategories.length === 0 && (
-                <p className="text-cinstit-brown/70 text-sm">
-                  Nu exista inca subcategorii pentru aceasta categorie.
-                </p>
-              )}
-
-              {activeSubcategories.map((sub) => (
-                <Link
-                  key={sub.id}
-                  href={`/category/${activeCategory}?sub=${sub.slug}`}
-                  onClick={closeSidebar}
-                  className="p-3 rounded-lg text-cinstit-brown/80 hover:text-cinstit-brown hover:bg-cinstit-main/20 transition"
-                >
-                  {sub.name}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      {sidebarLayer}
     </>
   );
 }
