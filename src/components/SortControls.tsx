@@ -77,20 +77,20 @@ const SortControls = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative">
           <button
             onClick={() => setShowSortMenu((prev) => !prev)}
-            className="flex items-center gap-2 px-6 py-3 bg-cinstit-secondary text-cinstit-brown border-1 border-cinstit-brown font-bold text-lg rounded-2xl hover:bg-cinstit-browndeschis transition-colors shadow-lg"
+            className="inline-flex min-h-[3.25rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-cinstit-secondary px-5 py-3 text-base font-bold text-cinstit-brown transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25"
           >
-            <span>Sorteaza</span>
+            <span>Sorteaza dupa</span>
             <ChevronDown
-              className={`w-5 h-5 transition-transform ${showSortMenu ? "rotate-180" : ""}`}
+              className={`h-5 w-5 transition-transform ${showSortMenu ? "rotate-180" : ""}`}
             />
           </button>
 
           {showSortMenu && (
-            <div className="absolute top-full mt-2 left-0 bg-cinstit-secondary rounded-2xl shadow-2xl border-2 border-cinstit-browndeschis z-50 min-w-[250px] overflow-hidden">
+            <div className="absolute left-0 top-full z-50 mt-2 min-w-[240px] overflow-hidden rounded-[1.25rem] border border-cinstit-brown/8 bg-cinstit-secondary shadow-[0_22px_45px_-30px_rgba(78,31,0,0.45)]">
               {sortOptions.map((option) => (
                 <button
                   key={option.value}
@@ -98,10 +98,10 @@ const SortControls = ({
                     onSortChange(option.value);
                     setShowSortMenu(false);
                   }}
-                  className={`w-full text-left px-4 py-3 text-lg font-semibold transition-colors ${
+                  className={`w-full px-4 py-3 text-left text-base font-semibold transition-colors ${
                     sortBy === option.value
                       ? "bg-cinstit-brown text-cinstit-secondary"
-                      : "text-cinstit-brown hover:bg-cinstit-main"
+                      : "text-cinstit-brown hover:bg-white/70"
                   }`}
                 >
                   {option.label}
@@ -112,7 +112,7 @@ const SortControls = ({
         </div>
 
         {activeFiltersCount > 0 && (
-          <div className="text-cinstit-brown font-semibold text-lg whitespace-nowrap">
+          <div className="whitespace-nowrap rounded-full bg-cinstit-highlight/45 px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
             {activeFiltersCount} filtre active
           </div>
         )}
@@ -123,12 +123,12 @@ const SortControls = ({
           {filters.subcategories.map((subcategorySlug) => (
             <div
               key={`subcategory-${subcategorySlug}`}
-              className="flex items-center gap-2 px-4 py-2 bg-cinstit-brown text-cinstit-secondary rounded-full font-semibold text-base"
+              className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base"
             >
               <span>{subcategoryLabelBySlug.get(subcategorySlug) ?? subcategorySlug}</span>
               <button
                 onClick={() => onRemoveFilter("subcategories", subcategorySlug)}
-                className="hover:bg-cinstit-browndeschis rounded-full p-1 transition-colors"
+                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -138,12 +138,12 @@ const SortControls = ({
           {filters.brands.map((brand) => (
             <div
               key={`brand-${brand}`}
-              className="flex items-center gap-2 px-4 py-2 bg-cinstit-brown text-cinstit-secondary rounded-full font-semibold text-base"
+              className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base"
             >
               <span>{brand}</span>
               <button
                 onClick={() => onRemoveFilter("brands", brand)}
-                className="hover:bg-cinstit-browndeschis rounded-full p-1 transition-colors"
+                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -159,12 +159,12 @@ const SortControls = ({
               return (
                 <div
                   key={`attribute-${key}`}
-                  className="flex items-center gap-2 px-4 py-2 bg-cinstit-brown text-cinstit-secondary rounded-full font-semibold text-base"
+                  className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base"
                 >
                   <span>{`${attributeLabel}: ${label}`}</span>
                   <button
                     onClick={() => onRemoveFilter("attributeValues", key)}
-                    className="hover:bg-cinstit-browndeschis rounded-full p-1 transition-colors"
+                    className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -176,12 +176,12 @@ const SortControls = ({
           {Object.entries(filters.attributeRanges).map(([attributeId, range]) => (
             <div
               key={`range-${attributeId}`}
-              className="flex items-center gap-2 px-4 py-2 bg-cinstit-brown text-cinstit-secondary rounded-full font-semibold text-base"
+              className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base"
             >
               <span>{`${attributeById.get(attributeId)?.name ?? "Interval"}: ${range.min} - ${range.max}`}</span>
               <button
                 onClick={() => onRemoveFilter("attributeRanges", attributeId)}
-                className="hover:bg-cinstit-browndeschis rounded-full p-1 transition-colors"
+                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -189,13 +189,13 @@ const SortControls = ({
           ))}
 
           {hasPriceFilter && (
-            <div className="flex items-center gap-2 px-4 py-2 bg-cinstit-brown text-cinstit-secondary rounded-full font-semibold text-base">
+            <div className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
               <span>
                 {filters.priceRange.min} - {filters.priceRange.max} LEI
               </span>
               <button
                 onClick={() => onRemoveFilter("priceRange", "")}
-                className="hover:bg-cinstit-browndeschis rounded-full p-1 transition-colors"
+                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
               >
                 <X className="w-4 h-4" />
               </button>

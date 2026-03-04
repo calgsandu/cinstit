@@ -21,11 +21,13 @@ export type HomeTopProduct = {
 type ProductCardProps = {
   product: HomeTopProduct;
   priority?: boolean;
+  onWishlistChange?: (isWishlisted: boolean) => void;
 };
 
 export default function ProductCard({
   product,
   priority = false,
+  onWishlistChange,
 }: ProductCardProps) {
   const { title, price, oldPrice, image, isNew, isDiscounted, slug } = product;
   const variantId = Number(product.id);
@@ -49,6 +51,7 @@ export default function ProductCard({
       try {
         const result = await toggleWishlistAction(variantId, isWishlisted);
         setIsWishlisted(result.isWishlisted);
+        onWishlistChange?.(result.isWishlisted);
       } catch {}
     });
   };

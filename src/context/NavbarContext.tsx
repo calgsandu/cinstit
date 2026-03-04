@@ -14,7 +14,9 @@ type NavbarContextValue = {
   activeCategory: string | null;
   searchOpen: boolean;
   hamburgerOpen: boolean;
-  setHamburgerOpen: (value: boolean) => void;
+  closeMobileOverlays: () => void;
+  closeHamburgerMenu: () => void;
+  closeAllNavbarOverlays: () => void;
   toggleSidebar: () => void;
   closeSidebar: () => void;
   handleCategoryClick: (slug: string) => void;
@@ -32,6 +34,8 @@ export function NavbarProvider({ children }: { children: ReactNode }) {
   const [hamburgerOpen, setHamburgerOpen] = useState(false);
 
   const toggleSidebar = useCallback(() => {
+    setSearchOpen(false);
+    setHamburgerOpen(false);
     setSidebarOpen((prev) => {
       const next = !prev;
       if (!next) {
@@ -55,13 +59,33 @@ export function NavbarProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const handleSearchMobile = useCallback(() => {
-    setSearchOpen((prev) => !prev);
+    setSidebarOpen(false);
+    setActiveCategory(null);
     setHamburgerOpen(false);
+    setSearchOpen((prev) => !prev);
   }, []);
 
   const handleHamburgerMobile = useCallback(() => {
-    setHamburgerOpen((prev) => !prev);
     setSearchOpen(false);
+    setSidebarOpen(false);
+    setActiveCategory(null);
+    setHamburgerOpen((prev) => !prev);
+  }, []);
+
+  const closeMobileOverlays = useCallback(() => {
+    setSearchOpen(false);
+    setHamburgerOpen(false);
+  }, []);
+
+  const closeHamburgerMenu = useCallback(() => {
+    setHamburgerOpen(false);
+  }, []);
+
+  const closeAllNavbarOverlays = useCallback(() => {
+    setSearchOpen(false);
+    setHamburgerOpen(false);
+    setSidebarOpen(false);
+    setActiveCategory(null);
   }, []);
 
   const value = useMemo<NavbarContextValue>(
@@ -70,7 +94,9 @@ export function NavbarProvider({ children }: { children: ReactNode }) {
       activeCategory,
       searchOpen,
       hamburgerOpen,
-      setHamburgerOpen,
+      closeMobileOverlays,
+      closeHamburgerMenu,
+      closeAllNavbarOverlays,
       toggleSidebar,
       closeSidebar,
       handleCategoryClick,
@@ -85,6 +111,9 @@ export function NavbarProvider({ children }: { children: ReactNode }) {
       hamburgerOpen,
       toggleSidebar,
       closeSidebar,
+      closeMobileOverlays,
+      closeHamburgerMenu,
+      closeAllNavbarOverlays,
       handleCategoryClick,
       backToCategories,
       handleSearchMobile,

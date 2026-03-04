@@ -361,71 +361,141 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
   };
 
   return (
-    <div className="min-h-screen bg-cinstit-main">
-      <div className="max-w-[1750px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        <nav className="flex items-center gap-2 text-lg mb-6 flex-wrap">
-          <Link
-            href="/"
-            className="text-cinstit-brown hover:text-cinstit-browndeschis font-semibold transition-colors"
-          >
-            Acasa
-          </Link>
-          <ChevronRight className="w-5 h-5 text-cinstit-brown" />
-          <Link
-            href="/#categorii"
-            className="text-cinstit-brown hover:text-cinstit-browndeschis font-semibold transition-colors"
-          >
-            Categorii
-          </Link>
-          <ChevronRight className="w-5 h-5 text-cinstit-brown" />
-          {fixedSubcategoryLabel ? (
-            <Link
-              href={`/category/${data.category.slug}`}
-              className="text-cinstit-brown hover:text-cinstit-browndeschis font-semibold transition-colors"
-            >
-              {data.category.label}
+    <div className="relative min-h-screen overflow-hidden bg-cinstit-secondary">
+      <div className="pointer-events-none absolute left-[3%] top-[22rem] h-16 w-16 rounded-full border-[8px] border-cinstit-main/18" />
+      <div className="pointer-events-none absolute right-[6%] top-[34rem] h-4 w-4 rounded-full bg-cinstit-blue/24" />
+      <div className="pattern-confetti pointer-events-none absolute left-[5%] top-[32rem] h-16 w-16 rounded-[1.25rem] opacity-45" />
+      <div className="pattern-confetti pointer-events-none absolute right-[8%] top-[56rem] h-20 w-20 rounded-[1.5rem] opacity-40" />
+      <div className="pointer-events-none absolute left-[8%] bottom-[28rem] h-3 w-14 rounded-full bg-cinstit-main/34" />
+      <div className="pointer-events-none absolute right-[10%] bottom-[22rem] h-4 w-16 rounded-full bg-cinstit-red/20" />
+      <div className="pointer-events-none absolute left-[6%] bottom-[10rem] h-4 w-4 rounded-full bg-cinstit-blue/20" />
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 200 80"
+        className="pointer-events-none absolute right-[9%] top-[44rem] h-8 w-20 text-cinstit-red/32"
+      >
+        <path
+          d="M12 48c20-26 42-26 64 0s44 26 64 0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+      </svg>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 120 120"
+        className="pointer-events-none absolute left-[10%] bottom-[18rem] h-10 w-10 text-cinstit-main/48"
+      >
+        <path
+          d="M60 16c-2 18-8 26-20 28 12 2 18 10 20 28 2-18 8-26 20-28-12-2-18-10-20-28Z"
+          fill="currentColor"
+        />
+      </svg>
+      <div className="relative overflow-hidden border-b border-cinstit-brown/8 bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
+        <div className="pointer-events-none absolute left-[4%] top-16 h-14 w-14 rounded-full border-[8px] border-cinstit-main/26" />
+        <div className="pointer-events-none absolute right-[7%] top-28 h-4 w-16 rounded-full bg-cinstit-red/22" />
+        <div className="pointer-events-none absolute left-[8%] bottom-10 h-12 w-12 rounded-full bg-cinstit-blue/8" />
+        <div className="pointer-events-none absolute right-[9%] bottom-12 h-4 w-4 rounded-full bg-cinstit-blue/28" />
+        <div className="pattern-confetti pointer-events-none absolute left-[10%] bottom-10 h-16 w-16 rounded-[1.25rem] opacity-45" />
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 200 80"
+          className="pointer-events-none absolute right-[8%] bottom-10 h-8 w-20 text-cinstit-red/35"
+        >
+          <path
+            d="M12 48c20-26 42-26 64 0s44 26 64 0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="8"
+            strokeLinecap="round"
+          />
+        </svg>
+
+        <div className="site-container relative py-8 sm:py-10 md:py-12">
+          <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
+            <Link href="/" className="transition-colors hover:text-cinstit-brown">
+              Acasa
             </Link>
-          ) : (
-            <span className="text-cinstit-browndeschis font-bold">
-              {data.category.label}
-            </span>
-          )}
-          {fixedSubcategoryLabel && (
-            <>
-              <ChevronRight className="w-5 h-5 text-cinstit-brown" />
-              <span className="text-cinstit-browndeschis font-bold">
-                {fixedSubcategoryLabel}
-              </span>
-            </>
-          )}
-        </nav>
+            <ChevronRight className="h-4 w-4 text-cinstit-brown/55" />
+            <Link href="/#categorii" className="transition-colors hover:text-cinstit-brown">
+              Categorii
+            </Link>
+            <ChevronRight className="h-4 w-4 text-cinstit-brown/55" />
+            {fixedSubcategoryLabel ? (
+              <Link
+                href={`/category/${data.category.slug}`}
+                className="transition-colors hover:text-cinstit-brown"
+              >
+                {data.category.label}
+              </Link>
+            ) : (
+              <span className="font-bold text-cinstit-brown">{data.category.label}</span>
+            )}
+            {fixedSubcategoryLabel && (
+              <>
+                <ChevronRight className="h-4 w-4 text-cinstit-brown/55" />
+                <span className="font-bold text-cinstit-brown">{fixedSubcategoryLabel}</span>
+              </>
+            )}
+          </nav>
 
-        <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-cinstit-brown mb-8">
-          {fixedSubcategoryLabel ?? data.category.label}
-        </h1>
+          <div className="max-w-[58rem] space-y-5">
+            <p className="section-kicker text-cinstit-browndeschis/78">
+              Colectie selectata
+            </p>
+            <h1 className="font-anton text-[clamp(2.8rem,6vw,5.75rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
+              {fixedSubcategoryLabel ?? data.category.label}
+            </h1>
+            <p className="max-w-[56ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
+              Descopera produsele din aceasta selectie si filtreaza rapid dupa brand,
+              pret si specificatiile care conteaza pentru tine.
+            </p>
+          </div>
 
-        <div className="flex flex-col lg:flex-row gap-6">
-          <aside className="lg:w-80 flex-shrink-0">
+          {!hasFixedSubcategory && data.category.subcategories.length > 0 && (
+            <div className="mt-8 flex flex-wrap gap-3">
+              {data.category.subcategories.map((subcategory) => {
+                const isSelected = filters.subcategories.includes(subcategory.slug);
+                return (
+                  <button
+                    key={subcategory.slug}
+                    type="button"
+                    onClick={() => {
+                      setFilters((prev) => ({
+                        ...prev,
+                        subcategories: isSelected ? [] : [subcategory.slug],
+                      }));
+                    }}
+                    className={`inline-flex min-h-[3rem] items-center rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:text-base ${
+                      isSelected
+                        ? "border-cinstit-brown bg-cinstit-highlight/45 text-cinstit-brown"
+                        : "border-cinstit-brown/10 bg-white/65 text-cinstit-brown hover:border-cinstit-brown/30 hover:bg-white"
+                    }`}
+                  >
+                    {subcategory.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="site-container py-10 md:py-14">
+        <div className="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[20.5rem_minmax(0,1fr)] xl:gap-8">
+          <aside className="flex-shrink-0">
             <div className="lg:hidden">
               <button
                 onClick={() => setMobileFiltersOpen((prev) => !prev)}
-                className="flex items-center gap-2 px-6 py-3 bg-cinstit-brown text-cinstit-secondary font-bold text-lg rounded-2xl hover:bg-cinstit-browndeschis transition-colors shadow-lg w-full justify-center"
+                className="inline-flex min-h-[3.5rem] w-full items-center justify-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35"
               >
-                {mobileFiltersOpen ? (
-                  <>
-                    <X className="w-5 h-5" />
-                    <span>Inchide Filtre</span>
-                  </>
-                ) : (
-                  <>
-                    <Filter className="w-5 h-5" />
-                    <span>Filtre</span>
-                  </>
-                )}
+                {mobileFiltersOpen ? <X className="h-5 w-5" /> : <Filter className="h-5 w-5" />}
+                <span>{mobileFiltersOpen ? "Inchide filtrele" : "Filtre si selectie"}</span>
               </button>
             </div>
 
-            <div className="hidden lg:block sticky top-24">
+            <div className="hidden lg:block lg:sticky lg:top-24">
               <FilterSidebar
                 filters={filters}
                 onFiltersChange={setFilters}
@@ -439,7 +509,7 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
             </div>
 
             {mobileFiltersOpen && (
-              <div className="lg:hidden mt-4">
+              <div className="mt-4 lg:hidden">
                 <FilterSidebar
                   filters={filters}
                   onFiltersChange={setFilters}
@@ -454,8 +524,8 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
             )}
           </aside>
 
-          <main className="flex-1">
-            <div className="mb-6">
+          <main className="min-w-0">
+            <div className="mb-6 rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-4 sm:p-5">
               <SortControls
                 sortBy={sortBy}
                 onSortChange={setSortBy}
@@ -466,20 +536,23 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
               />
             </div>
 
-            <div className="mb-4 text-cinstit-brown font-semibold text-lg">
-              {sortedProducts.length} produse gasite
+            <div className="mb-5 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
+              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/78">
+                Selectie disponibila
+              </p>
+              <div className="text-base font-semibold text-cinstit-brown sm:text-lg">
+                {sortedProducts.length} produse gasite
+              </div>
             </div>
 
             {sortedProducts.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {sortedProducts.map((product) => (
-                  <div key={product.id} className="flex justify-center">
-                    <ProductCard product={product} />
-                  </div>
+                  <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             ) : (
-              <div className="text-center py-20">
+              <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
                 <p className="text-2xl font-bold text-cinstit-brown mb-4">
                   Nu am gasit produse care sa corespunda criteriilor tale
                 </p>
@@ -493,7 +566,7 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
                       attributeRanges: {},
                     })
                   }
-                  className="px-6 py-3 bg-cinstit-brown text-cinstit-secondary font-bold text-lg rounded-2xl hover:bg-cinstit-browndeschis transition-colors"
+                  className="inline-flex min-h-[3.25rem] items-center rounded-full bg-cinstit-brown px-5 py-3 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35"
                 >
                   Reseteaza filtrele
                 </button>

@@ -7,7 +7,6 @@ import ProductCard from "@/components/ProductCard";
 import {
   clearWishlistAction,
   getWishlistAction,
-  removeWishlistItemAction,
 } from "@/app/(site)/wishlist/actions";
 import type { WishlistSnapshot } from "@/lib/services/wishlist";
 
@@ -43,18 +42,6 @@ export default function WishlistPage() {
     };
   }, []);
 
-  const handleRemove = (variantId: number) => {
-    startTransition(async () => {
-      try {
-        const data = await removeWishlistItemAction(variantId);
-        setSnapshot(data);
-        setError(null);
-      } catch {
-        setError("Nu am putut sterge produsul din wishlist.");
-      }
-    });
-  };
-
   const handleClear = () => {
     startTransition(async () => {
       try {
@@ -67,57 +54,84 @@ export default function WishlistPage() {
     });
   };
 
+  const handleWishlistChange = (variantId: number, isWishlisted: boolean) => {
+    if (isWishlisted) return;
+    setSnapshot((prev) => ({
+      ...prev,
+      items: prev.items.filter((item) => item.variantId !== variantId),
+    }));
+  };
+
   const hasItems = snapshot.items.length > 0;
 
   return (
-    <div className="min-h-screen bg-cinstit-main">
-      <div className="max-w-[1750px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        <nav className="flex items-center gap-2 text-lg mb-6 flex-wrap">
-          <Link
-            href="/"
-            className="text-cinstit-brown hover:text-cinstit-browndeschis font-semibold transition-colors"
-          >
-            Acasa
-          </Link>
-          <ChevronRight className="w-5 h-5 text-cinstit-brown" />
-          <span className="text-cinstit-browndeschis font-bold">Lista Dorinte</span>
-        </nav>
+    <div className="relative min-h-screen overflow-hidden bg-cinstit-secondary">
+      <div className="pointer-events-none absolute left-[4%] top-[16rem] h-14 w-14 rounded-full border-[8px] border-cinstit-main/20" />
+      <div className="pointer-events-none absolute right-[8%] top-[20rem] h-4 w-16 rounded-full bg-cinstit-red/20" />
+      <div className="pattern-confetti pointer-events-none absolute left-[8%] bottom-[22rem] h-16 w-16 rounded-[1.25rem] opacity-40" />
+      <div className="pointer-events-none absolute right-[8%] bottom-[16rem] h-4 w-4 rounded-full bg-cinstit-blue/24" />
 
-        <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-cinstit-brown flex items-center gap-3">
-            <Heart className="w-10 h-10 sm:w-12 sm:h-12 fill-cinstit-red text-cinstit-red" />
-            Lista Dorinte
-          </h1>
+      <div className="relative overflow-hidden border-b border-cinstit-brown/8 bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
+        <div className="site-container relative py-8 sm:py-10 md:py-12">
+          <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
+            <Link href="/" className="transition-colors hover:text-cinstit-brown">
+              Acasa
+            </Link>
+            <ChevronRight className="h-4 w-4 text-cinstit-brown/55" />
+            <span className="font-bold text-cinstit-brown">Lista Dorinte</span>
+          </nav>
 
-          {hasItems && (
-            <button
-              onClick={handleClear}
-              disabled={isPending}
-              className="flex items-center gap-2 px-4 py-2 bg-cinstit-red text-white font-semibold rounded-xl hover:bg-red-600 transition-colors disabled:opacity-60"
-            >
-              <Trash2 className="w-5 h-5" />
-              <span>Goleste lista</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <div className="max-w-[50rem] space-y-4">
+              <p className="section-kicker text-cinstit-browndeschis/78">Favorite salvate</p>
+              <h1 className="font-anton text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
+                Lista Dorinte
+              </h1>
+              <p className="max-w-[54ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
+                Pastreaza aici produsele pe care vrei sa le compari, sa le urmaresti
+                sau sa le comanzi mai tarziu.
+              </p>
+            </div>
+
+            {hasItems && (
+              <button
+                onClick={handleClear}
+                disabled={isPending}
+                className="inline-flex min-h-[3.25rem] items-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 disabled:opacity-60"
+              >
+                <Trash2 className="h-5 w-5" />
+                <span>Goleste lista</span>
+              </button>
+            )}
+          </div>
         </div>
+      </div>
 
+      <div className="site-container py-10 md:py-14">
         {error && (
-          <div className="mb-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-700">
+          <div className="mb-6 rounded-[1.25rem] border border-red-200 bg-red-50/80 px-4 py-3 text-red-700">
             {error}
           </div>
         )}
 
         {isInitialLoading ? (
-          <div className="text-cinstit-brown font-semibold">Se incarca wishlist-ul...</div>
+          <div className="rounded-[1.5rem] border border-cinstit-brown/8 bg-white/45 px-5 py-6 text-cinstit-brown font-semibold">
+            Se incarca wishlist-ul...
+          </div>
         ) : hasItems ? (
           <>
-            <div className="mb-6 text-cinstit-brown font-semibold text-lg">
-              {snapshot.items.length} produse in lista
+            <div className="mb-6 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
+              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/78">
+                Produse salvate
+              </p>
+              <div className="rounded-full bg-cinstit-highlight/45 px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
+                {snapshot.items.length} produse in lista
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {snapshot.items.map((item) => (
-                <div key={item.variantId} className="relative flex justify-center">
+                <div key={item.variantId}>
                   <ProductCard
                     product={{
                       id: String(item.variantId),
@@ -130,30 +144,24 @@ export default function WishlistPage() {
                       slug: item.slug,
                       isWishlisted: true,
                     }}
+                    onWishlistChange={(isWishlisted) =>
+                      handleWishlistChange(item.variantId, isWishlisted)
+                    }
                   />
-
-                  <button
-                    onClick={() => handleRemove(item.variantId)}
-                    disabled={isPending}
-                    className="absolute top-2 right-2 bg-cinstit-red text-white p-2 rounded-full hover:bg-red-600 transition-colors z-10 shadow-lg disabled:opacity-60"
-                    title="Sterge din lista"
-                  >
-                    <Trash2 className="w-5 h-5" />
-                  </button>
                 </div>
               ))}
             </div>
           </>
         ) : (
-          <div className="text-center py-20">
-            <Heart className="w-24 h-24 mx-auto text-cinstit-browndeschis mb-6" />
-            <p className="text-3xl font-bold text-cinstit-brown mb-4">Lista ta de dorinte este goala</p>
-            <p className="text-lg text-cinstit-browndeschis mb-8">
-              Adauga produse la favorite pentru a le salva aici
+          <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
+            <Heart className="mx-auto mb-6 h-20 w-20 text-cinstit-browndeschis/75" />
+            <p className="mb-4 text-3xl font-bold text-cinstit-brown">Lista ta de dorinte este goala</p>
+            <p className="mb-8 text-lg text-cinstit-browndeschis">
+              Adauga produse la favorite pentru a le salva aici.
             </p>
             <Link
               href="/#categorii"
-              className="inline-block px-8 py-4 bg-cinstit-brown text-cinstit-secondary font-bold text-lg rounded-2xl hover:bg-cinstit-browndeschis transition-colors"
+              className="inline-flex min-h-[3.5rem] items-center rounded-full bg-cinstit-brown px-8 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
             >
               Exploreaza produsele
             </Link>
