@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Heart, ShoppingCart, User } from "lucide-react";
+import { Heart, ShoppingCart } from "lucide-react";
 import NavbarCategorySidebar from "./NavbarCategorySidebar";
 import Logo from "./Logo";
 import SearchInput from "./SearchInput";
-import MobileElements from "./MobileElements";
+import MobileElements, { AccountButton } from "./MobileElements";
+import NavbarAccountDialog from "./NavbarAccountDialog";
 import { NavbarProvider } from "@/context/NavbarContext";
 import { getCategoriesPageData } from "@/lib/services/categories";
 import { getWishlistSnapshot } from "@/lib/services/wishlist";
@@ -64,12 +65,7 @@ async function Navbar() {
               </span>
             </Link>
 
-            <Link
-              href="/account"
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)]"
-            >
-              <User className="h-5 w-5" />
-            </Link>
+            <AccountButton />
           </div>
 
           <div className="absolute inset-y-0 right-2 flex shrink-0 items-center sm:right-3 lg:static lg:translate-y-0">
@@ -77,6 +73,7 @@ async function Navbar() {
           </div>
         </div>
       </nav>
+      <NavbarAccountDialog />
     </NavbarProvider>
   );
 }

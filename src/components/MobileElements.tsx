@@ -18,6 +18,7 @@ const MobileElements = ({ wishlistCount, cartCount }: MobileElementsProps) => {
     closeHamburgerMenu,
     handleSearchMobile,
     handleHamburgerMobile,
+    openAccountDialog,
   } = useNavbar();
   const canUseDOM = typeof document !== "undefined";
 
@@ -77,12 +78,17 @@ const MobileElements = ({ wishlistCount, cartCount }: MobileElementsProps) => {
                     </div>
                   </Link>
 
-                  <Link href="/account" onClick={closeHamburgerMenu}>
-                    <div className="flex cursor-pointer items-center gap-4 rounded-[1.15rem] p-3 text-cinstit-brown transition hover:bg-white/45">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeHamburgerMenu();
+                      openAccountDialog();
+                    }}
+                    className="flex w-full items-center gap-4 rounded-[1.15rem] p-3 text-left text-cinstit-brown transition hover:bg-white/45"
+                  >
                       <User className="w-6 h-6" />
                       <span className="font-semibold">Contul Meu</span>
-                    </div>
-                  </Link>
+                  </button>
                 </div>
               </div>
             )}
@@ -129,6 +135,26 @@ const MobileElements = ({ wishlistCount, cartCount }: MobileElementsProps) => {
       </button>
       {mobileOverlayLayer}
     </div>
+  );
+};
+
+export const AccountButton = () => {
+  const { accountDialogOpen, openAccountDialog } = useNavbar();
+
+  return (
+    <button
+      type="button"
+      onClick={openAccountDialog}
+      aria-label="Deschide contul"
+      aria-pressed={accountDialogOpen}
+      className={`flex h-12 w-12 items-center justify-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 ${
+        accountDialogOpen
+          ? "border-cinstit-brown/15 bg-cinstit-secondary shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] ring-2 ring-cinstit-brown/12"
+          : "border-transparent bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] hover:bg-cinstit-secondary/70"
+      }`}
+    >
+      <User className="h-5 w-5" />
+    </button>
   );
 };
 
