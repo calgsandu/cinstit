@@ -366,6 +366,10 @@ export const cosuri = pgTable(
       withTimezone: true,
       mode: "string",
     }).defaultNow(),
+    updatedAt: timestamp("updated_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
   },
   (table) => [unique("cosuri_user_id_unique").on(table.userId)],
 );
@@ -517,6 +521,10 @@ export const dorinte = pgTable(
     id: serial().primaryKey().notNull(),
     userId: text("user_id").notNull(),
     createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+    updatedAt: timestamp("updated_at", {
       withTimezone: true,
       mode: "string",
     }).defaultNow(),

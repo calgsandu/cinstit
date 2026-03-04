@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   dorinte,
@@ -8,6 +8,10 @@ import {
   produse,
   varianteProduse,
 } from "@/lib/db/schema";
+import {
+  cleanupExpiredGuestCommerceState,
+  touchGuestWishlistActivity,
+} from "@/lib/services/guest-commerce-cleanup";
 
 export type WishlistItemView = {
   variantId: number;
@@ -86,13 +90,18 @@ const getPriceSnapshot = (
 };
 
 const getOrCreateWishlistId = async (userId: string) => {
+  await cleanupExpiredGuestCommerceState();
+
   const [existing] = await db
     .select({ id: dorinte.id })
     .from(dorinte)
     .where(eq(dorinte.userId, userId))
     .limit(1);
 
-  if (existing) return existing.id;
+  if (existing) {
+    await touchGuestWishlistActivity(userId);
+    return existing.id;
+  }
 
   const [created] = await db
     .insert(dorinte)
@@ -112,10 +121,13 @@ const getOrCreateWishlistId = async (userId: string) => {
     throw new Error("Nu s-a putut initializa wishlist-ul.");
   }
 
+  await touchGuestWishlistActivity(userId);
   return retried.id;
 };
 
 export const getWishlistSnapshot = async (userId: string): Promise<WishlistSnapshot> => {
+  await cleanupExpiredGuestCommerceState();
+
   const [wishlistRow] = await db
     .select({ id: dorinte.id })
     .from(dorinte)
@@ -125,6 +137,8 @@ export const getWishlistSnapshot = async (userId: string): Promise<WishlistSnaps
   if (!wishlistRow) {
     return { items: [] };
   }
+
+  await touchGuestWishlistActivity(userId);
 
   const itemRows = await db
     .select({
@@ -226,6 +240,11 @@ export const removeWishlistItem = async (
       ),
     );
 
+  await db
+    .update(dorinte)
+    .set({ updatedAt: sql`now()` })
+    .where(eq(dorinte.id, wishlistRow.id));
+
   return getWishlistSnapshot(userId);
 };
 
@@ -241,6 +260,10 @@ export const clearWishlist = async (userId: string): Promise<WishlistSnapshot> =
   }
 
   await db.delete(dorinteItems).where(eq(dorinteItems.dorinteId, wishlistRow.id));
+  await db
+    .update(dorinte)
+    .set({ updatedAt: sql`now()` })
+    .where(eq(dorinte.id, wishlistRow.id));
   return { items: [] };
 };
 
@@ -254,6 +277,11 @@ export const addWishlistItem = async (
     .insert(dorinteItems)
     .values({ dorinteId: wishlistId, variantaProdusId: variantId })
     .onConflictDoNothing();
+
+  await db
+    .update(dorinte)
+    .set({ updatedAt: sql`now()` })
+    .where(eq(dorinte.id, wishlistId));
 
   return getWishlistSnapshot(userId);
 };

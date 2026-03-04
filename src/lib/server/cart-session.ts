@@ -27,3 +27,8 @@ export const getOrCreateCartUserId = async () => {
 
   return generated;
 };
+
+export const clearCartUserId = async () => {
+  const cookieStore = await cookies();
+  cookieStore.delete(CART_USER_COOKIE);
+};

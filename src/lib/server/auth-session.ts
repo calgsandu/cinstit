@@ -1,5 +1,6 @@
 import { createHmac } from "crypto";
 import { cookies } from "next/headers";
+import { auth } from "@/lib/server/neon-auth";
 
 const AUTH_COOKIE = "auth_session";
 const DEFAULT_MAX_AGE = 60 * 60 * 24 * 30;
@@ -48,6 +49,14 @@ export const clearAuthSession = async () => {
 };
 
 export const getAuthenticatedUserId = async (): Promise<string | null> => {
+  try {
+    const { data: session } = await auth.getSession();
+    const authUserId = session?.user?.id?.trim();
+    if (authUserId) return authUserId;
+  } catch {
+    // Fall back to the legacy cookie-based session if Neon Auth is unavailable.
+  }
+
   const store = await cookies();
   const raw = store.get(AUTH_COOKIE)?.value;
   if (!raw) return null;
