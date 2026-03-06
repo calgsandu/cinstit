@@ -452,7 +452,9 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       ),
   );
 
-  const wishlistSnapshot = userId ? await getWishlistSnapshot(userId) : { items: [] };
+  const wishlistSnapshot = userId
+    ? await getWishlistSnapshot(userId)
+    : { items: [] };
   const wishlistedVariantIds = new Set(wishlistSnapshot.items.map((item) => item.variantId));
 
   return (

@@ -3,14 +3,14 @@ import { cookies } from "next/headers";
 
 const CART_USER_COOKIE = "cart_user_id";
 
-export const getCartUserId = async () => {
+export const getExistingCartUserId = async () => {
   const cookieStore = await cookies();
   return cookieStore.get(CART_USER_COOKIE)?.value?.trim() || null;
 };
 
 export const getOrCreateCartUserId = async () => {
   const cookieStore = await cookies();
-  const existing = await getCartUserId();
+  const existing = await getExistingCartUserId();
 
   if (existing) {
     return existing;
@@ -26,4 +26,9 @@ export const getOrCreateCartUserId = async () => {
   });
 
   return generated;
+};
+
+export const clearCartUserId = async () => {
+  const cookieStore = await cookies();
+  cookieStore.delete(CART_USER_COOKIE);
 };

@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import React from "react";
 import { SidemenuProvider } from "@/context/admin/SidemenuContext";
 import { AdminToastProvider } from "@/components/admin/AdminToastProvider";
+import { requireAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,9 @@ export const metadata: Metadata = {
   },
 };
 
-const AdminLayout = ({ children }: { children: React.ReactNode }) => {
+const AdminLayout = async ({ children }: { children: React.ReactNode }) => {
+  await requireAuthenticatedAdminUser();
+
   return (
     <SidemenuProvider>
       <div className="bg-cinstit-main min-h-screen">

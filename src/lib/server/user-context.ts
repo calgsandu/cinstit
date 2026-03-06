@@ -1,10 +1,13 @@
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
-import { getCartUserId, getOrCreateCartUserId } from "@/lib/server/cart-session";
+import {
+  getExistingCartUserId,
+  getOrCreateCartUserId,
+} from "@/lib/server/cart-session";
 
 export const getExistingEffectiveUserId = async () => {
   const authUserId = await getAuthenticatedUserId();
   if (authUserId) return authUserId;
-  return getCartUserId();
+  return getExistingCartUserId();
 };
 
 export const getEffectiveUserId = async () => {

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { addCartItem } from "@/lib/services/cart";
-import { addWishlistItem } from "@/lib/services/wishlist";
+import { addWishlistItem, removeWishlistItem } from "@/lib/services/wishlist";
 import { getEffectiveUserId } from "@/lib/server/user-context";
 
 const normalizeVariantId = (variantId: number) => {
@@ -37,5 +37,28 @@ export const addToWishlistAction = async (variantId: number) => {
   return {
     ok: true,
     totalItems: snapshot.items.length,
+  };
+};
+
+export const toggleWishlistAction = async (
+  variantId: number,
+  isWishlisted: boolean,
+) => {
+  const normalizedVariantId = normalizeVariantId(variantId);
+  const userId = await getEffectiveUserId();
+
+  const snapshot = isWishlisted
+    ? await removeWishlistItem(userId, normalizedVariantId)
+    : await addWishlistItem(userId, normalizedVariantId);
+
+  revalidatePath("/wishlist");
+  revalidatePath("/");
+
+  return {
+    ok: true,
+    totalItems: snapshot.items.length,
+    isWishlisted: snapshot.items.some(
+      (item) => item.variantId === normalizedVariantId,
+    ),
   };
 };

@@ -118,30 +118,41 @@ const CategoryCard = ({ category }: { category: Category }) => {
   };
 
   return (
-    <Link href={`/category/${category.slug}`}>
-      <div className="bg-cinstit-secondary rounded-[2.2rem] p-5 xs:p-6 sm:p-7 flex flex-col items-center justify-center w-full h-[240px] xs:h-[240px] sm:h-[240px] shadow-lg cursor-pointer border-2 border-cinstit-browndeschis">
-        <div className="relative w-24 h-24 sm:w-32 sm:h-32 mb-5 sm:mb-7">
-          {mode === "icon-text" ? (
-            <span className="w-full h-full flex items-center justify-center text-5xl sm:text-6xl leading-none">
-              {iconText}
-            </span>
-          ) : (
-            <img
-              src={
-                mode === "image"
-                  ? (imageSrc ?? FALLBACK_IMAGE)
-                  : mode === "icon-image"
-                    ? (iconImageSrc ?? FALLBACK_IMAGE)
-                    : FALLBACK_IMAGE
-              }
-              alt={category.name}
-              className="w-full h-full object-contain"
-              onError={onImageError}
-            />
-          )}
+    <Link href={`/category/${category.slug}`} className="group block h-full">
+      <div className="flex h-full min-h-[240px] w-full flex-col justify-between rounded-[1.5rem] bg-white p-6 shadow-[0_24px_50px_-34px_rgba(78,31,0,0.45)] transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_30px_58px_-28px_rgba(78,31,0,0.48)]">
+        <div className="flex flex-1 items-center justify-center rounded-[1.25rem] bg-cinstit-secondary p-6 transition-colors duration-300 group-hover:bg-cinstit-main/10">
+          <div className="relative h-28 w-28 sm:h-32 sm:w-32">
+            {mode === "icon-text" ? (
+              <span className="flex h-full w-full items-center justify-center text-5xl leading-none sm:text-6xl">
+                {iconText}
+              </span>
+            ) : (
+              <img
+                src={
+                  mode === "image"
+                    ? (imageSrc ?? FALLBACK_IMAGE)
+                    : mode === "icon-image"
+                      ? (iconImageSrc ?? FALLBACK_IMAGE)
+                      : FALLBACK_IMAGE
+                }
+                alt={category.name}
+                className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                onError={onImageError}
+              />
+            )}
+          </div>
         </div>
-        <p className="text-3xl font-bold text-cinstit-brown text-center leading-tight">
-          {category.name}
+
+        <div className="mt-6 flex items-end justify-between gap-4">
+          <p className="text-left text-2xl font-semibold leading-tight text-cinstit-brown">
+            {category.name}
+          </p>
+          <span className="rounded-full bg-cinstit-main/18 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-cinstit-brown transition-all duration-300 group-hover:-translate-y-0.5 group-hover:bg-cinstit-main/28 group-hover:shadow-[0_12px_24px_-18px_rgba(78,31,0,0.38)]">
+            Vezi
+          </span>
+        </div>
+        <p className="mt-3 text-left text-sm leading-6 text-cinstit-browndeschis/80">
+          Selecții clare, cu imagini mari și acces rapid către produse.
         </p>
       </div>
     </Link>

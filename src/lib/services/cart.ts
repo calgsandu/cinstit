@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   administrareStock,
@@ -9,6 +9,10 @@ import {
   produse,
   varianteProduse,
 } from "@/lib/db/schema";
+import {
+  cleanupExpiredGuestCommerceState,
+  touchGuestCartActivity,
+} from "@/lib/services/guest-commerce-cleanup";
 
 export type CartItemView = {
   variantId: number;
@@ -71,13 +75,18 @@ const getActivePriceValue = (
 };
 
 const getOrCreateCartId = async (userId: string) => {
+  await cleanupExpiredGuestCommerceState();
+
   const [existing] = await db
     .select({ id: cosuri.id })
     .from(cosuri)
     .where(eq(cosuri.userId, userId))
     .limit(1);
 
-  if (existing) return existing.id;
+  if (existing) {
+    await touchGuestCartActivity(userId);
+    return existing.id;
+  }
 
   const [created] = await db
     .insert(cosuri)
@@ -97,10 +106,13 @@ const getOrCreateCartId = async (userId: string) => {
     throw new Error("Nu s-a putut initializa cosul.");
   }
 
+  await touchGuestCartActivity(userId);
   return retried.id;
 };
 
 export const getCartSnapshot = async (userId: string): Promise<CartSnapshot> => {
+  await cleanupExpiredGuestCommerceState();
+
   const [cartRow] = await db
     .select({ id: cosuri.id })
     .from(cosuri)
@@ -110,6 +122,8 @@ export const getCartSnapshot = async (userId: string): Promise<CartSnapshot> => 
   if (!cartRow) {
     return { items: [], subtotal: 0, totalQuantity: 0 };
   }
+
+  await touchGuestCartActivity(userId);
 
   const itemRows = await db
     .select({
@@ -246,6 +260,11 @@ export const addCartItem = async (
     });
   }
 
+  await db
+    .update(cosuri)
+    .set({ updatedAt: sql`now()` })
+    .where(eq(cosuri.id, cartId));
+
   return getCartSnapshot(userId);
 };
 
@@ -261,6 +280,10 @@ export const setCartItemQuantity = async (
     await db
       .delete(itemeCos)
       .where(and(eq(itemeCos.cosId, cartId), eq(itemeCos.variantaProdusId, variantId)));
+    await db
+      .update(cosuri)
+      .set({ updatedAt: sql`now()` })
+      .where(eq(cosuri.id, cartId));
     return getCartSnapshot(userId);
   }
 
@@ -283,6 +306,11 @@ export const setCartItemQuantity = async (
     });
   }
 
+  await db
+    .update(cosuri)
+    .set({ updatedAt: sql`now()` })
+    .where(eq(cosuri.id, cartId));
+
   return getCartSnapshot(userId);
 };
 
@@ -304,6 +332,11 @@ export const removeCartItem = async (
     .delete(itemeCos)
     .where(and(eq(itemeCos.cosId, cartRow.id), eq(itemeCos.variantaProdusId, variantId)));
 
+  await db
+    .update(cosuri)
+    .set({ updatedAt: sql`now()` })
+    .where(eq(cosuri.id, cartRow.id));
+
   return getCartSnapshot(userId);
 };
 
@@ -319,5 +352,9 @@ export const clearCart = async (userId: string): Promise<CartSnapshot> => {
   }
 
   await db.delete(itemeCos).where(eq(itemeCos.cosId, cartRow.id));
+  await db
+    .update(cosuri)
+    .set({ updatedAt: sql`now()` })
+    .where(eq(cosuri.id, cartRow.id));
   return { items: [], subtotal: 0, totalQuantity: 0 };
 };

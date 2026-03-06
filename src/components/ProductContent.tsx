@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ProductView } from "@/components/product-types";
 import ProductDetails from "@/components/ProductDetails";
 import ProductSpecifications from "@/components/ProductSpecifications";
@@ -39,6 +40,10 @@ const getDisplayColorLabel = (label: string, hex: string) => {
 };
 
 export default function ProductContent({ product }: Props) {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [product.slug]);
+
   const images = useMemo(() => {
     const list = product.images?.length ? product.images : [product.image];
     // filter out any empty strings just in case
@@ -49,76 +54,127 @@ export default function ProductContent({ product }: Props) {
   const safeSelectedIndex =
     images.length > 0 ? Math.min(selectedImage, images.length - 1) : 0;
   const mainSrc = images[safeSelectedIndex] ?? product.image;
+  const imageCount = images.length;
+  const canNavigateImages = imageCount > 1;
+
+  const showPreviousImage = () => {
+    if (!canNavigateImages) return;
+    setSelectedImage((current) =>
+      current === 0 ? imageCount - 1 : current - 1,
+    );
+  };
+
+  const showNextImage = () => {
+    if (!canNavigateImages) return;
+    setSelectedImage((current) =>
+      current === imageCount - 1 ? 0 : current + 1,
+    );
+  };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-10 xl:gap-12 items-start">
-      {/* Left: main image */}
-      <div>
-        <div className="relative w-full bg-white/95 rounded-[32px] sm:rounded-[38px] flex items-center justify-center overflow-hidden min-h-[320px] sm:min-h-[420px] lg:min-h-[590px] xl:min-h-[620px] border border-cinstit-browndeschis/15 shadow-[0_10px_28px_rgba(78,31,0,0.08)] ring-1 ring-black/5">
-          <Image
-            src={mainSrc}
-            alt={product.title}
-            fill
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            className="object-contain p-3 sm:p-5 md:p-6 lg:p-7"
-            priority
-          />
-        </div>
-      </div>
-
-      {/* Right (row 1): title/desc + thumbnails + price/buttons */}
-      <ProductDetails product={product}>
-        {images.length > 0 && (
-          <div className="mb-7 sm:mb-9">
-            <div className="flex gap-2 sm:gap-3 justify-start flex-wrap">
-              {images.map((img, idx) => (
-                <button
-                  key={`${img}-${idx}`}
-                  onClick={() => setSelectedImage(idx)}
-                  className={`relative w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-xl overflow-hidden border transition-all duration-200 bg-white ${
-                    safeSelectedIndex === idx
-                      ? "border-2 border-cinstit-brown ring-2 ring-cinstit-highlight/60 shadow-md"
-                      : "border-cinstit-browndeschis/20 hover:border-cinstit-browndeschis/50"
-                  }`}
-                  aria-label={`Select image ${idx + 1}`}
-                  type="button"
-                >
-                  <Image
-                    src={img}
-                    alt={`${product.title} ${idx + 1}`}
-                    fill
-                    sizes="(max-width: 640px) 64px, (max-width: 768px) 80px, 96px"
-                    className="object-contain p-1.5 sm:p-2 bg-white"
-                  />
-                </button>
-              ))}
+    <div className="space-y-14 md:space-y-18 xl:space-y-24">
+      <section className="grid grid-cols-1 items-start gap-7 md:grid-cols-[minmax(0,47%)_minmax(0,53%)] md:gap-5 lg:grid-cols-[minmax(0,45%)_minmax(0,55%)] lg:gap-7 xl:grid-cols-[minmax(0,48%)_minmax(0,52%)] xl:gap-12">
+        <div className="space-y-5">
+          <div className="relative mx-auto w-full max-w-[22rem] overflow-hidden rounded-[1.25rem] bg-white p-1.5 sm:max-w-[24rem] sm:p-2.5 md:max-w-none md:p-2 lg:p-2 xl:p-3">
+            <div className="relative aspect-[351/427] md:aspect-[351/404] xl:aspect-[351/390] w-full">
+              <div className="pointer-events-none absolute inset-x-[20%] bottom-7 h-12 rounded-full bg-cinstit-brown/14 blur-2xl" />
+              <Image
+                src={mainSrc}
+                alt={product.title}
+                fill
+                sizes="(max-width: 640px) 22rem, (max-width: 768px) 24rem, (max-width: 1024px) 44vw, (max-width: 1280px) 46vw, 48vw"
+                className="scale-[0.9] object-contain object-top px-2 pt-1 pb-14 drop-shadow-[0_24px_28px_rgba(78,31,0,0.18)] sm:px-3 sm:pt-2 sm:pb-18 md:px-2.5 md:pt-1.5 md:pb-16 lg:px-3 lg:pt-2 lg:pb-18 xl:px-4 xl:pb-20"
+                priority
+              />
             </div>
 
+            {canNavigateImages && (
+              <>
+                <button
+                  type="button"
+                  onClick={showPreviousImage}
+                  aria-label="Imaginea anterioara"
+                  className="absolute left-4 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-cinstit-brown/8 bg-white/72 text-cinstit-brown/70 transition hover:bg-white/88 hover:text-cinstit-brown focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={showNextImage}
+                  aria-label="Imaginea urmatoare"
+                  className="absolute right-4 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-cinstit-brown/8 bg-white/72 text-cinstit-brown/70 transition hover:bg-white/88 hover:text-cinstit-brown focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </>
+            )}
+            {imageCount > 0 && (
+              <div className="absolute inset-x-0 bottom-4 flex flex-wrap justify-center gap-2.5 px-3 sm:bottom-5 sm:gap-3 sm:px-4 md:bottom-4 md:gap-2 md:px-2.5 lg:bottom-5 xl:bottom-6">
+                {images.map((img, idx) => (
+                  <button
+                    key={`${img}-${idx}`}
+                    onClick={() => setSelectedImage(idx)}
+                    className={`relative h-15 w-15 overflow-hidden rounded-lg border bg-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:h-[4.25rem] sm:w-[4.25rem] md:h-[4.15rem] md:w-[4.15rem] lg:h-[4.5rem] lg:w-[4.5rem] ${
+                      safeSelectedIndex === idx
+                        ? "border-cinstit-brown/45 bg-white"
+                        : "border-cinstit-brown/10 hover:border-cinstit-brown/25"
+                    }`}
+                    aria-label={`Select image ${idx + 1}`}
+                    aria-pressed={safeSelectedIndex === idx}
+                    type="button"
+                  >
+                    <Image
+                      src={img}
+                      alt={`${product.title} ${idx + 1}`}
+                      fill
+                      sizes="(max-width: 640px) 64px, (max-width: 768px) 80px, 96px"
+                      className="object-contain p-2"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="relative">
+          <div className="pointer-events-none absolute -left-1 top-3 h-3 w-14 rounded-full bg-cinstit-red/18 md:hidden" />
+          <div className="pointer-events-none absolute right-2 top-0 h-4 w-4 rounded-full bg-cinstit-blue/24 md:hidden" />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 120"
+            className="pointer-events-none absolute right-10 top-8 h-8 w-8 text-cinstit-main/55 md:hidden"
+          >
+            <path
+              d="M60 16c-2 18-8 26-20 28 12 2 18 10 20 28 2-18 8-26 20-28-12-2-18-10-20-28Z"
+              fill="currentColor"
+            />
+          </svg>
+          <ProductDetails product={product}>
             {product.colorOptions.length > 0 && (
-              <div className="mt-4 sm:mt-5">
-                <p className="text-sm sm:text-base font-semibold text-cinstit-browndeschis uppercase tracking-wide mb-2.5">
+              <div className="space-y-3">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-cinstit-browndeschis/80">
                   Culoare
                 </p>
-                <div className="flex flex-wrap items-center justify-start gap-2.5 sm:gap-3">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                   {product.colorOptions.map((option) => (
                     <Link
                       key={`${option.variantSlug}-${option.hex}`}
                       href={`/product/${option.variantSlug}`}
-                      className={`inline-flex items-center gap-2.5 rounded-full border px-3 py-2 transition ${
+                      className={`inline-flex items-center gap-2.5 rounded-full border px-3.5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/40 sm:text-base ${
                         option.isCurrent
-                          ? "border-2 border-cinstit-brown bg-cinstit-highlight/60 ring-2 ring-cinstit-highlight/60 shadow-sm"
-                          : "border-cinstit-browndeschis/30 bg-cinstit-secondary hover:border-cinstit-browndeschis"
+                          ? "border-cinstit-brown bg-cinstit-highlight/35 text-cinstit-brown"
+                          : "border-cinstit-brown/15 bg-white/60 text-cinstit-brown hover:border-cinstit-brown/35 hover:bg-white"
                       }`}
                       aria-label={`Alege culoarea ${getDisplayColorLabel(option.label, option.hex)}`}
                       title={`${getDisplayColorLabel(option.label, option.hex)} (${option.hex})`}
                     >
                       <span
-                        className="h-7 w-7 rounded-full border border-cinstit-browndeschis/40"
+                        className="h-7 w-7 rounded-full border border-cinstit-browndeschis/25"
                         style={{ backgroundColor: option.hex }}
                       />
-                      <span className="text-sm sm:text-base text-cinstit-brown font-semibold">
-                        {getDisplayColorLabel(option.label, option.hex)}
-                      </span>
+                      <span>{getDisplayColorLabel(option.label, option.hex)}</span>
                       {option.isCurrent && (
                         <span className="h-2.5 w-2.5 rounded-full bg-cinstit-brown" />
                       )}
@@ -127,15 +183,18 @@ export default function ProductContent({ product }: Props) {
                 </div>
               </div>
             )}
-          </div>
-        )}
-      </ProductDetails>
+          </ProductDetails>
+        </div>
+      </section>
 
-      {/* Full width specs under everything */}
-      <ProductSpecifications
-        specifications={product.specifications}
-        className="lg:col-span-2"
-      />
+      <div className="relative border-t border-cinstit-brown/8 pt-10 md:pt-14">
+        <div className="pointer-events-none absolute -top-2 left-[8%] h-3 w-12 rounded-full bg-cinstit-main/36" />
+        <div className="pointer-events-none absolute top-4 right-[6%] h-4 w-4 rounded-full bg-cinstit-blue/24" />
+        <ProductSpecifications
+          specifications={product.specifications}
+          className="w-full"
+        />
+      </div>
     </div>
   );
 }
