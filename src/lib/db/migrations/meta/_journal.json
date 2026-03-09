@@ -64,6 +64,34 @@
       "when": 1772639400000,
       "tag": "0008_guest_commerce_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1773006702604,
+      "tag": "0009_maib_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1773007462680,
+      "tag": "0010_plati_amount_minor_alignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1773045000000,
+      "tag": "0011_plati_refund_amount",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1773075600000,
+      "tag": "0012_plati_provider_reported_amount",
+      "breakpoints": true
     }
   ]
 }

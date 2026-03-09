@@ -6,7 +6,16 @@ export type OrderStatus =
   | "anulata"
   | "in_retur";
 
-export type PaymentStatus = "initiata" | "reusita" | "esuat";
+export type PaymentStatus =
+  | "initiata"
+  | "in_asteptare"
+  | "procesare"
+  | "autorizata"
+  | "reusita"
+  | "esuat"
+  | "expirata"
+  | "rambursata"
+  | "suspecta";
 export type DeliveryStatus = "pregatire" | "expediata" | "livrata" | "retur";
 
 export type OrderItem = {
@@ -40,9 +49,13 @@ export type OrderAddress = {
 
 export type OrderPayment = {
   id: number;
+  provider?: string | null;
+  providerPayId?: string | null;
   metoda?: string | null;
   status?: PaymentStatus | null;
   valoare?: string | null;
+  refundAmount?: string | null;
+  refundedAt?: string | null;
   createdAt: string;
   raspunsRaw?: string | null;
 };

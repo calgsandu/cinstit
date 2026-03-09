@@ -17,8 +17,14 @@ export const paymentStatusMap: Record<
   { label: string; color: string }
 > = {
   initiata: { label: "Initiata", color: "bg-amber-50 text-amber-900" },
+  in_asteptare: { label: "In asteptare", color: "bg-yellow-50 text-yellow-900" },
+  procesare: { label: "Procesare", color: "bg-sky-50 text-sky-900" },
+  autorizata: { label: "Autorizata", color: "bg-indigo-50 text-indigo-900" },
   reusita: { label: "Reusita", color: "bg-green-50 text-green-800" },
   esuat: { label: "Esuat", color: "bg-red-50 text-red-800" },
+  expirata: { label: "Expirata", color: "bg-orange-50 text-orange-900" },
+  rambursata: { label: "Rambursata", color: "bg-emerald-50 text-emerald-900" },
+  suspecta: { label: "Suspecta", color: "bg-amber-100 text-amber-950" },
 };
 
 export const deliveryStatusMap: Record<

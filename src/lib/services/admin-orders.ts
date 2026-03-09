@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import {
   adrese,
   comenzi,
+  evenimentePlata,
   imaginiProduse,
   itemeComanda,
   livrari,
@@ -24,6 +25,14 @@ import {
   normalizePaymentStatus,
   toIso,
 } from "@/lib/utils/normalizers";
+import {
+  assessMaibRefundEligibility,
+  createMaibRefund,
+  getMaibPaymentInfo,
+  isSuccessfulMaibRefundStatus,
+  serializeMaibPayloadForStorage,
+} from "@/lib/payments/maib";
+import { logMaibOperationalEvent } from "@/lib/payments/maib-operations";
 
 type PaginatedOrderData = {
   orders: AdminOrder[];
@@ -74,6 +83,55 @@ const upsertDeliveryInputSchema = z.object({
   cost: z.number().min(0).max(9999999999.99).optional(),
   status: z.enum(["pregatire", "expediata", "livrata", "retur"]),
 });
+const refundOrderPaymentInputSchema = z.object({
+  orderId: positiveNumberSchema,
+  amount: z.number().positive().max(9999999999.99).optional(),
+});
+
+const parseNumeric = (value: string | number | null | undefined) => {
+  if (typeof value === "number") return value;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const buildRefundEventKey = (
+  paymentId: number,
+  refundAmount: number,
+  outcome: "completed" | "reversed" = "completed",
+) => `maib_refund:${paymentId}:${Math.round(refundAmount * 100)}:${outcome}`;
+
+const persistSuccessfulRefund = async (args: {
+  paymentId: number;
+  providerPayId: string;
+  refundAmount: number;
+  payload: string;
+}) => {
+  await db.transaction(async (tx) => {
+    await tx
+      .update(plati)
+      .set({
+        status: "rambursata",
+        refundAmount: args.refundAmount.toFixed(2),
+        refundedAt: sql`now()`,
+      })
+      .where(eq(plati.id, args.paymentId));
+
+    await tx
+      .insert(evenimentePlata)
+      .values({
+        plataId: args.paymentId,
+        provider: "maib",
+        eventType: "refund",
+        eventKey: buildRefundEventKey(args.paymentId, args.refundAmount, "completed"),
+        providerPayId: args.providerPayId,
+        signatureValida: true,
+        payload: args.payload,
+        processingNote: "refund_completed",
+        processedAt: sql`now()`,
+      })
+      .onConflictDoNothing();
+  });
+};
 
 const normalizeDeliveryStatus = (value?: string | null): DeliveryStatus | null => {
   if (
@@ -131,9 +189,13 @@ const mapOrderWithRelations = ({
   paymentRows: Array<{
     id: number;
     comandaId: number;
+    provider: string | null;
+    providerPayId: string | null;
     metoda: string | null;
     status: string | null;
     valoare: string | null;
+    refundAmount: string | null;
+    refundedAt: string | null;
     createdAt: string | null;
     raspunsRaw: string | null;
   }>;
@@ -179,9 +241,13 @@ const mapOrderWithRelations = ({
 
   const payments: AdminOrder["plati"] = paymentRows.map((row) => ({
     id: row.id,
+    provider: row.provider,
+    providerPayId: row.providerPayId,
     metoda: row.metoda,
     status: normalizePaymentStatus(row.status),
     valoare: row.valoare ? String(row.valoare) : null,
+    refundAmount: row.refundAmount ? String(row.refundAmount) : null,
+    refundedAt: row.refundedAt ? toIso(row.refundedAt) : null,
     createdAt: toIso(row.createdAt),
     raspunsRaw: row.raspunsRaw,
   }));
@@ -403,9 +469,13 @@ export const getAdminOrdersPageData = async ({
         .select({
           id: plati.id,
           comandaId: plati.comandaId,
+          provider: plati.provider,
+          providerPayId: plati.providerPayId,
           metoda: plati.metoda,
           status: plati.status,
           valoare: plati.valoare,
+          refundAmount: plati.refundAmount,
+          refundedAt: plati.refundedAt,
           createdAt: plati.createdAt,
           raspunsRaw: plati.raspunsRaw,
         })
@@ -475,9 +545,13 @@ export const getAdminOrdersPageData = async ({
     const bucket = paymentsByOrderId.get(row.comandaId) ?? [];
     bucket.push({
       id: row.id,
+      provider: row.provider,
+      providerPayId: row.providerPayId,
       metoda: row.metoda,
       status: normalizePaymentStatus(row.status),
       valoare: row.valoare ? String(row.valoare) : null,
+      refundAmount: row.refundAmount ? String(row.refundAmount) : null,
+      refundedAt: row.refundedAt ? toIso(row.refundedAt) : null,
       createdAt: toIso(row.createdAt),
       raspunsRaw: row.raspunsRaw,
     });
@@ -612,9 +686,13 @@ export const getAdminOrderDetailsData = async (rawOrderId: string) => {
       .select({
         id: plati.id,
         comandaId: plati.comandaId,
+        provider: plati.provider,
+        providerPayId: plati.providerPayId,
         metoda: plati.metoda,
         status: plati.status,
         valoare: plati.valoare,
+        refundAmount: plati.refundAmount,
+        refundedAt: plati.refundedAt,
         createdAt: plati.createdAt,
         raspunsRaw: plati.raspunsRaw,
       })
@@ -753,4 +831,147 @@ export const upsertAdminOrderDelivery = async ({
     }
     throw error;
   }
+};
+
+export const refundAdminOrderPayment = async ({
+  orderId,
+  amount,
+}: {
+  orderId: number;
+  amount?: number;
+}) => {
+  const input = parseOrThrow(refundOrderPaymentInputSchema, { orderId, amount });
+
+  const [payment] = await db
+    .select({
+      paymentId: plati.id,
+      provider: plati.provider,
+      providerPayId: plati.providerPayId,
+      paymentStatus: plati.status,
+      paymentAmount: plati.valoare,
+      orderStatus: comenzi.status,
+    })
+    .from(plati)
+    .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
+    .where(eq(plati.comandaId, input.orderId))
+    .orderBy(desc(plati.createdAt))
+    .limit(1);
+
+  if (!payment) {
+    throw new Error("Comanda nu are o plata disponibila pentru refund.");
+  }
+
+  if (payment.provider !== "maib") {
+    throw new Error("Refund-ul este disponibil doar pentru platile MAIB.");
+  }
+
+  const eligibility = assessMaibRefundEligibility({
+    providerPayId: payment.providerPayId,
+    paymentStatus: normalizePaymentStatus(payment.paymentStatus),
+    paymentAmount: parseNumeric(payment.paymentAmount),
+    requestedAmount: input.amount,
+  });
+
+  if (!eligibility.eligible) {
+    switch (eligibility.reason) {
+      case "missing_provider_pay_id":
+        throw new Error("Plata nu are un Pay ID MAIB valid pentru refund.");
+      case "already_refunded":
+        throw new Error("Plata a fost deja rambursata.");
+      case "payment_not_captured":
+        throw new Error("Refund-ul este permis doar pentru platile confirmate.");
+      case "refund_amount_exceeds_payment":
+        throw new Error("Suma refund-ului nu poate depasi suma platita.");
+      case "invalid_refund_amount":
+        throw new Error("Suma refund-ului este invalida.");
+      default:
+        throw new Error("Refund-ul nu poate fi procesat pentru aceasta plata.");
+    }
+  }
+
+  const isFullRefund =
+    Math.abs(eligibility.refundAmount - parseNumeric(payment.paymentAmount)) < 0.001;
+  const refund = await createMaibRefund({
+    payId: payment.providerPayId!,
+    refundAmount: isFullRefund ? undefined : eligibility.refundAmount,
+  });
+  const refundPayload = serializeMaibPayloadForStorage({
+    type: "refund",
+    request: {
+      payId: payment.providerPayId,
+      refundAmount: isFullRefund ? null : eligibility.refundAmount,
+    },
+    response: refund,
+  });
+
+  if (!isSuccessfulMaibRefundStatus(refund.status)) {
+    await db
+      .insert(evenimentePlata)
+      .values({
+        plataId: payment.paymentId,
+        provider: "maib",
+        eventType: "refund",
+        eventKey: buildRefundEventKey(payment.paymentId, refund.refundAmount, "reversed"),
+        providerPayId: refund.payId,
+        signatureValida: true,
+        payload: refundPayload,
+        processingNote: "refund_reversed",
+        processedAt: sql`now()`,
+      })
+      .onConflictDoNothing();
+
+    throw new Error(
+      refund.statusMessage ||
+        "MAIB nu a confirmat refund-ul. Plata este deja refundata sau operatiunea a fost respinsa.",
+    );
+  }
+
+  try {
+    await persistSuccessfulRefund({
+      paymentId: payment.paymentId,
+      providerPayId: refund.payId,
+      refundAmount: refund.refundAmount,
+      payload: refundPayload,
+    });
+  } catch (error) {
+    logMaibOperationalEvent({
+      event: "refund_persist_failed",
+      severity: "error",
+      meta: {
+        paymentId: payment.paymentId,
+        providerPayId: payment.providerPayId,
+        refundedAmount: refund.refundAmount,
+        message: error instanceof Error ? error.message : "unknown_error",
+      },
+    });
+
+    let paymentInfo: Awaited<ReturnType<typeof getMaibPaymentInfo>>;
+    try {
+      paymentInfo = await getMaibPaymentInfo(payment.providerPayId!);
+    } catch {
+      throw new Error(
+        "MAIB a confirmat refund-ul, dar persistarea locală a eșuat și starea nu a putut fi reverificată. Rulează reconcilierea înainte de altă operațiune financiară.",
+      );
+    }
+
+    const refundedAmount = Number(paymentInfo.refundAmount ?? 0);
+    if (refundedAmount + 0.001 < refund.refundAmount) {
+      throw new Error(
+        "MAIB a confirmat refund-ul, dar aplicația nu a putut confirma încă suma rambursată. Rulează reconcilierea înainte de altă operațiune financiară.",
+      );
+    }
+
+    await persistSuccessfulRefund({
+      paymentId: payment.paymentId,
+      providerPayId: refund.payId,
+      refundAmount: refund.refundAmount,
+      payload: refundPayload,
+    });
+  }
+
+  return {
+    paymentId: payment.paymentId,
+    refundedAmount: refund.refundAmount,
+    orderStatus: payment.orderStatus,
+  };
 };

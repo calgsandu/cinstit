@@ -29,7 +29,7 @@ export function AdminGrid({ children, className }: AdminGridProps) {
     >
       <div
         className={cn(
-          "transition-all duration-300 row-span-2",
+          "transition-all duration-300 row-span-2 h-full",
           isCollapsed ? "col-span-2" : "col-span-12",
           "md:row-start-1 md:row-end-6 md:col-start-1",
           isCollapsed ? "md:col-end-2" : "md:col-end-4",

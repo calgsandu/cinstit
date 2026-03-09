@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import { companyProfile } from "@/lib/site/compliance";
 
 export const dynamic = "force-dynamic";
 
@@ -23,15 +24,15 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  metadataBase: new URL('https://cinstit.md'), 
+  metadataBase: new URL(companyProfile.websiteUrl),
   alternates: {
     canonical: '/',
   },
   openGraph: {
     title: 'Cinstit | Tot ce ai nevoie într-un singur loc',
     description: 'Cumpărături online simple și corecte. De la gadgeturi la piese auto, găsești totul la Cinstit.',
-    url: 'https://cinstit.md',
-    siteName: 'Cinstit',
+    url: companyProfile.websiteUrl,
+    siteName: companyProfile.siteName,
     images: [
       {
         url: '/og-image.jpg', 
@@ -64,17 +65,17 @@ export default function RootLayout({
   const organizationJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'OnlineStore', 
-    'name': 'Cinstit',
-    'alternateName': 'Cinstit Moldova',
-    'url': 'https://cinstit.md',
-    'logo': 'https://cinstit.md/logo.png',
+    'name': companyProfile.siteName,
+    'alternateName': companyProfile.merchantName,
+    'url': companyProfile.websiteUrl,
+    'logo': `${companyProfile.websiteUrl}/logo.png`,
     'sameAs': [
       'https://www.facebook.com/cinstit',
       'https://www.instagram.com/cinstit'
     ],
     'contactPoint': {
       '@type': 'ContactPoint',
-      'telephone': '+373-XX-XXX-XXX',
+      'telephone': companyProfile.supportPhone,
       'contactType': 'customer service',
       'areaServed': 'MD',
       'availableLanguage': ['Romanian', 'Russian']

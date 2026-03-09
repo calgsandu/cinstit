@@ -26,7 +26,17 @@ export const normalizeOrderStatus = (value?: string | null): OrderStatus => {
 export const normalizePaymentStatus = (
   value?: string | null,
 ): PaymentStatus | null => {
-  if (value === "initiata" || value === "reusita" || value === "esuat") {
+  if (
+    value === "initiata" ||
+    value === "in_asteptare" ||
+    value === "procesare" ||
+    value === "autorizata" ||
+    value === "reusita" ||
+    value === "esuat" ||
+    value === "expirata" ||
+    value === "rambursata" ||
+    value === "suspecta"
+  ) {
     return value;
   }
   return null;

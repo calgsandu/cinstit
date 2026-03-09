@@ -1,0 +1,1808 @@
+{
+  "id": "6cc8a53e-e8d4-46db-bf45-b003940a0d35",
+  "prevId": "870408a0-27de-4a4e-87a8-f6db0bf72d41",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.administrare_stock": {
+      "name": "administrare_stock",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "varianta_produs_id": {
+          "name": "varianta_produs_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "comanda_id": {
+          "name": "comanda_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delta": {
+          "name": "delta",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motiv": {
+          "name": "motiv",
+          "type": "motiv_stoc",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stoc_actual": {
+          "name": "stoc_actual",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nota": {
+          "name": "nota",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "administrare_stock_varianta_produs_id_variante_produse_id_fk": {
+          "name": "administrare_stock_varianta_produs_id_variante_produse_id_fk",
+          "tableFrom": "administrare_stock",
+          "columnsFrom": [
+            "varianta_produs_id"
+          ],
+          "tableTo": "variante_produse",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "administrare_stock_comanda_id_comenzi_id_fk": {
+          "name": "administrare_stock_comanda_id_comenzi_id_fk",
+          "tableFrom": "administrare_stock",
+          "columnsFrom": [
+            "comanda_id"
+          ],
+          "tableTo": "comenzi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "administrare_stock_delta_nonzero": {
+          "name": "administrare_stock_delta_nonzero",
+          "value": "\"administrare_stock\".\"delta\" <> 0"
+        },
+        "administrare_stock_stoc_nonnegative": {
+          "name": "administrare_stock_stoc_nonnegative",
+          "value": "\"administrare_stock\".\"stoc_actual\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.adrese_comenzi": {
+      "name": "adrese_comenzi",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "comanda_id": {
+          "name": "comanda_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "strada": {
+          "name": "strada",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "oras": {
+          "name": "oras",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "regiune": {
+          "name": "regiune",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cod_postal": {
+          "name": "cod_postal",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tara": {
+          "name": "tara",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'MD'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "adrese_comenzi_comanda_id_comenzi_id_fk": {
+          "name": "adrese_comenzi_comanda_id_comenzi_id_fk",
+          "tableFrom": "adrese_comenzi",
+          "columnsFrom": [
+            "comanda_id"
+          ],
+          "tableTo": "comenzi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.atribute": {
+      "name": "atribute",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nume": {
+          "name": "nume",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "este_filtrabil": {
+          "name": "este_filtrabil",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "este_vizibil": {
+          "name": "este_vizibil",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "atribute_nume_unique": {
+          "name": "atribute_nume_unique",
+          "columns": [
+            "nume"
+          ],
+          "nullsNotDistinct": false
+        },
+        "atribute_slug_unique": {
+          "name": "atribute_slug_unique",
+          "columns": [
+            "slug"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.branduri": {
+      "name": "branduri",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nume": {
+          "name": "nume",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "branduri_nume_unique": {
+          "name": "branduri_nume_unique",
+          "columns": [
+            {
+              "expression": "nume",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"branduri\".\"deleted_at\" is null",
+          "concurrently": false
+        },
+        "branduri_slug_unique": {
+          "name": "branduri_slug_unique",
+          "columns": [
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"branduri\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.categorii": {
+      "name": "categorii",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nume": {
+          "name": "nume",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "icon": {
+          "name": "icon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "imagine": {
+          "name": "imagine",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meta_title": {
+          "name": "meta_title",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meta_description": {
+          "name": "meta_description",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "categorii_slug_unique": {
+          "name": "categorii_slug_unique",
+          "columns": [
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"categorii\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.comenzi": {
+      "name": "comenzi",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email_vizitator": {
+          "name": "email_vizitator",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "este_guest": {
+          "name": "este_guest",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "subtotal": {
+          "name": "subtotal",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "taxa": {
+          "name": "taxa",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "discount": {
+          "name": "discount",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "total": {
+          "name": "total",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "status_comanda",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'in_asteptare'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "comenzi_subtotal_nonnegative": {
+          "name": "comenzi_subtotal_nonnegative",
+          "value": "\"comenzi\".\"subtotal\" is null or \"comenzi\".\"subtotal\" >= 0"
+        },
+        "comenzi_taxa_nonnegative": {
+          "name": "comenzi_taxa_nonnegative",
+          "value": "\"comenzi\".\"taxa\" is null or \"comenzi\".\"taxa\" >= 0"
+        },
+        "comenzi_discount_nonnegative": {
+          "name": "comenzi_discount_nonnegative",
+          "value": "\"comenzi\".\"discount\" is null or \"comenzi\".\"discount\" >= 0"
+        },
+        "comenzi_total_nonnegative": {
+          "name": "comenzi_total_nonnegative",
+          "value": "\"comenzi\".\"total\" is null or \"comenzi\".\"total\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.cosuri": {
+      "name": "cosuri",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "cosuri_user_id_unique": {
+          "name": "cosuri_user_id_unique",
+          "columns": [
+            "user_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.dorinte": {
+      "name": "dorinte",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "dorinte_user_id_unique": {
+          "name": "dorinte_user_id_unique",
+          "columns": [
+            "user_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.dorinte_items": {
+      "name": "dorinte_items",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "dorinte_id": {
+          "name": "dorinte_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "varianta_produs_id": {
+          "name": "varianta_produs_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dorinte_items_dorinte_id_dorinte_id_fk": {
+          "name": "dorinte_items_dorinte_id_dorinte_id_fk",
+          "tableFrom": "dorinte_items",
+          "columnsFrom": [
+            "dorinte_id"
+          ],
+          "tableTo": "dorinte",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "dorinte_items_varianta_produs_id_variante_produse_id_fk": {
+          "name": "dorinte_items_varianta_produs_id_variante_produse_id_fk",
+          "tableFrom": "dorinte_items",
+          "columnsFrom": [
+            "varianta_produs_id"
+          ],
+          "tableTo": "variante_produse",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "dorinte_items_dorinte_id_varianta_produs_id_unique": {
+          "name": "dorinte_items_dorinte_id_varianta_produs_id_unique",
+          "columns": [
+            "dorinte_id",
+            "varianta_produs_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.imagini_produse": {
+      "name": "imagini_produse",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "varianta_produs_id": {
+          "name": "varianta_produs_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alt": {
+          "name": "alt",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "este_principala": {
+          "name": "este_principala",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "imagini_produse_varianta_produs_id_variante_produse_id_fk": {
+          "name": "imagini_produse_varianta_produs_id_variante_produse_id_fk",
+          "tableFrom": "imagini_produse",
+          "columnsFrom": [
+            "varianta_produs_id"
+          ],
+          "tableTo": "variante_produse",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.iteme_comanda": {
+      "name": "iteme_comanda",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "comanda_id": {
+          "name": "comanda_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "varianta_produs_id": {
+          "name": "varianta_produs_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantitate": {
+          "name": "cantitate",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pret_unitar": {
+          "name": "pret_unitar",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "nume_produs_snapshot": {
+          "name": "nume_produs_snapshot",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sku_produs_snapshot": {
+          "name": "sku_produs_snapshot",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "iteme_comanda_comanda_id_comenzi_id_fk": {
+          "name": "iteme_comanda_comanda_id_comenzi_id_fk",
+          "tableFrom": "iteme_comanda",
+          "columnsFrom": [
+            "comanda_id"
+          ],
+          "tableTo": "comenzi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "iteme_comanda_varianta_produs_id_variante_produse_id_fk": {
+          "name": "iteme_comanda_varianta_produs_id_variante_produse_id_fk",
+          "tableFrom": "iteme_comanda",
+          "columnsFrom": [
+            "varianta_produs_id"
+          ],
+          "tableTo": "variante_produse",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "iteme_comanda_cantitate_positive": {
+          "name": "iteme_comanda_cantitate_positive",
+          "value": "\"iteme_comanda\".\"cantitate\" > 0"
+        },
+        "iteme_comanda_pret_unitar_positive": {
+          "name": "iteme_comanda_pret_unitar_positive",
+          "value": "\"iteme_comanda\".\"pret_unitar\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.iteme_cos": {
+      "name": "iteme_cos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cos_id": {
+          "name": "cos_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "varianta_produs_id": {
+          "name": "varianta_produs_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantitate": {
+          "name": "cantitate",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "iteme_cos_cos_id_cos.IMuri_id_fk": {
+          "name": "iteme_cos_cos_id_cos.IMuri_id_fk",
+          "tableFrom": "iteme_cos",
+          "columnsFrom": [
+            "cos_id"
+          ],
+          "tableTo": "cosuri",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "iteme_cos_varianta_produs_id_variante_produse_id_fk": {
+          "name": "iteme_cos_varianta_produs_id_variante_produse_id_fk",
+          "tableFrom": "iteme_cos",
+          "columnsFrom": [
+            "varianta_produs_id"
+          ],
+          "tableTo": "variante_produse",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "iteme_cos_cos_id_varianta_produs_id_unique": {
+          "name": "iteme_cos_cos_id_varianta_produs_id_unique",
+          "columns": [
+            "cos_id",
+            "varianta_produs_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "iteme_cos_cantitate_positive": {
+          "name": "iteme_cos_cantitate_positive",
+          "value": "\"iteme_cos\".\"cantitate\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.livrari": {
+      "name": "livrari",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "comanda_id": {
+          "name": "comanda_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metoda": {
+          "name": "metoda",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "curier": {
+          "name": "curier",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tracking_code": {
+          "name": "tracking_code",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cost": {
+          "name": "cost",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "status_livrare",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'pregatire'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "livrari_comanda_id_comenzi_id_fk": {
+          "name": "livrari_comanda_id_comenzi_id_fk",
+          "tableFrom": "livrari",
+          "columnsFrom": [
+            "comanda_id"
+          ],
+          "tableTo": "comenzi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.plati": {
+      "name": "plati",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "comanda_id": {
+          "name": "comanda_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metoda": {
+          "name": "metoda",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "status_plata",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "valoare": {
+          "name": "valoare",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "raspuns_raw": {
+          "name": "raspuns_raw",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "plati_comanda_id_comenzi_id_fk": {
+          "name": "plati_comanda_id_comenzi_id_fk",
+          "tableFrom": "plati",
+          "columnsFrom": [
+            "comanda_id"
+          ],
+          "tableTo": "comenzi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.preturi": {
+      "name": "preturi",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "varianta_produs_id": {
+          "name": "varianta_produs_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valoare": {
+          "name": "valoare",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valuta": {
+          "name": "valuta",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'MDL'"
+        },
+        "tip": {
+          "name": "tip",
+          "type": "tip_pret",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valid_din": {
+          "name": "valid_din",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "valid_pana": {
+          "name": "valid_pana",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "preturi_varianta_produs_id_variante_produse_id_fk": {
+          "name": "preturi_varianta_produs_id_variante_produse_id_fk",
+          "tableFrom": "preturi",
+          "columnsFrom": [
+            "varianta_produs_id"
+          ],
+          "tableTo": "variante_produse",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "preturi_valoare_positive": {
+          "name": "preturi_valoare_positive",
+          "value": "\"preturi\".\"valoare\" > 0"
+        },
+        "preturi_valid_interval": {
+          "name": "preturi_valid_interval",
+          "value": "\"preturi\".\"valid_pana\" is null or \"preturi\".\"valid_pana\" >= \"preturi\".\"valid_din\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.produse": {
+      "name": "produse",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "brand_id": {
+          "name": "brand_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "subcategorie_id": {
+          "name": "subcategorie_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nume": {
+          "name": "nume",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descriere": {
+          "name": "descriere",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "meta_title": {
+          "name": "meta_title",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meta_description": {
+          "name": "meta_description",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "produse_slug_unique": {
+          "name": "produse_slug_unique",
+          "columns": [
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"produse\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "produse_brand_id_branduri_id_fk": {
+          "name": "produse_brand_id_branduri_id_fk",
+          "tableFrom": "produse",
+          "columnsFrom": [
+            "brand_id"
+          ],
+          "tableTo": "branduri",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        },
+        "produse_subcategorie_id_subcategorii_id_fk": {
+          "name": "produse_subcategorie_id_subcategorii_id_fk",
+          "tableFrom": "produse",
+          "columnsFrom": [
+            "subcategorie_id"
+          ],
+          "tableTo": "subcategorii",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.subcategorii": {
+      "name": "subcategorii",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "categorie_id": {
+          "name": "categorie_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nume": {
+          "name": "nume",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "meta_title": {
+          "name": "meta_title",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meta_description": {
+          "name": "meta_description",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "subcategorii_categorie_id_slug_unique": {
+          "name": "subcategorii_categorie_id_slug_unique",
+          "columns": [
+            {
+              "expression": "categorie_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"subcategorii\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "subcategorii_categorie_id_categorii_id_fk": {
+          "name": "subcategorii_categorie_id_categorii_id_fk",
+          "tableFrom": "subcategorii",
+          "columnsFrom": [
+            "categorie_id"
+          ],
+          "tableTo": "categorii",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.subcategorii_atribute": {
+      "name": "subcategorii_atribute",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "subcategorie_id": {
+          "name": "subcategorie_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "atribut_id": {
+          "name": "atribut_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "subcategorii_atribute_subcategorie_id_subcategorii_id_fk": {
+          "name": "subcategorii_atribute_subcategorie_id_subcategorii_id_fk",
+          "tableFrom": "subcategorii_atribute",
+          "columnsFrom": [
+            "subcategorie_id"
+          ],
+          "tableTo": "subcategorii",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "subcategorii_atribute_atribut_id_atribute_id_fk": {
+          "name": "subcategorii_atribute_atribut_id_atribute_id_fk",
+          "tableFrom": "subcategorii_atribute",
+          "columnsFrom": [
+            "atribut_id"
+          ],
+          "tableTo": "atribute",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "subcategorii_atribute_subcategorie_id_atribut_id_unique": {
+          "name": "subcategorii_atribute_subcategorie_id_atribut_id_unique",
+          "columns": [
+            "subcategorie_id",
+            "atribut_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.valori_atribute": {
+      "name": "valori_atribute",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "atribut_id": {
+          "name": "atribut_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valoare": {
+          "name": "valoare",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "valori_atribute_atribut_id_atribute_id_fk": {
+          "name": "valori_atribute_atribut_id_atribute_id_fk",
+          "tableFrom": "valori_atribute",
+          "columnsFrom": [
+            "atribut_id"
+          ],
+          "tableTo": "atribute",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "valori_atribute_atribut_id_slug_unique": {
+          "name": "valori_atribute_atribut_id_slug_unique",
+          "columns": [
+            "atribut_id",
+            "slug"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.variante_produse": {
+      "name": "variante_produse",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "produs_id": {
+          "name": "produs_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sku": {
+          "name": "sku",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "este_activa": {
+          "name": "este_activa",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "este_nou": {
+          "name": "este_nou",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "este_top": {
+          "name": "este_top",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "variante_produse_slug_unique": {
+          "name": "variante_produse_slug_unique",
+          "columns": [
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"variante_produse\".\"deleted_at\" is null",
+          "concurrently": false
+        },
+        "variante_produse_sku_unique": {
+          "name": "variante_produse_sku_unique",
+          "columns": [
+            {
+              "expression": "sku",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"variante_produse\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "variante_produse_produs_id_produse_id_fk": {
+          "name": "variante_produse_produs_id_produse_id_fk",
+          "tableFrom": "variante_produse",
+          "columnsFrom": [
+            "produs_id"
+          ],
+          "tableTo": "produse",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.variante_produse_atribute": {
+      "name": "variante_produse_atribute",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "varianta_produs_id": {
+          "name": "varianta_produs_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "atribut_id": {
+          "name": "atribut_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valoare_atribut_id": {
+          "name": "valoare_atribut_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "variante_produse_atribute_varianta_produs_id_variante_produse_id_fk": {
+          "name": "variante_produse_atribute_varianta_produs_id_variante_produse_id_fk",
+          "tableFrom": "variante_produse_atribute",
+          "columnsFrom": [
+            "varianta_produs_id"
+          ],
+          "tableTo": "variante_produse",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "variante_produse_atribute_atribut_id_atribute_id_fk": {
+          "name": "variante_produse_atribute_atribut_id_atribute_id_fk",
+          "tableFrom": "variante_produse_atribute",
+          "columnsFrom": [
+            "atribut_id"
+          ],
+          "tableTo": "atribute",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "variante_produse_atribute_valoare_atribut_id_valori_atribute_id_fk": {
+          "name": "variante_produse_atribute_valoare_atribut_id_valori_atribute_id_fk",
+          "tableFrom": "variante_produse_atribute",
+          "columnsFrom": [
+            "valoare_atribut_id"
+          ],
+          "tableTo": "valori_atribute",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "variante_produse_atribute_varianta_produs_id_atribut_id_unique": {
+          "name": "variante_produse_atribute_varianta_produs_id_atribut_id_unique",
+          "columns": [
+            "varianta_produs_id",
+            "atribut_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "variante_produse_atribute_varianta_produs_id_valoare_atribut_id_unique": {
+          "name": "variante_produse_atribute_varianta_produs_id_valoare_atribut_id_unique",
+          "columns": [
+            "varianta_produs_id",
+            "valoare_atribut_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.motiv_stoc": {
+      "name": "motiv_stoc",
+      "schema": "public",
+      "values": [
+        "manual",
+        "comanda",
+        "retur",
+        "import"
+      ]
+    },
+    "public.status_comanda": {
+      "name": "status_comanda",
+      "schema": "public",
+      "values": [
+        "in_asteptare",
+        "platita",
+        "in_livrare",
+        "finalizata",
+        "anulata",
+        "in_retur"
+      ]
+    },
+    "public.status_livrare": {
+      "name": "status_livrare",
+      "schema": "public",
+      "values": [
+        "pregatire",
+        "expediata",
+        "livrata",
+        "retur"
+      ]
+    },
+    "public.status_plata": {
+      "name": "status_plata",
+      "schema": "public",
+      "values": [
+        "initiata",
+        "reusita",
+        "esuat"
+      ]
+    },
+    "public.tip_pret": {
+      "name": "tip_pret",
+      "schema": "public",
+      "values": [
+        "standard",
+        "reducere",
+        "promo"
+      ]
+    }
+  },
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

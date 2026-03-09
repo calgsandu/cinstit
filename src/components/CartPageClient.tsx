@@ -222,9 +222,12 @@ export default function CartPageClient({
                   </div>
                 </div>
 
-                <button className="mt-6 inline-flex min-h-[3.5rem] w-full items-center justify-center rounded-full bg-cinstit-brown px-5 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis">
+                <Link
+                  href="/checkout"
+                  className="mt-6 inline-flex min-h-[3.5rem] w-full items-center justify-center rounded-full bg-cinstit-brown px-5 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
+                >
                   Finalizeaza Comanda
-                </button>
+                </Link>
 
                 <Link
                   href="/#categorii"

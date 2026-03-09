@@ -38,8 +38,14 @@ export const statusLivrare = pgEnum("status_livrare", [
 ]);
 export const statusPlata = pgEnum("status_plata", [
   "initiata",
+  "in_asteptare",
+  "procesare",
+  "autorizata",
   "reusita",
   "esuat",
+  "expirata",
+  "rambursata",
+  "suspecta",
 ]);
 export const tipPret = pgEnum("tip_pret", ["standard", "reducere", "promo"]);
 export const tipAdresa = pgEnum("tip_adresa", ["user", "snapshot"]);
@@ -463,7 +469,9 @@ export const comenzi = pgTable(
   "comenzi",
   {
     id: serial().primaryKey().notNull(),
+    publicId: varchar("public_id", { length: 64 }),
     userId: text("user_id"),
+    checkoutOwnerId: text("checkout_owner_id"),
     emailVizitator: varchar("email_vizitator", { length: 255 }),
     telefon: varchar({ length: 20 }),
     esteGuest: boolean("este_guest").notNull().default(false),
@@ -496,9 +504,13 @@ export const comenzi = pgTable(
       sql`${table.total} is null or ${table.total} >= 0`,
     ),
     index("comenzi_user_id_idx").on(table.userId),
+    index("comenzi_checkout_owner_id_idx").on(table.checkoutOwnerId),
     index("comenzi_adresa_id_idx").on(table.adresaId),
     index("comenzi_created_at_idx").on(table.createdAt),
     index("comenzi_status_created_at_idx").on(table.status, table.createdAt),
+    uniqueIndex("comenzi_public_id_unique")
+      .on(table.publicId)
+      .where(sql`${table.publicId} is not null`),
     check(
       "comenzi_guest_consistency",
       sql`(
@@ -567,9 +579,55 @@ export const plati = pgTable(
   {
     id: serial().primaryKey().notNull(),
     comandaId: integer("comanda_id").notNull(),
+    provider: varchar({ length: 50 }).notNull().default("maib"),
+    idempotencyKey: varchar("idempotency_key", { length: 64 }).notNull(),
+    providerPayId: varchar("provider_pay_id", { length: 64 }),
+    providerOrderId: varchar("provider_order_id", { length: 64 }),
+    providerAmountReported: numeric("provider_amount_reported", {
+      precision: 12,
+      scale: 2,
+    }),
+    providerCurrencyReported: varchar("provider_currency_reported", { length: 3 }),
     metoda: varchar({ length: 100 }),
     status: statusPlata().notNull().default("initiata"),
     valoare: numeric({ precision: 12, scale: 2 }),
+    amountMinor: integer("amount_minor").notNull(),
+    currency: varchar({ length: 3 }).notNull().default("MDL"),
+    clientIp: varchar("client_ip", { length: 64 }),
+    payUrl: text("pay_url"),
+    gatewayStatus: varchar("gateway_status", { length: 32 }),
+    gatewayStatusCode: varchar("gateway_status_code", { length: 32 }),
+    gatewayStatusMessage: varchar("gateway_status_message", { length: 255 }),
+    threeDs: varchar("three_ds", { length: 32 }),
+    rrn: varchar({ length: 32 }),
+    approval: varchar({ length: 32 }),
+    cardNumberMasked: varchar("card_number_masked", { length: 32 }),
+    callbackSignature: varchar("callback_signature", { length: 128 }),
+    signatureVerifiedAt: timestamp("signature_verified_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+    lastCallbackAt: timestamp("last_callback_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+    lastSyncedAt: timestamp("last_synced_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+    processedAt: timestamp("processed_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+    expiresAt: timestamp("expires_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+    refundAmount: numeric("refund_amount", { precision: 12, scale: 2 }),
+    refundedAt: timestamp("refunded_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
     raspunsRaw: text("raspuns_raw"),
     createdAt: timestamp("created_at", {
       withTimezone: true,
@@ -580,11 +638,53 @@ export const plati = pgTable(
     check("plati_valoare_nonnegative", sql`${table.valoare} is null or ${table.valoare} >= 0`),
     index("plati_comanda_id_idx").on(table.comandaId),
     index("plati_comanda_id_created_at_idx").on(table.comandaId, table.createdAt),
+    index("plati_status_created_at_idx").on(table.status, table.createdAt),
+    index("plati_provider_pay_id_idx").on(table.providerPayId),
+    uniqueIndex("plati_idempotency_key_unique")
+      .on(table.idempotencyKey)
+      .where(sql`${table.idempotencyKey} is not null`),
+    uniqueIndex("plati_provider_pay_id_unique")
+      .on(table.providerPayId)
+      .where(sql`${table.providerPayId} is not null`),
     foreignKey({
       columns: [table.comandaId],
       foreignColumns: [comenzi.id],
       name: "plati_comanda_id_comenzi_id_fk",
     }).onDelete("restrict"),
+  ],
+);
+
+export const evenimentePlata = pgTable(
+  "evenimente_plata",
+  {
+    id: serial().primaryKey().notNull(),
+    plataId: integer("plata_id"),
+    provider: varchar({ length: 50 }).notNull().default("maib"),
+    eventType: varchar("event_type", { length: 32 }).notNull().default("callback"),
+    eventKey: varchar("event_key", { length: 128 }).notNull(),
+    providerPayId: varchar("provider_pay_id", { length: 64 }),
+    signatureValida: boolean("signature_valida").notNull().default(false),
+    sourceIp: varchar("source_ip", { length: 64 }),
+    payload: text().notNull(),
+    processingNote: text("processing_note"),
+    processedAt: timestamp("processed_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+  },
+  (table) => [
+    index("evenimente_plata_plata_id_idx").on(table.plataId),
+    index("evenimente_plata_provider_pay_id_idx").on(table.providerPayId),
+    uniqueIndex("evenimente_plata_event_key_unique").on(table.eventKey),
+    foreignKey({
+      columns: [table.plataId],
+      foreignColumns: [plati.id],
+      name: "evenimente_plata_plata_id_plati_id_fk",
+    }).onDelete("set null"),
   ],
 );
 

@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "outDir": ".tmp-tests",
+    "rootDir": ".",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "src/*"
+      ]
+    },
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "declaration": false,
+    "sourceMap": false
+  },
+  "include": [
+    "tests/payments/**/*.ts",
+    "src/lib/payments/checkout-result-access.ts",
+    "src/lib/payments/maib.ts",
+    "src/lib/payments/maib-operations.ts",
+    "src/lib/notifications/payment-confirmation.ts",
+    "src/lib/security/constant-time.ts",
+    "src/lib/security/sliding-window-rate-limit.ts"
+  ]
+}

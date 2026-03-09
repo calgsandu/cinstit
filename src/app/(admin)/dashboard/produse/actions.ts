@@ -20,6 +20,7 @@ import {
   updateProductBasic,
   updateVariantMeta,
 } from "@/lib/services/products";
+import { assertProductCatalogCompliance } from "@/lib/services/product-compliance";
 import { parseOrThrow } from "@/lib/validations/admin-actions";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { z } from "zod";
@@ -305,6 +306,12 @@ const deleteVariantSchema = z.object({
 
 export const saveWizardProductAction = async (payload: unknown) => {
   const input = parseOrThrow(saveWizardSchema, payload);
+  assertProductCatalogCompliance([
+    input.product?.name,
+    input.product?.description,
+    input.product?.brandName,
+    ...input.variants.flatMap((variant) => [variant.name, variant.sku]),
+  ]);
   return mutationGuard.runIdempotent(
     {
       action: "saveWizardProduct",
@@ -346,6 +353,7 @@ export const saveWizardProductAction = async (payload: unknown) => {
 
 export const updateProductBasicAction = async (payload: unknown) => {
   const input = parseOrThrow(updateProductSchema, payload);
+  assertProductCatalogCompliance([input.name, input.description]);
   await mutationGuard.enforce({
     action: "updateProductBasic",
     payload: input,

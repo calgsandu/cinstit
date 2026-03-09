@@ -3,7 +3,15 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Truck, Receipt, MapPin, Package, User } from "lucide-react";
+import {
+  ArrowLeft,
+  Truck,
+  Receipt,
+  MapPin,
+  Package,
+  Undo2,
+  User,
+} from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
@@ -21,6 +29,7 @@ import type {
 import { InfoRow } from "@/components/admin/InfoRow";
 import { SummaryCard } from "@/components/admin/SummaryCard";
 import {
+  refundOrderPaymentAction,
   updateOrderDeliveryAction,
   updateOrderStatusAction,
 } from "@/app/(admin)/dashboard/comenzi/actions";
@@ -73,6 +82,9 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
   );
   const [statusPending, setStatusPending] = useState(false);
   const [deliveryPending, setDeliveryPending] = useState(false);
+  const [refundPending, setRefundPending] = useState(false);
+  const [showRefundForm, setShowRefundForm] = useState(false);
+  const [refundAmountDraft, setRefundAmountDraft] = useState("");
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   useEffect(() => {
@@ -81,6 +93,8 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
     setDeliveryDraft(order ? buildDeliveryState(order) : null);
     setShowStatusForm(false);
     setShowDeliveryForm(false);
+    setShowRefundForm(false);
+    setRefundAmountDraft("");
     setFeedback(null);
   }, [order]);
 
@@ -118,6 +132,12 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
     ? (resolvedOrder.emailVizitator ?? "-")
     : (resolvedOrder.userId ?? "-");
   const latestPayment = resolvedOrder.plati[0] ?? null;
+  const refundEligible = Boolean(
+    latestPayment &&
+      latestPayment.provider === "maib" &&
+      latestPayment.providerPayId &&
+      latestPayment.status === "reusita",
+  );
 
   const handleStatusSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -181,6 +201,38 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
       });
     } finally {
       setDeliveryPending(false);
+    }
+  };
+
+  const handleRefundSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!latestPayment) return;
+
+    setRefundPending(true);
+    setFeedback(null);
+    try {
+      const result = await refundOrderPaymentAction({
+        orderId: resolvedOrder.id,
+        amount: refundAmountDraft,
+      });
+      setCurrentOrder(result.order);
+      setShowRefundForm(false);
+      setRefundAmountDraft("");
+      setFeedback({
+        type: "success",
+        message: result.message,
+      });
+      router.refresh();
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Refund-ul nu a putut fi procesat.",
+      });
+    } finally {
+      setRefundPending(false);
     }
   };
 
@@ -250,10 +302,10 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                   setShowDeliveryForm(false);
                   setFeedback(null);
                 }}
-                disabled={statusPending || deliveryPending}
+                disabled={statusPending || deliveryPending || refundPending}
                 className={cn(
                   "px-5 py-3 rounded-full border border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center gap-2",
-                  (statusPending || deliveryPending) &&
+                  (statusPending || deliveryPending || refundPending) &&
                     "opacity-60 cursor-not-allowed",
                 )}
               >
@@ -267,11 +319,11 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                   setShowStatusForm(false);
                   setFeedback(null);
                 }}
-                disabled={statusPending || deliveryPending}
+                disabled={statusPending || deliveryPending || refundPending}
                 className={cn(
                   "px-5 py-3 rounded-full bg-cinstit-brown text-cinstit-secondary font-bold flex items-center gap-2",
                   "font-anton",
-                  (statusPending || deliveryPending) &&
+                  (statusPending || deliveryPending || refundPending) &&
                     "opacity-60 cursor-not-allowed",
                 )}
               >
@@ -622,6 +674,7 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 <div className="space-y-3">
                   <InfoRow label="Metoda" value={latestPayment.metoda ?? "-"} />
                   <InfoRow label="Status" value={latestPayment.status ?? "-"} />
+                  <InfoRow label="Pay ID MAIB" value={latestPayment.providerPayId ?? "-"} />
                   <InfoRow
                     label="Valoare"
                     value={formatMoney(latestPayment.valoare)}
@@ -630,6 +683,98 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                     label="Data"
                     value={formatDateTime(latestPayment.createdAt)}
                   />
+                  {latestPayment.refundAmount ? (
+                    <InfoRow
+                      label="Refund"
+                      value={formatMoney(latestPayment.refundAmount)}
+                    />
+                  ) : null}
+                  {latestPayment.refundedAt ? (
+                    <InfoRow
+                      label="Refund la"
+                      value={formatDateTime(latestPayment.refundedAt)}
+                    />
+                  ) : null}
+
+                  {refundEligible ? (
+                    <div className="pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowRefundForm((current) => !current);
+                          setRefundAmountDraft("");
+                          setFeedback(null);
+                        }}
+                        disabled={refundPending || statusPending || deliveryPending}
+                        className={cn(
+                          "inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-800 transition hover:bg-red-100",
+                          (refundPending || statusPending || deliveryPending) &&
+                            "cursor-not-allowed opacity-60",
+                        )}
+                      >
+                        <Undo2 className="h-4 w-4" />
+                        <span>Initiaza refund MAIB</span>
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {showRefundForm && refundEligible ? (
+                    <form
+                      onSubmit={handleRefundSubmit}
+                      className="rounded-2xl border border-cinstit-brown/10 bg-cinstit-secondary/40 p-4"
+                    >
+                      <label
+                        htmlFor="refund-amount"
+                        className="block text-sm font-semibold text-cinstit-brown"
+                      >
+                        Suma refund
+                      </label>
+                      <p className="mt-1 text-xs leading-5 text-cinstit-brown/70">
+                        Lasa gol pentru refund integral. MAIB permite o singura rambursare
+                        per plata.
+                      </p>
+                      <input
+                        id="refund-amount"
+                        type="text"
+                        inputMode="decimal"
+                        value={refundAmountDraft}
+                        onChange={(event) => setRefundAmountDraft(event.target.value)}
+                        placeholder={latestPayment.valoare ?? "0.00"}
+                        disabled={refundPending}
+                        className="mt-3 w-full rounded-xl border border-cinstit-brown/20 bg-white px-4 py-3 text-cinstit-brown outline-none transition focus:border-cinstit-brown"
+                      />
+                      <div className="mt-4 flex flex-wrap gap-3">
+                        <button
+                          type="submit"
+                          disabled={refundPending}
+                          className={cn(
+                            "inline-flex items-center gap-2 rounded-full bg-red-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-800",
+                            refundPending && "cursor-not-allowed opacity-60",
+                          )}
+                        >
+                          <Undo2 className="h-4 w-4" />
+                          <span>{refundPending ? "Se proceseaza..." : "Confirma refund"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowRefundForm(false);
+                            setRefundAmountDraft("");
+                          }}
+                          disabled={refundPending}
+                          className="inline-flex items-center rounded-full border border-cinstit-brown/20 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-highlight"
+                        >
+                          Renunta
+                        </button>
+                      </div>
+                    </form>
+                  ) : null}
+
+                  {!refundEligible && latestPayment.status === "rambursata" ? (
+                    <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                      Plata a fost deja rambursata si nu mai poate fi refundata din nou.
+                    </p>
+                  ) : null}
                 </div>
               ) : (
                 <p className="text-sm text-cinstit-brown/60">

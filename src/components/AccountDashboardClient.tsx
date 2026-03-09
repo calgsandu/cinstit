@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import {
   Check,
   ClipboardList,
+  LogOut,
   MapPin,
   Package,
   Pencil,
@@ -22,6 +23,7 @@ import {
   setDefaultAccountAddressAction,
   updateAccountProfileAction,
 } from "@/app/(site)/account/actions";
+import { authClient } from "@/lib/auth-client";
 import type { AccountAddress, AccountData } from "@/lib/services/account";
 
 const ORDER_STATUS_META = {
@@ -87,8 +89,10 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
   const [displayName, setDisplayName] = useState(account.user.name ?? "");
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
   const [addressMessage, setAddressMessage] = useState<string | null>(null);
+  const [sessionMessage, setSessionMessage] = useState<string | null>(null);
   const [profilePending, setProfilePending] = useState(false);
   const [addressPending, setAddressPending] = useState(false);
+  const [signOutPending, setSignOutPending] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState<number | "new" | null>(null);
   const [addressForm, setAddressForm] = useState<AddressFormState>(getInitialAddressState());
 
@@ -179,6 +183,25 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
     }
   };
 
+  const handleSignOut = async () => {
+    setSessionMessage(null);
+    setSignOutPending(true);
+
+    try {
+      await authClient.signOut();
+      startTransition(() => {
+        router.replace("/");
+        router.refresh();
+      });
+    } catch (error) {
+      setSessionMessage(
+        error instanceof Error ? error.message : "Deconectarea a esuat.",
+      );
+    } finally {
+      setSignOutPending(false);
+    }
+  };
+
   return (
     <section className="grid gap-6 xl:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="space-y-6 xl:sticky xl:top-24 xl:self-start">
@@ -240,6 +263,29 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
               {profilePending ? "Se salveaza..." : "Salveaza"}
             </button>
           </form>
+
+          <div className="mt-5 border-t border-cinstit-brown/8 pt-5">
+            <p className="text-sm font-semibold text-cinstit-brown">Sesiune</p>
+            <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/78">
+              Închide sesiunea curentă pe acest dispozitiv.
+            </p>
+
+            {sessionMessage ? (
+              <div className="mt-3 rounded-[1rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {sessionMessage}
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              disabled={signOutPending}
+              className="mt-4 inline-flex min-h-[3rem] w-full items-center justify-center gap-2 rounded-full border border-red-200 bg-white px-5 py-3 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-70"
+            >
+              <LogOut className="h-4 w-4" />
+              {signOutPending ? "Se inchide sesiunea..." : "Deconectare"}
+            </button>
+          </div>
         </div>
       </aside>
 

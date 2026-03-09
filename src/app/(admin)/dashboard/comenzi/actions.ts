@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import {
   getAdminOrderDetailsData,
+  refundAdminOrderPayment,
   updateAdminOrderStatus,
   upsertAdminOrderDelivery,
 } from "@/lib/services/admin-orders";
@@ -68,6 +69,25 @@ const updateOrderDeliverySchema = z.object({
         .optional(),
     ),
   status: deliveryStatusSchema,
+});
+const refundOrderPaymentSchema = z.object({
+  orderId: z.coerce.number().int().positive("ID comanda invalid."),
+  amount: z
+    .union([z.string(), z.number()])
+    .optional()
+    .transform((value) => {
+      if (value === undefined || value === null) return undefined;
+      const normalized = String(value).trim();
+      if (!normalized) return undefined;
+      return Number(normalized.replace(",", "."));
+    })
+    .pipe(
+      z
+        .number()
+        .min(0.01, "Suma refund-ului trebuie sa fie mai mare decat zero.")
+        .max(9999999999.99, "Suma refund-ului depaseste limita permisa.")
+        .optional(),
+    ),
 });
 
 const revalidateOrders = (orderId: number) => {
@@ -162,6 +182,49 @@ export const updateOrderDeliveryAction = async (payload: {
         logAction("updateOrderDelivery", "error", {
           orderId: input.orderId,
           status: input.status,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
+};
+
+export const refundOrderPaymentAction = async (payload: {
+  orderId: number;
+  amount?: string | number;
+}) => {
+  const input = parseOrThrow(refundOrderPaymentSchema, payload);
+  return mutationGuard.runIdempotent(
+    {
+      action: "refundOrderPaymentAction",
+      payload: input,
+      rateLimitKey: `refund:${input.orderId}`,
+    },
+    async () => {
+      try {
+        const result = await refundAdminOrderPayment({
+          orderId: input.orderId,
+          amount: input.amount,
+        });
+
+        revalidateOrders(input.orderId);
+
+        const order = await getOrderOrThrow(input.orderId);
+        logAction("refundOrderPayment", "success", {
+          orderId: input.orderId,
+          paymentId: result.paymentId,
+          refundedAmount: result.refundedAmount,
+        });
+
+        return {
+          ok: true as const,
+          order,
+          message: `Refund-ul de ${result.refundedAmount.toFixed(2)} MDL a fost initiat cu succes.`,
+        };
+      } catch (error) {
+        logAction("refundOrderPayment", "error", {
+          orderId: input.orderId,
           message: error instanceof Error ? error.message : "unknown_error",
         });
         throw error;

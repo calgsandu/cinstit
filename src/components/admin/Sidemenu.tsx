@@ -55,7 +55,7 @@ const Sidemenu = () => {
   return (
     <div
       className={cn(
-        "bg-cinstit-secondary rounded-2xl border-2 flex flex-col shadow-lg border-cinstit-brown transition-all duration-300 ease-in-out relative overflow-hidden h-[500px]",
+        "bg-cinstit-secondary rounded-2xl border-2 flex h-full min-h-[500px] flex-col shadow-lg border-cinstit-brown transition-all duration-300 ease-in-out relative overflow-hidden",
         isCollapsed ? "w-full" : "w-full",
       )}
     >
@@ -82,13 +82,14 @@ const Sidemenu = () => {
         )}
       >
         <div className="flex items-center justify-center pt-8">
-          <div className="relative">
+          <div className="relative h-[68px] w-[108px] sm:h-[90px] sm:w-[138px]">
             <Link href="/dashboard">
               <Image
-                src="/logoresized.png"
+                src="/abcd.png"
                 alt="Cinstit"
-                width={120}
-                height={120}
+                fill
+                className="object-contain"
+                priority
               />
             </Link>
           </div>
