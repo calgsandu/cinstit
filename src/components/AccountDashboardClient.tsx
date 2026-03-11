@@ -8,11 +8,13 @@ import {
   Check,
   ClipboardList,
   LogOut,
+  Mail,
   MapPin,
   Package,
   Pencil,
   Plus,
   Save,
+  ShieldCheck,
   Trash2,
   UserRound,
   X,
@@ -47,6 +49,8 @@ type AddressFormState = {
   tara: string;
   esteDefault: boolean;
 };
+
+type AccountSection = "overview" | "orders" | "addresses" | "profile";
 
 const getInitialAddressState = (address?: AccountAddress | null): AddressFormState => ({
   id: address?.id,
@@ -95,12 +99,50 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
   const [signOutPending, setSignOutPending] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState<number | "new" | null>(null);
   const [addressForm, setAddressForm] = useState<AddressFormState>(getInitialAddressState());
+  const [activeSection, setActiveSection] = useState<AccountSection>("overview");
 
-  const memberSince = useMemo(() => formatDate(account.user.createdAt), [account.user.createdAt]);
+  const memberSince = useMemo(
+    () => (account.user.createdAt ? formatDate(account.user.createdAt) : null),
+    [account.user.createdAt],
+  );
   const avatarLabel = (displayName || account.user.email || "C").trim().charAt(0).toUpperCase();
+  const latestOrder = account.orders[0] ?? null;
+  const defaultAddress = account.addresses.find((address) => address.esteDefault) ?? null;
+  const sections: Array<{
+    id: AccountSection;
+    label: string;
+    meta: string;
+    icon: typeof ClipboardList;
+  }> = [
+    {
+      id: "overview",
+      label: "Rezumat",
+      meta: "Cont, statistici si snapshot",
+      icon: ShieldCheck,
+    },
+    {
+      id: "orders",
+      label: "Comenzi",
+      meta: `${account.stats.ordersCount} inregistrate`,
+      icon: ClipboardList,
+    },
+    {
+      id: "addresses",
+      label: "Adrese",
+      meta: `${account.stats.addressesCount} salvate`,
+      icon: MapPin,
+    },
+    {
+      id: "profile",
+      label: "Profil",
+      meta: "Date cont si sesiune",
+      icon: UserRound,
+    },
+  ];
 
   const beginAddressEdit = (address?: AccountAddress) => {
     setAddressMessage(null);
+    setActiveSection("addresses");
     setEditingAddressId(address ? address.id : "new");
     setAddressForm(getInitialAddressState(address));
   };
@@ -203,99 +245,156 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
   };
 
   return (
-    <section className="grid gap-6 xl:grid-cols-[20rem_minmax(0,1fr)]">
-      <aside className="space-y-6 xl:sticky xl:top-24 xl:self-start">
-        <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/55 p-6">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-[1.15rem] bg-cinstit-brown text-xl font-bold text-cinstit-secondary">
-              {avatarLabel}
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-lg font-semibold text-cinstit-brown">
-                {displayName || "Cont Client"}
-              </p>
-              <p className="truncate text-sm text-cinstit-browndeschis/78">
-                {account.user.email || "-"}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 space-y-2 rounded-[1.2rem] border border-cinstit-brown/8 bg-cinstit-secondary/50 p-4 text-sm text-cinstit-browndeschis/82">
-            <p>Membru din: {memberSince}</p>
-            <p>Comenzi: {account.stats.ordersCount}</p>
-            <p>Adrese: {account.stats.addressesCount}</p>
-            <p>Total cheltuit: {formatMoney(account.stats.totalSpent)}</p>
-          </div>
-        </div>
-
-        <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/55 p-6">
-          <p className="section-kicker text-cinstit-browndeschis/72">Date cont</p>
-          <h2 className="mt-1 text-xl font-semibold text-cinstit-brown">Profil</h2>
-          <form className="mt-4 space-y-4" onSubmit={handleProfileSave}>
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-cinstit-brown">
-                Nume afisat
-              </span>
-              <span className="flex items-center gap-3 rounded-[1.05rem] border border-cinstit-brown/10 bg-cinstit-secondary/70 px-4 py-3">
-                <UserRound className="h-5 w-5 text-cinstit-brown/60" />
-                <input
-                  type="text"
-                  value={displayName}
-                  onChange={(event) => setDisplayName(event.target.value)}
-                  className="w-full bg-transparent text-cinstit-brown outline-none"
-                  placeholder="Numele tau"
-                />
-              </span>
-            </label>
-
-            {profileMessage ? (
-              <div className="rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3 text-sm text-cinstit-brown">
-                {profileMessage}
-              </div>
-            ) : null}
-
-            <button
-              type="submit"
-              disabled={profilePending}
-              className="inline-flex min-h-[3rem] w-full items-center justify-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-sm font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis disabled:opacity-70"
-            >
-              <Save className="h-4 w-4" />
-              {profilePending ? "Se salveaza..." : "Salveaza"}
-            </button>
-          </form>
-
-          <div className="mt-5 border-t border-cinstit-brown/8 pt-5">
-            <p className="text-sm font-semibold text-cinstit-brown">Sesiune</p>
-            <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/78">
-              Închide sesiunea curentă pe acest dispozitiv.
+    <section className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
+          <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-4 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)]">
+            <p className="px-3 pb-3 pt-1 text-xs font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/62">
+              Navigare cont
             </p>
-
-            {sessionMessage ? (
-              <div className="mt-3 rounded-[1rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {sessionMessage}
-              </div>
-            ) : null}
-
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              disabled={signOutPending}
-              className="mt-4 inline-flex min-h-[3rem] w-full items-center justify-center gap-2 rounded-full border border-red-200 bg-white px-5 py-3 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-70"
-            >
-              <LogOut className="h-4 w-4" />
-              {signOutPending ? "Se inchide sesiunea..." : "Deconectare"}
-            </button>
+            <div className="space-y-2">
+              {sections.map((section) => {
+                const Icon = section.icon;
+                const isActive = activeSection === section.id;
+                return (
+                  <button
+                    key={section.id}
+                    type="button"
+                    onClick={() => setActiveSection(section.id)}
+                    className={`flex w-full items-start gap-3 rounded-[1.3rem] px-4 py-3 text-left transition ${
+                      isActive
+                        ? "bg-cinstit-brown text-cinstit-secondary shadow-[0_20px_45px_-30px_rgba(78,31,0,0.6)]"
+                        : "bg-cinstit-secondary/45 text-cinstit-brown hover:bg-cinstit-secondary"
+                    }`}
+                  >
+                    <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${isActive ? "text-cinstit-secondary" : "text-cinstit-brown/60"}`} />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold">{section.label}</div>
+                      <div className={`mt-1 text-xs leading-5 ${isActive ? "text-cinstit-secondary/80" : "text-cinstit-browndeschis/70"}`}>
+                        {section.meta}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
 
-      <div className="space-y-6">
-        <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/55 p-6 sm:p-7">
+        <div className="space-y-6">
+          {activeSection === "overview" ? (
+            <div className="space-y-6">
+                <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)]">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-[1.15rem] bg-cinstit-brown text-xl font-bold text-cinstit-secondary">
+                      {avatarLabel}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="section-kicker text-cinstit-browndeschis/72">Contul meu</p>
+                      <h1 className="truncate text-2xl font-semibold text-cinstit-brown sm:text-3xl">
+                        {displayName || "Cont Client"}
+                      </h1>
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-cinstit-browndeschis/78">
+                        <span className="inline-flex items-center gap-2">
+                          <Mail className="h-4 w-4" />
+                          {account.user.email || "-"}
+                        </span>
+                        {memberSince ? (
+                          <span className="inline-flex items-center gap-2">
+                            <ShieldCheck className="h-4 w-4" />
+                            Membru din {memberSince}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-[1.5rem] border border-cinstit-brown/8 bg-white/60 p-5 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.3)]">
+                    <p className="text-sm font-semibold uppercase tracking-[0.14em] text-cinstit-browndeschis/68">
+                      Comenzi
+                    </p>
+                    <p className="mt-3 text-3xl font-bold text-cinstit-brown">
+                      {account.stats.ordersCount}
+                    </p>
+                    <p className="mt-1 text-sm text-cinstit-browndeschis/72">
+                      {latestOrder
+                        ? `Ultima pe ${formatDate(latestOrder.createdAt)}`
+                        : "Nicio comanda inca"}
+                    </p>
+                  </div>
+
+                  <div className="rounded-[1.5rem] border border-cinstit-brown/8 bg-white/60 p-5 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.3)]">
+                    <p className="text-sm font-semibold uppercase tracking-[0.14em] text-cinstit-browndeschis/68">
+                      Adrese
+                    </p>
+                    <p className="mt-3 text-3xl font-bold text-cinstit-brown">
+                      {account.stats.addressesCount}
+                    </p>
+                    <p className="mt-1 text-sm text-cinstit-browndeschis/72">
+                      {defaultAddress?.label || "Configureaza adresa implicita"}
+                    </p>
+                  </div>
+
+                  <div className="rounded-[1.5rem] border border-cinstit-brown/8 bg-white/60 p-5 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.3)]">
+                    <p className="text-sm font-semibold uppercase tracking-[0.14em] text-cinstit-browndeschis/68">
+                      Total cheltuit
+                    </p>
+                    <p className="mt-3 text-2xl font-bold text-cinstit-brown">
+                      {formatMoney(account.stats.totalSpent)}
+                    </p>
+                    <p className="mt-1 text-sm text-cinstit-browndeschis/72">
+                      Valoare cumulata a comenzilor tale
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)]">
+                  <p className="section-kicker text-cinstit-browndeschis/72">Rezumat</p>
+                  <h2 className="mt-1 text-2xl font-semibold text-cinstit-brown">Privire de ansamblu</h2>
+                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-[1.3rem] border border-cinstit-brown/10 bg-cinstit-secondary/45 p-4">
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/64">
+                        Ultima comanda
+                      </p>
+                      <p className="mt-2 text-lg font-semibold text-cinstit-brown">
+                        {latestOrder ? `#${latestOrder.id}` : "Nicio comanda"}
+                      </p>
+                      <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/76">
+                        {latestOrder
+                          ? `${formatMoney(latestOrder.total)} • ${formatDate(latestOrder.createdAt)}`
+                          : "Cand plasezi prima comanda, apare aici."}
+                      </p>
+                    </div>
+                    <div className="rounded-[1.3rem] border border-cinstit-brown/10 bg-cinstit-secondary/45 p-4">
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/64">
+                        Adresa implicita
+                      </p>
+                      <p className="mt-2 text-lg font-semibold text-cinstit-brown">
+                        {defaultAddress?.label || "Nesetata"}
+                      </p>
+                      <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/76">
+                        {defaultAddress
+                          ? [defaultAddress.strada, defaultAddress.oras].filter(Boolean).join(", ")
+                          : "Adauga o adresa pentru checkout mai rapid."}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+            </div>
+          ) : null}
+
+          {activeSection === "orders" ? (
+            <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)] sm:p-7">
           <div className="mb-5 flex items-start gap-4">
             <ClipboardList className="mt-1 h-5 w-5 text-cinstit-brown/60" />
             <div>
               <p className="section-kicker text-cinstit-browndeschis/72">Comenzi</p>
               <h2 className="text-2xl font-semibold text-cinstit-brown">Istoric comenzi</h2>
+              <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/76">
+                Urmareste rapid ce ai comandat, statusul curent si produsele din fiecare comanda.
+              </p>
             </div>
           </div>
 
@@ -311,7 +410,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
               return (
                 <div
                   key={order.id}
-                  className="rounded-[1.5rem] border border-cinstit-brown/10 bg-cinstit-secondary/45 p-5"
+                  className="rounded-[1.75rem] border border-cinstit-brown/10 bg-cinstit-secondary/45 p-5 shadow-[0_20px_45px_-36px_rgba(78,31,0,0.35)]"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -325,18 +424,24 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                           {statusMeta.label}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm text-cinstit-browndeschis/74">
+                      <p className="mt-2 text-sm text-cinstit-browndeschis/74">
                         Plasata pe {formatDate(order.createdAt)}
                       </p>
                     </div>
-                    <p className="text-lg font-semibold text-cinstit-brown">
+                    <p className="rounded-full bg-white/75 px-4 py-2 text-lg font-semibold text-cinstit-brown">
                       {formatMoney(order.total)}
                     </p>
                   </div>
 
-                  <div className="mt-3 grid gap-2 text-sm text-cinstit-browndeschis/84">
-                    <p>{order.itemsCount} produse</p>
-                    <p>{order.addressSummary}</p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-[1.1rem] border border-cinstit-brown/10 bg-white/65 px-4 py-3 text-sm text-cinstit-browndeschis/84">
+                      <span className="font-semibold text-cinstit-brown">Produse:</span>{" "}
+                      {order.itemsCount}
+                    </div>
+                    <div className="rounded-[1.1rem] border border-cinstit-brown/10 bg-white/65 px-4 py-3 text-sm text-cinstit-browndeschis/84">
+                      <span className="font-semibold text-cinstit-brown">Livrare:</span>{" "}
+                      {order.addressSummary}
+                    </div>
                   </div>
 
                   <div className="mt-4 space-y-3">
@@ -383,15 +488,20 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
               );
             })}
           </div>
-        </div>
+            </div>
+          ) : null}
 
-        <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/55 p-6 sm:p-7">
+          {activeSection === "addresses" ? (
+            <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)] sm:p-7">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
               <MapPin className="mt-1 h-5 w-5 text-cinstit-brown/60" />
               <div>
                 <p className="section-kicker text-cinstit-browndeschis/72">Adrese</p>
                 <h2 className="text-2xl font-semibold text-cinstit-brown">Adrese de livrare</h2>
+                <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/76">
+                  Salveaza adresele folosite frecvent ca sa termini checkout-ul mai repede.
+                </p>
               </div>
             </div>
             <button
@@ -420,7 +530,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
             {account.addresses.map((address) => (
               <div
                 key={address.id}
-                className="rounded-[1.4rem] border border-cinstit-brown/10 bg-cinstit-secondary/45 p-5"
+                className="rounded-[1.5rem] border border-cinstit-brown/10 bg-cinstit-secondary/45 p-5 shadow-[0_20px_45px_-36px_rgba(78,31,0,0.35)]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -490,7 +600,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
 
           {editingAddressId !== null ? (
             <form
-              className="mt-5 grid gap-4 rounded-[1.5rem] border border-cinstit-brown/10 bg-white p-5"
+              className="mt-5 grid gap-4 rounded-[1.75rem] border border-cinstit-brown/10 bg-white p-5 shadow-[0_20px_45px_-36px_rgba(78,31,0,0.28)]"
               onSubmit={handleAddressSave}
             >
               <div className="flex items-start justify-between gap-3">
@@ -578,6 +688,76 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                 </button>
               </div>
             </form>
+          ) : null}
+            </div>
+          ) : null}
+
+          {activeSection === "profile" ? (
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+              <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)]">
+                <p className="section-kicker text-cinstit-browndeschis/72">Date cont</p>
+                <h2 className="mt-1 text-2xl font-semibold text-cinstit-brown">Profil</h2>
+                <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/76">
+                  Actualizeaza numele afisat si mentine profilul pregatit pentru checkout.
+                </p>
+                <form className="mt-5 space-y-4" onSubmit={handleProfileSave}>
+                  <label className="block">
+                    <span className="mb-2 block text-sm font-semibold text-cinstit-brown">
+                      Nume afisat
+                    </span>
+                    <span className="flex items-center gap-3 rounded-[1.05rem] border border-cinstit-brown/10 bg-cinstit-secondary/70 px-4 py-3">
+                      <UserRound className="h-5 w-5 text-cinstit-brown/60" />
+                      <input
+                        type="text"
+                        value={displayName}
+                        onChange={(event) => setDisplayName(event.target.value)}
+                        className="w-full bg-transparent text-cinstit-brown outline-none"
+                        placeholder="Numele tau"
+                      />
+                    </span>
+                  </label>
+
+                  {profileMessage ? (
+                    <div className="rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3 text-sm text-cinstit-brown">
+                      {profileMessage}
+                    </div>
+                  ) : null}
+
+                  <button
+                    type="submit"
+                    disabled={profilePending}
+                    className="inline-flex min-h-[3rem] items-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-sm font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis disabled:opacity-70"
+                  >
+                    <Save className="h-4 w-4" />
+                    {profilePending ? "Se salveaza..." : "Salveaza"}
+                  </button>
+                </form>
+              </div>
+
+              <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)]">
+                <p className="section-kicker text-cinstit-browndeschis/72">Securitate</p>
+                <h2 className="mt-1 text-xl font-semibold text-cinstit-brown">Sesiune</h2>
+                <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/78">
+                  Închide sesiunea curentă pe acest dispozitiv dacă ai terminat lucrul.
+                </p>
+
+                {sessionMessage ? (
+                  <div className="mt-4 rounded-[1rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {sessionMessage}
+                  </div>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  disabled={signOutPending}
+                  className="mt-5 inline-flex min-h-[3rem] w-full items-center justify-center gap-2 rounded-full border border-red-200 bg-white px-5 py-3 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-70"
+                >
+                  <LogOut className="h-4 w-4" />
+                  {signOutPending ? "Se inchide sesiunea..." : "Deconectare"}
+                </button>
+              </div>
+            </div>
           ) : null}
         </div>
       </div>

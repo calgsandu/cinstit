@@ -88,6 +88,11 @@ const getColumns = async (schemaName: string, tableName: string) => {
   return cols;
 };
 
+const getColumnRef = (cols: Set<string>, candidates: string[]) => {
+  const columnName = candidates.find((candidate) => cols.has(candidate));
+  return columnName ? `u.${quoteId(columnName)}` : null;
+};
+
 const queryOne = async (
   usersTable: UsersTableRef,
   whereClause: string,
@@ -100,36 +105,43 @@ const queryOne = async (
 
   const schema = quoteId(usersTable.schemaName);
   const table = quoteId(usersTable.tableName);
+  const emailColumn = getColumnRef(cols, ["email"]);
+  const nameColumn = getColumnRef(cols, ["name"]);
+  const roleColumn = getColumnRef(cols, ["role"]);
+  const bannedColumn = getColumnRef(cols, ["banned"]);
+  const emailVerifiedColumn = getColumnRef(cols, ["email_verified", "emailVerified"]);
+  const createdAtColumn = getColumnRef(cols, ["created_at", "createdAt"]);
+  const deletedAtColumn = getColumnRef(cols, ["deleted_at", "deletedAt"]);
 
-  const emailExpr = has("email")
-    ? "u.email::text"
+  const emailExpr = emailColumn
+    ? `${emailColumn}::text`
     : has("raw_json")
       ? "nullif(u.raw_json->>'email', '')"
       : "null";
-  const nameExpr = has("name")
-    ? "nullif(u.name::text, '')"
+  const nameExpr = nameColumn
+    ? `nullif(${nameColumn}::text, '')`
     : has("raw_json")
       ? "nullif(u.raw_json->>'name', '')"
       : "null";
-  const roleExpr = has("role")
-    ? "nullif(lower(u.role::text), '')"
+  const roleExpr = roleColumn
+    ? `nullif(lower(${roleColumn}::text), '')`
     : has("raw_json")
       ? "nullif(lower(u.raw_json->>'role'), '')"
       : "'user'";
-  const bannedExpr = has("banned")
-    ? "coalesce(u.banned::boolean, false)"
+  const bannedExpr = bannedColumn
+    ? `coalesce(${bannedColumn}::boolean, false)`
     : has("raw_json")
       ? "coalesce((u.raw_json->>'banned')::boolean, false)"
       : "false";
-  const emailVerifiedExpr = has("email_verified")
-    ? "coalesce(u.email_verified::boolean, false)"
+  const emailVerifiedExpr = emailVerifiedColumn
+    ? `coalesce(${emailVerifiedColumn}::boolean, false)`
     : has("raw_json")
       ? "coalesce((u.raw_json->>'email_verified')::boolean, false)"
       : "false";
-  const createdAtExpr = has("created_at") ? "u.created_at" : "null";
+  const createdAtExpr = createdAtColumn ?? "null";
 
   const where = [whereClause];
-  if (has("deleted_at")) where.push("u.deleted_at is null");
+  if (deletedAtColumn) where.push(`${deletedAtColumn} is null`);
 
   const result = await pool.query<{
     id: string;

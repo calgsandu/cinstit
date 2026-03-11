@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Chrome, Lock, Mail, User } from "lucide-react";
+import { ArrowRight, Lock, Mail, User } from "lucide-react";
 import { createPortal } from "react-dom";
 import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 import { mergeGuestCommerceAction } from "@/app/(site)/auth/actions";

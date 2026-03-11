@@ -15,6 +15,7 @@ test("buildPaymentConfirmationEmail includes order, amount and item lines", () =
         quantity: 1,
         unitPrice: 250,
         lineTotal: 250,
+        imageUrl: "/image.png",
       },
     ],
   });
@@ -23,4 +24,6 @@ test("buildPaymentConfirmationEmail includes order, amount and item lines", () =
   assert.match(email.text, /Comanda: cmd-123/);
   assert.match(email.text, /Masina de spalat/);
   assert.match(email.html, /Comanda cmd-123 a fost achitata/);
+  assert.match(email.html, /abcd\.png/);
+  assert.match(email.html, /image\.png/);
 });

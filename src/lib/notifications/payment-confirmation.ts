@@ -1,10 +1,18 @@
 import { companyProfile } from "../site/compliance";
+import { sendTransactionalEmail } from "../server/resend";
+import {
+  buildEmailShell,
+  buildOrderItemsHtml,
+  formatEmailDateTime,
+  formatEmailMoney,
+} from "./email-shell";
 
 export type PaymentConfirmationItem = {
   name: string;
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  imageUrl?: string | null;
 };
 
 export type PaymentConfirmationPayload = {
@@ -14,47 +22,37 @@ export type PaymentConfirmationPayload = {
   currency: string;
   paidAt: string;
   items: PaymentConfirmationItem[];
+  delivery?: {
+    recipientName?: string | null;
+    phone?: string | null;
+    city?: string | null;
+    street?: string | null;
+    region?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+  };
 };
-
-const formatMoney = (value: number, currency: string) =>
-  new Intl.NumberFormat("ro-RO", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-
-const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString("ro-RO", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
 export const buildPaymentConfirmationEmail = (
   payload: PaymentConfirmationPayload,
 ) => {
-  const paidAtLabel = formatDateTime(payload.paidAt);
-  const itemsHtml = payload.items
-    .map(
-      (item) => `
-        <tr>
-          <td style="padding:10px 0;border-bottom:1px solid #ece5d7;">${item.name}</td>
-          <td style="padding:10px 0;border-bottom:1px solid #ece5d7;text-align:center;">${item.quantity}</td>
-          <td style="padding:10px 0;border-bottom:1px solid #ece5d7;text-align:right;">${formatMoney(item.lineTotal, payload.currency)}</td>
-        </tr>
-      `,
-    )
-    .join("");
+  const paidAtLabel = formatEmailDateTime(payload.paidAt);
 
   const itemsText = payload.items
     .map(
       (item) =>
-        `- ${item.name} x ${item.quantity} = ${formatMoney(item.lineTotal, payload.currency)}`,
+        `- ${item.name} x ${item.quantity} = ${formatEmailMoney(item.lineTotal, payload.currency)}`,
     )
     .join("\n");
+
+  const deliveryLines = [
+    payload.delivery?.recipientName,
+    payload.delivery?.phone,
+    [payload.delivery?.street, payload.delivery?.city].filter(Boolean).join(", "),
+    [payload.delivery?.region, payload.delivery?.postalCode, payload.delivery?.country]
+      .filter(Boolean)
+      .join(", "),
+  ].filter(Boolean);
 
   return {
     subject: `Confirmare plata comanda ${payload.orderPublicId}`,
@@ -62,95 +60,73 @@ export const buildPaymentConfirmationEmail = (
       `Comanda: ${payload.orderPublicId}`,
       `Comerciant: ${companyProfile.merchantName}`,
       `Website: ${companyProfile.siteName}`,
-      `Suma: ${formatMoney(payload.amount, payload.currency)}`,
+      `Suma: ${formatEmailMoney(payload.amount, payload.currency)}`,
       `Data achitarii: ${paidAtLabel}`,
       "",
       "Produse:",
       itemsText,
+      ...(deliveryLines.length > 0 ? ["", "Date livrare:", ...deliveryLines] : []),
       "",
       `Suport: ${companyProfile.supportEmail} | ${companyProfile.supportPhone}`,
     ].join("\n"),
-    html: `
-      <div style="background:#f8f4e1;padding:32px 16px;font-family:Arial,sans-serif;color:#4e1f00;">
-        <div style="max-width:680px;margin:0 auto;background:#ffffff;border:1px solid #ece5d7;border-radius:24px;overflow:hidden;">
-          <div style="padding:28px 32px;background:linear-gradient(135deg,#feb917,#fff3c7);">
-            <p style="margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;opacity:.75;">
-              Confirmare plata
-            </p>
-            <h1 style="margin:0;font-size:32px;line-height:1.05;">Comanda ${payload.orderPublicId} a fost achitata</h1>
-          </div>
-          <div style="padding:28px 32px;">
-            <p style="margin:0 0 18px;font-size:16px;line-height:1.7;">
-              Plata a fost confirmata server-side prin ${companyProfile.merchantName}. Mai jos ai sumarul principal al tranzactiei.
-            </p>
-            <div style="display:grid;gap:12px;margin-bottom:24px;">
-              <div><strong>Comerciant:</strong> ${companyProfile.merchantName}</div>
-              <div><strong>Website:</strong> ${companyProfile.siteName}</div>
-              <div><strong>Suma:</strong> ${formatMoney(payload.amount, payload.currency)}</div>
-              <div><strong>Data achitarii:</strong> ${paidAtLabel}</div>
-            </div>
-            <table style="width:100%;border-collapse:collapse;font-size:14px;">
-              <thead>
-                <tr>
-                  <th style="text-align:left;padding-bottom:10px;border-bottom:2px solid #d7c4ab;">Produs</th>
-                  <th style="text-align:center;padding-bottom:10px;border-bottom:2px solid #d7c4ab;">Cantitate</th>
-                  <th style="text-align:right;padding-bottom:10px;border-bottom:2px solid #d7c4ab;">Total</th>
-                </tr>
-              </thead>
-              <tbody>${itemsHtml}</tbody>
-            </table>
-            <p style="margin:24px 0 0;font-size:14px;line-height:1.7;color:#74512d;">
-              Daca ai nevoie de ajutor, ne poti scrie la ${companyProfile.supportEmail} sau ne poti suna la ${companyProfile.supportPhone}.
-            </p>
-          </div>
+    html: buildEmailShell({
+      kicker: "Confirmare plata",
+      title: `Comanda ${payload.orderPublicId} a fost achitata`,
+      intro: `Plata a fost confirmata prin ${companyProfile.merchantName}. Mai jos ai sumarul tranzactiei.`,
+      headerMetaHtml: `
+        <div style="font-size:13px;line-height:1.5;color:#8a6139;text-align:right;">
+          <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Data</div>
+          <div>${paidAtLabel}</div>
         </div>
-      </div>
-    `,
+      `,
+      bodyHtml: `
+        ${buildOrderItemsHtml({
+          items: payload.items,
+          currency: payload.currency,
+        })}
+        ${
+          deliveryLines.length > 0
+            ? `
+              <div style="margin-top:18px;padding:24px;border-radius:26px;background:#ffffff;border:1px solid #eadcc8;">
+                <div style="font-size:18px;font-weight:800;line-height:1.2;color:#4e1f00;margin-bottom:12px;">Date de livrare</div>
+                ${deliveryLines
+                  .map(
+                    (line) =>
+                      `<div style="font-size:16px;line-height:1.8;color:#74512d;">${line}</div>`,
+                  )
+                  .join("")}
+              </div>
+            `
+            : ""
+        }
+        <div style="margin-top:18px;padding:24px 28px;border-radius:26px;background:#4e1f00;color:#fff8ec;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+            <tr>
+              <td valign="middle" style="font-size:22px;font-weight:800;line-height:1.2;">Suma totala</td>
+              <td valign="middle" align="right" style="font-size:34px;font-weight:800;line-height:1.1;white-space:nowrap;">
+                ${formatEmailMoney(payload.amount, payload.currency)}
+              </td>
+            </tr>
+          </table>
+        </div>
+      `,
+    }),
   };
 };
 
 export const sendPaymentConfirmationEmail = async (
   payload: PaymentConfirmationPayload,
 ) => {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
   const from = process.env.PAYMENT_CONFIRMATION_FROM_EMAIL?.trim();
   const replyTo = process.env.PAYMENT_CONFIRMATION_REPLY_TO?.trim();
 
-  if (!apiKey || !from) {
-    return {
-      delivered: false as const,
-      reason: "not_configured" as const,
-    };
-  }
-
   const message = buildPaymentConfirmationEmail(payload);
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [payload.to],
-      reply_to: replyTo ? [replyTo] : undefined,
-      subject: message.subject,
-      html: message.html,
-      text: message.text,
-    }),
-    cache: "no-store",
+  return sendTransactionalEmail({
+    from,
+    to: payload.to,
+    replyTo,
+    subject: message.subject,
+    html: message.html,
+    text: message.text,
   });
-
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(
-      `Payment confirmation email failed with status ${response.status}: ${body}`,
-    );
-  }
-
-  return {
-    delivered: true as const,
-    reason: "sent" as const,
-  };
 };

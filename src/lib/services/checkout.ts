@@ -49,6 +49,7 @@ import {
   type MaibGatewayUpdateNote,
 } from "@/lib/payments/maib";
 import { sendPaymentConfirmationEmail } from "@/lib/notifications/payment-confirmation";
+import { sendAdminOrderNotificationEmail } from "@/lib/notifications/admin-order-notification";
 import { getCartSnapshot, type CartSnapshot } from "@/lib/services/cart";
 import { getNeonUserById } from "@/lib/services/neon-auth-users";
 import { companyProfile } from "@/lib/site/compliance";
@@ -98,6 +99,7 @@ type CheckoutOrderLine = {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  imageUrl: string | null;
 };
 
 const activePaymentStatuses: InternalPaymentStatus[] = [
@@ -260,15 +262,27 @@ const buildPaymentConfirmationEventKey = (paymentId: number) =>
 const loadOrderLines = async (orderId: number): Promise<CheckoutOrderLine[]> => {
   const rows = await db
     .select({
+      id: itemeComanda.id,
       name: itemeComanda.numeProdusSnapshot,
       quantity: itemeComanda.cantitate,
       unitPrice: itemeComanda.pretUnitar,
+      imageUrl: imaginiProduse.url,
     })
     .from(itemeComanda)
+    .leftJoin(
+      imaginiProduse,
+      eq(imaginiProduse.variantaProdusId, itemeComanda.variantaProdusId),
+    )
     .where(eq(itemeComanda.comandaId, orderId))
-    .orderBy(desc(itemeComanda.createdAt));
+    .orderBy(desc(imaginiProduse.estePrincipala), desc(imaginiProduse.createdAt));
 
+  const seenOrderItems = new Set<number>();
   return rows.map((row) => {
+    if (seenOrderItems.has(row.id)) {
+      return null;
+    }
+
+    seenOrderItems.add(row.id);
     const unitPrice = parseNumeric(row.unitPrice);
     const quantity = Number(row.quantity);
 
@@ -277,8 +291,9 @@ const loadOrderLines = async (orderId: number): Promise<CheckoutOrderLine[]> => 
       quantity,
       unitPrice,
       lineTotal: unitPrice * quantity,
+      imageUrl: row.imageUrl,
     };
-  });
+  }).filter((row): row is CheckoutOrderLine => row !== null);
 };
 
 const resolveAppBaseUrl = async () => {
@@ -1516,6 +1531,83 @@ const claimPaymentConfirmationDispatch = async (args: {
   return null;
 };
 
+const claimAdminOrderNotificationDispatch = async (args: {
+  paymentId: number;
+  providerPayId: string | null;
+  orderPublicId: string;
+}) => {
+  const eventKey = `admin_order_notification_email:${args.paymentId}:paid`;
+
+  const [existing] = await db
+    .select({
+      id: evenimentePlata.id,
+      processingNote: evenimentePlata.processingNote,
+    })
+    .from(evenimentePlata)
+    .where(eq(evenimentePlata.eventKey, eventKey))
+    .limit(1);
+
+  if (!existing) {
+    const [inserted] = await db
+      .insert(evenimentePlata)
+      .values({
+        plataId: args.paymentId,
+        provider: "maib",
+        eventType: "admin_order_notification_email",
+        eventKey,
+        providerPayId: args.providerPayId,
+        signatureValida: true,
+        payload: serializeMaibPayloadForStorage({
+          type: "admin_order_notification_email",
+          paymentId: args.paymentId,
+          orderPublicId: args.orderPublicId,
+        }),
+        processingNote: "admin_order_notification_email_processing",
+        processedAt: sql`now()`,
+      })
+      .onConflictDoNothing()
+      .returning({ id: evenimentePlata.id });
+
+    if (inserted) {
+      return {
+        eventId: inserted.id,
+      };
+    }
+  }
+
+  if (existing?.processingNote === "admin_order_notification_email_sent") {
+    return null;
+  }
+
+  if (existing?.processingNote === "admin_order_notification_email_processing") {
+    return null;
+  }
+
+  if (existing?.processingNote === "admin_order_notification_email_failed") {
+    const [updated] = await db
+      .update(evenimentePlata)
+      .set({
+        processingNote: "admin_order_notification_email_processing",
+        processedAt: sql`now()`,
+      })
+      .where(
+        and(
+          eq(evenimentePlata.id, existing.id),
+          eq(evenimentePlata.processingNote, "admin_order_notification_email_failed"),
+        ),
+      )
+      .returning({ id: evenimentePlata.id });
+
+    if (updated) {
+      return {
+        eventId: updated.id,
+      };
+    }
+  }
+
+  return null;
+};
+
 const sendPaymentConfirmationEmailIfNeeded = async (paymentId: number) => {
   const [paymentRow] = await db
     .select({
@@ -1528,9 +1620,17 @@ const sendPaymentConfirmationEmailIfNeeded = async (paymentId: number) => {
       paidAt: plati.processedAt,
       guestEmail: comenzi.emailVizitator,
       userId: comenzi.userId,
+      phone: comenzi.telefon,
+      recipientName: adrese.numeDestinatar,
+      city: adrese.oras,
+      street: adrese.strada,
+      region: adrese.regiune,
+      postalCode: adrese.codPostal,
+      country: adrese.tara,
     })
     .from(plati)
     .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
+    .innerJoin(adrese, eq(adrese.id, comenzi.adresaId))
     .where(eq(plati.id, paymentId))
     .limit(1);
 
@@ -1567,6 +1667,15 @@ const sendPaymentConfirmationEmailIfNeeded = async (paymentId: number) => {
       currency: paymentRow.currency ?? "MDL",
       paidAt: paymentRow.paidAt ?? new Date().toISOString(),
       items: orderLines,
+      delivery: {
+        recipientName: paymentRow.recipientName,
+        phone: paymentRow.phone,
+        city: paymentRow.city,
+        street: paymentRow.street,
+        region: paymentRow.region,
+        postalCode: paymentRow.postalCode,
+        country: paymentRow.country,
+      },
     });
 
     if (!delivery.delivered) {
@@ -1600,6 +1709,128 @@ const sendPaymentConfirmationEmailIfNeeded = async (paymentId: number) => {
 
     logMaibOperationalEvent({
       event: "payment_confirmation_email_failed",
+      severity: "warn",
+      meta: {
+        paymentId,
+        orderPublicId: paymentRow.orderPublicId,
+        message: error instanceof Error ? error.message : "unknown_error",
+      },
+    });
+  }
+};
+
+const sendAdminOrderNotificationEmailIfNeeded = async (paymentId: number) => {
+  const [paymentRow] = await db
+    .select({
+      paymentId: plati.id,
+      orderId: comenzi.id,
+      orderPublicId: comenzi.publicId,
+      providerPayId: plati.providerPayId,
+      total: comenzi.total,
+      currency: plati.currency,
+      paidAt: plati.processedAt,
+      guestEmail: comenzi.emailVizitator,
+      userId: comenzi.userId,
+      phone: comenzi.telefon,
+      recipientName: adrese.numeDestinatar,
+      city: adrese.oras,
+      street: adrese.strada,
+      region: adrese.regiune,
+      postalCode: adrese.codPostal,
+      country: adrese.tara,
+    })
+    .from(plati)
+    .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
+    .innerJoin(adrese, eq(adrese.id, comenzi.adresaId))
+    .where(eq(plati.id, paymentId))
+    .limit(1);
+
+  if (!paymentRow?.orderPublicId) {
+    return;
+  }
+
+  const adminRecipients = (
+    process.env.ADMIN_ORDER_NOTIFICATION_EMAIL?.trim() || companyProfile.supportEmail
+  )
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  if (adminRecipients.length === 0) {
+    return;
+  }
+
+  const dispatch = await claimAdminOrderNotificationDispatch({
+    paymentId: paymentRow.paymentId,
+    providerPayId: paymentRow.providerPayId,
+    orderPublicId: paymentRow.orderPublicId,
+  });
+
+  if (!dispatch) {
+    return;
+  }
+
+  try {
+    const [orderLines, authUser] = await Promise.all([
+      loadOrderLines(paymentRow.orderId),
+      paymentRow.userId ? getNeonUserById(paymentRow.userId) : Promise.resolve(null),
+    ]);
+
+    const customerEmail =
+      normalizeNullable(paymentRow.guestEmail) ?? normalizeNullable(authUser?.email);
+
+    const delivery = await sendAdminOrderNotificationEmail({
+      to: adminRecipients,
+      orderPublicId: paymentRow.orderPublicId,
+      amount: parseNumeric(paymentRow.total),
+      currency: paymentRow.currency ?? "MDL",
+      paidAt: paymentRow.paidAt ?? new Date().toISOString(),
+      customerEmail,
+      customerName: authUser?.name ?? paymentRow.recipientName,
+      customerPhone: paymentRow.phone,
+      items: orderLines,
+      delivery: {
+        recipientName: paymentRow.recipientName,
+        phone: paymentRow.phone,
+        city: paymentRow.city,
+        street: paymentRow.street,
+        region: paymentRow.region,
+        postalCode: paymentRow.postalCode,
+        country: paymentRow.country,
+      },
+    });
+
+    if (!delivery.delivered) {
+      throw new Error("Serviciul de email transactional nu este configurat.");
+    }
+
+    await db
+      .update(evenimentePlata)
+      .set({
+        processingNote: "admin_order_notification_email_sent",
+        processedAt: sql`now()`,
+      })
+      .where(eq(evenimentePlata.id, dispatch.eventId));
+
+    logMaibOperationalEvent({
+      event: "admin_order_notification_email_sent",
+      meta: {
+        paymentId,
+        orderPublicId: paymentRow.orderPublicId,
+        recipients: adminRecipients.join(","),
+      },
+    });
+  } catch (error) {
+    await db
+      .update(evenimentePlata)
+      .set({
+        processingNote: "admin_order_notification_email_failed",
+        processedAt: sql`now()`,
+      })
+      .where(eq(evenimentePlata.id, dispatch.eventId));
+
+    logMaibOperationalEvent({
+      event: "admin_order_notification_email_failed",
       severity: "warn",
       meta: {
         paymentId,
@@ -2155,6 +2386,7 @@ export const handleMaibCallback = async (args: {
 
   if (outcome.paymentId && outcome.status === "reusita") {
     await sendPaymentConfirmationEmailIfNeeded(outcome.paymentId);
+    await sendAdminOrderNotificationEmailIfNeeded(outcome.paymentId);
   }
 
   const callbackAcknowledgement = getMaibCallbackAcknowledgement(outcome);
@@ -2195,6 +2427,7 @@ export const syncMaibPaymentByProviderPayId = async (providerPayId: string) => {
 
   if (outcome.paymentId && outcome.status === "reusita") {
     await sendPaymentConfirmationEmailIfNeeded(outcome.paymentId);
+    await sendAdminOrderNotificationEmailIfNeeded(outcome.paymentId);
   }
 
   return outcome;

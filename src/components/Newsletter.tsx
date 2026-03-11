@@ -1,4 +1,32 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { subscribeToNewsletterAction } from "@/app/(site)/newsletter/actions";
+
 function Newsletter() {
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setMessage(null);
+    setErrorMessage(null);
+
+    startTransition(async () => {
+      const result = await subscribeToNewsletterAction({ email });
+
+      if (!result.ok) {
+        setErrorMessage(result.message);
+        return;
+      }
+
+      setMessage(result.message);
+      setEmail("");
+    });
+  };
+
   return (
     <section className="section-spacing relative overflow-hidden bg-cinstit-main">
       <div className="absolute inset-0 pattern-confetti opacity-60" />
@@ -111,7 +139,10 @@ function Newsletter() {
               </p>
             </div>
 
-            <form className="space-y-4 rounded-[1.75rem] border border-cinstit-brown/10 bg-cinstit-secondary/78 p-5 shadow-[0_18px_40px_-30px_rgba(78,31,0,0.35)]">
+            <form
+              className="space-y-4 rounded-[1.75rem] border border-cinstit-brown/10 bg-cinstit-secondary/78 p-5 shadow-[0_18px_40px_-30px_rgba(78,31,0,0.35)]"
+              onSubmit={handleSubmit}
+            >
               <label className="block space-y-2">
                 <span className="text-sm font-semibold text-cinstit-brown">
                   Adresa ta de email
@@ -120,15 +151,30 @@ function Newsletter() {
                   type="email"
                   name="email"
                   placeholder="exemplu@email.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
                   className="w-full rounded-full border border-cinstit-brown/12 bg-white px-5 py-3 text-cinstit-brown outline-none placeholder:text-cinstit-brown/45"
                 />
               </label>
 
+              {message ? (
+                <div className="rounded-[1.1rem] border border-emerald-700/15 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+                  {message}
+                </div>
+              ) : null}
+
+              {errorMessage ? (
+                <div className="rounded-[1.1rem] border border-cinstit-red/18 bg-cinstit-red/8 px-4 py-3 text-sm font-medium text-cinstit-red">
+                  {errorMessage}
+                </div>
+              ) : null}
+
               <button
-                type="button"
+                type="submit"
+                disabled={isPending}
                 className="inline-flex w-full items-center justify-center rounded-full bg-cinstit-brown px-7 py-3 text-sm font-bold text-cinstit-secondary shadow-[0_18px_36px_-24px_rgba(78,31,0,0.58)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-cinstit-browndeschis hover:shadow-[0_26px_44px_-22px_rgba(78,31,0,0.62)]"
               >
-                Abonează-mă
+                {isPending ? "Se proceseaza..." : "Aboneaza-ma"}
               </button>
 
               <p className="text-xs leading-6 text-cinstit-brown/65">

@@ -33,6 +33,8 @@ import {
   serializeMaibPayloadForStorage,
 } from "@/lib/payments/maib";
 import { logMaibOperationalEvent } from "@/lib/payments/maib-operations";
+import { sendRefundConfirmationEmail } from "@/lib/notifications/refund-confirmation";
+import { getNeonUserById } from "@/lib/services/neon-auth-users";
 
 type PaginatedOrderData = {
   orders: AdminOrder[];
@@ -94,6 +96,15 @@ const parseNumeric = (value: string | number | null | undefined) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
+const normalizeNullable = (value?: unknown) => {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim();
+  return normalized ? normalized : null;
+};
+
 const buildRefundEventKey = (
   paymentId: number,
   refundAmount: number,
@@ -131,6 +142,228 @@ const persistSuccessfulRefund = async (args: {
       })
       .onConflictDoNothing();
   });
+};
+
+type RefundEmailOrderLine = {
+  name: string;
+  quantity: number;
+  lineTotal: number;
+  imageUrl: string | null;
+};
+
+const loadRefundEmailOrderLines = async (
+  orderId: number,
+): Promise<RefundEmailOrderLine[]> => {
+  const rows = await db
+    .select({
+      id: itemeComanda.id,
+      name: sql<string>`coalesce(${itemeComanda.numeProdusSnapshot}, ${produse.nume}, ${varianteProduse.nume}, 'Produs')`,
+      quantity: itemeComanda.cantitate,
+      unitPrice: itemeComanda.pretUnitar,
+      imageUrl: imaginiProduse.url,
+    })
+    .from(itemeComanda)
+    .leftJoin(varianteProduse, eq(varianteProduse.id, itemeComanda.variantaProdusId))
+    .leftJoin(produse, eq(produse.id, varianteProduse.produsId))
+    .leftJoin(
+      imaginiProduse,
+      eq(imaginiProduse.variantaProdusId, itemeComanda.variantaProdusId),
+    )
+    .where(eq(itemeComanda.comandaId, orderId))
+    .orderBy(desc(imaginiProduse.estePrincipala), desc(imaginiProduse.createdAt));
+
+  const seenOrderItems = new Set<number>();
+  return rows.map((row) => {
+    if (seenOrderItems.has(row.id)) {
+      return null;
+    }
+
+    seenOrderItems.add(row.id);
+    const unitPrice = parseNumeric(row.unitPrice);
+    return {
+      name: row.name,
+      quantity: row.quantity,
+      lineTotal: Number((unitPrice * row.quantity).toFixed(2)),
+      imageUrl: row.imageUrl,
+    };
+  }).filter((row): row is RefundEmailOrderLine => row !== null);
+};
+
+const buildRefundEmailEventKey = (paymentId: number, refundAmount: number) =>
+  `refund_confirmation_email:${paymentId}:${Math.round(refundAmount * 100)}`;
+
+const claimRefundConfirmationDispatch = async (args: {
+  paymentId: number;
+  providerPayId: string | null;
+  refundAmount: number;
+}) => {
+  const eventKey = buildRefundEmailEventKey(args.paymentId, args.refundAmount);
+  const [existing] = await db
+    .select({
+      id: evenimentePlata.id,
+      processingNote: evenimentePlata.processingNote,
+    })
+    .from(evenimentePlata)
+    .where(eq(evenimentePlata.eventKey, eventKey))
+    .limit(1);
+
+  if (!existing) {
+    const [inserted] = await db
+      .insert(evenimentePlata)
+      .values({
+        plataId: args.paymentId,
+        provider: "maib",
+        eventType: "refund_confirmation_email",
+        eventKey,
+        providerPayId: args.providerPayId,
+        signatureValida: true,
+        payload: JSON.stringify({
+          paymentId: args.paymentId,
+          refundAmount: args.refundAmount,
+        }),
+        processingNote: "refund_confirmation_email_processing",
+        processedAt: sql`now()`,
+      })
+      .onConflictDoNothing()
+      .returning({ id: evenimentePlata.id });
+
+    if (inserted) {
+      return {
+        eventId: inserted.id,
+      };
+    }
+  }
+
+  if (existing?.processingNote === "refund_confirmation_email_sent") {
+    return null;
+  }
+
+  if (existing?.processingNote === "refund_confirmation_email_processing") {
+    return null;
+  }
+
+  if (existing?.processingNote === "refund_confirmation_email_failed") {
+    const [updated] = await db
+      .update(evenimentePlata)
+      .set({
+        processingNote: "refund_confirmation_email_processing",
+        processedAt: sql`now()`,
+      })
+      .where(
+        and(
+          eq(evenimentePlata.id, existing.id),
+          eq(evenimentePlata.processingNote, "refund_confirmation_email_failed"),
+        ),
+      )
+      .returning({ id: evenimentePlata.id });
+
+    if (updated) {
+      return {
+        eventId: updated.id,
+      };
+    }
+  }
+
+  return null;
+};
+
+const sendRefundConfirmationEmailIfNeeded = async (paymentId: number) => {
+  const [paymentRow] = await db
+    .select({
+      paymentId: plati.id,
+      orderId: comenzi.id,
+      orderPublicId: comenzi.publicId,
+      providerPayId: plati.providerPayId,
+      refundAmount: plati.refundAmount,
+      currency: plati.currency,
+      refundedAt: plati.refundedAt,
+      guestEmail: comenzi.emailVizitator,
+      userId: comenzi.userId,
+    })
+    .from(plati)
+    .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
+    .where(eq(plati.id, paymentId))
+    .limit(1);
+
+  if (!paymentRow?.orderPublicId) {
+    return;
+  }
+
+  const refundAmount = parseNumeric(paymentRow.refundAmount);
+  if (refundAmount <= 0) {
+    return;
+  }
+
+  const dispatch = await claimRefundConfirmationDispatch({
+    paymentId: paymentRow.paymentId,
+    providerPayId: paymentRow.providerPayId,
+    refundAmount,
+  });
+
+  if (!dispatch) {
+    return;
+  }
+
+  try {
+    const [orderLines, authUser] = await Promise.all([
+      loadRefundEmailOrderLines(paymentRow.orderId),
+      paymentRow.userId ? getNeonUserById(paymentRow.userId) : Promise.resolve(null),
+    ]);
+
+    const recipientEmail =
+      normalizeNullable(paymentRow.guestEmail) ?? normalizeNullable(authUser?.email);
+    if (!recipientEmail) {
+      throw new Error("Nu exista email destinatar pentru confirmarea rambursarii.");
+    }
+
+    const delivery = await sendRefundConfirmationEmail({
+      to: recipientEmail,
+      orderPublicId: paymentRow.orderPublicId,
+      refundAmount,
+      currency: paymentRow.currency ?? "MDL",
+      refundedAt: paymentRow.refundedAt ?? new Date().toISOString(),
+      items: orderLines,
+    });
+
+    if (!delivery.delivered) {
+      throw new Error("Serviciul de email transactional nu este configurat.");
+    }
+
+    await db
+      .update(evenimentePlata)
+      .set({
+        processingNote: "refund_confirmation_email_sent",
+        processedAt: sql`now()`,
+      })
+      .where(eq(evenimentePlata.id, dispatch.eventId));
+
+    logMaibOperationalEvent({
+      event: "refund_confirmation_email_sent",
+      meta: {
+        paymentId,
+        orderPublicId: paymentRow.orderPublicId,
+        refundedAmount: refundAmount,
+      },
+    });
+  } catch (error) {
+    await db
+      .update(evenimentePlata)
+      .set({
+        processingNote: "refund_confirmation_email_failed",
+        processedAt: sql`now()`,
+      })
+      .where(eq(evenimentePlata.id, dispatch.eventId));
+
+    logMaibOperationalEvent({
+      event: "refund_confirmation_email_failed",
+      severity: "warn",
+      meta: {
+        paymentId,
+        orderPublicId: paymentRow.orderPublicId,
+        message: error instanceof Error ? error.message : "unknown_error",
+      },
+    });
+  }
 };
 
 const normalizeDeliveryStatus = (value?: string | null): DeliveryStatus | null => {
@@ -968,6 +1201,8 @@ export const refundAdminOrderPayment = async ({
       payload: refundPayload,
     });
   }
+
+  await sendRefundConfirmationEmailIfNeeded(payment.paymentId);
 
   return {
     paymentId: payment.paymentId,
