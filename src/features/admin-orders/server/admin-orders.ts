@@ -17,7 +17,7 @@ import type {
   DeliveryStatus,
   OrderItem,
   OrderStatus,
-} from "@/features/admin-orders/types";
+} from "@/features/orders";
 import { buildPaginationMeta, ensurePaginatedWindow } from "@/lib/pagination";
 import {
   normalizeOrderStatus,

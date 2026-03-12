@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { constantTimeEquals } from "@/lib/security/constant-time";
-import { runPendingPaymentsReconciliation } from "@/features/store";
+import { runPendingPaymentsReconciliation } from "@/features/commerce/server";
 
 export const dynamic = "force-dynamic";
 

@@ -11,4 +11,4 @@ export {
   getProductsListPageData,
   getVariantAttributeOptions,
   getVariantDetailsById,
-} from "../store/server/products";
+} from "../catalog/server/products";

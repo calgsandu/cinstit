@@ -14,8 +14,8 @@ import type {
   Attribute,
   Category,
   Subcategory,
-} from "@/features/admin-categories/types";
-import { generateSlug } from "@/features/admin-categories/utils";
+} from "@/features/catalog";
+import { generateSlug } from "@/lib/utils/slug";
 import { useCategoryActions } from "@/features/admin-categories/hooks/useCategoryActions";
 import type {
   CategoriesPendingAction,

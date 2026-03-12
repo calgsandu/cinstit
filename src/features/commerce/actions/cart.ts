@@ -7,7 +7,7 @@ import {
   removeCartItem,
   setCartItemQuantity,
   type CartSnapshot,
-} from "@/features/store/server/cart";
+} from "@/features/commerce/server/cart";
 import { getEffectiveUserId } from "@/lib/server/user-context";
 
 export const getCartAction = async (): Promise<CartSnapshot> => {

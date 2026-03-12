@@ -22,8 +22,8 @@ import {
   roleLabels,
 } from "@/features/admin-users/constants";
 import { formatDate } from "@/features/admin-users/utils";
-import { orderStatusMap } from "@/features/admin-orders/constants";
-import type { OrderStatus } from "@/features/admin-orders/types";
+import { orderStatusMap } from "@/features/orders";
+import type { OrderStatus } from "@/features/orders";
 import { EmptyState } from "@/components/admin/EmptyState";
 import { adminGhostButtonClass } from "@/components/admin/admin-ui";
 

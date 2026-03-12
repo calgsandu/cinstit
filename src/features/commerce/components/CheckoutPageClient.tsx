@@ -14,9 +14,9 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
-import { startCheckoutAction } from "@/features/store/actions/checkout";
+import { startCheckoutAction } from "@/features/commerce/actions/checkout";
 import { PaymentAcceptanceStrip } from "@/components/site/PaymentAcceptanceStrip";
-import type { CheckoutPageData } from "@/features/store/server/checkout";
+import type { CheckoutPageData } from "@/features/commerce/types";
 
 const formatMoney = (value?: string | number | null, currency = "MDL") => {
   const numeric = Number(value ?? 0);

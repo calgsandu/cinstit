@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import type {
   Category,
   Subcategory,
-} from "@/features/admin-categories/types";
+} from "@/features/catalog";
 import { useCategories } from "@/features/admin-categories/context/CategoriesContext";
 
 const IMAGE_BLUR_PLACEHOLDER =

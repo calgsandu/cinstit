@@ -4,7 +4,7 @@ import {
   getAllowedMaibCallbackIps,
 } from "@/lib/payments/maib";
 import { createSlidingWindowRateLimiter } from "@/lib/security/sliding-window-rate-limit";
-import { handleMaibCallback } from "@/features/store";
+import { handleMaibCallback } from "@/features/commerce/server";
 
 export const dynamic = "force-dynamic";
 

@@ -4,8 +4,11 @@ import { useState, useTransition } from "react";
 import { ShoppingCart, Zap, Heart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { addToCartAction, toggleWishlistAction } from "@/features/store/actions/product";
-import QuickOrderDialog from "@/features/store/components/QuickOrderDialog";
+import {
+  addToCartAction,
+  toggleWishlistAction,
+} from "@/features/commerce/actions/product";
+import QuickOrderDialog from "@/features/catalog/components/QuickOrderDialog";
 
 export type HomeTopProduct = {
   id: string;

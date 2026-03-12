@@ -1,4 +1,4 @@
-import { getCategoriesPageData } from "@/features/store/server/categories";
+import { getCategoriesPageData } from "@/features/catalog/server";
 import CategoryCard from "./CategoryCard";
 
 async function Categories() {

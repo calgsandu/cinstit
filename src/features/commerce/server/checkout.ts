@@ -54,7 +54,7 @@ import {
   sendOrderPlacedAdminEmail,
   sendOrderPlacedCustomerEmail,
 } from "@/lib/notifications/order-placement";
-import { getCartSnapshot, type CartSnapshot } from "@/features/store/server/cart";
+import { getCartSnapshot, type CartSnapshot } from "@/features/commerce/server/cart";
 import { getNeonUserById } from "@/lib/server/neon-auth-users";
 import { companyProfile } from "@/lib/site/compliance";
 

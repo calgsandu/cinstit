@@ -7,8 +7,8 @@ import {
   type ReactNode,
 } from "react";
 import type { AdminUser, RoleFilter } from "@/features/admin-users/types";
-import type { AdminOrder, OrderStatus } from "@/features/admin-orders/types";
-import { formatMoney } from "@/features/admin-orders/utils";
+import type { AdminOrder, OrderStatus } from "@/features/orders";
+import { formatMoney } from "@/features/orders";
 import { useSyncedState } from "@/lib/hooks/useSyncedState";
 import { useToggleList } from "@/lib/hooks/useToggleList";
 

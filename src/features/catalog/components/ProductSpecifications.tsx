@@ -1,4 +1,4 @@
-import type { ProductSpecification } from "@/features/store/product-types";
+import type { ProductSpecification } from "@/features/catalog/product-types";
 
 interface ProductSpecificationsProps {
   specifications?: ProductSpecification[];

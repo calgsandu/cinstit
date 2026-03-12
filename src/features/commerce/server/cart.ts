@@ -12,7 +12,7 @@ import {
 import {
   cleanupExpiredGuestCommerceState,
   touchGuestCartActivity,
-} from "@/features/store/server/guest-commerce-cleanup";
+} from "@/features/commerce/server/guest-commerce-cleanup";
 
 export type CartItemView = {
   variantId: number;

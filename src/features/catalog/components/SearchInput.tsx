@@ -5,7 +5,7 @@ import { Search, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import type { SearchSuggestion } from "@/features/store/server/search";
+import type { SearchSuggestion } from "@/features/catalog/server/search";
 
 const DEBOUNCE_MS = 1000;
 const QUERY_LIMIT = 24;

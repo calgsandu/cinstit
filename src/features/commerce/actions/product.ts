@@ -1,12 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addCartItem } from "@/features/store/server/cart";
-import { addWishlistItem, removeWishlistItem } from "@/features/store/server/wishlist";
 import {
   getQuickCheckoutDialogData,
   startQuickCheckoutPayment,
-} from "@/features/store/server/checkout";
+} from "@/features/commerce/server/checkout";
+import { addCartItem } from "@/features/commerce/server/cart";
+import {
+  addWishlistItem,
+  removeWishlistItem,
+} from "@/features/commerce/server/wishlist";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
 

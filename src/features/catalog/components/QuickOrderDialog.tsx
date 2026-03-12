@@ -7,7 +7,7 @@ import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 import {
   getQuickCheckoutDialogDataAction,
   startQuickCheckoutAction,
-} from "@/features/store/actions/product";
+} from "@/features/commerce/actions/product";
 
 type QuickOrderDialogProps = {
   open: boolean;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { CartPageClient, getCartSnapshot } from "@/features/store";
+import { CartPageClient } from "@/features/commerce";
+import { getCartSnapshot } from "@/features/commerce/server";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 export default async function CartPage() {

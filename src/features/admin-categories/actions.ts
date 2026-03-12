@@ -17,7 +17,7 @@ import {
   updateCategory,
   updateSubcategory,
   upsertSubcategoryAttributes,
-} from "@/features/store/server/categories";
+} from "@/features/catalog/server";
 import {
   categoryAttributeCreateSchema,
   categorySaveSchema,

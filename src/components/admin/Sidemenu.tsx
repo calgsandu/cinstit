@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
-import { useSidemenu } from "@/context/admin/SidemenuContext";
+import { useSidemenu } from "@/components/admin/SidemenuContext";
 
 const menuItems = [
   {

@@ -10,7 +10,7 @@ import type {
   AdminOrder,
   DateFilter,
   StatusFilter,
-} from "@/features/admin-orders/types";
+} from "@/features/orders";
 import { useSyncedState } from "@/lib/hooks/useSyncedState";
 import { useToggleList } from "@/lib/hooks/useToggleList";
 

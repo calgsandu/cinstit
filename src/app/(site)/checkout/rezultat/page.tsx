@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import {
-  CheckoutResultClient,
-  getCheckoutResultData,
-} from "@/features/store";
+import { CheckoutResultClient } from "@/features/commerce";
+import { getCheckoutResultData } from "@/features/commerce/server";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 type CheckoutResultPageProps = {

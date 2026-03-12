@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { AccountDashboardClient, getAccountData } from "@/features/store";
+import { AccountDashboardClient, getAccountData } from "@/features/account";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 
 export default async function AccountPage() {

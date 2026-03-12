@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Heart, Trash2 } from "lucide-react";
-import ProductCard from "@/features/store/components/ProductCard";
-import { clearWishlistAction } from "@/features/store/actions/wishlist";
-import type { WishlistSnapshot } from "@/features/store/server/wishlist";
+import { ProductCard } from "@/features/catalog";
+import { clearWishlistAction } from "@/features/commerce/actions/wishlist";
+import type { WishlistSnapshot } from "@/features/commerce/types";
 
 type WishlistPageClientProps = {
   initialSnapshot: WishlistSnapshot;

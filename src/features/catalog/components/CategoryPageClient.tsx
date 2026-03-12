@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type SetStateAction } from "react";
 import Link from "next/link";
-import { ChevronRight, Filter, X } from "lucide-react";
-import FilterSidebar, { type Filters } from "@/features/store/components/FilterSidebar";
-import SortControls, { type SortOption } from "@/features/store/components/SortControls";
-import ProductCard from "@/features/store/components/ProductCard";
+import { ChevronLeft, ChevronRight, Filter, X } from "lucide-react";
+import FilterSidebar, { type Filters } from "@/features/catalog/components/FilterSidebar";
+import SortControls, { type SortOption } from "@/features/catalog/components/SortControls";
+import { ProductCard } from "@/features/catalog";
 
 export type CategoryAttributeValueDefinition = {
   id: string;
@@ -67,6 +67,8 @@ type CategoryPageClientProps = {
   data: CategoryPageInitialData;
 };
 
+const PRODUCTS_PER_PAGE = 21;
+
 const getAttributeIntersection = (
   selectedSubcategories: string[],
   attributesBySubcategory: Record<string, string[]>,
@@ -110,11 +112,25 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
     priceRange: { min: data.minPrice, max: data.maxPrice },
     brands: [],
     subcategories: [],
+    onlyNew: false,
+    onlyTop: false,
+    onlyDiscounted: false,
     attributeValues: {},
     attributeRanges: {},
   });
   const [sortBy, setSortBy] = useState<SortOption>("recommended");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const updateFilters = (next: SetStateAction<Filters>) => {
+    setCurrentPage(1);
+    setFilters(next);
+  };
+
+  const handleSortChange = (nextSort: SortOption) => {
+    setCurrentPage(1);
+    setSortBy(nextSort);
+  };
 
   const subcategoriesForAttributes = useMemo(() => {
     if (data.fixedSubcategorySlug) return [data.fixedSubcategorySlug];
@@ -253,6 +269,18 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
         return false;
       }
 
+      if (normalizedFilters.onlyNew && !product.isNew) {
+        return false;
+      }
+
+      if (normalizedFilters.onlyTop && !product.isTop) {
+        return false;
+      }
+
+      if (normalizedFilters.onlyDiscounted && !product.isDiscounted) {
+        return false;
+      }
+
       if (normalizedFilters.brands.length > 0 && !normalizedFilters.brands.includes(product.brand)) {
         return false;
       }
@@ -309,9 +337,56 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
     }
   }, [filteredProducts, sortBy]);
 
+  const totalPages = Math.max(1, Math.ceil(sortedProducts.length / PRODUCTS_PER_PAGE));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (safeCurrentPage - 1) * PRODUCTS_PER_PAGE;
+    return sortedProducts.slice(startIndex, startIndex + PRODUCTS_PER_PAGE);
+  }, [safeCurrentPage, sortedProducts]);
+
+  const visibleRangeStart =
+    sortedProducts.length === 0 ? 0 : (safeCurrentPage - 1) * PRODUCTS_PER_PAGE + 1;
+  const visibleRangeEnd =
+    sortedProducts.length === 0
+      ? 0
+      : Math.min(safeCurrentPage * PRODUCTS_PER_PAGE, sortedProducts.length);
+
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, index) => index + 1);
+    }
+
+    if (safeCurrentPage <= 4) {
+      return [1, 2, 3, 4, 5, "...", totalPages] as const;
+    }
+
+    if (safeCurrentPage >= totalPages - 3) {
+      return [
+        1,
+        "...",
+        totalPages - 4,
+        totalPages - 3,
+        totalPages - 2,
+        totalPages - 1,
+        totalPages,
+      ] as const;
+    }
+
+    return [
+      1,
+      "...",
+      safeCurrentPage - 1,
+      safeCurrentPage,
+      safeCurrentPage + 1,
+      "...",
+      totalPages,
+    ] as const;
+  }, [safeCurrentPage, totalPages]);
+
   const handleRemoveFilter = (type: keyof Filters, value: string) => {
     if (type === "priceRange") {
-      setFilters((prev) => ({
+      updateFilters((prev) => ({
         ...prev,
         priceRange: { min: data.minPrice, max: data.maxPrice },
       }));
@@ -322,7 +397,7 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
       const [attributeId, valueId] = value.split(":");
       if (!attributeId || !valueId) return;
 
-      setFilters((prev) => {
+      updateFilters((prev) => {
         const current = prev.attributeValues[attributeId] ?? [];
         const next = current.filter((id) => id !== valueId);
         const nextAttributeValues = { ...prev.attributeValues };
@@ -343,7 +418,7 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
 
     if (type === "attributeRanges") {
       const attributeId = value;
-      setFilters((prev) => {
+      updateFilters((prev) => {
         const nextRanges = { ...prev.attributeRanges };
         delete nextRanges[attributeId];
         return {
@@ -354,7 +429,15 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
       return;
     }
 
-    setFilters((prev) => ({
+    if (type === "onlyNew" || type === "onlyTop" || type === "onlyDiscounted") {
+      updateFilters((prev) => ({
+        ...prev,
+        [type]: false,
+      }));
+      return;
+    }
+
+    updateFilters((prev) => ({
       ...prev,
       [type]: (prev[type] as string[]).filter((item) => item !== value),
     }));
@@ -462,7 +545,7 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
                     key={subcategory.slug}
                     type="button"
                     onClick={() => {
-                      setFilters((prev) => ({
+                      updateFilters((prev) => ({
                         ...prev,
                         subcategories: isSelected ? [] : [subcategory.slug],
                       }));
@@ -498,7 +581,7 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
             <div className="hidden lg:block lg:sticky lg:top-24">
               <FilterSidebar
                 filters={filters}
-                onFiltersChange={setFilters}
+                onFiltersChange={updateFilters}
                 availableBrands={data.brands}
                 availableSubcategories={data.category.subcategories}
                 showSubcategoryFilter={!hasFixedSubcategory}
@@ -512,7 +595,7 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
               <div className="mt-4 lg:hidden">
                 <FilterSidebar
                   filters={filters}
-                  onFiltersChange={setFilters}
+                  onFiltersChange={updateFilters}
                   availableBrands={data.brands}
                   availableSubcategories={data.category.subcategories}
                   showSubcategoryFilter={!hasFixedSubcategory}
@@ -528,11 +611,13 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
             <div className="mb-6 rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-4 sm:p-5">
               <SortControls
                 sortBy={sortBy}
-                onSortChange={setSortBy}
+                onSortChange={handleSortChange}
                 filters={normalizedFilters}
                 onRemoveFilter={handleRemoveFilter}
                 subcategoryLabels={data.category.subcategories}
                 attributes={availableAttributes}
+                defaultMinPrice={data.minPrice}
+                defaultMaxPrice={data.maxPrice}
               />
             </div>
 
@@ -546,11 +631,68 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
             </div>
 
             {sortedProducts.length > 0 ? (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {sortedProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  {paginatedProducts.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+
+                {totalPages > 1 && (
+                  <div className="mt-8 space-y-4">
+                    <p className="text-center text-sm font-semibold text-cinstit-browndeschis/80 sm:text-base">
+                      Produse <span className="text-cinstit-brown">{visibleRangeStart}-{visibleRangeEnd}</span> din{" "}
+                      <span className="text-cinstit-brown">{sortedProducts.length}</span>
+                    </p>
+
+                    <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                      disabled={safeCurrentPage === 1}
+                      className="inline-flex min-h-[3rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:border-cinstit-brown/30 hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      <span>Anterior</span>
+                    </button>
+
+                    {pageNumbers.map((pageNumber, index) =>
+                      pageNumber === "..." ? (
+                        <span
+                          key={`ellipsis-${index}`}
+                          className="inline-flex min-h-[3rem] min-w-[3rem] items-center justify-center rounded-full px-3 py-2 text-sm font-semibold text-cinstit-browndeschis/70 sm:text-base"
+                        >
+                          ...
+                        </span>
+                      ) : (
+                        <button
+                          key={pageNumber}
+                          type="button"
+                          onClick={() => setCurrentPage(pageNumber)}
+                          className={`inline-flex min-h-[3rem] min-w-[3rem] items-center justify-center rounded-full px-3 py-2 text-sm font-semibold transition sm:text-base ${
+                            safeCurrentPage === pageNumber
+                              ? "bg-cinstit-brown text-cinstit-secondary"
+                              : "border border-cinstit-brown/10 bg-white text-cinstit-brown hover:border-cinstit-brown/30 hover:bg-cinstit-secondary"
+                          }`}
+                        >
+                          {pageNumber}
+                        </button>
+                      ),
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                      disabled={safeCurrentPage === totalPages}
+                      className="inline-flex min-h-[3rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:border-cinstit-brown/30 hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
+                    >
+                      <span>Urmator</span>
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                    </div>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
                 <p className="text-2xl font-bold text-cinstit-brown mb-4">
@@ -558,10 +700,13 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
                 </p>
                 <button
                   onClick={() =>
-                    setFilters({
+                    updateFilters({
                       priceRange: { min: data.minPrice, max: data.maxPrice },
                       brands: [],
                       subcategories: [],
+                      onlyNew: false,
+                      onlyTop: false,
+                      onlyDiscounted: false,
                       attributeValues: {},
                       attributeRanges: {},
                     })

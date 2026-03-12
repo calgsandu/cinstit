@@ -8,7 +8,7 @@ import {
   updateAdminOrderStatus,
   upsertAdminOrderDelivery,
 } from "@/features/admin-orders/server/admin-orders";
-import type { AdminOrder } from "@/features/admin-orders/types";
+import type { AdminOrder } from "@/features/orders";
 import { parseOrThrow } from "@/lib/utils/normalizers";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 

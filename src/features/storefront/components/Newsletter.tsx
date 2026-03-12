@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { subscribeToNewsletterAction } from "@/features/store/actions/newsletter";
+import { subscribeToNewsletterAction } from "@/features/storefront/actions/newsletter";
 
 function Newsletter() {
   const [email, setEmail] = useState("");

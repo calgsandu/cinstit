@@ -12,9 +12,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useOrdersList } from "@/features/admin-orders/context/OrdersListContext";
-import { orderStatusMap } from "@/features/admin-orders/constants";
-import { formatDateTime, formatMoney } from "@/features/admin-orders/utils";
-import type { AdminOrder } from "@/features/admin-orders/types";
+import { orderStatusMap } from "@/features/orders";
+import { formatDateTime, formatMoney } from "@/features/orders";
+import type { AdminOrder } from "@/features/orders";
 import { EmptyState } from "@/components/admin/EmptyState";
 import { adminGhostButtonClass } from "@/components/admin/admin-ui";
 

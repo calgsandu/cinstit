@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import type { Category } from "@/features/admin-categories/types";
+import type { Category } from "@/features/catalog/types";
 
 const FALLBACK_IMAGE = "/logoresized.png";
 

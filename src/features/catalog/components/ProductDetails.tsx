@@ -3,9 +3,12 @@
 import { useState, useTransition } from "react";
 import type { ReactNode } from "react";
 import { Heart, ShoppingCart, Zap } from "lucide-react";
-import type { ProductView } from "@/features/store/product-types";
-import { addToCartAction, toggleWishlistAction } from "@/features/store/actions/product";
-import QuickOrderDialog from "@/features/store/components/QuickOrderDialog";
+import type { ProductView } from "@/features/catalog/product-types";
+import {
+  addToCartAction,
+  toggleWishlistAction,
+} from "@/features/commerce/actions/product";
+import QuickOrderDialog from "@/features/catalog/components/QuickOrderDialog";
 
 interface ProductDetailsProps {
   product: ProductView;

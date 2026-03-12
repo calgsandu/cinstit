@@ -19,13 +19,13 @@ import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
 import {
   deliveryStatusMap,
   orderStatusMap,
-} from "@/features/admin-orders/constants";
-import { formatDateTime, formatMoney } from "@/features/admin-orders/utils";
+} from "@/features/orders";
+import { formatDateTime, formatMoney } from "@/features/orders";
 import type {
   AdminOrder,
   DeliveryStatus,
   OrderStatus,
-} from "@/features/admin-orders/types";
+} from "@/features/orders";
 import { InfoRow } from "@/components/admin/InfoRow";
 import { SummaryCard } from "@/components/admin/SummaryCard";
 import {

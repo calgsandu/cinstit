@@ -4,8 +4,8 @@ import {
   type CategoryAttributeDefinition,
   type CategoryPageInitialData,
   type CategoryProductCard,
-  getWishlistSnapshot,
-} from "@/features/store";
+} from "@/features/catalog";
+import { getWishlistSnapshot } from "@/features/commerce/server";
 import { db } from "@/lib/db";
 import {
   administrareStock,

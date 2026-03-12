@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import React from "react";
-import { SidemenuProvider } from "@/context/admin/SidemenuContext";
+import { SidemenuProvider } from "@/components/admin/SidemenuContext";
 import { AdminToastProvider } from "@/components/admin/AdminToastProvider";
 import { requireAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 

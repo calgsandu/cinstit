@@ -19,8 +19,8 @@ import type {
   Product,
   ProductVariant,
   VariantaDetalii,
-} from "@/features/admin-products/types";
-import { generateSlug } from "@/features/admin-products/utils";
+} from "@/features/catalog/types";
+import { generateSlug } from "@/lib/utils/slug";
 import { buildPaginationMeta, ensurePaginatedWindow } from "@/lib/pagination";
 import { parseOrThrow } from "@/lib/utils/normalizers";
 

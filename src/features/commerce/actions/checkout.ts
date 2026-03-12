@@ -3,7 +3,7 @@
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
-import { startCheckoutPayment } from "@/features/store/server/checkout";
+import { startCheckoutPayment } from "@/features/commerce/server/checkout";
 
 const checkoutMutationGuard = createAdminMutationGuard({
   scope: "checkout-start",

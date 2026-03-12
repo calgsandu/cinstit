@@ -2,12 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import type { CategoryAttributeDefinition } from "@/features/store/components/CategoryPageClient";
+import type { CategoryAttributeDefinition } from "@/features/catalog/components/CategoryPageClient";
 
 export interface Filters {
   priceRange: { min: number; max: number };
   brands: string[];
   subcategories: string[];
+  onlyNew: boolean;
+  onlyTop: boolean;
+  onlyDiscounted: boolean;
   attributeValues: Record<string, string[]>;
   attributeRanges: Record<string, { min: number; max: number }>;
 }
@@ -44,6 +47,7 @@ const FilterSidebar = ({
 }: FilterSidebarProps) => {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     price: true,
+    productState: true,
     subcategories: true,
     brand: true,
   });
@@ -89,6 +93,13 @@ const FilterSidebar = ({
     onFiltersChange({
       ...filters,
       subcategories: next,
+    });
+  };
+
+  const handleToggleFlag = (key: "onlyNew" | "onlyTop" | "onlyDiscounted") => {
+    onFiltersChange({
+      ...filters,
+      [key]: !filters[key],
     });
   };
 
@@ -223,6 +234,59 @@ const FilterSidebar = ({
                 className="w-full rounded-xl border border-cinstit-brown/10 bg-white px-3 py-2 text-cinstit-brown font-semibold focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25"
               />
             </div>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <button
+          onClick={() => toggleSection("productState")}
+          className="mb-3 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
+        >
+          <span>Tip produs</span>
+          {expandedSections.productState ? (
+            <ChevronUp className="h-5 w-5" />
+          ) : (
+            <ChevronDown className="h-5 w-5" />
+          )}
+        </button>
+        {expandedSections.productState && (
+          <div className="space-y-2 rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-3">
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl p-2 transition-colors hover:bg-cinstit-main/35">
+              <input
+                type="checkbox"
+                checked={filters.onlyNew}
+                onChange={() => handleToggleFlag("onlyNew")}
+                className="h-5 w-5 accent-cinstit-brown"
+              />
+              <span className="text-base font-semibold text-cinstit-brown">
+                Produse noi
+              </span>
+            </label>
+
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl p-2 transition-colors hover:bg-cinstit-main/35">
+              <input
+                type="checkbox"
+                checked={filters.onlyTop}
+                onChange={() => handleToggleFlag("onlyTop")}
+                className="h-5 w-5 accent-cinstit-brown"
+              />
+              <span className="text-base font-semibold text-cinstit-brown">
+                Produse top
+              </span>
+            </label>
+
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl p-2 transition-colors hover:bg-cinstit-main/35">
+              <input
+                type="checkbox"
+                checked={filters.onlyDiscounted}
+                onChange={() => handleToggleFlag("onlyDiscounted")}
+                className="h-5 w-5 accent-cinstit-brown"
+              />
+              <span className="text-base font-semibold text-cinstit-brown">
+                Produse la reducere
+              </span>
+            </label>
           </div>
         )}
       </div>
@@ -404,6 +468,9 @@ const FilterSidebar = ({
             priceRange: { min: minPrice, max: maxPrice },
             brands: [],
             subcategories: [],
+            onlyNew: false,
+            onlyTop: false,
+            onlyDiscounted: false,
             attributeValues: {},
             attributeRanges: {},
           })

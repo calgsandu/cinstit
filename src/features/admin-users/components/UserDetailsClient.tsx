@@ -21,9 +21,9 @@ import {
 } from "@/features/admin-users/constants";
 import { formatDate } from "@/features/admin-users/utils";
 import type { AdminUser } from "@/features/admin-users/types";
-import type { AdminOrder } from "@/features/admin-orders/types";
-import { orderStatusMap } from "@/features/admin-orders/constants";
-import { formatMoney } from "@/features/admin-orders/utils";
+import type { AdminOrder } from "@/features/orders";
+import { orderStatusMap } from "@/features/orders";
+import { formatMoney } from "@/features/orders";
 import { InfoRow } from "@/components/admin/InfoRow";
 import { SummaryCard } from "@/components/admin/SummaryCard";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";

@@ -4,8 +4,8 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ChevronRight, X, ChevronLeft, Store } from "lucide-react";
 import { createPortal } from "react-dom";
-import { useNavbar } from "@/features/store/context/NavbarContext";
-import type { Category } from "@/features/admin-categories/types";
+import { useNavbar } from "@/features/storefront/context/NavbarContext";
+import type { Category } from "@/features/catalog";
 
 const FALLBACK_IMAGE = "/logoresized.png";
 

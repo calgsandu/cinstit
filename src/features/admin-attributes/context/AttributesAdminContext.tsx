@@ -14,7 +14,7 @@ import type {
   AttributeAdminItem,
   AttributeAdminValue,
 } from "@/features/admin-attributes/types";
-import { generateSlug } from "@/features/admin-categories/utils";
+import { generateSlug } from "@/lib/utils/slug";
 import {
   hardDeleteAttributeAction,
   hardDeleteAttributeValueAction,

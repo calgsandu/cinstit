@@ -1,4 +1,4 @@
-import { CategoryPageLoadingSkeleton } from "@/features/store";
+import { CategoryPageLoadingSkeleton } from "@/features/catalog";
 
 export default function LoadingCategoryPage() {
   return <CategoryPageLoadingSkeleton />;

@@ -11,7 +11,7 @@ import {
 import {
   cleanupExpiredGuestCommerceState,
   touchGuestWishlistActivity,
-} from "@/features/store/server/guest-commerce-cleanup";
+} from "@/features/commerce/server/guest-commerce-cleanup";
 
 export type WishlistItemView = {
   variantId: number;

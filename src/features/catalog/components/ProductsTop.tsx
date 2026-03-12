@@ -7,10 +7,9 @@ import {
   produse,
   varianteProduse,
 } from "@/lib/db/schema";
-import type { HomeTopProduct } from "@/features/store/components/ProductCard";
-import ProductCard from "@/features/store/components/ProductCard";
+import { ProductCard, type HomeTopProduct } from "@/features/catalog";
+import { getWishlistSnapshot } from "@/features/commerce/server";
 import Link from "next/link";
-import { getWishlistSnapshot } from "@/features/store/server/wishlist";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 import ProductCarousel from "./ProductCarousel";
 

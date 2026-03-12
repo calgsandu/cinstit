@@ -8,8 +8,8 @@ import {
   clearCartAction,
   removeCartItemAction,
   setCartItemQuantityAction,
-} from "@/features/store/actions/cart";
-import type { CartSnapshot } from "@/features/store/server/cart";
+} from "@/features/commerce/actions/cart";
+import type { CartSnapshot } from "@/features/commerce/types";
 
 const formatPrice = (price: number) => {
   return price.toLocaleString("ro-RO").replace(/,/g, " ");

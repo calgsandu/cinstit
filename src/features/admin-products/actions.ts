@@ -19,7 +19,7 @@ import {
   softDeleteVariant,
   updateProductBasic,
   updateVariantMeta,
-} from "@/features/store/server/products";
+} from "@/features/catalog/server";
 import { assertProductCatalogCompliance } from "@/features/admin-products/server/product-compliance";
 import { parseOrThrow } from "@/lib/validations/admin-actions";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";

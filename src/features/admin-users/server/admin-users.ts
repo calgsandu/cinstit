@@ -17,7 +17,7 @@ import {
 import type {
   AdminOrder,
   OrderItem,
-} from "@/features/admin-orders/types";
+} from "@/features/orders";
 import type {
   AdminUser,
   CartItem,

@@ -7,7 +7,7 @@ import {
   saveAccountAddress,
   setDefaultAccountAddress,
   updateAccountProfile,
-} from "@/features/store/server/account";
+} from "@/features/account/server/account";
 
 const ensureAuthenticatedUserId = async () => {
   const userId = await getAuthenticatedUserId();

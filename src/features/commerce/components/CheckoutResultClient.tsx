@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react";
-import type { CheckoutResultData } from "@/features/store/server/checkout";
+import type { CheckoutResultData } from "@/features/commerce/types";
 
 const formatMoney = (value?: string | number | null, currency = "MDL") => {
   const numeric = Number(value ?? 0);

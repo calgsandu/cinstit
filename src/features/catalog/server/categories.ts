@@ -10,7 +10,7 @@ import {
   varianteProduseAtribute,
   valoriAtribute,
 } from "@/lib/db/schema";
-import type { Attribute, Category } from "@/features/admin-categories/types";
+import type { Attribute, Category } from "@/features/catalog/types";
 import { buildPaginationMeta, ensurePaginatedWindow } from "@/lib/pagination";
 import { parseOrThrow } from "@/lib/utils/normalizers";
 

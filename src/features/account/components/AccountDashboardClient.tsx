@@ -24,9 +24,9 @@ import {
   saveAccountAddressAction,
   setDefaultAccountAddressAction,
   updateAccountProfileAction,
-} from "@/features/store/actions/account";
+} from "@/features/account/actions/account";
 import { authClient } from "@/lib/auth-client";
-import type { AccountAddress, AccountData } from "@/features/store/server/account";
+import type { AccountAddress, AccountData } from "@/features/account/server/account";
 
 const ORDER_STATUS_META = {
   in_asteptare: { label: "In asteptare", className: "border-amber-300 bg-amber-50 text-amber-800" },

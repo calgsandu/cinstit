@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown, X } from "lucide-react";
-import type { CategoryAttributeDefinition } from "@/features/store/components/CategoryPageClient";
-import { type Filters } from "@/features/store/components/FilterSidebar";
+import type { CategoryAttributeDefinition } from "@/features/catalog/components/CategoryPageClient";
+import { type Filters } from "@/features/catalog/components/FilterSidebar";
 
 export type SortOption =
   | "recommended"
@@ -19,6 +19,8 @@ interface SortControlsProps {
   onRemoveFilter: (type: keyof Filters, value: string) => void;
   subcategoryLabels: Array<{ slug: string; label: string }>;
   attributes: CategoryAttributeDefinition[];
+  defaultMinPrice: number;
+  defaultMaxPrice: number;
 }
 
 const SortControls = ({
@@ -28,6 +30,8 @@ const SortControls = ({
   onRemoveFilter,
   subcategoryLabels,
   attributes,
+  defaultMinPrice,
+  defaultMaxPrice,
 }: SortControlsProps) => {
   const [showSortMenu, setShowSortMenu] = useState(false);
 
@@ -66,11 +70,15 @@ const SortControls = ({
 
   const activeAttributeRangesCount = Object.keys(filters.attributeRanges).length;
 
-  const hasPriceFilter = filters.priceRange.min > 0 || filters.priceRange.max < 999999;
+  const hasPriceFilter =
+    filters.priceRange.min !== defaultMinPrice || filters.priceRange.max !== defaultMaxPrice;
+  const activeProductFlagsCount =
+    Number(filters.onlyNew) + Number(filters.onlyTop) + Number(filters.onlyDiscounted);
 
   const activeFiltersCount =
     filters.brands.length +
     filters.subcategories.length +
+    activeProductFlagsCount +
     activeAttributeValuesCount +
     activeAttributeRangesCount +
     Number(hasPriceFilter);
@@ -149,6 +157,42 @@ const SortControls = ({
               </button>
             </div>
           ))}
+
+          {filters.onlyNew && (
+            <div className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
+              <span>Produse noi</span>
+              <button
+                onClick={() => onRemoveFilter("onlyNew", "")}
+                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {filters.onlyTop && (
+            <div className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
+              <span>Produse top</span>
+              <button
+                onClick={() => onRemoveFilter("onlyTop", "")}
+                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {filters.onlyDiscounted && (
+            <div className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
+              <span>La reducere</span>
+              <button
+                onClick={() => onRemoveFilter("onlyDiscounted", "")}
+                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
 
           {Object.entries(filters.attributeValues).flatMap(([attributeId, valueIds]) =>
             valueIds.map((valueId) => {

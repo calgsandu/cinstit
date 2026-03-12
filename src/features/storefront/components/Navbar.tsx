@@ -2,12 +2,11 @@ import Link from "next/link";
 import { Heart, ShoppingCart } from "lucide-react";
 import NavbarCategorySidebar from "./NavbarCategorySidebar";
 import Logo from "@/components/Logo";
-import SearchInput from "./SearchInput";
+import { SearchInput } from "@/features/catalog";
+import { getCategoriesPageData } from "@/features/catalog/server";
+import { getCartSnapshot, getWishlistSnapshot } from "@/features/commerce/server";
 import MobileElements, { AccountButton } from "./MobileElements";
-import { NavbarProvider } from "@/features/store/context/NavbarContext";
-import { getCategoriesPageData } from "@/features/store/server/categories";
-import { getWishlistSnapshot } from "@/features/store/server/wishlist";
-import { getCartSnapshot } from "@/features/store/server/cart";
+import { NavbarProvider } from "@/features/storefront/context/NavbarContext";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 async function Navbar() {

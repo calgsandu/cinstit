@@ -1,44 +1,64 @@
 export default function CategoryPageLoadingSkeleton() {
   return (
-    <div className="min-h-screen bg-cinstit-main">
-      <div className="max-w-[1750px] mx-auto px-4 sm:px-6 py-6 sm:py-8 animate-pulse">
-        <div className="h-6 w-72 rounded bg-cinstit-brown/20 mb-6" />
-        <div className="h-14 w-80 rounded bg-cinstit-brown/20 mb-8" />
+    <div className="relative min-h-screen overflow-hidden bg-cinstit-secondary">
+      <div className="pointer-events-none absolute left-[5%] top-[14rem] h-14 w-14 rounded-full border-[8px] border-cinstit-main/20" />
+      <div className="pointer-events-none absolute right-[7%] top-[20rem] h-4 w-16 rounded-full bg-cinstit-red/20" />
+      <div className="pattern-confetti pointer-events-none absolute left-[8%] bottom-[18rem] h-16 w-16 rounded-[1.25rem] opacity-35" />
+      <div className="pointer-events-none absolute right-[10%] bottom-[14rem] h-4 w-4 rounded-full bg-cinstit-blue/24" />
 
-        <div className="flex flex-col lg:flex-row gap-6">
-          <aside className="lg:w-80 flex-shrink-0">
-            <div className="rounded-3xl p-6 space-y-4 border-2 border-cinstit-browndeschis bg-cinstit-secondary">
-              <div className="h-8 w-32 rounded bg-cinstit-brown/20" />
-              <div className="h-20 rounded-xl bg-cinstit-brown/10" />
-              <div className="h-8 w-28 rounded bg-cinstit-brown/20" />
-              <div className="space-y-2">
-                <div className="h-6 rounded bg-cinstit-brown/10" />
-                <div className="h-6 rounded bg-cinstit-brown/10" />
-                <div className="h-6 rounded bg-cinstit-brown/10" />
+      <section className="relative overflow-hidden border-b border-cinstit-brown/8 bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
+        <div className="site-container animate-pulse py-8 sm:py-10 md:py-12">
+          <div className="mb-5 h-5 w-56 rounded-full bg-cinstit-brown/12 sm:h-6 sm:w-72" />
+          <div className="space-y-3">
+            <div className="h-12 w-52 rounded-full bg-white/80 shadow-[0_18px_35px_-28px_rgba(78,31,0,0.55)] sm:h-14 sm:w-72" />
+            <div className="h-5 w-full max-w-[36rem] rounded-full bg-cinstit-brown/10 sm:h-6" />
+          </div>
+        </div>
+      </section>
+
+      <div className="site-container animate-pulse py-10 md:py-14">
+        <div className="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)] xl:gap-8">
+          <aside className="space-y-4">
+            <div className="rounded-[1.9rem] border border-cinstit-brown/8 bg-white/65 p-5">
+              <div className="h-4 w-24 rounded-full bg-cinstit-brown/12" />
+              <div className="mt-5 h-12 rounded-[1rem] bg-cinstit-secondary/90" />
+              <div className="mt-6 h-4 w-28 rounded-full bg-cinstit-brown/12" />
+              <div className="mt-3 space-y-3">
+                <div className="h-4 rounded-full bg-cinstit-brown/10" />
+                <div className="h-4 rounded-full bg-cinstit-brown/10" />
+                <div className="h-4 w-5/6 rounded-full bg-cinstit-brown/10" />
               </div>
-              <div className="h-8 w-28 rounded bg-cinstit-brown/20" />
-              <div className="space-y-2">
-                <div className="h-6 rounded bg-cinstit-brown/10" />
-                <div className="h-6 rounded bg-cinstit-brown/10" />
+              <div className="mt-6 h-4 w-24 rounded-full bg-cinstit-brown/12" />
+              <div className="mt-3 space-y-3">
+                <div className="h-4 rounded-full bg-cinstit-brown/10" />
+                <div className="h-4 w-4/5 rounded-full bg-cinstit-brown/10" />
               </div>
             </div>
           </aside>
 
-          <main className="flex-1">
-            <div className="h-12 w-56 rounded-2xl bg-cinstit-secondary border-2 border-cinstit-browndeschis mb-6" />
-            <div className="h-6 w-44 rounded bg-cinstit-brown/20 mb-6" />
+          <main className="space-y-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div className="h-11 w-48 rounded-full bg-white/80 shadow-[0_18px_35px_-28px_rgba(78,31,0,0.55)]" />
+              <div className="h-11 w-40 rounded-full bg-white/70" />
+            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-              {Array.from({ length: 8 }).map((_, index) => (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, index) => (
                 <div
                   key={index}
-                  className="w-full max-w-[300px] min-w-[220px] h-[420px] rounded-3xl border-2 border-cinstit-browndeschis bg-cinstit-secondary p-4"
+                  className="rounded-[1.5rem] bg-white p-5 shadow-[0_24px_50px_-32px_rgba(78,31,0,0.45)]"
                 >
-                  <div className="h-52 rounded-2xl bg-cinstit-brown/10 mb-4" />
-                  <div className="h-6 rounded bg-cinstit-brown/20 mb-2" />
-                  <div className="h-6 w-3/4 rounded bg-cinstit-brown/20 mb-6" />
-                  <div className="h-10 w-1/2 mx-auto rounded bg-cinstit-brown/20 mb-5" />
-                  <div className="h-10 rounded-full bg-cinstit-brown/20" />
+                  <div className="mb-5 h-[228px] rounded-[1.35rem] bg-cinstit-secondary" />
+                  <div className="space-y-3 px-1">
+                    <div className="h-5 rounded-full bg-cinstit-brown/12" />
+                    <div className="h-5 w-3/4 rounded-full bg-cinstit-brown/12" />
+                    <div className="h-8 w-28 rounded-full bg-cinstit-brown/16" />
+                  </div>
+                  <div className="mt-6 flex items-center gap-2">
+                    <div className="h-12 flex-1 rounded-full bg-cinstit-brown/16" />
+                    <div className="h-12 w-12 rounded-full bg-cinstit-main/22" />
+                    <div className="h-12 w-12 rounded-full bg-cinstit-secondary" />
+                  </div>
                 </div>
               ))}
             </div>

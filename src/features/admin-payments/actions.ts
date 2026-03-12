@@ -8,7 +8,7 @@ import {
   sendMaibOperationalAlerts,
 } from "@/lib/payments/maib-operations";
 import { getAdminPaymentOperationsData } from "@/features/admin-payments/server/admin-payment-operations";
-import { runPendingPaymentsReconciliation } from "@/features/store/server/checkout";
+import { runPendingPaymentsReconciliation } from "@/features/commerce/server";
 import { requireAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 
 const paymentsOpsPath = "/dashboard/plati";

@@ -1,5 +1,5 @@
-import { CategoryPageLoadingSkeleton } from "@/features/store";
+import { WishlistPageLoadingSkeleton } from "@/features/commerce";
 
 export default function LoadingWishlistPage() {
-  return <CategoryPageLoadingSkeleton />;
+  return <WishlistPageLoadingSkeleton />;
 }

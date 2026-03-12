@@ -13,9 +13,15 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             {
-              group: ["@/features/*/*"],
+              group: [
+                "@/features/*/actions/**",
+                "@/features/*/components/**",
+                "@/features/*/context/**",
+                "@/features/*/hooks/**",
+                "@/features/*/server/**",
+              ],
               message:
-                "Import from a feature entrypoint (`@/features/<feature>`) instead of feature internals.",
+                "Import from a feature entrypoint (`@/features/<feature>` or `@/features/<feature>/<entrypoint>`) instead of feature internals.",
             },
           ],
         },
@@ -33,6 +39,23 @@ const eslintConfig = defineConfig([
               group: ["@/app/**"],
               message:
                 "Feature code should not depend on route files inside `src/app`.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/components/**/*.{ts,tsx}", "src/context/**/*.{ts,tsx}", "src/lib/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/features/**"],
+              message:
+                "Shared layers (`components`, `context`, `lib`) must stay independent from feature code.",
             },
           ],
         },

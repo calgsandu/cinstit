@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { redirect } from "next/navigation";
-import { CheckoutPageClient, getCheckoutPageData } from "@/features/store";
+import { CheckoutPageClient } from "@/features/commerce";
+import { getCheckoutPageData } from "@/features/commerce/server";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
 

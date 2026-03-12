@@ -6,7 +6,7 @@ import {
   getWishlistSnapshot,
   removeWishlistItem,
   type WishlistSnapshot,
-} from "@/features/store/server/wishlist";
+} from "@/features/commerce/server/wishlist";
 import { getEffectiveUserId } from "@/lib/server/user-context";
 
 export const getWishlistAction = async (): Promise<WishlistSnapshot> => {

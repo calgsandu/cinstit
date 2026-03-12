@@ -1,22 +1,10 @@
-export type OrderStatus =
-  | "in_asteptare"
-  | "platita"
-  | "in_livrare"
-  | "finalizata"
-  | "anulata"
-  | "in_retur";
+import type {
+  DeliveryStatus,
+  OrderStatus,
+  PaymentStatus,
+} from "@/lib/types/orders";
 
-export type PaymentStatus =
-  | "initiata"
-  | "in_asteptare"
-  | "procesare"
-  | "autorizata"
-  | "reusita"
-  | "esuat"
-  | "expirata"
-  | "rambursata"
-  | "suspecta";
-export type DeliveryStatus = "pregatire" | "expediata" | "livrata" | "retur";
+export type { DeliveryStatus, OrderStatus, PaymentStatus };
 
 export type OrderItem = {
   id: number;

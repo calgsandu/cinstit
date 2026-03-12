@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { cosuri, dorinte, dorinteItems, itemeCos } from "@/lib/db/schema";
-import { isGuestCommerceUser } from "@/features/store/server/guest-commerce-cleanup";
+import { isGuestCommerceUser } from "@/features/commerce/server/guest-commerce-cleanup";
 
 const getOrCreateCartId = async (userId: string) => {
   const [existing] = await db

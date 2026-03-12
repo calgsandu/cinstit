@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { mergeGuestCommerceIntoAuthenticatedUser } from "@/features/store/server/guest-commerce-merge";
+import { mergeGuestCommerceIntoAuthenticatedUser } from "@/features/commerce/server/guest-commerce-merge";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import {
   clearCartUserId,

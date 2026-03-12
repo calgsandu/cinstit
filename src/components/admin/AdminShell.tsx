@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { useSidemenu } from "@/context/admin/SidemenuContext";
+import { useSidemenu } from "@/components/admin/SidemenuContext";
 import Sidemenu from "@/components/admin/Sidemenu";
 
 type AdminGridProps = {

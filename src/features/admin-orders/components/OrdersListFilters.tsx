@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useOrdersList } from "@/features/admin-orders/context/OrdersListContext";
-import type { DateFilter, StatusFilter } from "@/features/admin-orders/types";
+import type { DateFilter, StatusFilter } from "@/features/orders";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { useUrlQueryParamSync } from "@/lib/hooks/useUrlQueryParamSync";
 

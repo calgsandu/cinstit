@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { ProductView } from "@/features/store/product-types";
-import ProductDetails from "@/features/store/components/ProductDetails";
-import ProductSpecifications from "@/features/store/components/ProductSpecifications";
+import type { ProductView } from "@/features/catalog/product-types";
+import ProductDetails from "@/features/catalog/components/ProductDetails";
+import ProductSpecifications from "@/features/catalog/components/ProductSpecifications";
 
 type Props = {
   product: ProductView;

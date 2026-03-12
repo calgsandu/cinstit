@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { OrderStatus, PaymentStatus } from "@/features/admin-orders/types";
+import type { OrderStatus, PaymentStatus } from "@/lib/types/orders";
 
 export const toIso = (value?: string | Date | null) => {
   if (!value) return new Date().toISOString();

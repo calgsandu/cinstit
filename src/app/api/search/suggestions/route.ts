@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { searchProductSuggestions } from "@/features/store";
+import { searchProductSuggestions } from "@/features/catalog/server";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);

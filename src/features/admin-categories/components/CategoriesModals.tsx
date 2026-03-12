@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { uploadImageFile } from "@/lib/client/upload-image";
 import { useCategories } from "@/features/admin-categories/context/CategoriesContext";
-import { generateSlug } from "@/features/admin-categories/utils";
+import { generateSlug } from "@/lib/utils/slug";
 import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 
 type CategoriesModalsProps = {

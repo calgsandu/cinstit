@@ -3,9 +3,9 @@ import {
   ProductContent,
   ProductNotFound,
   type ProductView,
-  getVariantDetailsById,
-  getWishlistSnapshot,
-} from "@/features/store";
+} from "@/features/catalog";
+import { getVariantDetailsById } from "@/features/catalog/server";
+import { getWishlistSnapshot } from "@/features/commerce/server";
 import { db } from "@/lib/db";
 import {
   atribute,
