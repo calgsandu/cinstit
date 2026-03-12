@@ -6,7 +6,7 @@ import {
   sendMaibOperationalAlerts,
 } from "@/lib/payments/maib-operations";
 import { constantTimeEquals } from "@/lib/security/constant-time";
-import { getAdminPaymentOperationsData } from "@/lib/services/admin-payment-operations";
+import { getAdminPaymentOperationsData } from "@/features/admin-payments";
 
 export const dynamic = "force-dynamic";
 

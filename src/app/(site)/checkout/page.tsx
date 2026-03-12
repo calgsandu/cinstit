@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { redirect } from "next/navigation";
-import CheckoutPageClient from "@/components/CheckoutPageClient";
+import { CheckoutPageClient, getCheckoutPageData } from "@/features/store";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
-import { getCheckoutPageData } from "@/lib/services/checkout";
 
 export default async function CheckoutPage() {
   const [checkoutOwnerId, authUserId] = await Promise.all([

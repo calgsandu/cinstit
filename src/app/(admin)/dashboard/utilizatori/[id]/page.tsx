@@ -1,8 +1,10 @@
 import { Suspense } from "react";
-import { UserDetailsClient } from "@/components/admin/users/components/UserDetailsClient";
+import {
+  UserDetailsClient,
+  getAdminUserDetailsData,
+} from "@/features/admin-users";
 import { AdminRouteLoading } from "@/components/admin/AdminRouteLoading";
 import { notFound } from "next/navigation";
-import { getAdminUserDetailsData } from "@/lib/services/admin-users";
 
 type UserDetailsPageProps = {
   params: Promise<{ id: string }>;

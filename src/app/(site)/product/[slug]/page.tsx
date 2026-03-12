@@ -1,7 +1,11 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
-import ProductContent from "@/components/ProductContent";
-import ProductNotFound from "@/components/ProductNotFound";
-import type { ProductView } from "@/components/product-types";
+import {
+  ProductContent,
+  ProductNotFound,
+  type ProductView,
+  getVariantDetailsById,
+  getWishlistSnapshot,
+} from "@/features/store";
 import { db } from "@/lib/db";
 import {
   atribute,
@@ -14,8 +18,6 @@ import {
   varianteProduse,
   varianteProduseAtribute,
 } from "@/lib/db/schema";
-import { getVariantDetailsById } from "@/lib/services/products";
-import { getWishlistSnapshot } from "@/lib/services/wishlist";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 type PageProps = {

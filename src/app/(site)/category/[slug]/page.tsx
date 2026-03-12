@@ -1,9 +1,11 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
-import CategoryPageClient, {
+import {
+  CategoryPageClient,
   type CategoryAttributeDefinition,
   type CategoryPageInitialData,
   type CategoryProductCard,
-} from "@/components/CategoryPageClient";
+  getWishlistSnapshot,
+} from "@/features/store";
 import { db } from "@/lib/db";
 import {
   administrareStock,
@@ -19,7 +21,6 @@ import {
   varianteProduse,
   varianteProduseAtribute,
 } from "@/lib/db/schema";
-import { getWishlistSnapshot } from "@/lib/services/wishlist";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 type PageProps = {

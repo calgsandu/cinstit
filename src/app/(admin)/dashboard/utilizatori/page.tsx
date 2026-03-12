@@ -1,8 +1,10 @@
-import { UsersListProvider } from "@/context/admin/UsersListContext";
-import { UsersListShell } from "@/components/admin/users/components/UsersListShell";
+import {
+  UsersListProvider,
+  UsersListShell,
+  getAdminUsersPageDataPaginated,
+  type RoleFilter,
+} from "@/features/admin-users";
 import { ADMIN_PAGE_SIZE, parsePageParam } from "@/lib/pagination";
-import { getAdminUsersPageDataPaginated } from "@/lib/services/admin-users";
-import type { RoleFilter } from "@/components/admin/users/types";
 
 type AdminUsersPageProps = {
   searchParams?: Promise<{ page?: string; q?: string; role?: string }>;

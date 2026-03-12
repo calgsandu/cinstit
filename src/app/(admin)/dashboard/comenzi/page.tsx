@@ -1,11 +1,11 @@
-import { OrdersListProvider } from "@/context/admin/OrdersListContext";
-import { OrdersListShell } from "@/components/admin/orders/components/OrdersListShell";
+import {
+  OrdersListProvider,
+  OrdersListShell,
+  getAdminOrdersPageData,
+  type DateFilter,
+  type StatusFilter,
+} from "@/features/admin-orders";
 import { ADMIN_PAGE_SIZE, parsePageParam } from "@/lib/pagination";
-import { getAdminOrdersPageData } from "@/lib/services/admin-orders";
-import type {
-  DateFilter,
-  StatusFilter,
-} from "@/components/admin/orders/types";
 
 type AdminOrdersPageProps = {
   searchParams?: Promise<{

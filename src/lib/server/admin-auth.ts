@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getNeonUserById } from "@/lib/services/neon-auth-users";
+import { getNeonUserById } from "@/lib/server/neon-auth-users";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 
 export const getAuthenticatedAdminUser = async () => {

@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
-import { AccountDashboardClient } from "@/components/AccountDashboardClient";
+import { AccountDashboardClient, getAccountData } from "@/features/store";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
-import { getAccountData } from "@/lib/services/account";
 
 export default async function AccountPage() {
   const userId = await getAuthenticatedUserId();

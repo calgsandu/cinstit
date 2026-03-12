@@ -1,7 +1,9 @@
-import { AttributesAdminProvider } from "@/context/admin/AttributesAdminContext";
-import { AttributesAdminShell } from "@/components/admin/attributes/components/AttributesAdminShell";
+import {
+  AttributesAdminProvider,
+  AttributesAdminShell,
+  getAttributesAdminDataPaginated,
+} from "@/features/admin-attributes";
 import { ADMIN_PAGE_SIZE, parsePageParam } from "@/lib/pagination";
-import { getAttributesAdminDataPaginated } from "@/lib/services/attributes";
 
 type AttributesAdminPageProps = {
   searchParams?: Promise<{ page?: string }>;

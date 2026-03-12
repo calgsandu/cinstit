@@ -1,7 +1,9 @@
-import { CategoriesProvider } from "@/context/admin/CategoriesContext";
-import { CategoriesShell } from "@/components/admin/categories/components/CategoriesShell";
+import {
+  CategoriesProvider,
+  CategoriesShell,
+  getCategoriesPageDataPaginated,
+} from "@/features/admin-categories";
 import { ADMIN_PAGE_SIZE, parsePageParam } from "@/lib/pagination";
-import { getCategoriesPageDataPaginated } from "@/lib/services/categories";
 
 type CategoriesPageProps = {
   searchParams?: Promise<{ page?: string }>;

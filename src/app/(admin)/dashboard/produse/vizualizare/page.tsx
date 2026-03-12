@@ -1,6 +1,8 @@
-import { ProductsListClient } from "@/components/admin/products/components/ProductsListClient";
+import {
+  ProductsListClient,
+  getProductsListPageData,
+} from "@/features/admin-products";
 import { ADMIN_PAGE_SIZE, parsePageParam } from "@/lib/pagination";
-import { getProductsListPageData } from "@/lib/services/products";
 
 type ProductsPageProps = {
   searchParams?: Promise<{ page?: string }>;

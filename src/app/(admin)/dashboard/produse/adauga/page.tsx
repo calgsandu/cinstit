@@ -1,7 +1,9 @@
 import { Suspense } from "react";
-import { AddProductWizardClient } from "@/components/admin/products/add/components/AddProductWizardClient";
+import {
+  AddProductWizardClient,
+  getAddProductWizardData,
+} from "@/features/admin-products";
 import { AdminRouteLoading } from "@/components/admin/AdminRouteLoading";
-import { getAddProductWizardData } from "@/lib/services/products";
 
 export const dynamic = "force-dynamic";
 

@@ -1,5 +1,7 @@
-import { PaymentOperationsDashboard } from "@/components/admin/payments/PaymentOperationsDashboard";
-import { getAdminPaymentOperationsData } from "@/lib/services/admin-payment-operations";
+import {
+  PaymentOperationsDashboard,
+  getAdminPaymentOperationsData,
+} from "@/features/admin-payments";
 
 export default async function AdminPaymentsOperationsPage() {
   const data = await getAdminPaymentOperationsData();

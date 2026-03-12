@@ -1,6 +1,8 @@
-import { OrderDetailsClient } from "@/components/admin/orders/components/OrderDetailsClient";
+import {
+  OrderDetailsClient,
+  getAdminOrderDetailsData,
+} from "@/features/admin-orders";
 import { notFound } from "next/navigation";
-import { getAdminOrderDetailsData } from "@/lib/services/admin-orders";
 
 type OrderDetailsPageProps = {
   params: Promise<{ id: string }>;

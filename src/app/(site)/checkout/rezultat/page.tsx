@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import CheckoutResultClient from "@/components/CheckoutResultClient";
+import {
+  CheckoutResultClient,
+  getCheckoutResultData,
+} from "@/features/store";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
-import { getCheckoutResultData } from "@/lib/services/checkout";
 
 type CheckoutResultPageProps = {
   searchParams: Promise<{

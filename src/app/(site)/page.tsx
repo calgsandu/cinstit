@@ -1,7 +1,4 @@
-import Categories from "@/components/Categories";
-import Hero from "@/components/Hero";
-import Newsletter from "@/components/Newsletter";
-import ProductsTop from "@/components/ProductsTop";
+import { Categories, Hero, Newsletter, ProductsTop } from "@/features/store";
 
 export default async function Home() {
   return (

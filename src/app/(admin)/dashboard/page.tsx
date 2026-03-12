@@ -5,8 +5,8 @@ import {
   DashboardGraphsSkeleton,
   DashboardStatsCards,
   DashboardStatsCardsSkeleton,
-} from "@/components/admin/dashboard/components/DashboardClient";
-import { getAdminDashboardData } from "@/lib/services/admin-dashboard";
+  getAdminDashboardData,
+} from "@/features/admin-dashboard";
 
 async function DashboardGraphsSection() {
   const dashboardData = await getAdminDashboardData();

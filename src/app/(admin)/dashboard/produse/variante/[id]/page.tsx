@@ -1,5 +1,8 @@
-import { VariantDetailsClient } from "@/components/admin/products/components/VariantDetailsClient";
-import { getVariantAttributeOptions, getVariantDetailsById } from "@/lib/services/products";
+import {
+  VariantDetailsClient,
+  getVariantAttributeOptions,
+  getVariantDetailsById,
+} from "@/features/admin-products";
 import { notFound } from "next/navigation";
 
 type VariantPageProps = {

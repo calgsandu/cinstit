@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Footer from "@/components/Footer";
-import Navbar from "@/components/Navbar";
+import { Navbar } from "@/features/store";
 import { companyProfile } from "@/lib/site/compliance";
 
 export const dynamic = "force-dynamic";

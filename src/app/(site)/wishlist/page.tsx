@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import WishlistPageClient from "@/components/WishlistPageClient";
-import { getWishlistSnapshot } from "@/lib/services/wishlist";
+import { WishlistPageClient, getWishlistSnapshot } from "@/features/store";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 export default async function WishlistPage() {
