@@ -13,6 +13,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  CategoryIconGlyph,
+  getCategoryIconLabel,
+} from "@/lib/icons/category-icons";
 import type {
   Category,
   Subcategory,
@@ -111,7 +115,7 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
                   : "text-gray-600",
             )}
           >
-            /{category.slug} • {category.icon || "📁"}
+            /{category.slug} • {getCategoryIconLabel(category.icon)}
           </p>
 
           <div className="flex items-center gap-3 md:gap-4 min-w-0">
@@ -137,7 +141,10 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
                   className="object-cover object-center"
                 />
               ) : (
-                category.icon || "📁"
+                <CategoryIconGlyph
+                  icon={category.icon}
+                  className="h-7 w-7 md:h-8 md:w-8"
+                />
               )}
             </div>
 

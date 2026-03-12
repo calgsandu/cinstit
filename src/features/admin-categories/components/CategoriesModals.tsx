@@ -17,6 +17,11 @@ import { uploadImageFile } from "@/lib/client/upload-image";
 import { useCategories } from "@/features/admin-categories/context/CategoriesContext";
 import { generateSlug } from "@/lib/utils/slug";
 import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
+import {
+  CategoryIconGlyph,
+  extractLucideIconKeyFromDataUrl,
+  getCategoryIconLabel,
+} from "@/lib/icons/category-icons";
 
 type CategoriesModalsProps = {
   titleClassName: string;
@@ -200,20 +205,46 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                     titleClassName,
                   )}
                 >
-                  Icon (Emoji)
+                  Icon (Lucide)
                 </label>
-                <input
-                  type="text"
-                  value={categoryForm.icon}
-                  onChange={(event) =>
-                    setCategoryForm((prev) => ({
-                      ...prev,
-                      icon: event.target.value,
-                    }))
-                  }
-                  placeholder="ex: 📱"
-                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
-                />
+                <div className="rounded-2xl border border-cinstit-brown/20 bg-cinstit-highlight/30 p-3">
+                  <div className="mb-3 flex items-center gap-3 rounded-xl border border-cinstit-brown/15 bg-white px-4 py-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cinstit-main/20 text-cinstit-brown">
+                      <CategoryIconGlyph
+                        icon={categoryForm.icon}
+                        className="h-6 w-6"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-cinstit-brown">
+                        {getCategoryIconLabel(categoryForm.icon)}
+                      </p>
+                      <p className="text-xs text-cinstit-brown/60">
+                        Lipeste un `data:image/svg+xml;base64,...` generat dintr-un icon Lucide.
+                      </p>
+                    </div>
+                  </div>
+
+                  <textarea
+                    value={categoryForm.icon}
+                    onChange={(event) =>
+                      setCategoryForm((prev) => ({
+                        ...prev,
+                        icon: event.target.value,
+                      }))
+                    }
+                    rows={4}
+                    placeholder="data:image/svg+xml;base64,PHN2ZyB4bWxucz0i..."
+                    className="w-full resize-y rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3 font-mono text-sm text-cinstit-brown placeholder:text-cinstit-brown/35 focus:outline-none focus:border-cinstit-brown transition-colors"
+                  />
+                  <p className="mt-2 text-xs text-cinstit-brown/65">
+                    {extractLucideIconKeyFromDataUrl(categoryForm.icon)
+                      ? `Icon detectat: ${extractLucideIconKeyFromDataUrl(categoryForm.icon)}`
+                      : categoryForm.icon.trim()
+                        ? "Nu s-a detectat un icon Lucide valid in SVG-ul introdus."
+                        : "La salvare, data URL-ul este convertit automat in cheia Lucide."}
+                  </p>
+                </div>
               </div>
 
               <div>

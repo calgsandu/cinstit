@@ -15,6 +15,7 @@ import {
   saveSubcategoryAction,
   saveSubcategoryAttributesAction,
 } from "@/features/admin-categories/actions";
+import { normalizeCategoryIconKey } from "@/lib/icons/category-icons";
 import type {
   CategoriesPendingAction,
   CategoryFormState,
@@ -159,6 +160,15 @@ export function useCategoryActions({
     if (!categoryForm.name.trim()) return;
 
     void (async () => {
+      const normalizedIcon = normalizeCategoryIconKey(categoryForm.icon);
+
+      if (categoryForm.icon.trim() && !normalizedIcon) {
+        toast.error(
+          "Iconita trebuie sa fie un data URL SVG Lucide valid sau o cheie Lucide valida.",
+        );
+        return;
+      }
+
       const saved = await runWithPendingGuard("saveCategory", () =>
         toast
           .promise(
@@ -166,7 +176,7 @@ export function useCategoryActions({
               id: editMode?.type === "category" ? editMode.id : undefined,
               name: categoryForm.name,
               slug: categoryForm.slug,
-              icon: categoryForm.icon,
+              icon: normalizedIcon,
               image: categoryForm.image,
               metaTitle: categoryForm.metaTitle,
               metaDescription: categoryForm.metaDescription,

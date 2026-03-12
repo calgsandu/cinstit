@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isLucideCategoryIconValue } from "@/lib/icons/category-icons";
 export { parseOrThrow } from "@/lib/utils/normalizers";
 
 const slugSchema = z
@@ -21,6 +22,16 @@ const optionalLongTextSchema = z
   .max(500, "Camp prea lung.")
   .optional()
   .transform((value) => (value && value.length > 0 ? value : undefined));
+
+const optionalCategoryIconSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value && value.length > 0 ? value : undefined))
+  .refine(
+    (value) => !value || isLucideCategoryIconValue(value),
+    "Iconita trebuie sa fie o cheie Lucide valida sau un data URL SVG Lucide valid.",
+  );
 
 const optionalMetaTitleSchema = z
   .string()
@@ -65,7 +76,7 @@ export const categorySaveSchema = z.object({
   id: positiveIdStringSchema.optional(),
   name: requiredNameSchema,
   slug: slugSchema,
-  icon: optionalLongTextSchema,
+  icon: optionalCategoryIconSchema,
   image: optionalUrlSchema,
   metaTitle: optionalMetaTitleSchema,
   metaDescription: optionalLongTextSchema,

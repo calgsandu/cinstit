@@ -13,6 +13,8 @@ import Link from "next/link";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 import ProductCarousel from "./ProductCarousel";
 
+const TOP_PRODUCTS_LIMIT = 8;
+
 const parseNumeric = (value: string | number) => {
   if (typeof value === "number") return value;
   const parsed = Number(value);
@@ -97,7 +99,7 @@ const getTopProducts = async (): Promise<HomeTopProduct[]> => {
       ),
     )
     .orderBy(desc(varianteProduse.createdAt))
-    .limit(12);
+    .limit(TOP_PRODUCTS_LIMIT * 3);
 
   if (variantRows.length === 0) return [];
 
@@ -160,6 +162,7 @@ const getTopProducts = async (): Promise<HomeTopProduct[]> => {
 
   return variantRows
     .filter((item) => (latestStockByVariant.get(item.id) ?? 0) > 0)
+    .slice(0, TOP_PRODUCTS_LIMIT)
     .map((item) => {
       const priceSnapshot = getPriceSnapshot(pricesByVariant.get(item.id) ?? []);
       return {

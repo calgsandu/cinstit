@@ -32,6 +32,7 @@ import {
 } from "@/features/admin-categories/context/categories-shared";
 import { usePendingActionGuard } from "@/lib/hooks/usePendingActionGuard";
 import { useToggleList } from "@/lib/hooks/useToggleList";
+import { normalizeCategoryIconKey } from "@/lib/icons/category-icons";
 
 type CategoriesContextValue = {
   searchTerm: string;
@@ -196,7 +197,7 @@ export function CategoriesProvider({
     setCategoryForm({
       name: category.name,
       slug: category.slug,
-      icon: category.icon || "",
+      icon: normalizeCategoryIconKey(category.icon) ?? "",
       image: category.image || "",
       metaTitle: category.metaTitle || "",
       metaDescription: category.metaDescription || "",

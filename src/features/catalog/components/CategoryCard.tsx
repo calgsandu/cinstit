@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Category } from "@/features/catalog/types";
+import { CategoryIconGlyph } from "@/lib/icons/category-icons";
 
 const FALLBACK_IMAGE = "/logoresized.png";
 
@@ -74,11 +75,10 @@ const resolveImageSrc = (value: string) => {
   return null;
 };
 
-type DisplayMode = "image" | "icon-image" | "icon-text" | "logo";
+type DisplayMode = "image" | "icon" | "logo";
 
 const CategoryCard = ({ category }: { category: Category }) => {
   const imageRaw = category.image?.trim();
-  const iconRaw = category.icon?.trim();
 
   const imageSrc = useMemo(() => {
     if (!imageRaw) return null;
@@ -86,35 +86,19 @@ const CategoryCard = ({ category }: { category: Category }) => {
     return resolveImageSrc(imageRaw);
   }, [imageRaw]);
 
-  const iconImageSrc = useMemo(() => {
-    if (!iconRaw) return null;
-    if (!looksLikeImageSource(iconRaw)) return null;
-    return resolveImageSrc(iconRaw);
-  }, [iconRaw]);
-
-  const iconText = useMemo(() => {
-    if (!iconRaw) return null;
-    if (iconImageSrc) return null;
-    return normalizeDbImageValue(iconRaw);
-  }, [iconRaw, iconImageSrc]);
-
   const [mode, setMode] = useState<DisplayMode>(() => {
     if (imageSrc) return "image";
-    if (iconImageSrc) return "icon-image";
-    if (iconText) return "icon-text";
+    if (category.icon?.trim()) return "icon";
     return "logo";
   });
 
   const onImageError = () => {
     if (mode === "image") {
-      if (iconImageSrc) setMode("icon-image");
-      else if (iconText) setMode("icon-text");
+      if (category.icon?.trim()) setMode("icon");
       else setMode("logo");
       return;
     }
-    if (mode === "icon-image") {
-      setMode("logo");
-    }
+    setMode("logo");
   };
 
   return (
@@ -122,18 +106,19 @@ const CategoryCard = ({ category }: { category: Category }) => {
       <div className="flex h-full min-h-[240px] w-full flex-col justify-between rounded-[1.5rem] bg-white p-6 shadow-[0_24px_50px_-34px_rgba(78,31,0,0.45)] transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_30px_58px_-28px_rgba(78,31,0,0.48)]">
         <div className="flex flex-1 items-center justify-center rounded-[1.25rem] bg-cinstit-secondary p-6 transition-colors duration-300 group-hover:bg-cinstit-main/10">
           <div className="relative h-28 w-28 sm:h-32 sm:w-32">
-            {mode === "icon-text" ? (
-              <span className="flex h-full w-full items-center justify-center text-5xl leading-none sm:text-6xl">
-                {iconText}
-              </span>
+            {mode === "icon" ? (
+              <div className="flex h-full w-full items-center justify-center rounded-[1.25rem] bg-white/55 text-cinstit-brown shadow-[0_18px_34px_-28px_rgba(78,31,0,0.55)]">
+                <CategoryIconGlyph
+                  icon={category.icon}
+                  className="h-16 w-16 sm:h-20 sm:w-20"
+                />
+              </div>
             ) : (
               <img
                 src={
                   mode === "image"
                     ? (imageSrc ?? FALLBACK_IMAGE)
-                    : mode === "icon-image"
-                      ? (iconImageSrc ?? FALLBACK_IMAGE)
-                      : FALLBACK_IMAGE
+                    : FALLBACK_IMAGE
                 }
                 alt={category.name}
                 className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"

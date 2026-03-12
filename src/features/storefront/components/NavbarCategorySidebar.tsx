@@ -1,138 +1,12 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ChevronRight, X, ChevronLeft, Store } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useNavbar } from "@/features/storefront/context/NavbarContext";
 import type { Category } from "@/features/catalog";
-
-const FALLBACK_IMAGE = "/logoresized.png";
-
-const normalizeDbImageValue = (value: string) => {
-  let raw = value.trim().replaceAll("&amp;", "&");
-
-  for (let index = 0; index < 2; index += 1) {
-    const startsLikeJson =
-      raw.startsWith('"') || raw.startsWith("{") || raw.startsWith("[");
-    if (!startsLikeJson) break;
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      if (typeof parsed === "string") {
-        raw = parsed;
-        continue;
-      }
-      if (Array.isArray(parsed) && typeof parsed[0] === "string") {
-        raw = parsed[0];
-        continue;
-      }
-      if (parsed && typeof parsed === "object") {
-        const candidate =
-          (parsed as { url?: unknown }).url ??
-          (parsed as { secure_url?: unknown }).secure_url ??
-          (parsed as { src?: unknown }).src;
-        if (typeof candidate === "string") {
-          raw = candidate;
-          continue;
-        }
-      }
-    } catch {
-      break;
-    }
-    break;
-  }
-
-  return raw
-    .replace(/^["']|["']$/g, "")
-    .replaceAll("\\/", "/")
-    .replaceAll("\\\\", "\\")
-    .trim();
-};
-
-const looksLikeImageSource = (value: string) =>
-  value.startsWith("/") ||
-  value.startsWith("http://") ||
-  value.startsWith("https://") ||
-  value.startsWith("./") ||
-  value.startsWith("../") ||
-  value.startsWith("data:image/") ||
-  value.includes("/") ||
-  /\.(png|jpe?g|webp|svg|gif|avif)$/i.test(value);
-
-const resolveImageSrc = (value: string) => {
-  const raw = normalizeDbImageValue(value);
-  if (!raw) return null;
-  if (raw.startsWith("data:image/")) return raw;
-  if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
-  if (raw.startsWith("//")) return `https:${raw}`;
-  if (raw.startsWith("/")) return raw;
-  if (raw.startsWith("./")) return `/${raw.slice(2)}`;
-  if (raw.startsWith("../")) return null;
-  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(raw)) {
-    return `https://${raw}`;
-  }
-  if (/\.(png|jpe?g|webp|svg|gif|avif)$/i.test(raw)) {
-    return `/${raw}`;
-  }
-  return null;
-};
-
-type DisplayMode = "image" | "icon-image" | "icon-text" | "logo";
-
-function CategorySidebarIcon({
-  icon,
-  alt,
-}: {
-  icon?: string;
-  alt: string;
-}) {
-  const iconRaw = icon?.trim();
-
-  const iconImageSrc = useMemo(() => {
-    if (!iconRaw) return null;
-    if (!looksLikeImageSource(iconRaw)) return null;
-    return resolveImageSrc(iconRaw);
-  }, [iconRaw]);
-
-  const iconText = useMemo(() => {
-    if (!iconRaw) return null;
-    if (iconImageSrc) return null;
-    return normalizeDbImageValue(iconRaw);
-  }, [iconRaw, iconImageSrc]);
-
-  const [mode, setMode] = useState<DisplayMode>(() => {
-    if (iconImageSrc) return "icon-image";
-    if (iconText) return "icon-text";
-    return "logo";
-  });
-
-  const onImageError = () => {
-    if (mode === "icon-image") {
-      setMode("logo");
-    }
-  };
-
-  if (mode === "icon-text") {
-    return (
-      <span className="w-6 h-6 flex items-center justify-center text-lg leading-none">
-        {iconText}
-      </span>
-    );
-  }
-
-  return (
-    <img
-      src={
-        mode === "icon-image" ? (iconImageSrc ?? FALLBACK_IMAGE) : FALLBACK_IMAGE
-      }
-      alt={alt}
-      width={24}
-      height={24}
-      className="object-contain"
-      onError={onImageError}
-    />
-  );
-}
+import { CategoryIconGlyph } from "@/lib/icons/category-icons";
 
 export default function NavbarCategorySidebar({
   categories,
@@ -209,7 +83,10 @@ export default function NavbarCategorySidebar({
                         className="group flex cursor-pointer items-center justify-between rounded-xl border-transparent p-3 transition hover:border-cinstit-brown/10 hover:bg-cinstit-main/50"
                       >
                         <div className="flex items-center gap-3 font-semibold text-cinstit-brown transition-transform group-hover:translate-x-1">
-                          <CategorySidebarIcon icon={cat.icon} alt={cat.name} />
+                          <CategoryIconGlyph
+                            icon={cat.icon}
+                            className="h-6 w-6"
+                          />
                           <span>{cat.name}</span>
                         </div>
                         {cat.subcategories.length > 0 && (

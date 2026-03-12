@@ -1,6 +1,7 @@
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { isLucideCategoryIconValue } from "@/lib/icons/category-icons";
 import {
   atribute,
   categorii,
@@ -68,6 +69,15 @@ const optionalTextSchema = z
   .trim()
   .optional()
   .transform((value) => (value && value.length > 0 ? value : undefined));
+const optionalCategoryIconSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value && value.length > 0 ? value : undefined))
+  .refine(
+    (value) => !value || isLucideCategoryIconValue(value),
+    "Icon invalid.",
+  );
 const optionalMetaTitleSchema = z
   .string()
   .trim()
@@ -87,7 +97,7 @@ const paginationInputSchema = z.object({
 const categoryPayloadSchema = z.object({
   name: requiredCategoryNameSchema,
   slug: requiredCategorySlugSchema,
-  icon: optionalTextSchema,
+  icon: optionalCategoryIconSchema,
   image: optionalTextSchema,
   metaTitle: optionalMetaTitleSchema,
   metaDescription: optionalMetaDescriptionSchema,
