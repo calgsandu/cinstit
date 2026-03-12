@@ -91,7 +91,15 @@ export default function CheckoutResultClient({
 }: CheckoutResultClientProps) {
   const router = useRouter();
   const paymentStatus = data?.paymentStatus ?? null;
-  const meta = resolveMeta(paymentStatus);
+  const isCashOnDelivery = data?.paymentMethod === "cash_on_delivery";
+  const meta = isCashOnDelivery
+    ? {
+        icon: Clock3,
+        title: "Comanda a fost înregistrată",
+        copy: "Ai ales plata la livrare. Comanda poate fi procesată fără redirect către MAIB.",
+        boxClass: "border-amber-300 bg-amber-50/80 text-amber-950",
+      }
+    : resolveMeta(paymentStatus);
 
   useEffect(() => {
     if (!data || !isPendingStatus(paymentStatus) || !data.providerPayId) {
@@ -113,8 +121,8 @@ export default function CheckoutResultClient({
           Nu am găsit încă rezultatul acestei plăți
         </h1>
         <p className="mx-auto mt-4 max-w-[48ch] text-base leading-7 text-cinstit-browndeschis/84">
-          Dacă ai fost redirecționat chiar acum din MAIB, mai așteaptă câteva secunde și
-          reîncarcă pagina. Confirmarea finală vine separat către serverul nostru.
+          Dacă ai fost redirecționat chiar acum din checkout, mai așteaptă câteva secunde și
+          reîncarcă pagina.
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
@@ -136,7 +144,8 @@ export default function CheckoutResultClient({
   }
 
   const StatusIcon = meta.icon;
-  const showSuccessRedirectNotice = stateHint === "success" && paymentStatus !== "reusita";
+  const showSuccessRedirectNotice =
+    !isCashOnDelivery && stateHint === "success" && paymentStatus !== "reusita";
 
   return (
     <div className="space-y-6">
@@ -183,10 +192,12 @@ export default function CheckoutResultClient({
             </div>
             <div className="rounded-[1.3rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/68">
-                Pay ID MAIB
+                Metodă de plată
               </p>
               <p className="mt-2 break-all text-sm font-semibold text-cinstit-brown">
-                {data.providerPayId ?? "-"}
+                {data.paymentMethod === "cash_on_delivery"
+                  ? "Plata la livrare"
+                  : "Card bancar prin MAIB"}
               </p>
             </div>
             <div className="rounded-[1.3rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4">
@@ -202,9 +213,9 @@ export default function CheckoutResultClient({
                 Status gateway
               </p>
               <p className="mt-2 text-base font-semibold text-cinstit-brown">
-                {data.gatewayStatus ?? "-"}
+                {isCashOnDelivery ? "Nu se aplică" : data.gatewayStatus ?? "-"}
               </p>
-              {data.gatewayStatusCode ? (
+              {!isCashOnDelivery && data.gatewayStatusCode ? (
                 <p className="mt-1 text-sm text-cinstit-browndeschis/76">
                   Cod: {data.gatewayStatusCode}
                 </p>
@@ -215,12 +226,14 @@ export default function CheckoutResultClient({
                 Card / referinte
               </p>
               <p className="mt-2 text-sm text-cinstit-brown">
-                {data.cardNumberMasked ?? "Cardul nu a fost expus aplicatiei."}
+                {isCashOnDelivery
+                  ? "Comanda va fi achitată la livrare."
+                  : data.cardNumberMasked ?? "Cardul nu a fost expus aplicatiei."}
               </p>
-              {data.rrn ? (
+              {!isCashOnDelivery && data.rrn ? (
                 <p className="mt-1 text-sm text-cinstit-browndeschis/76">RRN: {data.rrn}</p>
               ) : null}
-              {data.approval ? (
+              {!isCashOnDelivery && data.approval ? (
                 <p className="mt-1 text-sm text-cinstit-browndeschis/76">
                   Approval: {data.approval}
                 </p>

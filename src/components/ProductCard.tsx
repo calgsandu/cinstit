@@ -5,6 +5,7 @@ import { ShoppingCart, Zap, Heart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { addToCartAction, toggleWishlistAction } from "@/app/(site)/product/actions";
+import QuickOrderDialog from "@/components/QuickOrderDialog";
 
 export type HomeTopProduct = {
   id: string;
@@ -33,6 +34,7 @@ export default function ProductCard({
   const variantId = Number(product.id);
   const [isAddedToCart, setIsAddedToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
+  const [isQuickOrderOpen, setIsQuickOrderOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const handleAddToCart = () => {
@@ -115,13 +117,14 @@ export default function ProductCard({
           <span>{isAddedToCart ? "În coș" : "Adaugă"}</span>
         </button>
 
-        <Link
-          href={`/product/${slug}`}
+        <button
+          type="button"
+          onClick={() => setIsQuickOrderOpen(true)}
           className="flex h-12 w-12 items-center justify-center rounded-full border border-cinstit-brown/10 bg-cinstit-main/18 text-cinstit-brown transition-colors hover:bg-cinstit-main/28"
           aria-label="Comanda rapida"
         >
           <Zap size={20} />
-        </Link>
+        </button>
 
         <button
           onClick={handleAddToWishlist}
@@ -136,6 +139,18 @@ export default function ProductCard({
           <Heart size={20} className={isWishlisted ? "fill-current" : ""} />
         </button>
       </div>
+
+      {isQuickOrderOpen ? (
+        <QuickOrderDialog
+          open={isQuickOrderOpen}
+          onClose={() => setIsQuickOrderOpen(false)}
+          product={{
+            variantId,
+            title,
+            price,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

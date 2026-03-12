@@ -4,19 +4,16 @@ import NavbarCategorySidebar from "./NavbarCategorySidebar";
 import Logo from "./Logo";
 import SearchInput from "./SearchInput";
 import MobileElements, { AccountButton } from "./MobileElements";
-import NavbarAccountDialog from "./NavbarAccountDialog";
 import { NavbarProvider } from "@/context/NavbarContext";
 import { getCategoriesPageData } from "@/lib/services/categories";
 import { getWishlistSnapshot } from "@/lib/services/wishlist";
 import { getCartSnapshot } from "@/lib/services/cart";
-import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 async function Navbar() {
-  const [categoriesData, userId, authenticatedUserId] = await Promise.all([
+  const [categoriesData, userId] = await Promise.all([
     getCategoriesPageData(),
     getExistingEffectiveUserId(),
-    getAuthenticatedUserId(),
   ]);
   const { categories } = categoriesData;
   const [wishlistSnapshot, cartSnapshot] = userId
@@ -28,7 +25,6 @@ async function Navbar() {
   );
   const wishlistCount = wishlistSnapshot.items.length;
   const cartCount = cartSnapshot.totalQuantity;
-  const isAuthenticated = Boolean(authenticatedUserId);
 
   return (
     <NavbarProvider>
@@ -68,19 +64,17 @@ async function Navbar() {
               </span>
             </Link>
 
-            <AccountButton isAuthenticated={isAuthenticated} />
+            <AccountButton />
           </div>
 
           <div className="absolute inset-y-0 right-2 flex shrink-0 items-center sm:right-3 lg:static lg:translate-y-0">
             <MobileElements
               wishlistCount={wishlistCount}
               cartCount={cartCount}
-              isAuthenticated={isAuthenticated}
             />
           </div>
         </div>
       </nav>
-      <NavbarAccountDialog />
     </NavbarProvider>
   );
 }

@@ -6,6 +6,7 @@ import { useMemo, useState, useTransition } from "react";
 import {
   ArrowRight,
   Check,
+  Banknote,
   CreditCard,
   LoaderCircle,
   LockKeyhole,
@@ -60,6 +61,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
   const [codPostal, setCodPostal] = useState(defaultAddress?.codPostal ?? "");
   const [tara, setTara] = useState(defaultAddress?.tara ?? "MD");
   const [saveAddress, setSaveAddress] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"card" | "cash_on_delivery">("card");
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(data.defaultIdempotencyKey);
@@ -80,6 +82,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
       setError(null);
       const result = await startCheckoutAction({
         idempotencyKey,
+        paymentMethod,
         addressMode,
         savedAddressId: addressMode === "saved" ? savedAddressId : undefined,
         email,
@@ -100,7 +103,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
         return;
       }
 
-      window.location.assign(result.payUrl);
+      window.location.assign(result.redirectUrl);
     });
   };
 
@@ -410,64 +413,108 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
           ) : null}
 
           <div className="mt-8 rounded-[1.45rem] border border-cinstit-brown/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.9),rgba(248,244,225,0.75))] p-5">
-            <div className="flex items-start gap-4">
-              <CreditCard className="mt-1 h-5 w-5 text-cinstit-brown/65" />
-              <div className="space-y-3">
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.14em] text-cinstit-browndeschis/72">
-                    Metodă de plată
-                  </p>
-                  <h3 className="mt-1 text-xl font-semibold text-cinstit-brown">
-                    Card bancar prin checkout găzduit MAIB
-                  </h3>
-                </div>
-                <p className="text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
-                  Plata se inițiază din Cinstit, apoi continui în pagina securizată MAIB. Acolo
-                  poți introduce cardul sau poți folosi Apple Pay / Google Pay dacă proiectul
-                  tău MAIB le are activate.
+            <div className="space-y-4">
+              <div>
+                <p className="text-sm font-semibold uppercase tracking-[0.14em] text-cinstit-browndeschis/72">
+                  Metodă de plată
                 </p>
-
-                <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-cinstit-browndeschis/70">
-                    Metode si sisteme afisate
-                  </p>
-                  <PaymentAcceptanceStrip compact />
-                </div>
-
-                <label className="flex items-start gap-3 rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-4 py-4 text-sm leading-6 text-cinstit-browndeschis/82">
-                  <input
-                    type="checkbox"
-                    checked={consent}
-                    onChange={(event) => setConsent(event.target.checked)}
-                    className="mt-1 h-4 w-4 rounded border-cinstit-brown/25 text-cinstit-brown"
-                  />
-                  <span>
-                    Am citit si accept{" "}
-                    <Link
-                      href="/termeni-si-conditii"
-                      className="font-semibold text-cinstit-brown underline underline-offset-2"
-                    >
-                      Termenii si Conditiile
-                    </Link>
-                    ,{" "}
-                    <Link
-                      href="/politica-de-confidentialitate"
-                      className="font-semibold text-cinstit-brown underline underline-offset-2"
-                    >
-                      Politica de confidentialitate
-                    </Link>{" "}
-                    si{" "}
-                    <Link
-                      href="/livrare-si-retur"
-                      className="font-semibold text-cinstit-brown underline underline-offset-2"
-                    >
-                      conditiile de livrare si retur
-                    </Link>
-                    . Inteleg ca pagina de succes sau esec din browser este doar UX, iar
-                    confirmarea finala a platii se face dupa callback-ul securizat MAIB.
-                  </span>
-                </label>
+                <h3 className="mt-1 text-xl font-semibold text-cinstit-brown">
+                  Alege cum achiți comanda
+                </h3>
               </div>
+
+              <label
+                className={`flex cursor-pointer items-start gap-4 rounded-[1.2rem] border px-4 py-4 transition ${
+                  paymentMethod === "card"
+                    ? "border-cinstit-brown/22 bg-white shadow-[0_18px_36px_-30px_rgba(78,31,0,0.42)]"
+                    : "border-cinstit-brown/10 bg-white/70"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  checked={paymentMethod === "card"}
+                  onChange={() => setPaymentMethod("card")}
+                  className="mt-1 h-4 w-4 border-cinstit-brown/25 text-cinstit-brown"
+                />
+                <CreditCard className="mt-0.5 h-5 w-5 text-cinstit-brown/65" />
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-lg font-semibold text-cinstit-brown">
+                      Card bancar prin checkout găzduit MAIB
+                    </h4>
+                    <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
+                      Plata se inițiază din Cinstit, apoi continui în pagina securizată MAIB.
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-cinstit-browndeschis/70">
+                      Metode si sisteme afisate
+                    </p>
+                    <PaymentAcceptanceStrip compact />
+                  </div>
+                </div>
+              </label>
+
+              <label
+                className={`flex cursor-pointer items-start gap-4 rounded-[1.2rem] border px-4 py-4 transition ${
+                  paymentMethod === "cash_on_delivery"
+                    ? "border-cinstit-brown/22 bg-white shadow-[0_18px_36px_-30px_rgba(78,31,0,0.42)]"
+                    : "border-cinstit-brown/10 bg-white/70"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  checked={paymentMethod === "cash_on_delivery"}
+                  onChange={() => setPaymentMethod("cash_on_delivery")}
+                  className="mt-1 h-4 w-4 border-cinstit-brown/25 text-cinstit-brown"
+                />
+                <Banknote className="mt-0.5 h-5 w-5 text-cinstit-brown/65" />
+                <div>
+                  <h4 className="text-lg font-semibold text-cinstit-brown">
+                    Plata la livrare
+                  </h4>
+                  <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
+                    Comanda se plasează imediat, iar plata se face când primești coletul.
+                  </p>
+                </div>
+              </label>
+
+              <label className="flex items-start gap-3 rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-4 py-4 text-sm leading-6 text-cinstit-browndeschis/82">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(event) => setConsent(event.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-cinstit-brown/25 text-cinstit-brown"
+                />
+                <span>
+                  Am citit si accept{" "}
+                  <Link
+                    href="/termeni-si-conditii"
+                    className="font-semibold text-cinstit-brown underline underline-offset-2"
+                  >
+                    Termenii si Conditiile
+                  </Link>
+                  ,{" "}
+                  <Link
+                    href="/politica-de-confidentialitate"
+                    className="font-semibold text-cinstit-brown underline underline-offset-2"
+                  >
+                    Politica de confidentialitate
+                  </Link>{" "}
+                  si{" "}
+                  <Link
+                    href="/livrare-si-retur"
+                    className="font-semibold text-cinstit-brown underline underline-offset-2"
+                  >
+                    conditiile de livrare si retur
+                  </Link>
+                  . {paymentMethod === "card"
+                    ? "Inteleg ca plata cu cardul este confirmata final doar dupa validarea server-side MAIB."
+                    : "Inteleg ca plata va fi incasata la livrare."}
+                </span>
+              </label>
             </div>
           </div>
 
@@ -487,11 +534,19 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
               {isPending ? (
                 <>
                   <LoaderCircle className="h-4 w-4 animate-spin" />
-                  <span>Pregătim redirect-ul către MAIB...</span>
+                  <span>
+                    {paymentMethod === "card"
+                      ? "Pregătim redirect-ul către MAIB..."
+                      : "Plasăm comanda..."}
+                  </span>
                 </>
               ) : (
                 <>
-                  <span>Continuă către MAIB</span>
+                  <span>
+                    {paymentMethod === "card"
+                      ? "Continuă către MAIB"
+                      : "Plasează comanda cu plata la livrare"}
+                  </span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}

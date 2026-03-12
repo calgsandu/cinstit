@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Heart, ShoppingCart, Zap } from "lucide-react";
 import type { ProductView } from "@/components/product-types";
 import { addToCartAction, toggleWishlistAction } from "@/app/(site)/product/actions";
+import QuickOrderDialog from "@/components/QuickOrderDialog";
 
 interface ProductDetailsProps {
   product: ProductView;
@@ -24,6 +25,7 @@ export default function ProductDetails({
 
   const [isAddedToCart, setIsAddedToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
+  const [isQuickOrderOpen, setIsQuickOrderOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const handleAddToCart = () => {
@@ -123,7 +125,12 @@ export default function ProductDetails({
           <span>{isAddedToCart ? "Adaugat in cos" : "Adauga in cos"}</span>
         </button>
 
-          <button className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main/18 px-5 py-3 text-base font-semibold text-cinstit-brown transition hover:bg-cinstit-main/28 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 md:min-h-[50px] md:px-4 md:py-2.5 md:text-[0.94rem] lg:min-h-[52px] lg:px-4 lg:py-2.5 lg:text-[0.96rem] xl:min-h-[56px] xl:px-5 xl:py-3 xl:text-base">
+          <button
+            type="button"
+            onClick={() => setIsQuickOrderOpen(true)}
+            disabled={!product.inStock}
+            className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main/18 px-5 py-3 text-base font-semibold text-cinstit-brown transition hover:bg-cinstit-main/28 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 disabled:opacity-60 md:min-h-[50px] md:px-4 md:py-2.5 md:text-[0.94rem] lg:min-h-[52px] lg:px-4 lg:py-2.5 lg:text-[0.96rem] xl:min-h-[56px] xl:px-5 xl:py-3 xl:text-base"
+          >
             <Zap className="h-5 w-5 md:h-[1.05rem] md:w-[1.05rem] lg:h-[1.1rem] lg:w-[1.1rem] xl:h-5 xl:w-5" />
             <span>Comanda instant</span>
           </button>
@@ -143,6 +150,18 @@ export default function ProductDetails({
           </button>
         </div>
       </div>
+
+      {isQuickOrderOpen ? (
+        <QuickOrderDialog
+          open={isQuickOrderOpen}
+          onClose={() => setIsQuickOrderOpen(false)}
+          product={{
+            variantId: product.variantId,
+            title: product.title,
+            price: priceNumber,
+          }}
+        />
+      ) : null}
     </section>
   );
 }

@@ -1,0 +1,344 @@
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import {
+  administrareStock,
+  branduri,
+  categorii,
+  imaginiProduse,
+  preturi,
+  produse,
+  subcategorii,
+  varianteProduse,
+} from "@/lib/db/schema";
+
+export type SearchSuggestion = {
+  id: string;
+  title: string;
+  slug: string;
+  image: string;
+  price: number;
+  oldPrice?: number;
+  isNew: boolean;
+  isDiscounted: boolean;
+  brand: string;
+  category: string;
+  subcategory: string;
+};
+
+const MAX_CANDIDATES = 24;
+const DEFAULT_LIMIT = 6;
+
+const normalizeText = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+
+const parseNumeric = (value: string | number) => {
+  if (typeof value === "number") return value;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const getPriceSnapshot = (
+  variantPrices: {
+    tip: "standard" | "reducere" | "promo";
+    valoare: string | number;
+    validDin: string | null;
+    validPana: string | null;
+    createdAt: string | null;
+  }[],
+) => {
+  const now = Date.now();
+  const priority: Record<string, number> = {
+    standard: 1,
+    reducere: 2,
+    promo: 3,
+  };
+
+  const activePrices = variantPrices.filter((item) => {
+    const start = new Date(item.validDin ?? 0).getTime();
+    const end = item.validPana ? new Date(item.validPana).getTime() : Infinity;
+    return start <= now && now <= end;
+  });
+
+  const sortedActive = activePrices.sort((left, right) => {
+    const byPriority = (priority[right.tip] ?? 0) - (priority[left.tip] ?? 0);
+    if (byPriority !== 0) return byPriority;
+    const byValidFrom =
+      new Date(right.validDin ?? 0).getTime() -
+      new Date(left.validDin ?? 0).getTime();
+    if (byValidFrom !== 0) return byValidFrom;
+    return (
+      new Date(right.createdAt ?? right.validDin ?? 0).getTime() -
+      new Date(left.createdAt ?? left.validDin ?? 0).getTime()
+    );
+  });
+
+  const sortedAllByDate = [...variantPrices].sort((left, right) => {
+    const byValidFrom =
+      new Date(right.validDin ?? 0).getTime() -
+      new Date(left.validDin ?? 0).getTime();
+    if (byValidFrom !== 0) return byValidFrom;
+    return (
+      new Date(right.createdAt ?? right.validDin ?? 0).getTime() -
+      new Date(left.createdAt ?? left.validDin ?? 0).getTime()
+    );
+  });
+
+  const current = sortedActive[0];
+  const standard = sortedAllByDate.find((item) => item.tip === "standard");
+  const currentValue = current ? parseNumeric(current.valoare) : 0;
+  const standardValue = standard ? parseNumeric(standard.valoare) : undefined;
+  const isDiscounted = Boolean(current && current.tip !== "standard");
+
+  return {
+    price: currentValue,
+    oldPrice:
+      isDiscounted && typeof standardValue === "number" ? standardValue : undefined,
+    isDiscounted,
+  };
+};
+
+const levenshteinDistance = (left: string, right: string) => {
+  if (left === right) return 0;
+  if (left.length === 0) return right.length;
+  if (right.length === 0) return left.length;
+
+  const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  const current = new Array<number>(right.length + 1).fill(0);
+
+  for (let i = 1; i <= left.length; i += 1) {
+    current[0] = i;
+    for (let j = 1; j <= right.length; j += 1) {
+      const cost = left[i - 1] === right[j - 1] ? 0 : 1;
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + cost,
+      );
+    }
+    for (let j = 0; j <= right.length; j += 1) {
+      previous[j] = current[j];
+    }
+  }
+
+  return previous[right.length];
+};
+
+const getFuzzyScore = (
+  query: string,
+  tokens: string[],
+  candidate: {
+    title: string;
+    productName: string;
+    brand: string | null;
+    category: string;
+    subcategory: string;
+    slug: string;
+    sku: string | null;
+  },
+) => {
+  const fields = [
+    normalizeText(candidate.title),
+    normalizeText(candidate.productName),
+    normalizeText(candidate.brand ?? ""),
+    normalizeText(candidate.category),
+    normalizeText(candidate.subcategory),
+    normalizeText(candidate.slug),
+    normalizeText(candidate.sku ?? ""),
+  ].filter(Boolean);
+  const primary = fields[0] ?? "";
+  const secondary = fields[1] ?? "";
+  let score = 0;
+
+  if (primary === query) score += 300;
+  if (secondary === query) score += 220;
+  if (primary.startsWith(query)) score += 170;
+  if (secondary.startsWith(query)) score += 130;
+  if (primary.includes(query)) score += 110;
+  if (secondary.includes(query)) score += 90;
+
+  for (const token of tokens) {
+    if (primary.startsWith(token)) score += 45;
+    if (secondary.startsWith(token)) score += 32;
+    if (primary.includes(token)) score += 24;
+    if (secondary.includes(token)) score += 20;
+    if (fields.some((field) => field.includes(token))) score += 10;
+  }
+
+  const nearestDistance = [primary, secondary]
+    .filter((field) => field.length > 0)
+    .reduce((best, field) => {
+      const distance = levenshteinDistance(query, field.slice(0, query.length + 2));
+      return Math.min(best, distance);
+    }, Number.POSITIVE_INFINITY);
+
+  if (Number.isFinite(nearestDistance)) {
+    if (nearestDistance === 0) score += 60;
+    else if (nearestDistance === 1) score += 40;
+    else if (nearestDistance === 2) score += 18;
+  }
+
+  let cursor = 0;
+  for (const character of query) {
+    cursor = primary.indexOf(character, cursor);
+    if (cursor === -1) break;
+    score += 2;
+    cursor += 1;
+  }
+
+  return score;
+};
+
+export async function searchProductSuggestions(
+  rawQuery: string,
+  limit = DEFAULT_LIMIT,
+): Promise<SearchSuggestion[]> {
+  const normalizedQuery = normalizeText(rawQuery);
+  if (normalizedQuery.length < 2) return [];
+
+  const tokens = normalizedQuery.split(/\s+/).filter(Boolean).slice(0, 5);
+  if (tokens.length === 0) return [];
+
+  const searchConditions = tokens.flatMap((token) => {
+    const likeToken = `%${token}%`;
+    return [
+      sql`lower(${varianteProduse.nume}) like ${likeToken}`,
+      sql`lower(${produse.nume}) like ${likeToken}`,
+      sql`lower(coalesce(${branduri.nume}, '')) like ${likeToken}`,
+      sql`lower(${categorii.nume}) like ${likeToken}`,
+      sql`lower(${subcategorii.nume}) like ${likeToken}`,
+      sql`lower(${varianteProduse.slug}) like ${likeToken}`,
+      sql`lower(coalesce(${varianteProduse.sku}, '')) like ${likeToken}`,
+    ];
+  });
+
+  const candidateRows = await db
+    .select({
+      id: varianteProduse.id,
+      title: varianteProduse.nume,
+      slug: varianteProduse.slug,
+      sku: varianteProduse.sku,
+      isNew: varianteProduse.esteNou,
+      productName: produse.nume,
+      brand: branduri.nume,
+      category: categorii.nume,
+      subcategory: subcategorii.nume,
+      createdAt: varianteProduse.createdAt,
+    })
+    .from(varianteProduse)
+    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+    .innerJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+    .innerJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(branduri, eq(branduri.id, produse.brandId))
+    .where(
+      and(
+        isNull(varianteProduse.deletedAt),
+        isNull(produse.deletedAt),
+        isNull(subcategorii.deletedAt),
+        isNull(categorii.deletedAt),
+        or(...searchConditions),
+        varianteProduse.esteActiva,
+      ),
+    )
+    .orderBy(desc(varianteProduse.createdAt))
+    .limit(MAX_CANDIDATES);
+
+  if (candidateRows.length === 0) return [];
+
+  const variantIds = candidateRows.map((item) => item.id);
+  const [imageRows, priceRows, stockRows] = await Promise.all([
+    db
+      .select({
+        variantId: imaginiProduse.variantaProdusId,
+        url: imaginiProduse.url,
+      })
+      .from(imaginiProduse)
+      .where(inArray(imaginiProduse.variantaProdusId, variantIds))
+      .orderBy(desc(imaginiProduse.estePrincipala), desc(imaginiProduse.createdAt)),
+    db
+      .select({
+        variantId: preturi.variantaProdusId,
+        tip: preturi.tip,
+        valoare: preturi.valoare,
+        validDin: preturi.validDin,
+        validPana: preturi.validPana,
+        createdAt: preturi.createdAt,
+      })
+      .from(preturi)
+      .where(inArray(preturi.variantaProdusId, variantIds)),
+    db
+      .select({
+        variantId: administrareStock.variantaProdusId,
+        stock: administrareStock.stocActual,
+        createdAt: administrareStock.createdAt,
+      })
+      .from(administrareStock)
+      .where(inArray(administrareStock.variantaProdusId, variantIds)),
+  ]);
+
+  const imageByVariant = new Map<number, string>();
+  imageRows.forEach((item) => {
+    if (!imageByVariant.has(item.variantId)) {
+      imageByVariant.set(item.variantId, item.url);
+    }
+  });
+
+  const pricesByVariant = new Map<number, typeof priceRows>();
+  priceRows.forEach((item) => {
+    const bucket = pricesByVariant.get(item.variantId) ?? [];
+    bucket.push(item);
+    pricesByVariant.set(item.variantId, bucket);
+  });
+
+  const latestStockByVariant = new Map<number, number>();
+  stockRows
+    .sort(
+      (left, right) =>
+        new Date(right.createdAt ?? 0).getTime() -
+        new Date(left.createdAt ?? 0).getTime(),
+    )
+    .forEach((item) => {
+      if (!latestStockByVariant.has(item.variantId)) {
+        latestStockByVariant.set(item.variantId, item.stock);
+      }
+    });
+
+  return candidateRows
+    .filter((item) => (latestStockByVariant.get(item.id) ?? 0) > 0)
+    .map((item) => {
+      const priceSnapshot = getPriceSnapshot(pricesByVariant.get(item.id) ?? []);
+      return {
+        id: String(item.id),
+        title: item.title,
+        slug: item.slug,
+        image: imageByVariant.get(item.id) ?? "/logoresized.png",
+        price: priceSnapshot.price,
+        oldPrice: priceSnapshot.oldPrice,
+        isNew: Boolean(item.isNew),
+        isDiscounted: priceSnapshot.isDiscounted,
+        brand: item.brand ?? "",
+        category: item.category,
+        subcategory: item.subcategory,
+        score: getFuzzyScore(normalizedQuery, tokens, item),
+      };
+    })
+    .filter((item) => item.score > 0)
+    .sort((left, right) => right.score - left.score)
+    .slice(0, Math.max(1, Math.min(12, Math.trunc(limit))))
+    .map((item) => ({
+      id: item.id,
+      title: item.title,
+      slug: item.slug,
+      image: item.image,
+      price: item.price,
+      oldPrice: item.oldPrice,
+      isNew: item.isNew,
+      isDiscounted: item.isDiscounted,
+      brand: item.brand,
+      category: item.category,
+      subcategory: item.subcategory,
+    }));
+}

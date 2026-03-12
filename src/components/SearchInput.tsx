@@ -1,22 +1,383 @@
-import { Search } from "lucide-react";
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { createPortal } from "react-dom";
+import type { SearchSuggestion } from "@/lib/services/search";
+
+const DEBOUNCE_MS = 1000;
+const QUERY_LIMIT = 24;
+
+type OverlayPosition = {
+  top: number;
+  left: number;
+  width: number;
+};
+
+type SearchGroup = {
+  key: string;
+  label: string;
+  count: number;
+};
+
+const formatPrice = (value: number) =>
+  new Intl.NumberFormat("ro-RO", {
+    maximumFractionDigits: value % 1 === 0 ? 0 : 2,
+    minimumFractionDigits: value % 1 === 0 ? 0 : 2,
+  }).format(value);
 
 const SearchInput = () => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const cacheRef = useRef(new Map<string, SearchSuggestion[]>());
+  const abortRef = useRef<AbortController | null>(null);
+  const [query, setQuery] = useState("");
+  const [focused, setFocused] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [items, setItems] = useState<SearchSuggestion[]>([]);
+  const [activeGroup, setActiveGroup] = useState<string>("all");
+  const [position, setPosition] = useState<OverlayPosition>({
+    top: 96,
+    left: 0,
+    width: 0,
+  });
+
+  const trimmedQuery = query.trim();
+  const normalizedKey = trimmedQuery.toLowerCase();
+  const shouldSearch = focused && trimmedQuery.length >= 2;
+  const shouldShowLayer = focused;
+
+  const updatePosition = useCallback(() => {
+    const navElement = containerRef.current?.closest("nav");
+    const siteContainer = navElement?.querySelector(".site-container");
+    if (!navElement || !siteContainer) return;
+
+    const navRect = navElement.getBoundingClientRect();
+    const containerRect = siteContainer.getBoundingClientRect();
+    setPosition({
+      top: navRect.bottom,
+      left: containerRect.left,
+      width: containerRect.width,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!shouldShowLayer) return;
+
+    updatePosition();
+    const handleResize = () => updatePosition();
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("scroll", handleResize, true);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("scroll", handleResize, true);
+    };
+  }, [shouldShowLayer, updatePosition]);
+
+  useEffect(() => {
+    if (!shouldSearch) {
+      abortRef.current?.abort();
+      setLoading(false);
+      setItems([]);
+      setActiveGroup("all");
+      return;
+    }
+
+    const cached = cacheRef.current.get(normalizedKey);
+    if (cached) {
+      setItems(cached);
+      setLoading(false);
+      setActiveGroup("all");
+      return;
+    }
+
+    setLoading(true);
+    const timeoutId = window.setTimeout(async () => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      try {
+        const response = await fetch(
+          `/api/search/suggestions?q=${encodeURIComponent(trimmedQuery)}&limit=${QUERY_LIMIT}`,
+          { signal: controller.signal },
+        );
+        if (!response.ok) {
+          throw new Error("Search request failed.");
+        }
+
+        const payload = (await response.json()) as { items?: SearchSuggestion[] };
+        const nextItems = payload.items ?? [];
+        cacheRef.current.set(normalizedKey, nextItems);
+        setItems(nextItems);
+        setActiveGroup("all");
+      } catch (error) {
+        if ((error as Error).name !== "AbortError") {
+          setItems([]);
+        }
+      } finally {
+        setLoading(false);
+      }
+    }, DEBOUNCE_MS);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [normalizedKey, shouldSearch, trimmedQuery]);
+
+  useEffect(() => {
+    if (!focused) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setFocused(false);
+        inputRef.current?.blur();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [focused]);
+
+  const closeOverlay = useCallback(() => {
+    setFocused(false);
+    inputRef.current?.blur();
+  }, []);
+
+  const groups = useMemo<SearchGroup[]>(() => {
+    const map = new Map<string, SearchGroup>();
+    for (const item of items) {
+      const key = item.subcategory || item.category;
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(key, {
+          key,
+          label: item.subcategory || item.category,
+          count: 1,
+        });
+      }
+    }
+
+    return [
+      { key: "all", label: "Toate produsele", count: items.length },
+      ...Array.from(map.values()).sort((left, right) => right.count - left.count),
+    ];
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    if (activeGroup === "all") return items;
+    return items.filter(
+      (item) => item.subcategory === activeGroup || item.category === activeGroup,
+    );
+  }, [activeGroup, items]);
+
+  const desktopLayer =
+    typeof document !== "undefined" && shouldShowLayer
+      ? createPortal(
+          <>
+            <div
+              className="fixed inset-x-0 bottom-0 z-[54] bg-[rgba(19,8,1,0.58)] backdrop-blur-[2px]"
+              style={{
+                top: `${position.top}px`,
+              }}
+              onMouseDown={closeOverlay}
+            />
+
+            <div
+              className="fixed z-[56] hidden lg:block"
+              style={{
+                top: `${position.top}px`,
+                left: `${position.left}px`,
+                width: `${position.width}px`,
+              }}
+            >
+              <div className="overflow-hidden rounded-b-[1.35rem] border-x border-b border-white/8 bg-[#f4efdf] shadow-[0_28px_70px_-24px_rgba(19,8,1,0.58)]">
+                <div className="grid max-h-[calc(100vh-8.5rem)] min-h-[26rem] grid-cols-[15rem_minmax(0,1fr)]">
+                  <aside className="border-r border-[#d8cfbc] bg-[#ebe4d2] p-3">
+                    <div className="mb-2 text-[11px] font-black uppercase tracking-[0.16em] text-cinstit-browndeschis/72">
+                      Categorii
+                    </div>
+                    <div className="space-y-1.5">
+                      {loading
+                        ? Array.from({ length: 7 }).map((_, index) => (
+                            <div
+                              key={index}
+                              className="h-13 animate-pulse rounded-[1rem] bg-white/60"
+                            />
+                          ))
+                        : groups.map((group) => {
+                            const isActive = activeGroup === group.key;
+                            return (
+                              <button
+                                key={group.key}
+                                type="button"
+                                onClick={() => setActiveGroup(group.key)}
+                                className={`flex w-full items-center justify-between rounded-[1rem] px-3 py-3 text-left transition ${
+                                  isActive
+                                    ? "bg-white text-cinstit-brown shadow-[0_16px_28px_-24px_rgba(78,31,0,0.42)]"
+                                    : "bg-white/42 text-cinstit-browndeschis hover:bg-white/68"
+                                }`}
+                              >
+                                <span className="pr-3 text-[15px] font-bold leading-tight">
+                                  {group.label}
+                                </span>
+                                <span className="shrink-0 text-xl font-black text-cinstit-brown">
+                                  {group.count}
+                                </span>
+                              </button>
+                            );
+                          })}
+                    </div>
+                  </aside>
+
+                  <section className="min-w-0 bg-[#f4efdf]">
+                    <div className="border-b border-[#d8cfbc] px-5 py-3">
+                      {trimmedQuery.length >= 2 ? (
+                        <div className="flex items-center justify-between gap-4">
+                          <div>
+                            <p className="text-[11px] font-black uppercase tracking-[0.16em] text-cinstit-browndeschis/68">
+                              Rezultate live
+                            </p>
+                            <h2 className="text-[2rem] font-black leading-none text-cinstit-brown">
+                              {trimmedQuery}
+                            </h2>
+                          </div>
+                          <div className="text-right text-sm font-semibold text-cinstit-browndeschis/75">
+                            {loading
+                              ? "Se cauta produse..."
+                              : `${filteredItems.length} produse afisate`}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-sm font-semibold text-cinstit-browndeschis/75">
+                          Scrie numele produsului si asteapta o secunda.
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="overflow-y-auto px-3 py-3">
+                      <div className="space-y-2.5 pr-1">
+                        {loading ? (
+                          Array.from({ length: 6 }).map((_, index) => (
+                            <div
+                              key={index}
+                              className="h-24 animate-pulse rounded-[1rem] bg-white/60"
+                            />
+                          ))
+                        ) : filteredItems.length > 0 ? (
+                          filteredItems.map((item) => (
+                            <Link
+                              key={item.id}
+                              href={`/product/${item.slug}`}
+                              onClick={closeOverlay}
+                              className="flex items-center gap-4 rounded-[1rem] border border-[#d8cfbc] bg-[#f8f4e8] px-4 py-3 transition hover:bg-white"
+                            >
+                              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-[0.85rem] bg-white">
+                                <Image
+                                  src={item.image}
+                                  alt={item.title}
+                                  fill
+                                  className="object-contain p-2"
+                                  sizes="64px"
+                                />
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="mb-1 flex items-center gap-2">
+                                  {item.isNew ? (
+                                    <span className="rounded-full bg-cinstit-main px-2 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-cinstit-brown">
+                                      Nou
+                                    </span>
+                                  ) : null}
+                                  <span className="line-clamp-1 text-xs font-semibold text-cinstit-browndeschis/70">
+                                    {[item.brand, item.category, item.subcategory]
+                                      .filter(Boolean)
+                                      .join(" • ")}
+                                  </span>
+                                </div>
+                                <h3 className="line-clamp-2 text-[1.05rem] font-black leading-tight text-cinstit-brown">
+                                  {item.title}
+                                </h3>
+                              </div>
+
+                              <div className="shrink-0 pl-3 text-right">
+                                {item.isDiscounted && item.oldPrice ? (
+                                  <div className="text-xs font-semibold text-cinstit-browndeschis/45 line-through">
+                                    {formatPrice(item.oldPrice)} lei
+                                  </div>
+                                ) : null}
+                                <div className="text-[2rem] font-black leading-none text-cinstit-red">
+                                  {formatPrice(item.price)} lei
+                                </div>
+                              </div>
+                            </Link>
+                          ))
+                        ) : trimmedQuery.length >= 2 ? (
+                          <div className="rounded-[1rem] bg-white/72 px-6 py-10 text-center text-base font-semibold text-cinstit-browndeschis/78">
+                            Nu exista rezultate pentru &quot;{trimmedQuery}&quot;.
+                          </div>
+                        ) : (
+                          <div className="rounded-[1rem] bg-white/72 px-6 py-10 text-center text-base font-semibold text-cinstit-browndeschis/78">
+                            Search-ul ramane in navbar. Nu exista pagina separata.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </>,
+          document.body,
+        )
+      : null;
+
   return (
-    <div className="relative hidden w-full max-w-xl lg:block">
-      <form
-        action="/search"
-        method="get"
-        className="flex w-full items-center rounded-full bg-white px-5 py-3 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)]"
-      >
-        <Search className="mr-2 h-5 w-5 text-cinstit-brown opacity-70" />
-        <input
-          type="text"
-          name="q"
-          placeholder="Cauta produsul dorit"
-          className="w-full bg-transparent text-cinstit-brown outline-none placeholder:text-cinstit-brown/45"
-        />
-      </form>
-    </div>
+    <>
+      <div ref={containerRef} className="relative hidden w-full max-w-xl lg:block">
+        <div
+          className={`flex w-full items-center rounded-full px-5 py-3 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] transition ${
+            focused
+              ? "bg-white ring-2 ring-cinstit-main/55"
+              : "bg-white hover:bg-cinstit-secondary/60"
+          }`}
+        >
+          <Search className="mr-2 h-5 w-5 text-cinstit-brown opacity-70" />
+          <input
+            ref={inputRef}
+            type="text"
+            name="q"
+            value={query}
+            autoComplete="off"
+            placeholder="Cauta produsul dorit"
+            className="w-full bg-transparent text-cinstit-brown outline-none placeholder:text-cinstit-brown/45"
+            onFocus={() => setFocused(true)}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setItems([]);
+                setActiveGroup("all");
+                inputRef.current?.focus();
+              }}
+              className="ml-2 inline-flex h-8 w-8 items-center justify-center rounded-full text-cinstit-browndeschis/55 hover:bg-cinstit-secondary hover:text-cinstit-brown"
+              aria-label="Sterge cautarea"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : null}
+        </div>
+      </div>
+      {desktopLayer}
+    </>
   );
 };
 

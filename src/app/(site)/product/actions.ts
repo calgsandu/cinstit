@@ -3,6 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { addCartItem } from "@/lib/services/cart";
 import { addWishlistItem, removeWishlistItem } from "@/lib/services/wishlist";
+import {
+  getQuickCheckoutDialogData,
+  startQuickCheckoutPayment,
+} from "@/lib/services/checkout";
+import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
 
 const normalizeVariantId = (variantId: number) => {
@@ -61,4 +66,26 @@ export const toggleWishlistAction = async (
       (item) => item.variantId === normalizedVariantId,
     ),
   };
+};
+
+export const getQuickCheckoutDialogDataAction = async () => {
+  const [checkoutOwnerId, authUserId] = await Promise.all([
+    getEffectiveUserId(),
+    getAuthenticatedUserId(),
+  ]);
+
+  return getQuickCheckoutDialogData(checkoutOwnerId, authUserId);
+};
+
+export const startQuickCheckoutAction = async (payload: unknown) => {
+  const [checkoutOwnerId, authUserId] = await Promise.all([
+    getEffectiveUserId(),
+    getAuthenticatedUserId(),
+  ]);
+
+  return startQuickCheckoutPayment({
+    checkoutOwnerId,
+    authUserId,
+    payload,
+  });
 };

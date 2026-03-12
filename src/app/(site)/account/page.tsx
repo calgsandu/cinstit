@@ -6,12 +6,12 @@ import { getAccountData } from "@/lib/services/account";
 export default async function AccountPage() {
   const userId = await getAuthenticatedUserId();
   if (!userId) {
-    redirect("/?openAccountDialog=1");
+    redirect("/");
   }
 
   const account = await getAccountData(userId);
   if (!account) {
-    redirect("/?openAccountDialog=1");
+    redirect("/");
   }
 
   return (
