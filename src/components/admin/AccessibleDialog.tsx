@@ -29,6 +29,11 @@ export function AccessibleDialog({
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusedRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     previousFocusedRef.current =
@@ -58,7 +63,7 @@ export function AccessibleDialog({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -102,7 +107,7 @@ export function AccessibleDialog({
         previousFocused.focus();
       }
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div

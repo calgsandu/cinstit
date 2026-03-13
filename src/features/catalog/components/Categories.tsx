@@ -4,7 +4,7 @@ import CategoryCard from "./CategoryCard";
 async function Categories() {
   const { categories } = await getCategoriesPageData();
   const activeCategories = categories.filter((category) => category.isActive !== false);
-  const featuredCategories = activeCategories.slice(0, 8);
+  const featuredCategories = activeCategories.slice(0, 12);
 
   return (
     <section
@@ -150,7 +150,7 @@ async function Categories() {
       </svg>
 
       <div className="site-container relative">
-        <div className="mb-10 flex flex-col gap-5 md:mb-14 md:flex-row md:items-end md:justify-between">
+        <div className="mb-12 flex flex-col gap-5 md:mb-16 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl space-y-4 text-left">
             <p className="section-kicker">Universul de categorii Cinstit</p>
             <h2 className="section-title">Categorii</h2>
@@ -162,11 +162,11 @@ async function Categories() {
           </div>
 
           <div className="inline-flex items-center justify-center rounded-full border border-cinstit-brown/15 bg-white px-5 py-3 text-sm font-semibold text-cinstit-brown shadow-[0_14px_30px_-24px_rgba(78,31,0,0.5)]">
-            {featuredCategories.length} categorii în prim-plan
+            {featuredCategories.length} categorii disponibile
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-x-6 gap-y-9 md:grid-cols-2 xl:grid-cols-4 xl:gap-y-10">
           {featuredCategories.map((category) => (
             <CategoryCard key={category.slug} category={category} />
           ))}
