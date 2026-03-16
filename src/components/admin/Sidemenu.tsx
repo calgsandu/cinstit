@@ -83,11 +83,12 @@ const Sidemenu = () => {
       >
         <div className="flex items-center justify-center pt-8">
           <div className="relative h-[68px] w-[108px] sm:h-[90px] sm:w-[138px]">
-            <Link href="/dashboard">
+            <Link href="/dashboard" className="relative block h-full w-full">
               <Image
                 src="/abcd.png"
                 alt="Cinstit"
                 fill
+                sizes="(max-width: 640px) 108px, 138px"
                 className="object-contain"
                 priority
               />

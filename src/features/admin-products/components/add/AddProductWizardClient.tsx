@@ -48,7 +48,7 @@ type WizardData = {
   }[];
   categories: { id: string; name: string }[];
   subcategories: Record<string, { id: string; name: string }[]>;
-  brands: { id: string; name: string }[];
+  brands: { id: string; name: string; logoUrl?: string | null }[];
   attributes: {
     id: string;
     name: string;

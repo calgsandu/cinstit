@@ -151,7 +151,7 @@
 }
 
 .site-container {
-  width: min(100% - 2rem, 72rem);
+  width: min(100% - 2rem, 88.125rem);
   margin-inline: auto;
 }
 

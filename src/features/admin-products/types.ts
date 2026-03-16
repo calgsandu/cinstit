@@ -94,7 +94,16 @@ export type Product = {
   variants: ProductVariant[];
 };
 
-export type BrandOption = { id: string; name: string };
+export type BrandOption = { id: string; name: string; logoUrl?: string | null };
+
+export type AdminBrand = {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl?: string | null;
+  isActive: boolean;
+  productCount: number;
+};
 
 export type VariantImage = {
   id: string;

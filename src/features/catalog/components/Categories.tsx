@@ -1,4 +1,5 @@
 import { getCategoriesPageData } from "@/features/catalog/server";
+import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import CategoryCard from "./CategoryCard";
 
 async function Categories() {
@@ -149,9 +150,10 @@ async function Categories() {
         />
       </svg>
 
-      <div className="site-container relative">
+      <MotionProvider>
+        <div className="site-container relative">
         <div className="mb-12 flex flex-col gap-5 md:mb-16 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl space-y-4 text-left">
+          <Reveal className="max-w-2xl space-y-4 text-left">
             <p className="section-kicker">Universul de categorii Cinstit</p>
             <h2 className="section-title">Categorii</h2>
             <p className="section-copy">
@@ -159,19 +161,24 @@ async function Categories() {
               constructii, pet shop, fashion, frumusete, hobby, copii, auto si
               produse pentru business, gasesti rapid categoria potrivita.
             </p>
-          </div>
+          </Reveal>
 
-          <div className="inline-flex items-center justify-center rounded-full border border-cinstit-brown/15 bg-white px-5 py-3 text-sm font-semibold text-cinstit-brown shadow-[0_14px_30px_-24px_rgba(78,31,0,0.5)]">
+          <Reveal delay={0.08} className="inline-flex items-center justify-center rounded-full border border-cinstit-brown/15 bg-white px-5 py-3 text-sm font-semibold text-cinstit-brown shadow-[0_14px_30px_-24px_rgba(78,31,0,0.5)]">
             {featuredCategories.length} categorii disponibile
-          </div>
+          </Reveal>
         </div>
 
-        <div className="grid gap-x-6 gap-y-9 md:grid-cols-2 xl:grid-cols-4 xl:gap-y-10">
-          {featuredCategories.map((category) => (
-            <CategoryCard key={category.slug} category={category} />
+        <div className="grid gap-x-6 gap-y-9 min-[500px]:grid-cols-2 min-[800px]:grid-cols-3 2xl:grid-cols-4 xl:gap-y-10">
+          {featuredCategories.map((category, index) => (
+            <CategoryCard
+              key={category.slug}
+              category={category}
+              animationIndex={index}
+            />
           ))}
         </div>
-      </div>
+        </div>
+      </MotionProvider>
     </section>
   );
 }

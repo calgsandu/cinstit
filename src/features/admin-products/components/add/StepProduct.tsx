@@ -3,15 +3,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { uploadImageFile } from "@/lib/client/upload-image";
 import { useAddProductWizard } from "@/features/admin-products/components/add/AddProductWizardContext";
 import { generateSlug } from "@/features/admin-products/utils";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 
 type BrandSelectWithCreateProps = {
   value: string;
-  options: { id: string; name: string }[];
+  options: { id: string; name: string; logoUrl?: string | null }[];
   newBrandName: string;
+  newBrandLogoUrl: string;
   onNewBrandNameChange: (value: string) => void;
+  onNewBrandLogoUrlChange: (value: string) => void;
   onSelect: (brandId: string) => void;
   onAdd: () => void;
 };
@@ -20,11 +23,15 @@ function BrandSelectWithCreate({
   value,
   options,
   newBrandName,
+  newBrandLogoUrl,
   onNewBrandNameChange,
+  onNewBrandLogoUrlChange,
   onSelect,
   onAdd,
 }: BrandSelectWithCreateProps) {
   const [open, setOpen] = useState(false);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -72,17 +79,69 @@ function BrandSelectWithCreate({
             >
               Brand nou
             </p>
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col gap-2">
               <input
                 value={newBrandName}
                 onChange={(e) => onNewBrandNameChange(e.target.value)}
                 placeholder="ex: JBL"
-                className="w-full sm:flex-1 px-3 py-2 rounded-xl border-2 border-cinstit-brown/20 focus:outline-none focus:border-cinstit-brown text-cinstit-brown"
+                className="w-full px-3 py-2 rounded-xl border-2 border-cinstit-brown/20 focus:outline-none focus:border-cinstit-brown text-cinstit-brown"
               />
+              <input
+                value={newBrandLogoUrl}
+                onChange={(e) => onNewBrandLogoUrlChange(e.target.value)}
+                placeholder="Logo Cloudinary URL"
+                className="w-full px-3 py-2 rounded-xl border-2 border-cinstit-brown/20 focus:outline-none focus:border-cinstit-brown text-cinstit-brown"
+              />
+              <input
+                type="file"
+                accept="image/*"
+                className="w-full px-3 py-2 border-2 border-dashed border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown text-sm"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+
+                  setUploadError(null);
+                  setIsUploadingLogo(true);
+
+                  void (async () => {
+                    try {
+                      const { url } = await uploadImageFile(file, {
+                        folder: "e-cinstit/brands",
+                      });
+                      onNewBrandLogoUrlChange(url);
+                    } catch (error) {
+                      setUploadError(
+                        error instanceof Error
+                          ? error.message
+                          : "Nu s-a putut incarca logo-ul.",
+                      );
+                    } finally {
+                      setIsUploadingLogo(false);
+                    }
+                  })();
+                }}
+              />
+              {isUploadingLogo ? (
+                <p className="text-xs text-cinstit-brown/70">
+                  Upload in Cloudinary...
+                </p>
+              ) : null}
+              {uploadError ? (
+                <p className="text-xs text-red-500">{uploadError}</p>
+              ) : null}
+              {newBrandLogoUrl ? (
+                <div className="rounded-xl border border-cinstit-brown/15 bg-white p-3">
+                  <img
+                    src={newBrandLogoUrl}
+                    alt="Preview logo brand"
+                    className="h-12 w-auto max-w-full object-contain"
+                  />
+                </div>
+              ) : null}
               <button
                 type="button"
                 className={cn(
-                  "w-full sm:w-auto px-4 py-2 rounded-xl bg-cinstit-brown text-white font-bold whitespace-nowrap",
+                  "w-full px-4 py-2 rounded-xl bg-cinstit-brown text-white font-bold whitespace-nowrap",
                   "font-anton",
                 )}
                 onClick={() => {
@@ -94,7 +153,7 @@ function BrandSelectWithCreate({
               </button>
             </div>
             <p className="text-xs text-cinstit-brown/60 mt-2">
-              Daca exista deja, va fi selectat automat.
+              Daca exista deja, va fi selectat automat. Pentru logo, lipeste URL-ul din Cloudinary.
             </p>
           </div>
 
@@ -235,16 +294,19 @@ export function StepProduct() {
     if (existing) {
       actions.setSelectedBrand(existing.id);
       actions.setNewBrandName("");
+      actions.setNewBrandLogoUrl("");
       return;
     }
 
     const created = {
       id: actions.nextId(),
       name: trimmed,
+      logoUrl: state.newBrandLogoUrl.trim() || null,
     };
     actions.setBrandOptions((prev) => [...prev, created]);
     actions.setSelectedBrand(created.id);
     actions.setNewBrandName("");
+    actions.setNewBrandLogoUrl("");
   };
 
   return (
@@ -413,7 +475,9 @@ export function StepProduct() {
               value={state.selectedBrand}
               options={state.brandOptions}
               newBrandName={state.newBrandName}
+              newBrandLogoUrl={state.newBrandLogoUrl}
               onNewBrandNameChange={actions.setNewBrandName}
+              onNewBrandLogoUrlChange={actions.setNewBrandLogoUrl}
               onSelect={actions.setSelectedBrand}
               onAdd={handleAddBrand}
             />

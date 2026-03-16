@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import type { SearchSuggestion } from "@/features/catalog/server/search";
-
-const DEBOUNCE_MS = 1000;
-const QUERY_LIMIT = 24;
+import {
+  formatSearchPrice,
+  useProductSearch,
+} from "@/features/catalog/hooks/useProductSearch";
+import { useNavbar } from "@/features/storefront/context/NavbarContext";
 
 type OverlayPosition = {
   top: number;
@@ -16,38 +17,46 @@ type OverlayPosition = {
   width: number;
 };
 
-type SearchGroup = {
-  key: string;
-  label: string;
-  count: number;
-};
-
-const formatPrice = (value: number) =>
-  new Intl.NumberFormat("ro-RO", {
-    maximumFractionDigits: value % 1 === 0 ? 0 : 2,
-    minimumFractionDigits: value % 1 === 0 ? 0 : 2,
-  }).format(value);
-
 const SearchInput = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const cacheRef = useRef(new Map<string, SearchSuggestion[]>());
-  const abortRef = useRef<AbortController | null>(null);
-  const [query, setQuery] = useState("");
+  const layerRef = useRef<HTMLDivElement | null>(null);
   const [focused, setFocused] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [items, setItems] = useState<SearchSuggestion[]>([]);
-  const [activeGroup, setActiveGroup] = useState<string>("all");
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [showAllMobileProducts, setShowAllMobileProducts] = useState(false);
+  const {
+    searchQuery,
+    setSearchQuery,
+    searchOpen,
+    openSearchMobile,
+    closeSearchMobile,
+  } = useNavbar();
   const [position, setPosition] = useState<OverlayPosition>({
     top: 96,
     left: 0,
     width: 0,
   });
+  const {
+    inputRef,
+    query,
+    setQuery,
+    trimmedQuery,
+    loading,
+    groups,
+    activeGroup,
+    setActiveGroup,
+    filteredItems,
+    clearSearch,
+  } = useProductSearch({
+    isOpen: focused || searchOpen,
+    query: searchQuery,
+    onQueryChange: setSearchQuery,
+  });
+  const shouldShowLayer = focused || searchOpen;
 
-  const trimmedQuery = query.trim();
-  const normalizedKey = trimmedQuery.toLowerCase();
-  const shouldSearch = focused && trimmedQuery.length >= 2;
-  const shouldShowLayer = focused;
+  const mobileVisibleItems = useMemo(
+    () => (showAllMobileProducts ? filteredItems : filteredItems.slice(0, 6)),
+    [filteredItems, showAllMobileProducts],
+  );
 
   const updatePosition = useCallback(() => {
     const navElement = containerRef.current?.closest("nav");
@@ -58,78 +67,36 @@ const SearchInput = () => {
     const containerRect = siteContainer.getBoundingClientRect();
     setPosition({
       top: navRect.bottom,
-      left: containerRect.left,
-      width: containerRect.width,
+      left: window.innerWidth < 1024 ? 0 : containerRect.left,
+      width: window.innerWidth < 1024 ? window.innerWidth : containerRect.width,
     });
   }, []);
 
   useEffect(() => {
     if (!shouldShowLayer) return;
 
-    updatePosition();
+    const frameId = window.requestAnimationFrame(updatePosition);
     const handleResize = () => updatePosition();
     window.addEventListener("resize", handleResize);
     window.addEventListener("scroll", handleResize, true);
 
     return () => {
+      window.cancelAnimationFrame(frameId);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("scroll", handleResize, true);
     };
   }, [shouldShowLayer, updatePosition]);
 
   useEffect(() => {
-    if (!shouldSearch) {
-      abortRef.current?.abort();
-      setLoading(false);
-      setItems([]);
-      setActiveGroup("all");
-      return;
-    }
-
-    const cached = cacheRef.current.get(normalizedKey);
-    if (cached) {
-      setItems(cached);
-      setLoading(false);
-      setActiveGroup("all");
-      return;
-    }
-
-    setLoading(true);
-    const timeoutId = window.setTimeout(async () => {
-      abortRef.current?.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
-
-      try {
-        const response = await fetch(
-          `/api/search/suggestions?q=${encodeURIComponent(trimmedQuery)}&limit=${QUERY_LIMIT}`,
-          { signal: controller.signal },
-        );
-        if (!response.ok) {
-          throw new Error("Search request failed.");
-        }
-
-        const payload = (await response.json()) as { items?: SearchSuggestion[] };
-        const nextItems = payload.items ?? [];
-        cacheRef.current.set(normalizedKey, nextItems);
-        setItems(nextItems);
-        setActiveGroup("all");
-      } catch (error) {
-        if ((error as Error).name !== "AbortError") {
-          setItems([]);
-        }
-      } finally {
-        setLoading(false);
-      }
-    }, DEBOUNCE_MS);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [normalizedKey, shouldSearch, trimmedQuery]);
-
-  useEffect(() => {
     if (!focused) return;
+
+    const handleBreakpointResize = () => {
+      if (window.innerWidth < 1024) {
+        setFocused(false);
+        openSearchMobile();
+        window.requestAnimationFrame(() => inputRef.current?.focus());
+      }
+    };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -138,45 +105,54 @@ const SearchInput = () => {
       }
     };
 
+    window.addEventListener("resize", handleBreakpointResize);
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [focused]);
+    return () => {
+      window.removeEventListener("resize", handleBreakpointResize);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [focused, inputRef, openSearchMobile]);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+
+    const handleBreakpointResize = () => {
+      if (window.innerWidth >= 1024) {
+        closeSearchMobile();
+        setFocused(true);
+        window.requestAnimationFrame(() => inputRef.current?.focus());
+      }
+    };
+
+    window.addEventListener("resize", handleBreakpointResize);
+    return () => window.removeEventListener("resize", handleBreakpointResize);
+  }, [closeSearchMobile, inputRef, searchOpen]);
 
   const closeOverlay = useCallback(() => {
     setFocused(false);
+    closeSearchMobile();
     inputRef.current?.blur();
-  }, []);
+  }, [closeSearchMobile, inputRef]);
 
-  const groups = useMemo<SearchGroup[]>(() => {
-    const map = new Map<string, SearchGroup>();
-    for (const item of items) {
-      const key = item.subcategory || item.category;
-      const existing = map.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        map.set(key, {
-          key,
-          label: item.subcategory || item.category,
-          count: 1,
-        });
-      }
-    }
+  useEffect(() => {
+    if (!shouldShowLayer) return;
 
-    return [
-      { key: "all", label: "Toate produsele", count: items.length },
-      ...Array.from(map.values()).sort((left, right) => right.count - left.count),
-    ];
-  }, [items]);
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
 
-  const filteredItems = useMemo(() => {
-    if (activeGroup === "all") return items;
-    return items.filter(
-      (item) => item.subcategory === activeGroup || item.category === activeGroup,
-    );
-  }, [activeGroup, items]);
+      const clickedInsideInput = containerRef.current?.contains(target);
+      const clickedInsideLayer = layerRef.current?.contains(target);
 
-  const desktopLayer =
+      if (clickedInsideInput || clickedInsideLayer) return;
+      closeOverlay();
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [closeOverlay, shouldShowLayer]);
+
+  const responsiveLayer =
     typeof document !== "undefined" && shouldShowLayer
       ? createPortal(
           <>
@@ -189,16 +165,22 @@ const SearchInput = () => {
             />
 
             <div
-              className="fixed z-[56] hidden lg:block"
+              ref={layerRef}
+              className="fixed inset-x-0 z-[56] lg:inset-x-auto"
               style={{
                 top: `${position.top}px`,
-                left: `${position.left}px`,
-                width: `${position.width}px`,
+                left: searchOpen ? undefined : `${position.left}px`,
+                width: searchOpen ? undefined : `${position.width}px`,
+                height: searchOpen ? `calc(100dvh - ${position.top}px)` : undefined,
               }}
             >
-              <div className="overflow-hidden rounded-b-[1.35rem] border-x border-b border-white/8 bg-[#f4efdf] shadow-[0_28px_70px_-24px_rgba(19,8,1,0.58)]">
-                <div className="grid max-h-[calc(100vh-8.5rem)] min-h-[26rem] grid-cols-[15rem_minmax(0,1fr)]">
-                  <aside className="border-r border-[#d8cfbc] bg-[#ebe4d2] p-3">
+              <div className="overflow-hidden border-t border-white/8 bg-[#f4efdf] shadow-[0_28px_70px_-24px_rgba(19,8,1,0.58)] lg:rounded-b-[1.35rem] lg:border-x lg:border-b lg:border-t-0">
+                <div className="grid max-h-[calc(100dvh-8.5rem)] min-h-[26rem] lg:grid-cols-[15rem_minmax(0,1fr)]">
+                  <aside
+                    className={`border-[#d8cfbc] bg-[#ebe4d2] p-3 ${
+                      searchOpen ? "hidden" : "border-r"
+                    } lg:block`}
+                  >
                     <div className="mb-2 text-[11px] font-black uppercase tracking-[0.16em] text-cinstit-browndeschis/72">
                       Categorii
                     </div>
@@ -236,12 +218,58 @@ const SearchInput = () => {
                   </aside>
 
                   <section className="min-w-0 bg-[#f4efdf]">
+                    {searchOpen ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowMobileFilters((prev) => !prev)}
+                        className="flex w-full items-center justify-center gap-3 border-b border-[#d8cfbc] bg-[#ebe4d2] px-4 py-4 text-center text-base font-bold text-cinstit-brown lg:hidden"
+                      >
+                        <SlidersHorizontal className="h-5 w-5" />
+                        <span>
+                          {showMobileFilters
+                            ? "Ascunde filtrul"
+                            : "Filtrează după categorie"}
+                        </span>
+                      </button>
+                    ) : null}
+
+                    {searchOpen && showMobileFilters ? (
+                      <div className="space-y-1.5 bg-[#ebe4d2] p-3 lg:hidden">
+                        {groups.map((group) => {
+                          const isActive = activeGroup === group.key;
+                          return (
+                            <button
+                              key={group.key}
+                              type="button"
+                              onClick={() => {
+                                setActiveGroup(group.key);
+                                setShowAllMobileProducts(false);
+                                setShowMobileFilters(false);
+                              }}
+                              className={`flex w-full items-center justify-between rounded-[1rem] px-4 py-4 text-left transition ${
+                                isActive
+                                  ? "bg-white text-cinstit-brown shadow-[0_16px_28px_-24px_rgba(78,31,0,0.42)]"
+                                  : "bg-white/42 text-cinstit-browndeschis hover:bg-white/68"
+                              }`}
+                            >
+                              <span className="pr-6 text-[0.98rem] font-bold leading-tight">
+                                {group.label}
+                              </span>
+                              <span className="shrink-0 text-xl font-black text-cinstit-brown">
+                                {group.count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+
                     <div className="border-b border-[#d8cfbc] px-5 py-3">
                       {trimmedQuery.length >= 2 ? (
                         <div className="flex items-center justify-between gap-4">
                           <div>
                             <p className="text-[11px] font-black uppercase tracking-[0.16em] text-cinstit-browndeschis/68">
-                              Rezultate live
+                              Rezultate pentru
                             </p>
                             <h2 className="text-[2rem] font-black leading-none text-cinstit-brown">
                               {trimmedQuery}
@@ -255,7 +283,7 @@ const SearchInput = () => {
                         </div>
                       ) : (
                         <div className="text-sm font-semibold text-cinstit-browndeschis/75">
-                          Scrie numele produsului si asteapta o secunda.
+                          Scrie numele produsului dorit
                         </div>
                       )}
                     </div>
@@ -270,20 +298,20 @@ const SearchInput = () => {
                             />
                           ))
                         ) : filteredItems.length > 0 ? (
-                          filteredItems.map((item) => (
+                          (searchOpen ? mobileVisibleItems : filteredItems).map((item) => (
                             <Link
                               key={item.id}
                               href={`/product/${item.slug}`}
                               onClick={closeOverlay}
-                              className="flex items-center gap-4 rounded-[1rem] border border-[#d8cfbc] bg-[#f8f4e8] px-4 py-3 transition hover:bg-white"
+                              className="flex items-center gap-3 rounded-[1rem] border border-[#d8cfbc] bg-[#f8f4e8] px-3 py-3 transition hover:bg-white sm:gap-4 sm:px-4 lg:gap-4 lg:px-4"
                             >
-                              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-[0.85rem] bg-white">
+                              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[0.85rem] bg-white sm:h-16 sm:w-16">
                                 <Image
                                   src={item.image}
                                   alt={item.title}
                                   fill
                                   className="object-contain p-2"
-                                  sizes="64px"
+                                  sizes="(max-width: 640px) 56px, 64px"
                                 />
                               </div>
 
@@ -300,19 +328,25 @@ const SearchInput = () => {
                                       .join(" • ")}
                                   </span>
                                 </div>
-                                <h3 className="line-clamp-2 text-[1.05rem] font-black leading-tight text-cinstit-brown">
+                                <h3 className="line-clamp-2 text-[0.98rem] font-black leading-tight text-cinstit-brown sm:text-[1.05rem]">
                                   {item.title}
                                 </h3>
                               </div>
 
-                              <div className="shrink-0 pl-3 text-right">
+                              <div className="shrink-0 pl-2 text-right sm:pl-3">
                                 {item.isDiscounted && item.oldPrice ? (
                                   <div className="text-xs font-semibold text-cinstit-browndeschis/45 line-through">
-                                    {formatPrice(item.oldPrice)} lei
+                                    {formatSearchPrice(item.oldPrice)} lei
                                   </div>
                                 ) : null}
-                                <div className="text-[2rem] font-black leading-none text-cinstit-red">
-                                  {formatPrice(item.price)} lei
+                                <div
+                                  className={`text-[1.3rem] font-black leading-none sm:text-[2rem] ${
+                                    item.isDiscounted && item.oldPrice
+                                      ? "text-cinstit-red"
+                                      : "text-cinstit-brown"
+                                  }`}
+                                >
+                                  {formatSearchPrice(item.price)} lei
                                 </div>
                               </div>
                             </Link>
@@ -323,11 +357,23 @@ const SearchInput = () => {
                           </div>
                         ) : (
                           <div className="rounded-[1rem] bg-white/72 px-6 py-10 text-center text-base font-semibold text-cinstit-browndeschis/78">
-                            Search-ul ramane in navbar. Nu exista pagina separata.
+                            Începe să scrii pentru a vedea sugestii rapide și produse relevante.
                           </div>
                         )}
                       </div>
                     </div>
+                    {searchOpen && filteredItems.length > 6 && !showAllMobileProducts ? (
+                      <div className="border-t border-[#d8cfbc] px-5 py-6 text-center lg:hidden">
+                        <button
+                          type="button"
+                          onClick={() => setShowAllMobileProducts(true)}
+                          className="inline-flex items-center gap-3 text-[1rem] font-bold text-cinstit-brown"
+                        >
+                          <span>Vezi tot</span>
+                          <span className="text-xl leading-none">⌄</span>
+                        </button>
+                      </div>
+                    ) : null}
                   </section>
                 </div>
               </div>
@@ -339,10 +385,10 @@ const SearchInput = () => {
 
   return (
     <>
-      <div ref={containerRef} className="relative hidden w-full max-w-xl lg:block">
+      <div ref={containerRef} className="relative w-full min-w-0 flex-1 lg:max-w-none 2xl:max-w-[54rem]">
         <div
-          className={`flex w-full items-center rounded-full px-5 py-3 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] transition ${
-            focused
+          className={`flex h-12 w-full items-center rounded-full px-4 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] transition sm:px-5 sm:py-3 ${
+            focused || searchOpen
               ? "bg-white ring-2 ring-cinstit-main/55"
               : "bg-white hover:bg-cinstit-secondary/60"
           }`}
@@ -356,27 +402,38 @@ const SearchInput = () => {
             autoComplete="off"
             placeholder="Cauta produsul dorit"
             className="w-full bg-transparent text-cinstit-brown outline-none placeholder:text-cinstit-brown/45"
-            onFocus={() => setFocused(true)}
-            onChange={(event) => setQuery(event.target.value)}
+            onFocus={() => {
+              if (window.innerWidth < 1024) {
+                openSearchMobile();
+              } else {
+                setFocused(true);
+              }
+            }}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setShowAllMobileProducts(false);
+            }}
           />
-          {query ? (
+          {query || searchOpen ? (
             <button
               type="button"
               onClick={() => {
-                setQuery("");
-                setItems([]);
-                setActiveGroup("all");
-                inputRef.current?.focus();
+                if (query) {
+                  clearSearch();
+                  setShowAllMobileProducts(false);
+                  return;
+                }
+                closeOverlay();
               }}
               className="ml-2 inline-flex h-8 w-8 items-center justify-center rounded-full text-cinstit-browndeschis/55 hover:bg-cinstit-secondary hover:text-cinstit-brown"
-              aria-label="Sterge cautarea"
+              aria-label={query ? "Sterge cautarea" : "Inchide cautarea"}
             >
               <X className="h-4 w-4" />
             </button>
           ) : null}
         </div>
       </div>
-      {desktopLayer}
+      {responsiveLayer}
     </>
   );
 };

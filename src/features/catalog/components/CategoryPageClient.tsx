@@ -3,6 +3,8 @@
 import { useMemo, useState, type SetStateAction } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Filter, X } from "lucide-react";
+import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
+import BrandLogoStrip from "@/features/catalog/components/BrandLogoStrip";
 import FilterSidebar, { type Filters } from "@/features/catalog/components/FilterSidebar";
 import SortControls, { type SortOption } from "@/features/catalog/components/SortControls";
 import { ProductCard } from "@/features/catalog";
@@ -48,6 +50,11 @@ export type CategoryProductCard = {
   attributes: CategoryProductAttribute[];
 };
 
+export type CategoryBrandOption = {
+  name: string;
+  logoUrl?: string | null;
+};
+
 export type CategoryPageInitialData = {
   category: {
     slug: string;
@@ -56,7 +63,7 @@ export type CategoryPageInitialData = {
   };
   fixedSubcategorySlug?: string;
   products: CategoryProductCard[];
-  brands: string[];
+  brands: CategoryBrandOption[];
   minPrice: number;
   maxPrice: number;
   attributes: CategoryAttributeDefinition[];
@@ -65,6 +72,7 @@ export type CategoryPageInitialData = {
 
 type CategoryPageClientProps = {
   data: CategoryPageInitialData;
+  initialFilters?: Partial<Filters>;
 };
 
 const PRODUCTS_PER_PAGE = 21;
@@ -97,7 +105,10 @@ const getAttributeIntersection = (
   return intersection;
 };
 
-export default function CategoryPageClient({ data }: CategoryPageClientProps) {
+export default function CategoryPageClient({
+  data,
+  initialFilters,
+}: CategoryPageClientProps) {
   const hasFixedSubcategory = Boolean(data.fixedSubcategorySlug);
   const fixedSubcategoryLabel = useMemo(
     () =>
@@ -109,7 +120,6 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
     [data.category.subcategories, data.fixedSubcategorySlug],
   );
   const [filters, setFilters] = useState<Filters>({
-    priceRange: { min: data.minPrice, max: data.maxPrice },
     brands: [],
     subcategories: [],
     onlyNew: false,
@@ -117,6 +127,8 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
     onlyDiscounted: false,
     attributeValues: {},
     attributeRanges: {},
+    ...initialFilters,
+    priceRange: initialFilters?.priceRange ?? { min: data.minPrice, max: data.maxPrice },
   });
   const [sortBy, setSortBy] = useState<SortOption>("recommended");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -444,7 +456,8 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-cinstit-secondary">
+    <MotionProvider>
+      <div className="relative min-h-screen overflow-hidden bg-cinstit-secondary">
       <div className="pointer-events-none absolute left-[3%] top-[22rem] h-16 w-16 rounded-full border-[8px] border-cinstit-main/18" />
       <div className="pointer-events-none absolute right-[6%] top-[34rem] h-4 w-4 rounded-full bg-cinstit-blue/24" />
       <div className="pattern-confetti pointer-events-none absolute left-[5%] top-[32rem] h-16 w-16 rounded-[1.25rem] opacity-45" />
@@ -496,7 +509,8 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
         </svg>
 
         <div className="site-container relative py-8 sm:py-10 md:py-12">
-          <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
+          <Reveal>
+            <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
             <Link href="/" className="transition-colors hover:text-cinstit-brown">
               Acasa
             </Link>
@@ -521,9 +535,10 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
                 <span className="font-bold text-cinstit-brown">{fixedSubcategoryLabel}</span>
               </>
             )}
-          </nav>
+            </nav>
+          </Reveal>
 
-          <div className="max-w-[58rem] space-y-5">
+          <Reveal delay={0.06} className="max-w-[58rem] space-y-5">
             <p className="section-kicker text-cinstit-browndeschis/78">
               Colectie selectata
             </p>
@@ -534,10 +549,10 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
               Descopera produsele din aceasta selectie si filtreaza rapid dupa brand,
               pret si specificatiile care conteaza pentru tine.
             </p>
-          </div>
+          </Reveal>
 
           {!hasFixedSubcategory && data.category.subcategories.length > 0 && (
-            <div className="mt-8 flex flex-wrap gap-3">
+            <Reveal delay={0.1} className="mt-8 flex flex-wrap gap-3">
               {data.category.subcategories.map((subcategory) => {
                 const isSelected = filters.subcategories.includes(subcategory.slug);
                 return (
@@ -560,13 +575,28 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
                   </button>
                 );
               })}
-            </div>
+            </Reveal>
           )}
         </div>
       </div>
 
       <div className="site-container py-10 md:py-14">
-        <div className="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[20.5rem_minmax(0,1fr)] xl:gap-8">
+        {data.brands.length > 0 && (
+          <div className="mb-6 md:mb-8">
+            <BrandLogoStrip
+              brands={data.brands}
+              activeBrands={normalizedFilters.brands}
+              onBrandSelect={(brandName) =>
+                updateFilters((prev) => ({
+                  ...prev,
+                  brands: prev.brands.includes(brandName) ? [] : [brandName],
+                }))
+              }
+            />
+          </div>
+        )}
+
+        <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18.75rem_minmax(0,1fr)] xl:gap-8 2xl:grid-cols-[19.25rem_minmax(0,1fr)]">
           <aside className="flex-shrink-0">
             <div className="lg:hidden">
               <button
@@ -578,7 +608,7 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
               </button>
             </div>
 
-            <div className="hidden lg:block lg:sticky lg:top-24">
+            <Reveal className="hidden lg:block lg:sticky lg:top-24">
               <FilterSidebar
                 filters={filters}
                 onFiltersChange={updateFilters}
@@ -589,7 +619,7 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
                 minPrice={data.minPrice}
                 maxPrice={data.maxPrice}
               />
-            </div>
+            </Reveal>
 
             {mobileFiltersOpen && (
               <div className="mt-4 lg:hidden">
@@ -607,7 +637,8 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
             )}
           </aside>
 
-          <main className="min-w-0">
+          <Reveal delay={0.08} className="min-w-0">
+            <main className="min-w-0">
             <div className="mb-6 rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-4 sm:p-5">
               <SortControls
                 sortBy={sortBy}
@@ -632,9 +663,13 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
 
             {sortedProducts.length > 0 ? (
               <>
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {paginatedProducts.map((product) => (
-                    <ProductCard key={product.id} product={product} />
+                <div className="grid grid-cols-1 gap-5 min-[500px]:grid-cols-2 min-[800px]:grid-cols-3 2xl:grid-cols-4">
+                  {paginatedProducts.map((product, index) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      animationIndex={index}
+                    />
                   ))}
                 </div>
 
@@ -717,9 +752,11 @@ export default function CategoryPageClient({ data }: CategoryPageClientProps) {
                 </button>
               </div>
             )}
-          </main>
+            </main>
+          </Reveal>
         </div>
       </div>
-    </div>
+      </div>
+    </MotionProvider>
   );
 }

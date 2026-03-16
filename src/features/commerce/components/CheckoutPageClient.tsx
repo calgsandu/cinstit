@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
+import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { startCheckoutAction } from "@/features/commerce/actions/checkout";
 import { PaymentAcceptanceStrip } from "@/components/site/PaymentAcceptanceStrip";
 import type { CheckoutPageData } from "@/features/commerce/types";
@@ -113,9 +114,11 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
   };
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-8">
+    <MotionProvider>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-8">
       <div className="space-y-6">
-        <section className="relative overflow-hidden rounded-[2rem] border border-cinstit-brown/8 bg-[linear-gradient(140deg,rgba(255,255,255,0.86),rgba(248,244,225,0.94))] p-6 sm:p-8">
+        <Reveal>
+          <section className="relative overflow-hidden rounded-[2rem] border border-cinstit-brown/8 bg-[linear-gradient(140deg,rgba(255,255,255,0.86),rgba(248,244,225,0.94))] p-6 sm:p-8">
           <div className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full bg-cinstit-main/16 blur-3xl" />
           <div className="pointer-events-none absolute bottom-0 right-0 hidden h-56 w-56 md:block">
             <Image
@@ -160,10 +163,12 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
               </div>
             </div>
           </div>
-        </section>
+          </section>
+        </Reveal>
 
         {data.activePayment?.payUrl ? (
-          <section className="rounded-[1.75rem] border border-amber-300/70 bg-[linear-gradient(135deg,rgba(254,186,23,0.14),rgba(255,255,255,0.95))] p-5 sm:p-6">
+          <Reveal delay={0.06}>
+            <section className="rounded-[1.75rem] border border-amber-300/70 bg-[linear-gradient(135deg,rgba(254,186,23,0.14),rgba(255,255,255,0.95))] p-5 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-2">
                 <p className="section-kicker text-cinstit-browndeschis/72">Sesiune activă</p>
@@ -195,10 +200,12 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
-          </section>
+            </section>
+          </Reveal>
         ) : null}
 
-        <section className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 sm:p-7">
+        <Reveal delay={0.1}>
+          <section className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 sm:p-7">
           <div className="flex items-start gap-4">
             <MapPin className="mt-1 h-5 w-5 text-cinstit-brown/65" />
             <div>
@@ -559,10 +566,11 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
               Revino la coș
             </Link>
           </div>
-        </section>
+          </section>
+        </Reveal>
       </div>
 
-      <aside className="space-y-5 xl:sticky xl:top-24 xl:self-start">
+      <Reveal delay={0.12} className="space-y-5 xl:sticky xl:top-24 xl:self-start">
         <section className="overflow-hidden rounded-[2rem] border border-cinstit-brown/8 bg-white/70">
           <div className="border-b border-cinstit-brown/8 px-5 py-5">
             <p className="section-kicker text-cinstit-browndeschis/72">Sumar comandă</p>
@@ -579,7 +587,13 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
                   className="flex items-center gap-3 rounded-[1.25rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 p-3"
                 >
                   <div className="relative h-16 w-16 overflow-hidden rounded-[1rem] bg-white/90">
-                    <Image src={item.image} alt={item.title} fill className="object-contain p-2" />
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      fill
+                      className="object-contain p-2"
+                      sizes="64px"
+                    />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm font-semibold text-cinstit-brown">
@@ -641,7 +655,8 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
             </li>
           </ul>
         </section>
-      </aside>
-    </div>
+      </Reveal>
+      </div>
+    </MotionProvider>
   );
 }

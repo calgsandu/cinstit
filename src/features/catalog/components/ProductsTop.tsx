@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import {
   administrareStock,
   imaginiProduse,
@@ -335,9 +336,10 @@ export default async function ProductsTop() {
         />
       </svg>
 
-      <div className="site-container relative">
+      <MotionProvider>
+        <div className="site-container relative">
         <div className="mb-10 flex flex-col gap-5 md:mb-14 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl space-y-4 text-left">
+          <Reveal className="max-w-2xl space-y-4 text-left">
             <p className="section-kicker">Selectie recomandata de Cinstit</p>
             <h2 className="section-title">Produse top</h2>
             <p className="section-copy">
@@ -345,26 +347,34 @@ export default async function ProductsTop() {
               electronica si electrocasnice pana la casa, gradina, auto, sport
               si produse utile pentru ritmul de zi cu zi.
             </p>
-          </div>
+          </Reveal>
 
-          <Link
-            href="/promotii"
-            className="inline-flex items-center justify-center rounded-full border border-cinstit-brown/15 bg-white px-5 py-3 text-sm font-semibold text-cinstit-brown shadow-[0_14px_30px_-24px_rgba(78,31,0,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-cinstit-main/15 hover:shadow-[0_22px_40px_-22px_rgba(78,31,0,0.42)]"
-          >
-            Vezi toate ofertele
-          </Link>
+          <Reveal delay={0.08}>
+            <Link
+              href="/produse-top"
+              className="inline-flex w-full items-center justify-center rounded-full border border-cinstit-brown/15 bg-white px-5 py-3 text-sm font-semibold text-cinstit-brown shadow-[0_14px_30px_-24px_rgba(78,31,0,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/95 hover:shadow-[0_22px_40px_-22px_rgba(78,31,0,0.42)] md:w-auto"
+            >
+              Vezi toate produsele top
+            </Link>
+          </Reveal>
         </div>
 
-        <div className="hidden gap-6 md:grid md:grid-cols-2 lg:grid-cols-4">
+        <div className="hidden gap-6 min-[500px]:grid min-[500px]:grid-cols-2 min-[800px]:grid-cols-3 2xl:grid-cols-4">
           {productsWithWishlist.map((product, index) => (
-            <ProductCard key={product.id} product={product} priority={index < 4} />
+            <ProductCard
+              key={product.id}
+              product={product}
+              priority={index < 4}
+              animationIndex={index}
+            />
           ))}
         </div>
 
-        <div className="md:hidden">
+        <div className="min-[500px]:hidden">
           <ProductCarousel topproducts={productsWithWishlist} />
         </div>
-      </div>
+        </div>
+      </MotionProvider>
     </section>
   );
 }

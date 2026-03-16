@@ -92,6 +92,20 @@
       "when": 1773075600000,
       "tag": "0012_plati_provider_reported_amount",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1773162000000,
+      "tag": "0013_newsletter_and_account_welcome",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1773651600000,
+      "tag": "0014_brand_logo_url",
+      "breakpoints": true
     }
   ]
 }

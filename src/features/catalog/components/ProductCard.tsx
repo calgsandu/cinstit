@@ -26,12 +26,14 @@ type ProductCardProps = {
   product: HomeTopProduct;
   priority?: boolean;
   onWishlistChange?: (isWishlisted: boolean) => void;
+  animationIndex?: number;
 };
 
 export default function ProductCard({
   product,
   priority = false,
   onWishlistChange,
+  animationIndex = 0,
 }: ProductCardProps) {
   const { title, price, oldPrice, image, isNew, isDiscounted, slug } = product;
   const variantId = Number(product.id);
@@ -39,6 +41,7 @@ export default function ProductCard({
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
   const [isQuickOrderOpen, setIsQuickOrderOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  void animationIndex;
 
   const handleAddToCart = () => {
     if (!Number.isInteger(variantId) || variantId <= 0) return;
@@ -62,7 +65,7 @@ export default function ProductCard({
   };
 
   return (
-    <div className="group relative flex h-full min-w-[220px] w-full flex-col overflow-hidden rounded-[1.5rem] bg-white p-5 shadow-[0_24px_50px_-32px_rgba(78,31,0,0.45)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-28px_rgba(78,31,0,0.5)]">
+    <div className="group relative flex h-full min-w-[220px] w-full flex-col overflow-hidden rounded-[1.5rem] bg-white p-5 shadow-[0_24px_50px_-32px_rgba(78,31,0,0.45)] transition-shadow duration-300 hover:shadow-[0_30px_60px_-28px_rgba(78,31,0,0.5)]">
       {isNew && (
         <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-main px-3 py-1 text-xs font-bold tracking-[0.14em] text-cinstit-brown">
           NOU
@@ -110,20 +113,20 @@ export default function ProductCard({
         <button
           onClick={handleAddToCart}
           disabled={isPending}
-          className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white disabled:opacity-60 ${
+          className={`flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-3 text-[0.95rem] font-bold text-white disabled:opacity-60 ${
             isAddedToCart
               ? "bg-emerald-600 hover:bg-emerald-700"
               : "bg-cinstit-brown hover:bg-cinstit-browndeschis"
           }`}
         >
-          <ShoppingCart size={18} />
-          <span>{isAddedToCart ? "În coș" : "Adaugă"}</span>
+          <ShoppingCart size={18} className="shrink-0" />
+          <span className="whitespace-nowrap">{isAddedToCart ? "În coș" : "Coș"}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setIsQuickOrderOpen(true)}
-          className="flex h-12 w-12 items-center justify-center rounded-full border border-cinstit-brown/10 bg-cinstit-main/18 text-cinstit-brown transition-colors hover:bg-cinstit-main/28"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-cinstit-brown/10 bg-cinstit-main/18 text-cinstit-brown transition-colors hover:bg-cinstit-main/28"
           aria-label="Comanda rapida"
         >
           <Zap size={20} />
@@ -132,7 +135,7 @@ export default function ProductCard({
         <button
           onClick={handleAddToWishlist}
           disabled={isPending}
-          className={`flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-60 ${
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full disabled:opacity-60 ${
             isWishlisted
               ? "bg-red-50 text-red-600 hover:bg-red-100"
               : "border border-cinstit-brown/8 bg-cinstit-secondary/75 text-cinstit-browndeschis hover:bg-red-50 hover:text-cinstit-red"

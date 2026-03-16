@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Heart, Trash2 } from "lucide-react";
+import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { ProductCard } from "@/features/catalog";
 import { clearWishlistAction } from "@/features/commerce/actions/wishlist";
 import type { WishlistSnapshot } from "@/features/commerce/types";
@@ -41,7 +42,8 @@ export default function WishlistPageClient({
   const hasItems = snapshot.items.length > 0;
 
   return (
-    <>
+    <MotionProvider>
+      <>
       {error && (
         <div className="mb-6 rounded-[1.25rem] border border-red-200 bg-red-50/80 px-4 py-3 text-red-700">
           {error}
@@ -50,7 +52,7 @@ export default function WishlistPageClient({
 
       {hasItems ? (
         <>
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-5">
+          <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-5">
             <div className="max-w-[50rem] space-y-4">
               <p className="section-kicker text-cinstit-browndeschis/78">
                 Favorite salvate
@@ -72,19 +74,19 @@ export default function WishlistPageClient({
               <Trash2 className="h-5 w-5" />
               <span>Goleste lista</span>
             </button>
-          </div>
+          </Reveal>
 
-          <div className="mb-6 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
+          <Reveal delay={0.06} className="mb-6 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/78">
               Produse salvate
             </p>
             <div className="rounded-full bg-cinstit-highlight/45 px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
               {snapshot.items.length} produse in lista
             </div>
-          </div>
+          </Reveal>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {snapshot.items.map((item) => (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {snapshot.items.map((item, index) => (
               <div key={item.variantId}>
                 <ProductCard
                   product={{
@@ -101,13 +103,14 @@ export default function WishlistPageClient({
                   onWishlistChange={(isWishlisted) =>
                     handleWishlistChange(item.variantId, isWishlisted)
                   }
+                  animationIndex={index}
                 />
               </div>
             ))}
           </div>
         </>
       ) : (
-        <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
+        <Reveal className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
           <Heart className="mx-auto mb-6 h-20 w-20 text-cinstit-browndeschis/75" />
           <p className="mb-4 text-3xl font-bold text-cinstit-brown">
             Lista ta de dorinte este goala
@@ -121,8 +124,9 @@ export default function WishlistPageClient({
           >
             Exploreaza produsele
           </Link>
-        </div>
+        </Reveal>
       )}
-    </>
+      </>
+    </MotionProvider>
   );
 }

@@ -26,7 +26,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ro">
+    <html lang="ro" data-scroll-behavior="smooth">
       <body className={`${anton.variable} ${dmSans.variable} antialiased`}>
         {children}
       </body>

@@ -284,6 +284,9 @@ export function StepReview() {
                           brandName: state.brandOptions.find(
                             (brand) => brand.id === state.selectedBrand,
                           )?.name,
+                          brandLogoUrl: state.brandOptions.find(
+                            (brand) => brand.id === state.selectedBrand,
+                          )?.logoUrl || undefined,
                         },
                         variants: state.variants.map((variant) => ({
                           name: variant.name.trim(),

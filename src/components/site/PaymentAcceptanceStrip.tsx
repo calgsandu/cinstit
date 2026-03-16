@@ -72,8 +72,8 @@ export function PaymentAcceptanceStrip({
     <div
       className={
         compact
-          ? "flex max-w-[32rem] flex-wrap gap-2"
-          : "flex flex-wrap gap-2.5"
+          ? "flex max-w-[32rem] flex-wrap justify-center gap-2 sm:justify-start"
+          : "flex flex-wrap justify-center gap-2.5 sm:justify-start"
       }
       aria-label="Metode si sisteme de plata afisate"
     >

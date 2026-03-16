@@ -11,7 +11,11 @@ import {
   type ReactNode,
 } from "react";
 import { useSearchParams } from "next/navigation";
-import { generateSku, generateSlug } from "@/features/admin-products/utils";
+import {
+  generateSku,
+  generateSlug,
+  generateVariantImageAlt,
+} from "@/features/admin-products/utils";
 import type {
   BrandOption,
   Variant,
@@ -44,7 +48,7 @@ type WizardData = {
   }[];
   categories: { id: string; name: string }[];
   subcategories: Record<string, { id: string; name: string }[]>;
-  brands: { id: string; name: string }[];
+  brands: { id: string; name: string; logoUrl?: string | null }[];
   attributes: {
     id: string;
     name: string;
@@ -74,6 +78,7 @@ type WizardState = {
   brandOptions: BrandOption[];
   selectedBrand: string;
   newBrandName: string;
+  newBrandLogoUrl: string;
   categoryDropdownOpen: boolean;
   subcategoryDropdownOpen: boolean;
   brandDropdownOpen: boolean;
@@ -98,6 +103,7 @@ type WizardActions = {
   setBrandOptions: (updater: (prev: BrandOption[]) => BrandOption[]) => void;
   setSelectedBrand: (value: string) => void;
   setNewBrandName: (value: string) => void;
+  setNewBrandLogoUrl: (value: string) => void;
   setCategoryDropdownOpen: (open: boolean) => void;
   setSubcategoryDropdownOpen: (open: boolean) => void;
   setBrandDropdownOpen: (open: boolean) => void;
@@ -223,6 +229,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
   const [brandOptions, setBrandOptions] = useState<BrandOption[]>(data.brands);
   const [selectedBrand, setSelectedBrand] = useState("");
   const [newBrandName, setNewBrandName] = useState("");
+  const [newBrandLogoUrl, setNewBrandLogoUrl] = useState("");
   const [categoryDropdownOpen, setCategoryDropdownOpenRaw] = useState(false);
   const [subcategoryDropdownOpen, setSubcategoryDropdownOpenRaw] = useState(false);
   const [brandDropdownOpen, setBrandDropdownOpenRaw] = useState(false);
@@ -307,8 +314,56 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     [],
   );
 
+  const deriveCommonAttributes = useCallback(
+    (variantsToInspect: Variant[]): VariantAttribute[] => {
+      if (variantsToInspect.length === 0) return [];
+
+      const attributeBuckets = new Map<string, VariantAttribute[]>();
+
+      for (const variant of variantsToInspect) {
+        for (const attribute of variant.attributes) {
+          const bucket = attributeBuckets.get(attribute.attributeId) ?? [];
+          bucket.push(attribute);
+          attributeBuckets.set(attribute.attributeId, bucket);
+        }
+      }
+
+      return Array.from(attributeBuckets.entries())
+        .filter(([, attributes]) => {
+          if (attributes.length !== variantsToInspect.length) return false;
+
+          const [first] = attributes;
+          return attributes.every(
+            (attribute) =>
+              attribute.attributeName === first.attributeName &&
+              (attribute.attributeSlug ?? "") === (first.attributeSlug ?? "") &&
+              (attribute.attributeSource ?? "existing") ===
+                (first.attributeSource ?? "existing") &&
+              (attribute.valueId ?? "") === (first.valueId ?? "") &&
+              (attribute.valueLabel ?? "") === (first.valueLabel ?? "") &&
+              (attribute.valueSlug ?? "") === (first.valueSlug ?? "") &&
+              (attribute.valueSource ?? "existing") ===
+                (first.valueSource ?? "existing") &&
+              (attribute.valueType ?? "text") === (first.valueType ?? "text") &&
+              Boolean(attribute.isFilterable) === Boolean(first.isFilterable) &&
+              Boolean(attribute.isVisible) === Boolean(first.isVisible) &&
+              attribute.value === first.value,
+          );
+        })
+        .map(([, attributes]) => ({
+          ...attributes[0],
+          isCommon: true,
+        }));
+    },
+    [],
+  );
+
   const createDefaultVariant = useCallback(
-    (baseName: string, brandName: string): Variant => ({
+    (
+      baseName: string,
+      brandName: string,
+      attributes: VariantAttribute[] = commonAttributesRef.current,
+    ): Variant => ({
       id: nextId(),
       name: baseName,
       slug: baseName ? generateSlug(baseName) : "",
@@ -321,7 +376,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
       prices: [{ id: nextId(), value: "", type: "standard" }],
       images: [],
       stock: "",
-      attributes: cloneCommonAttributes(),
+      attributes: cloneCommonAttributes(attributes),
     }),
     [cloneCommonAttributes, nextId],
   );
@@ -411,23 +466,38 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
             attributeSource: attribute.attributeSource ?? "existing",
             valueSource: attribute.valueSource ?? "existing",
             isCommon: false,
-          })),
+            })),
         })) ?? [];
+
+      const derivedCommonAttributes =
+        deriveCommonAttributes(mappedExistingVariants);
+      const commonAttributeIds = new Set(
+        derivedCommonAttributes.map((attribute) => attribute.attributeId),
+      );
+      const normalizedExistingVariants = mappedExistingVariants.map((variant) => ({
+        ...variant,
+        attributes: variant.attributes.map((attribute) => ({
+          ...attribute,
+          isCommon: commonAttributeIds.has(attribute.attributeId),
+        })),
+      }));
 
       const draftNewVariant = createDefaultVariant(
         baseVariantName,
         resolvedBrandName,
+        derivedCommonAttributes,
       );
 
-      if (mappedExistingVariants.length > 0) {
-        nextVariants = [...mappedExistingVariants, draftNewVariant];
+      if (normalizedExistingVariants.length > 0) {
+        nextVariants = [...normalizedExistingVariants, draftNewVariant];
       } else {
         nextVariants = [draftNewVariant];
       }
       nextExpandedVariantId = draftNewVariant.id;
+      setCommonAttributes(derivedCommonAttributes);
+    } else {
+      setCommonAttributes([]);
     }
-    // Common attributes are scoped to the current wizard selection context.
-    setCommonAttributes([]);
     // Reset variants whenever source context changes (new/existing or selected product).
     setVariants(nextVariants);
     setExpandedVariant(nextExpandedVariantId);
@@ -435,6 +505,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     data.existingProducts,
     baseVariantName,
     createDefaultVariant,
+    deriveCommonAttributes,
     productMode,
     resolvedBrandName,
     selectedProductId,
@@ -610,10 +681,14 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
 
   const addImage = useCallback((variantId: string) => {
     const variant = variants.find((v) => v.id === variantId);
+    const nextIndex = (variant?.images.length ?? 0) + 1;
     const newImage: VariantImage = {
       id: nextId(),
       url: "",
-      alt: "",
+      alt: generateVariantImageAlt(
+        variant?.slug || variant?.name || "imagine-varianta",
+        nextIndex,
+      ),
       isPrimary: variant?.images.length === 0,
     };
     setVariants((prev) =>
@@ -870,6 +945,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     brandOptions,
     selectedBrand,
     newBrandName,
+    newBrandLogoUrl,
     categoryDropdownOpen,
     subcategoryDropdownOpen,
     brandDropdownOpen,
@@ -893,6 +969,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     brandOptions,
     selectedBrand,
     newBrandName,
+    newBrandLogoUrl,
     categoryDropdownOpen,
     subcategoryDropdownOpen,
     brandDropdownOpen,
@@ -917,6 +994,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     setBrandOptions,
     setSelectedBrand,
     setNewBrandName,
+    setNewBrandLogoUrl,
     setCategoryDropdownOpen,
     setSubcategoryDropdownOpen,
     setBrandDropdownOpen,

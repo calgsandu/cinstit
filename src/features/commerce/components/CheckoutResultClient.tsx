@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react";
+import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import type { CheckoutResultData } from "@/features/commerce/types";
 
 const formatMoney = (value?: string | number | null, currency = "MDL") => {
@@ -115,7 +116,8 @@ export default function CheckoutResultClient({
 
   if (!data) {
     return (
-      <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/70 p-8 text-center sm:p-10">
+      <MotionProvider>
+        <Reveal className="rounded-[2rem] border border-cinstit-brown/8 bg-white/70 p-8 text-center sm:p-10">
         <AlertTriangle className="mx-auto h-14 w-14 text-cinstit-brown/75" />
         <h1 className="mt-5 text-3xl font-semibold text-cinstit-brown">
           Nu am găsit încă rezultatul acestei plăți
@@ -139,7 +141,8 @@ export default function CheckoutResultClient({
             Reîncarcă
           </button>
         </div>
-      </div>
+        </Reveal>
+      </MotionProvider>
     );
   }
 
@@ -148,8 +151,10 @@ export default function CheckoutResultClient({
     !isCashOnDelivery && stateHint === "success" && paymentStatus !== "reusita";
 
   return (
-    <div className="space-y-6">
-      <section className={`rounded-[2rem] border p-6 sm:p-8 ${meta.boxClass}`}>
+    <MotionProvider>
+      <div className="space-y-6">
+      <Reveal>
+        <section className={`rounded-[2rem] border p-6 sm:p-8 ${meta.boxClass}`}>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
             <span className="inline-flex h-14 w-14 items-center justify-center rounded-[1.25rem] bg-white/75">
@@ -169,17 +174,21 @@ export default function CheckoutResultClient({
             <p>Status plată: {data.paymentStatus ?? "-"}</p>
           </div>
         </div>
-      </section>
+        </section>
+      </Reveal>
 
       {showSuccessRedirectNotice ? (
-        <section className="rounded-[1.5rem] border border-amber-300 bg-amber-50/80 px-5 py-4 text-sm leading-6 text-amber-950">
+        <Reveal delay={0.06}>
+          <section className="rounded-[1.5rem] border border-amber-300 bg-amber-50/80 px-5 py-4 text-sm leading-6 text-amber-950">
           Pagina de succes a fost deschisă din browser, însă sistemul încă așteaptă confirmarea
           finală de la MAIB. Comanda nu este tratată ca plătită până la confirmarea server-side.
-        </section>
+          </section>
+        </Reveal>
       ) : null}
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/70 p-6 sm:p-7">
+        <Reveal delay={0.08}>
+          <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/70 p-6 sm:p-7">
           <p className="section-kicker text-cinstit-browndeschis/72">Detalii tranzacție</p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div className="rounded-[1.3rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4">
@@ -276,9 +285,10 @@ export default function CheckoutResultClient({
               )}
             </div>
           </div>
-        </div>
+          </div>
+        </Reveal>
 
-        <aside className="space-y-5">
+        <Reveal delay={0.12} className="space-y-5">
           <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-[linear-gradient(155deg,rgba(78,31,0,0.94),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-secondary/72">
               Sursă de adevăr
@@ -318,8 +328,9 @@ export default function CheckoutResultClient({
               ) : null}
             </div>
           </div>
-        </aside>
+        </Reveal>
       </section>
-    </div>
+      </div>
+    </MotionProvider>
   );
 }

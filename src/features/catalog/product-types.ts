@@ -10,6 +10,21 @@ export type ProductColorOption = {
   isCurrent: boolean;
 };
 
+export type ProductVariantSelectorOption = {
+  label: string;
+  value: string;
+  variantSlug: string;
+  isCurrent: boolean;
+  hex?: string;
+};
+
+export type ProductVariantSelectorGroup = {
+  attributeName: string;
+  attributeSlug: string;
+  valueType: "text" | "color" | "number" | "boolean";
+  options: ProductVariantSelectorOption[];
+};
+
 export type ProductView = {
   id: string;
   variantId: number;
@@ -29,5 +44,6 @@ export type ProductView = {
   brand: string;
   isWishlisted?: boolean;
   colorOptions: ProductColorOption[];
+  variantSelectors: ProductVariantSelectorGroup[];
   specifications: ProductSpecification[];
 };

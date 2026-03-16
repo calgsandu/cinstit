@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { useAddProductWizard } from "@/features/admin-products/components/add/AddProductWizardContext";
 import { uploadImageFile } from "@/lib/client/upload-image";
+import { generateVariantImageAlt } from "@/features/admin-products/utils";
 import { generateSlug } from "@/features/admin-products/utils";
 import type { VariantAttribute } from "@/features/admin-products/types";
 import { useAttributeOptionState } from "@/lib/hooks/useAttributeOptionState";
@@ -674,9 +675,16 @@ export function StepVariants() {
                                     const { url } = await uploadImageFile(file, {
                                       folder: "e-cinstit/products/variants",
                                     });
+                                    const imageIndex =
+                                      variant.images.findIndex(
+                                        (variantImage) => variantImage.id === image.id,
+                                      ) + 1;
                                     actions.updateImage(variant.id, image.id, {
                                       url,
-                                      alt: image.alt || file.name,
+                                      alt: generateVariantImageAlt(
+                                        variant.slug || variant.name,
+                                        imageIndex > 0 ? imageIndex : 1,
+                                      ),
                                     });
                                   } catch (error) {
                                     setUploadError(

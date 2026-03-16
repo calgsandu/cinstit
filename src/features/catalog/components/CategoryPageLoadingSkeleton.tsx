@@ -42,7 +42,7 @@ export default function CategoryPageLoadingSkeleton() {
               <div className="h-11 w-40 rounded-full bg-white/70" />
             </div>
 
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 min-[500px]:grid-cols-2 min-[800px]:grid-cols-3 2xl:grid-cols-4">
               {Array.from({ length: 6 }).map((_, index) => (
                 <div
                   key={index}

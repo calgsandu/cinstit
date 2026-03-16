@@ -2,12 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  createBrand,
   adjustVariantStock,
   closeVariantPrice,
   hardDeleteVariant,
   deleteVariantAttribute,
   deleteVariantImage,
   hardDeleteProduct,
+  restoreBrand,
   getVariantDetailsById,
   restoreProduct,
   restoreVariant,
@@ -15,8 +17,10 @@ import {
   saveVariantImage,
   saveVariantPrice,
   saveWizardProduct,
+  softDeleteBrand,
   softDeleteProduct,
   softDeleteVariant,
+  updateBrand,
   updateProductBasic,
   updateVariantMeta,
 } from "@/features/catalog/server";
@@ -26,6 +30,7 @@ import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { z } from "zod";
 
 const productsPath = "/dashboard/produse/vizualizare";
+const brandsPath = "/dashboard/produse/branduri";
 const MAX_WIZARD_VARIANTS = 50;
 const MAX_VARIANT_PRICES = 5;
 const MAX_VARIANT_IMAGES = 20;
@@ -41,6 +46,7 @@ const logAction = mutationGuard.log;
 const revalidateProducts = () => {
   revalidatePath(productsPath);
   revalidatePath("/dashboard/produse/adauga");
+  revalidatePath(brandsPath);
 };
 
 const nonEmptyString = z.string().trim().min(1, "Camp obligatoriu.");
@@ -128,6 +134,7 @@ const saveWizardSchema = z.object({
       slug: slugString,
       subcategoryId: positiveNumber,
       brandName: z.string().trim().max(255).optional(),
+      brandLogoUrl: z.string().trim().url().max(2048).optional(),
     })
     .optional(),
   variants: z
@@ -303,6 +310,17 @@ const deleteAttributeSchema = z.object({
 const deleteVariantSchema = z.object({
   variantId: positiveNumber,
 });
+const brandSchema = z.object({
+  name: nonEmptyString.max(255, "Numele brandului este prea lung."),
+  slug: slugString,
+  logoUrl: z.string().trim().url().max(2048).optional(),
+});
+const updateBrandSchema = brandSchema.extend({
+  brandId: positiveNumber,
+});
+const brandIdSchema = z.object({
+  brandId: positiveNumber,
+});
 
 export const saveWizardProductAction = async (payload: unknown) => {
   const input = parseOrThrow(saveWizardSchema, payload);
@@ -371,6 +389,56 @@ export const updateProductBasicAction = async (payload: unknown) => {
     });
     throw error;
   }
+};
+
+export const createBrandAction = async (payload: unknown) => {
+  const input = parseOrThrow(brandSchema, payload);
+  assertProductCatalogCompliance([input.name]);
+  await mutationGuard.enforce({
+    action: "createBrand",
+    payload: input,
+    rateLimitKey: input.slug,
+  });
+  const result = await createBrand(input);
+  revalidateProducts();
+  return { ok: true as const, brandId: result.id };
+};
+
+export const updateBrandAction = async (payload: unknown) => {
+  const input = parseOrThrow(updateBrandSchema, payload);
+  assertProductCatalogCompliance([input.name]);
+  await mutationGuard.enforce({
+    action: "updateBrand",
+    payload: input,
+    rateLimitKey: String(input.brandId),
+  });
+  const result = await updateBrand(input);
+  revalidateProducts();
+  return { ok: true as const, brandId: result.id };
+};
+
+export const softDeleteBrandAction = async (payload: unknown) => {
+  const input = parseOrThrow(brandIdSchema, payload);
+  await mutationGuard.enforce({
+    action: "softDeleteBrand",
+    payload: input,
+    rateLimitKey: String(input.brandId),
+  });
+  const result = await softDeleteBrand(input.brandId);
+  revalidateProducts();
+  return { ok: true as const, brandId: result.id };
+};
+
+export const restoreBrandAction = async (payload: unknown) => {
+  const input = parseOrThrow(brandIdSchema, payload);
+  await mutationGuard.enforce({
+    action: "restoreBrand",
+    payload: input,
+    rateLimitKey: String(input.brandId),
+  });
+  const result = await restoreBrand(input.brandId);
+  revalidateProducts();
+  return { ok: true as const, brandId: result.id };
 };
 
 export const softDeleteProductAction = async (payload: unknown) => {

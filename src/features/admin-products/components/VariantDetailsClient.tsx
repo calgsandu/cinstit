@@ -55,6 +55,7 @@ import {
 } from "@/features/admin-products/actions";
 import {
   formatDate,
+  generateVariantImageAlt,
   getActivePrice,
 } from "@/features/admin-products/utils";
 import { usePendingActionGuard } from "@/features/admin-products/components/usePendingActionGuard";
@@ -100,6 +101,7 @@ export function VariantDetailsClient({
   const [imageModal, setImageModal] = useState<{
     mode: "create" | "edit";
     image?: ImagineProdus;
+    suggestedAlt: string;
   } | null>(null);
   const [variantModalOpen, setVariantModal] = useState(false);
   const [isPriceHistoryOpen, setPriceHistoryOpen] = useState(false);
@@ -691,7 +693,15 @@ export function VariantDetailsClient({
             action={
               <button
                 type="button"
-                onClick={() => setImageModal({ mode: "create" })}
+                onClick={() =>
+                  setImageModal({
+                    mode: "create",
+                    suggestedAlt: generateVariantImageAlt(
+                      detalii?.varianta.slug || detalii?.varianta.nume || "imagine-varianta",
+                      imaginiSortate.length + 1,
+                    ),
+                  })
+                }
                 className="flex items-center gap-2 text-xs md:text-sm font-semibold text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1.5 hover:border-cinstit-brown transition-colors"
               >
                 <Plus className="w-3 h-3 md:w-4 md:h-4" /> Adauga
@@ -733,7 +743,16 @@ export function VariantDetailsClient({
                       return snapshot;
                     });
                   }}
-                  onEdit={() => setImageModal({ mode: "edit", image: imagine })}
+                  onEdit={() =>
+                    setImageModal({
+                      mode: "edit",
+                      image: imagine,
+                      suggestedAlt: generateVariantImageAlt(
+                        detalii?.varianta.slug || detalii?.varianta.nume || "imagine-varianta",
+                        imaginiSortate.findIndex((item) => item.id === imagine.id) + 1,
+                      ),
+                    })
+                  }
                   onDelete={() => handleDeleteImage(imagine.id)}
                 />
               ))}
@@ -912,6 +931,7 @@ export function VariantDetailsClient({
           <ImageModal
             mode={imageModal.mode}
             image={imageModal.image}
+            suggestedAlt={imageModal.suggestedAlt}
             isSubmitting={isActionPending(saveImageActionKey)}
             onClose={() => {
               if (!isActionPending(saveImageActionKey)) {
@@ -929,7 +949,7 @@ export function VariantDetailsClient({
                           ? imageModal.image?.id
                           : undefined,
                       url: payload.url,
-                      alt: payload.alt,
+                      alt: payload.alt || imageModal.suggestedAlt,
                       isPrimary: payload.estePrincipala,
                     }),
                     toastOptions(
@@ -1575,19 +1595,21 @@ function StockModal({
 function ImageModal({
   mode,
   image,
+  suggestedAlt,
   isSubmitting = false,
   onClose,
   onSubmit,
 }: {
   mode: "create" | "edit";
   image?: ImagineProdus;
+  suggestedAlt: string;
   isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: ImageFormValues) => void;
 }) {
   const [form, setForm] = useState<ImageFormValues>(() => ({
     url: image?.url ?? "",
-    alt: image?.alt ?? "",
+    alt: image?.alt ?? suggestedAlt,
     estePrincipala: image?.estePrincipala ?? false,
     source: image ? "url" : "url",
   }));
@@ -1642,6 +1664,7 @@ function ImageModal({
               onSubmit({
                 ...form,
                 url: resolvedUrl,
+                alt: form.alt.trim() || suggestedAlt,
               });
             } catch (uploadError) {
               setError(
@@ -1716,9 +1739,7 @@ function ImageModal({
                 setLocalFile(file);
                 const previewUrl = URL.createObjectURL(file);
                 setFilePreview(previewUrl);
-                if (!form.alt) {
-                  setForm((prev) => ({ ...prev, alt: file.name }));
-                }
+                setForm((prev) => ({ ...prev, alt: suggestedAlt }));
               }}
             />
             {localFile && (

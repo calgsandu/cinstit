@@ -42,6 +42,8 @@ const SortControls = ({
     { value: "newest", label: "Cele mai noi" },
     { value: "popular", label: "Cele mai vandute" },
   ];
+  const activeSortLabel =
+    sortOptions.find((option) => option.value === sortBy)?.label ?? "Sorteaza dupa";
 
   const subcategoryLabelBySlug = useMemo(
     () => new Map(subcategoryLabels.map((subcategory) => [subcategory.slug, subcategory.label])),
@@ -84,21 +86,150 @@ const SortControls = ({
     Number(hasPriceFilter);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-2.5 sm:space-y-4">
+      {activeFiltersCount > 0 && (
+        <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
+          <div className="flex flex-1 flex-wrap gap-1.5 sm:gap-2">
+            {filters.subcategories.map((subcategorySlug) => (
+              <div
+                key={`subcategory-${subcategorySlug}`}
+                className="flex items-center gap-1 rounded-full border border-cinstit-brown/15 bg-cinstit-main px-2.5 py-1 text-[0.85rem] font-semibold text-cinstit-brown sm:gap-2 sm:px-4 sm:py-2 sm:text-base"
+              >
+                <span>{subcategoryLabelBySlug.get(subcategorySlug) ?? subcategorySlug}</span>
+                <button
+                  onClick={() => onRemoveFilter("subcategories", subcategorySlug)}
+                  className="rounded-full p-1 transition-colors hover:bg-cinstit-brown/10"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+
+            {filters.brands.map((brand) => (
+              <div
+                key={`brand-${brand}`}
+                className="flex items-center gap-1 rounded-full border border-cinstit-brown/15 bg-cinstit-main px-2.5 py-1 text-[0.85rem] font-semibold text-cinstit-brown sm:gap-2 sm:px-4 sm:py-2 sm:text-base"
+              >
+                <span>{brand}</span>
+                <button
+                  onClick={() => onRemoveFilter("brands", brand)}
+                  className="rounded-full p-1 transition-colors hover:bg-cinstit-brown/10"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+
+            {filters.onlyNew && (
+              <div className="flex items-center gap-1 rounded-full border border-cinstit-brown/15 bg-cinstit-main px-2.5 py-1 text-[0.85rem] font-semibold text-cinstit-brown sm:gap-2 sm:px-4 sm:py-2 sm:text-base">
+                <span>Produse noi</span>
+                <button
+                  onClick={() => onRemoveFilter("onlyNew", "")}
+                  className="rounded-full p-1 transition-colors hover:bg-cinstit-brown/10"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {filters.onlyTop && (
+              <div className="flex items-center gap-1 rounded-full border border-cinstit-brown/15 bg-cinstit-main px-2.5 py-1 text-[0.85rem] font-semibold text-cinstit-brown sm:gap-2 sm:px-4 sm:py-2 sm:text-base">
+                <span>Produse top</span>
+                <button
+                  onClick={() => onRemoveFilter("onlyTop", "")}
+                  className="rounded-full p-1 transition-colors hover:bg-cinstit-brown/10"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {filters.onlyDiscounted && (
+              <div className="flex items-center gap-1 rounded-full border border-cinstit-brown/15 bg-cinstit-main px-2.5 py-1 text-[0.85rem] font-semibold text-cinstit-brown sm:gap-2 sm:px-4 sm:py-2 sm:text-base">
+                <span>La reducere</span>
+                <button
+                  onClick={() => onRemoveFilter("onlyDiscounted", "")}
+                  className="rounded-full p-1 transition-colors hover:bg-cinstit-brown/10"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {Object.entries(filters.attributeValues).flatMap(([attributeId, valueIds]) =>
+              valueIds.map((valueId) => {
+                const key = `${attributeId}:${valueId}`;
+                const label = valueLabelByAttributeAndId.get(key) ?? valueId;
+                const attributeLabel = attributeById.get(attributeId)?.name ?? "Atribut";
+
+                return (
+                  <div
+                    key={`attribute-${key}`}
+                    className="flex items-center gap-1 rounded-full border border-cinstit-brown/15 bg-cinstit-main px-2.5 py-1 text-[0.85rem] font-semibold text-cinstit-brown sm:gap-2 sm:px-4 sm:py-2 sm:text-base"
+                  >
+                    <span>{`${attributeLabel}: ${label}`}</span>
+                    <button
+                      onClick={() => onRemoveFilter("attributeValues", key)}
+                      className="rounded-full p-1 transition-colors hover:bg-cinstit-brown/10"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                );
+              }),
+            )}
+
+            {Object.entries(filters.attributeRanges).map(([attributeId, range]) => (
+              <div
+                key={`range-${attributeId}`}
+                className="flex items-center gap-1 rounded-full border border-cinstit-brown/15 bg-cinstit-main px-2.5 py-1 text-[0.85rem] font-semibold text-cinstit-brown sm:gap-2 sm:px-4 sm:py-2 sm:text-base"
+              >
+                <span>{`${attributeById.get(attributeId)?.name ?? "Interval"}: ${range.min} - ${range.max}`}</span>
+                <button
+                  onClick={() => onRemoveFilter("attributeRanges", attributeId)}
+                  className="rounded-full p-1 transition-colors hover:bg-cinstit-brown/10"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+
+            {hasPriceFilter && (
+              <div className="flex items-center gap-1 rounded-full border border-cinstit-brown/15 bg-cinstit-main px-2.5 py-1 text-[0.85rem] font-semibold text-cinstit-brown sm:gap-2 sm:px-4 sm:py-2 sm:text-base">
+                <span>
+                  {filters.priceRange.min} - {filters.priceRange.max} LEI
+                </span>
+                <button
+                  onClick={() => onRemoveFilter("priceRange", "")}
+                  className="rounded-full p-1 transition-colors hover:bg-cinstit-brown/10"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="whitespace-nowrap rounded-full bg-cinstit-highlight/45 px-2.5 py-1 text-[0.85rem] font-semibold text-cinstit-brown sm:px-4 sm:py-2 sm:text-base">
+            {activeFiltersCount} filtre active
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="relative">
           <button
             onClick={() => setShowSortMenu((prev) => !prev)}
-            className="inline-flex min-h-[3.25rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-cinstit-secondary px-5 py-3 text-base font-bold text-cinstit-brown transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25"
+            className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-full border border-cinstit-brown/10 bg-cinstit-secondary px-3 py-2 text-[0.95rem] font-bold text-cinstit-brown transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25 sm:min-h-[3.25rem] sm:gap-2 sm:px-5 sm:py-3 sm:text-base"
+            aria-label={`Sorteaza dupa: ${activeSortLabel}`}
           >
-            <span>Sorteaza dupa</span>
+            <span>{activeSortLabel}</span>
             <ChevronDown
-              className={`h-5 w-5 transition-transform ${showSortMenu ? "rotate-180" : ""}`}
+              className={`h-4 w-4 transition-transform sm:h-5 sm:w-5 ${showSortMenu ? "rotate-180" : ""}`}
             />
           </button>
 
           {showSortMenu && (
-            <div className="absolute left-0 top-full z-50 mt-2 min-w-[240px] overflow-hidden rounded-[1.25rem] border border-cinstit-brown/8 bg-cinstit-secondary shadow-[0_22px_45px_-30px_rgba(78,31,0,0.45)]">
+            <div className="absolute left-0 top-full z-50 mt-1.5 min-w-[200px] overflow-hidden rounded-[1rem] border border-cinstit-brown/8 bg-cinstit-secondary shadow-[0_22px_45px_-30px_rgba(78,31,0,0.45)] sm:mt-2 sm:min-w-[240px] sm:rounded-[1.25rem]">
               {sortOptions.map((option) => (
                 <button
                   key={option.value}
@@ -106,7 +237,7 @@ const SortControls = ({
                     onSortChange(option.value);
                     setShowSortMenu(false);
                   }}
-                  className={`w-full px-4 py-3 text-left text-base font-semibold transition-colors ${
+                  className={`w-full px-3.5 py-2 text-left text-[0.85rem] font-semibold transition-colors sm:px-4 sm:py-3 sm:text-base ${
                     sortBy === option.value
                       ? "bg-cinstit-brown text-cinstit-secondary"
                       : "text-cinstit-brown hover:bg-white/70"
@@ -118,135 +249,7 @@ const SortControls = ({
             </div>
           )}
         </div>
-
-        {activeFiltersCount > 0 && (
-          <div className="whitespace-nowrap rounded-full bg-cinstit-highlight/45 px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
-            {activeFiltersCount} filtre active
-          </div>
-        )}
       </div>
-
-      {activeFiltersCount > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {filters.subcategories.map((subcategorySlug) => (
-            <div
-              key={`subcategory-${subcategorySlug}`}
-              className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base"
-            >
-              <span>{subcategoryLabelBySlug.get(subcategorySlug) ?? subcategorySlug}</span>
-              <button
-                onClick={() => onRemoveFilter("subcategories", subcategorySlug)}
-                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-
-          {filters.brands.map((brand) => (
-            <div
-              key={`brand-${brand}`}
-              className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base"
-            >
-              <span>{brand}</span>
-              <button
-                onClick={() => onRemoveFilter("brands", brand)}
-                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-
-          {filters.onlyNew && (
-            <div className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
-              <span>Produse noi</span>
-              <button
-                onClick={() => onRemoveFilter("onlyNew", "")}
-                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
-          {filters.onlyTop && (
-            <div className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
-              <span>Produse top</span>
-              <button
-                onClick={() => onRemoveFilter("onlyTop", "")}
-                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
-          {filters.onlyDiscounted && (
-            <div className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
-              <span>La reducere</span>
-              <button
-                onClick={() => onRemoveFilter("onlyDiscounted", "")}
-                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
-          {Object.entries(filters.attributeValues).flatMap(([attributeId, valueIds]) =>
-            valueIds.map((valueId) => {
-              const key = `${attributeId}:${valueId}`;
-              const label = valueLabelByAttributeAndId.get(key) ?? valueId;
-              const attributeLabel = attributeById.get(attributeId)?.name ?? "Atribut";
-
-              return (
-                <div
-                  key={`attribute-${key}`}
-                  className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base"
-                >
-                  <span>{`${attributeLabel}: ${label}`}</span>
-                  <button
-                    onClick={() => onRemoveFilter("attributeValues", key)}
-                    className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              );
-            }),
-          )}
-
-          {Object.entries(filters.attributeRanges).map(([attributeId, range]) => (
-            <div
-              key={`range-${attributeId}`}
-              className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base"
-            >
-              <span>{`${attributeById.get(attributeId)?.name ?? "Interval"}: ${range.min} - ${range.max}`}</span>
-              <button
-                onClick={() => onRemoveFilter("attributeRanges", attributeId)}
-                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-
-          {hasPriceFilter && (
-            <div className="flex items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
-              <span>
-                {filters.priceRange.min} - {filters.priceRange.max} LEI
-              </span>
-              <button
-                onClick={() => onRemoveFilter("priceRange", "")}
-                className="rounded-full p-1 transition-colors hover:bg-cinstit-main/35"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 };

@@ -1,6 +1,8 @@
-import Image from "next/image";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, LayoutGrid, Star } from "lucide-react";
+import HeroImageFallback from "./HeroImageFallback";
+import HeroImageScene from "./HeroImageScene";
 
 function Hero() {
   return (
@@ -116,18 +118,18 @@ function Hero() {
       </svg>
 
       <div className="site-container relative pb-16 pt-20 sm:pb-20 sm:pt-24 md:pb-20 md:pt-28 lg:pb-20 lg:pt-24">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(360px,0.95fr)] lg:gap-20">
+        <div className="mx-auto grid items-center gap-10 lg:grid-cols-[minmax(0,1.06fr)_minmax(430px,0.94fr)] lg:gap-16 xl:grid-cols-[minmax(0,1.02fr)_minmax(500px,0.98fr)] xl:gap-20">
           <div className="relative z-10 text-left">
-            <div className="w-full max-w-none space-y-5 sm:space-y-7 md:space-y-8 lg:max-w-[46rem]">
+            <div className="w-full max-w-none space-y-5 sm:space-y-7 md:space-y-8 lg:max-w-[52rem]">
               <p className="section-kicker text-cinstit-brown/80">
                 Cinstit, retailer nou din Republica Moldova
               </p>
 
-              <h1 className="section-title max-w-none text-cinstit-brown leading-[0.98] tracking-[0.008em] sm:max-w-none sm:leading-[0.96] md:max-w-none md:leading-[0.98] md:tracking-[0.01em] lg:max-w-[15ch] lg:leading-[1.03] lg:tracking-[0.012em]">
+              <h1 className="section-title max-w-none leading-[0.98] tracking-[0.008em] text-cinstit-brown [text-wrap:balance] sm:max-w-none sm:leading-[0.96] md:max-w-none md:leading-[0.98] md:tracking-[0.01em] lg:max-w-[18ch] lg:leading-[1.01] lg:tracking-[0.012em] xl:max-w-[19ch]">
                 Internet-magazin pentru casa, familie si business.
               </h1>
 
-              <div className="max-w-none space-y-3 text-cinstit-brown/88 sm:max-w-[44ch] sm:space-y-4 md:max-w-none lg:max-w-[46ch]">
+              <div className="max-w-none space-y-3 text-cinstit-brown/88 sm:max-w-[48ch] sm:space-y-4 md:max-w-none lg:max-w-[52ch]">
                 <p className="text-[1.04rem] leading-8 sm:text-[1.08rem] sm:leading-8">
                   Cinstit aduna intr-un singur loc electronica, electrocasnice,
                   casa si gradina, auto, sport, pet shop si alte categorii
@@ -173,72 +175,10 @@ function Hero() {
             </div>
           </div>
 
-          <div className="relative min-h-[300px] sm:min-h-[360px] md:mx-auto md:w-full md:max-w-[40rem] md:min-h-[420px] lg:mx-0 lg:min-h-[520px] lg:max-w-none">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 160 160"
-              className="pointer-events-none absolute -left-2 top-18 hidden h-20 w-20 text-cinstit-secondary/55 sm:block"
-            >
-              <path
-                d="M120 18c-36 6-62 34-60 68 1 19-8 34-20 46"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="8"
-                strokeLinecap="round"
-              />
-            </svg>
-            <div className="pointer-events-none absolute right-4 top-2 h-10 w-10 rounded-full bg-cinstit-secondary/60 sm:h-14 sm:w-14 sm:bg-cinstit-secondary/65" />
-            <div className="pointer-events-none absolute right-16 top-18 hidden h-3 w-3 rounded-full bg-cinstit-red/60 sm:block" />
-            <div className="pointer-events-none absolute left-[8%] bottom-[18%] hidden h-2 w-2 rounded-full bg-[#1d6fb8] sm:block" />
-            <div className="pointer-events-none absolute left-[14%] top-[8%] hidden h-3 w-3 rounded-full bg-[#1d6fb8]/75 sm:block" />
-            <div className="pointer-events-none absolute right-[6%] bottom-[20%] hidden h-3 w-3 rounded-full bg-cinstit-red/55 sm:block" />
-
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 120 120"
-              className="pointer-events-none absolute right-[18%] top-[10%] hidden h-10 w-10 text-cinstit-red/65 sm:block"
-            >
-              <path
-                d="M60 16c-2 18-8 26-20 28 12 2 18 10 20 28 2-18 8-26 20-28-12-2-18-10-20-28Z"
-                fill="currentColor"
-              />
-            </svg>
-
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 200 120"
-              className="pointer-events-none absolute right-[2%] bottom-[12%] hidden h-14 w-24 text-cinstit-red/35 sm:block"
-            >
-              <path
-                d="M18 24c8 16 18 28 32 36 18 10 34 10 54-2"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="8"
-                strokeLinecap="round"
-              />
-              <path
-                d="M110 58c12 0 22-10 32-28"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="8"
-                strokeLinecap="round"
-              />
-            </svg>
-
-            <div className="absolute left-1/2 top-1/2 w-full max-w-[340px] -translate-x-1/2 -translate-y-1/2 sm:max-w-[420px] md:max-w-[34rem] lg:max-w-[540px]">
-              <div className="relative">
-                <div className="absolute inset-x-12 bottom-6 h-10 rounded-full bg-cinstit-brown/10 blur-2xl sm:inset-x-14 sm:bottom-8 sm:h-14 sm:bg-cinstit-brown/12" />
-                <Image
-                  src="/heroresized.png"
-                  alt="Ilustratie principala Cinstit"
-                  width={760}
-                  height={620}
-                  className="relative z-10 h-auto w-full object-contain"
-                  priority
-                />
-              </div>
-            </div>
-
+          <div className="relative min-h-[300px] sm:min-h-[360px] md:mx-auto md:w-full md:max-w-[40rem] md:min-h-[420px] lg:mx-0 lg:min-h-[570px] lg:max-w-none xl:min-h-[620px]">
+            <Suspense fallback={<HeroImageFallback />}>
+              <HeroImageScene />
+            </Suspense>
           </div>
         </div>
       </div>

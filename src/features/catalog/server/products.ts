@@ -60,7 +60,7 @@ export type AddProductWizardData = {
   }[];
   categories: { id: string; name: string }[];
   subcategories: Record<string, { id: string; name: string }[]>;
-  brands: { id: string; name: string }[];
+  brands: { id: string; name: string; logoUrl?: string | null }[];
   attributes: {
     id: string;
     name: string;
@@ -122,6 +122,7 @@ export type SaveWizardPayload =
         slug: string;
         subcategoryId: number;
         brandName?: string;
+        brandLogoUrl?: string;
       };
       variants: SaveWizardVariantPayload[];
     };
@@ -134,6 +135,15 @@ type PaginatedData<T> = {
     totalItems: number;
     totalPages: number;
   };
+};
+
+export type AdminBrand = {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl?: string | null;
+  isActive: boolean;
+  productCount: number;
 };
 
 const positiveIdSchema = z.coerce.number().int().positive("ID invalid.");
@@ -149,6 +159,12 @@ const metaTitleSchema = z.string().trim().max(255).optional();
 const metaDescriptionSchema = z.string().trim().max(500).optional();
 const descriptionSchema = z.string().trim().optional();
 const brandNameSchema = z.string().trim().max(255).optional();
+const brandLogoUrlSchema = z
+  .string()
+  .trim()
+  .url("URL-ul logo-ului este invalid.")
+  .max(2048, "URL-ul logo-ului este prea lung.")
+  .optional();
 const altSchema = nonEmptyStringSchema.max(255);
 const currencySchema = nonEmptyStringSchema.max(10);
 const attributeNameSchema = nonEmptyStringSchema.max(100);
@@ -246,6 +262,7 @@ const saveWizardPayloadSchema = z.discriminatedUnion("mode", [
       slug: productSlugSchema,
       subcategoryId: positiveIdSchema,
       brandName: brandNameSchema,
+      brandLogoUrl: brandLogoUrlSchema,
     }),
     variants: z
       .array(
@@ -443,6 +460,46 @@ const ensureUniqueProductSlug = async (slug: string, excludeId?: number) => {
   }
 };
 
+const ensureUniqueBrand = async ({
+  name,
+  slug,
+  excludeId,
+}: {
+  name: string;
+  slug: string;
+  excludeId?: number;
+}) => {
+  const [nameRow] = await db
+    .select({ id: branduri.id })
+    .from(branduri)
+    .where(
+      and(
+        eq(branduri.nume, name),
+        isNull(branduri.deletedAt),
+        excludeId ? ne(branduri.id, excludeId) : sql`true`,
+      ),
+    )
+    .limit(1);
+  if (nameRow) {
+    throw new Error("Exista deja un brand activ cu acest nume.");
+  }
+
+  const [slugRow] = await db
+    .select({ id: branduri.id })
+    .from(branduri)
+    .where(
+      and(
+        eq(branduri.slug, slug),
+        isNull(branduri.deletedAt),
+        excludeId ? ne(branduri.id, excludeId) : sql`true`,
+      ),
+    )
+    .limit(1);
+  if (slugRow) {
+    throw new Error("Slug-ul brandului este deja folosit.");
+  }
+};
+
 const ensureUniqueVariantIdentity = async ({
   slug,
   sku,
@@ -485,21 +542,36 @@ const ensureUniqueVariantIdentity = async ({
   }
 };
 
-type BrandClient = Pick<typeof db, "select" | "insert">;
+type BrandClient = Pick<typeof db, "select" | "insert" | "update">;
 
-const ensureBrand = async (client: BrandClient, brandName?: string) => {
+const ensureBrand = async (
+  client: BrandClient,
+  brandName?: string,
+  brandLogoUrl?: string,
+) => {
   const normalized = brandName?.trim();
   if (!normalized) return null;
 
   const lowerName = normalized.toLowerCase();
   const existing = await client
-    .select({ id: branduri.id, nume: branduri.nume })
+    .select({ id: branduri.id, nume: branduri.nume, logoUrl: branduri.logoUrl })
     .from(branduri)
     .where(isNull(branduri.deletedAt));
-  const match = (existing as { id: number; nume: string }[]).find(
-    (row: { id: number; nume: string }) => row.nume.toLowerCase() === lowerName,
+  const match = (
+    existing as { id: number; nume: string; logoUrl: string | null }[]
+  ).find(
+    (row: { id: number; nume: string; logoUrl: string | null }) =>
+      row.nume.toLowerCase() === lowerName,
   );
-  if (match) return match.id;
+  if (match) {
+    if (!match.logoUrl && brandLogoUrl?.trim()) {
+      await client
+        .update(branduri)
+        .set({ logoUrl: brandLogoUrl.trim() })
+        .where(eq(branduri.id, match.id));
+    }
+    return match.id;
+  }
 
   const baseSlug = generateSlug(normalized) || "brand";
   let slug = baseSlug;
@@ -521,7 +593,11 @@ const ensureBrand = async (client: BrandClient, brandName?: string) => {
 
   const [created] = await client
     .insert(branduri)
-    .values({ nume: normalized, slug })
+    .values({
+      nume: normalized,
+      slug,
+      logoUrl: brandLogoUrl?.trim() || null,
+    })
     .returning({ id: branduri.id });
 
   if (!created) {
@@ -733,6 +809,130 @@ export const getProductsListData = async (): Promise<Product[]> => {
   return buildProductsFromRows(productRows);
 };
 
+export const getAdminBrandsData = async (): Promise<AdminBrand[]> => {
+  const rows = await db
+    .select({
+      id: branduri.id,
+      name: branduri.nume,
+      slug: branduri.slug,
+      logoUrl: branduri.logoUrl,
+      deletedAt: branduri.deletedAt,
+      productCount: sql<number>`count(${produse.id})`,
+    })
+    .from(branduri)
+    .leftJoin(
+      produse,
+      and(eq(produse.brandId, branduri.id), isNull(produse.deletedAt)),
+    )
+    .groupBy(branduri.id)
+    .orderBy(branduri.nume);
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    name: row.name,
+    slug: row.slug,
+    logoUrl: row.logoUrl,
+    isActive: !row.deletedAt,
+    productCount: Number(row.productCount ?? 0),
+  }));
+};
+
+export const createBrand = async (payload: {
+  name: string;
+  slug: string;
+  logoUrl?: string;
+}) => {
+  const name = payload.name.trim();
+  const slug = payload.slug.trim();
+  await ensureUniqueBrand({ name, slug });
+
+  const [created] = await db
+    .insert(branduri)
+    .values({
+      nume: name,
+      slug,
+      logoUrl: payload.logoUrl?.trim() || null,
+    })
+    .returning({ id: branduri.id });
+
+  if (!created) {
+    throw new Error("Brandul nu a putut fi creat.");
+  }
+
+  return { id: created.id };
+};
+
+export const updateBrand = async (payload: {
+  brandId: number;
+  name: string;
+  slug: string;
+  logoUrl?: string;
+}) => {
+  const name = payload.name.trim();
+  const slug = payload.slug.trim();
+  await ensureUniqueBrand({ name, slug, excludeId: payload.brandId });
+
+  const [updated] = await db
+    .update(branduri)
+    .set({
+      nume: name,
+      slug,
+      logoUrl: payload.logoUrl?.trim() || null,
+    })
+    .where(eq(branduri.id, payload.brandId))
+    .returning({ id: branduri.id });
+
+  if (!updated) {
+    throw new Error("Brandul nu a putut fi actualizat.");
+  }
+
+  return { id: updated.id };
+};
+
+export const softDeleteBrand = async (brandId: number) => {
+  const [updated] = await db
+    .update(branduri)
+    .set({ deletedAt: nowIso() })
+    .where(and(eq(branduri.id, brandId), isNull(branduri.deletedAt)))
+    .returning({ id: branduri.id });
+
+  if (!updated) {
+    throw new Error("Brandul nu a putut fi dezactivat.");
+  }
+
+  return { id: updated.id };
+};
+
+export const restoreBrand = async (brandId: number) => {
+  const [brandRow] = await db
+    .select({ id: branduri.id, nume: branduri.nume, slug: branduri.slug })
+    .from(branduri)
+    .where(eq(branduri.id, brandId))
+    .limit(1);
+
+  if (!brandRow) {
+    throw new Error("Brandul nu exista.");
+  }
+
+  await ensureUniqueBrand({
+    name: brandRow.nume,
+    slug: brandRow.slug,
+    excludeId: brandId,
+  });
+
+  const [updated] = await db
+    .update(branduri)
+    .set({ deletedAt: null })
+    .where(eq(branduri.id, brandId))
+    .returning({ id: branduri.id });
+
+  if (!updated) {
+    throw new Error("Brandul nu a putut fi restaurat.");
+  }
+
+  return { id: updated.id };
+};
+
 export const getProductsListPageData = async ({
   page = 1,
   pageSize = 10,
@@ -845,7 +1045,7 @@ export const getAddProductWizardData =
         .where(isNull(subcategorii.deletedAt))
         .orderBy(subcategorii.nume),
       db
-        .select({ id: branduri.id, name: branduri.nume })
+        .select({ id: branduri.id, name: branduri.nume, logoUrl: branduri.logoUrl })
         .from(branduri)
         .where(isNull(branduri.deletedAt))
         .orderBy(branduri.nume),
@@ -1084,7 +1284,11 @@ export const getAddProductWizardData =
         name: row.name,
       })),
       subcategories: subcategoriesMap,
-      brands: brandsRows.map((row) => ({ id: String(row.id), name: row.name })),
+      brands: brandsRows.map((row) => ({
+        id: String(row.id),
+        name: row.name,
+        logoUrl: row.logoUrl,
+      })),
       attributes: attributesRows.map((row) => ({
         id: String(row.id),
         name: row.name,
@@ -1128,7 +1332,11 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
     } else {
       await ensureUniqueProductSlug(input.product.slug);
 
-      const brandId = await ensureBrand(tx, input.product.brandName);
+      const brandId = await ensureBrand(
+        tx,
+        input.product.brandName,
+        input.product.brandLogoUrl,
+      );
       const [subcategoryRow] = await tx
         .select({ id: subcategorii.id, deletedAt: subcategorii.deletedAt })
         .from(subcategorii)
@@ -1779,6 +1987,7 @@ export const getVariantDetailsById = async (
         attributeName: atribute.nume,
         attributeSlug: atribute.slug,
         valueId: valoriAtribute.id,
+        valueLabel: valoriAtribute.eticheta,
         value: valoriAtribute.valoare,
         valueSlug: valoriAtribute.slug,
       })
@@ -1835,6 +2044,7 @@ export const getVariantDetailsById = async (
       },
       valoare: {
         id: row.valueId,
+        eticheta: row.valueLabel,
         valoare: row.value,
         slug: row.valueSlug,
       },

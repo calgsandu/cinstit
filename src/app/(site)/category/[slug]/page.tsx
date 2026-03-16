@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import {
   CategoryPageClient,
   type CategoryAttributeDefinition,
+  type CategoryBrandOption,
   type CategoryPageInitialData,
   type CategoryProductCard,
 } from "@/features/catalog";
@@ -148,6 +149,7 @@ const getCategoryPageData = async (slug: string): Promise<CategoryPageInitialDat
       createdAt: varianteProduse.createdAt,
       subcategorySlug: subcategorii.slug,
       brandName: branduri.nume,
+      brandLogoUrl: branduri.logoUrl,
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
@@ -323,13 +325,18 @@ const getCategoryPageData = async (slug: string): Promise<CategoryPageInitialDat
     };
   });
 
-  const brandSet = new Set<string>();
-  products.forEach((product) => {
-    if (product.brand.trim()) {
-      brandSet.add(product.brand);
+  const brandMap = new Map<string, CategoryBrandOption>();
+  variantRows.forEach((row) => {
+    const brandName = row.brandName?.trim();
+    if (!brandName) return;
+    if (!brandMap.has(brandName)) {
+      brandMap.set(brandName, {
+        name: brandName,
+        logoUrl: row.brandLogoUrl,
+      });
     }
   });
-  const brands = Array.from(brandSet).sort((a, b) => a.localeCompare(b));
+  const brands = [...brandMap.values()].sort((a, b) => a.name.localeCompare(b.name));
 
   const priceValues = products.map((product) => product.price).filter((value) => Number.isFinite(value));
   const minPrice = priceValues.length > 0 ? Math.max(0, Math.floor(Math.min(...priceValues))) : 0;

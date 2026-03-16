@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Plus, Minus, ShoppingCart, Trash2 } from "lucide-react";
+import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import {
   clearCartAction,
   removeCartItemAction,
@@ -66,7 +67,8 @@ export default function CartPageClient({
   const total = useMemo(() => snapshot.subtotal, [snapshot.subtotal]);
 
   return (
-    <>
+    <MotionProvider>
+      <>
       {error && (
         <div className="mb-6 rounded-[1.25rem] border border-red-200 bg-red-50/80 px-4 py-3 text-red-700">
           {error}
@@ -75,7 +77,7 @@ export default function CartPageClient({
 
       {hasItems ? (
         <>
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-5">
+          <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-5">
             <div className="max-w-[54rem] space-y-4">
               <p className="section-kicker text-cinstit-browndeschis/78">
                 Comanda in pregatire
@@ -97,19 +99,26 @@ export default function CartPageClient({
               <Trash2 className="h-5 w-5" />
               <span>Goleste cosul</span>
             </button>
-          </div>
+          </Reveal>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-8">
             <div className="space-y-4">
-              {snapshot.items.map((item) => (
-                <div
+              {snapshot.items.map((item, index) => (
+                <Reveal
                   key={item.variantId}
+                  delay={Math.min(index * 0.045, 0.24)}
                   className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-4 sm:p-5"
                 >
                   <div className="grid gap-4 md:grid-cols-[8.5rem_minmax(0,1fr)] xl:grid-cols-[9.5rem_minmax(0,1fr)_10rem] xl:gap-5">
                     <div className="rounded-[1.35rem] bg-cinstit-secondary/75 p-3 sm:p-4">
                       <div className="relative mx-auto h-28 w-28 sm:h-32 sm:w-32">
-                        <Image src={item.image} alt={item.title} fill className="object-contain" />
+                        <Image
+                          src={item.image}
+                          alt={item.title}
+                          fill
+                          className="object-contain"
+                          sizes="(max-width: 640px) 112px, 128px"
+                        />
                       </div>
                     </div>
 
@@ -186,11 +195,11 @@ export default function CartPageClient({
                       </div>
                     </div>
                   </div>
-                </div>
+                </Reveal>
               ))}
             </div>
 
-            <div>
+            <Reveal delay={0.12}>
               <div className="sticky top-24 rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-5 sm:p-6">
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-browndeschis/72">
                   Sumar
@@ -236,11 +245,11 @@ export default function CartPageClient({
                   Continua cumparaturile
                 </Link>
               </div>
-            </div>
+            </Reveal>
           </div>
         </>
       ) : (
-        <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
+        <Reveal className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
           <ShoppingCart className="mx-auto mb-6 h-20 w-20 text-cinstit-browndeschis/75" />
           <p className="mb-4 text-3xl font-bold text-cinstit-brown">Cosul tau este gol</p>
           <p className="mb-8 text-lg text-cinstit-browndeschis">
@@ -252,8 +261,9 @@ export default function CartPageClient({
           >
             Incepe cumparaturile
           </Link>
-        </div>
+        </Reveal>
       )}
-    </>
+      </>
+    </MotionProvider>
   );
 }

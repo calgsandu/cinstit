@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import type { CategoryAttributeDefinition } from "@/features/catalog/components/CategoryPageClient";
+import type {
+  CategoryAttributeDefinition,
+  CategoryBrandOption,
+} from "@/features/catalog/components/CategoryPageClient";
 
 export interface Filters {
   priceRange: { min: number; max: number };
@@ -17,7 +20,7 @@ export interface Filters {
 
 interface FilterSidebarProps {
   filters: Filters;
-  availableBrands: string[];
+  availableBrands: CategoryBrandOption[];
   availableSubcategories: Array<{ slug: string; label: string }>;
   showSubcategoryFilter?: boolean;
   availableAttributes: CategoryAttributeDefinition[];
@@ -65,19 +68,34 @@ const FilterSidebar = ({
     const numericValue = Number(value);
     if (!Number.isFinite(numericValue)) return;
 
+    const nextRange = {
+      ...filters.priceRange,
+      [type]: numericValue,
+    };
+
+    const clamped = {
+      min: Math.max(minPrice, Math.min(nextRange.min, maxPrice)),
+      max: Math.max(minPrice, Math.min(nextRange.max, maxPrice)),
+    };
+
+    if (clamped.min > clamped.max) {
+      if (type === "min") {
+        clamped.max = clamped.min;
+      } else {
+        clamped.min = clamped.max;
+      }
+    }
+
     onFiltersChange({
       ...filters,
-      priceRange: {
-        ...filters.priceRange,
-        [type]: numericValue,
-      },
+      priceRange: clamped,
     });
   };
 
-  const handleBrandToggle = (brand: string) => {
-    const next = filters.brands.includes(brand)
-      ? filters.brands.filter((item) => item !== brand)
-      : [...filters.brands, brand];
+  const handleBrandToggle = (brandName: string) => {
+    const next = filters.brands.includes(brandName)
+      ? filters.brands.filter((item) => item !== brandName)
+      : [...filters.brands, brandName];
 
     onFiltersChange({
       ...filters,
@@ -222,6 +240,8 @@ const FilterSidebar = ({
             <div className="flex items-center gap-2">
               <input
                 type="number"
+                min={minPrice}
+                max={filters.priceRange.max}
                 value={filters.priceRange.min}
                 onChange={(event) => handlePriceChange("min", event.target.value)}
                 className="w-full rounded-xl border border-cinstit-brown/10 bg-white px-3 py-2 text-cinstit-brown font-semibold focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25"
@@ -229,6 +249,8 @@ const FilterSidebar = ({
               <span className="text-cinstit-brown font-bold">-</span>
               <input
                 type="number"
+                min={filters.priceRange.min}
+                max={maxPrice}
                 value={filters.priceRange.max}
                 onChange={(event) => handlePriceChange("max", event.target.value)}
                 className="w-full rounded-xl border border-cinstit-brown/10 bg-white px-3 py-2 text-cinstit-brown font-semibold focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25"
@@ -338,16 +360,16 @@ const FilterSidebar = ({
             <div className="max-h-64 space-y-2 overflow-y-auto rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-3">
               {availableBrands.map((brand) => (
                 <label
-                  key={brand}
+                  key={brand.name}
                   className="flex cursor-pointer items-center gap-2 rounded-xl p-2 transition-colors hover:bg-cinstit-main/35"
                 >
                   <input
                     type="checkbox"
-                    checked={filters.brands.includes(brand)}
-                    onChange={() => handleBrandToggle(brand)}
+                    checked={filters.brands.includes(brand.name)}
+                    onChange={() => handleBrandToggle(brand.name)}
                     className="w-5 h-5 accent-cinstit-brown"
                   />
-                  <span className="text-base font-semibold text-cinstit-brown">{brand}</span>
+                  <span className="text-base font-semibold text-cinstit-brown">{brand.name}</span>
                 </label>
               ))}
             </div>

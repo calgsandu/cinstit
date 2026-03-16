@@ -16,6 +16,7 @@ import {
   Trash2,
   RotateCcw,
   Package,
+  Tag,
 } from "lucide-react";
 import type {
   Product,
@@ -175,13 +176,22 @@ export function ProductsListClient({
           description="Gestioneaza produsele, variantele si stocurile"
           titleClassName="font-anton"
           actions={
-            <Link
-              href="/dashboard/produse/adauga"
-              className={cn(adminPrimaryButtonClass, "w-full md:w-auto", "font-anton")}
-            >
-              <Plus className="w-5 h-5" strokeWidth={3} />
-              Adauga Produs
-            </Link>
+            <div className="flex w-full flex-col gap-2 md:w-auto md:flex-row">
+              <Link
+                href="/dashboard/produse/branduri"
+                className={cn(adminGhostButtonClass, "w-full md:w-auto", "font-anton")}
+              >
+                <Tag className="w-5 h-5" strokeWidth={3} />
+                Branduri
+              </Link>
+              <Link
+                href="/dashboard/produse/adauga"
+                className={cn(adminPrimaryButtonClass, "w-full md:w-auto", "font-anton")}
+              >
+                <Plus className="w-5 h-5" strokeWidth={3} />
+                Adauga Produs
+              </Link>
+            </div>
           }
         />
 

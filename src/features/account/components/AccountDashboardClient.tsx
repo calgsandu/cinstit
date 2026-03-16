@@ -19,6 +19,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import {
   deleteAccountAddressAction,
   saveAccountAddressAction,
@@ -245,9 +246,10 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
   };
 
   return (
-    <section className="space-y-6">
+    <MotionProvider>
+      <section className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
+        <Reveal className="space-y-4 lg:sticky lg:top-28 lg:self-start">
           <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-4 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)]">
             <p className="px-3 pb-3 pt-1 text-xs font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/62">
               Navigare cont
@@ -279,9 +281,9 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
               })}
             </div>
           </div>
-        </aside>
+        </Reveal>
 
-        <div className="space-y-6">
+        <Reveal delay={0.08} className="space-y-6">
           {activeSection === "overview" ? (
             <div className="space-y-6">
                 <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)]">
@@ -759,8 +761,9 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
               </div>
             </div>
           ) : null}
-        </div>
+        </Reveal>
       </div>
-    </section>
+      </section>
+    </MotionProvider>
   );
 }

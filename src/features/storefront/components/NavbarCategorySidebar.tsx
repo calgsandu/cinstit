@@ -10,8 +10,10 @@ import { CategoryIconGlyph } from "@/lib/icons/category-icons";
 
 export default function NavbarCategorySidebar({
   categories,
+  compact = false,
 }: {
   categories: Category[];
+  compact?: boolean;
 }) {
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -152,10 +154,21 @@ export default function NavbarCategorySidebar({
     <>
       <button
         onClick={toggleSidebar}
-        className="flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-3 py-2 text-sm font-semibold text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] sm:px-6 sm:py-3 sm:text-base"
+        className={
+          compact
+            ? "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-white/94 px-4 text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.32)] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 max-[560px]:w-12 max-[560px]:px-0"
+            : "flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-3 py-2 text-sm font-semibold text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] sm:px-6 sm:py-3 sm:text-base"
+        }
       >
-        <Store className="h-4 w-4 sm:h-6 sm:w-6" />
-        <span>Categorii</span>
+        <Store className={compact ? "h-5 w-5" : "h-4 w-4 sm:h-6 sm:w-6"} />
+        {compact ? (
+          <>
+            <span className="font-semibold max-[560px]:hidden">Categorii</span>
+            <span className="sr-only">Categorii</span>
+          </>
+        ) : (
+          <span>Categorii</span>
+        )}
       </button>
       {sidebarLayer}
     </>

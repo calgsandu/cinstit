@@ -51,6 +51,14 @@ export function generateSlug(text: string) {
   return generateSharedSlug(text);
 }
 
+export function generateVariantImageAlt(
+  variantSlugOrName: string,
+  imageIndex: number,
+) {
+  const base = generateSharedSlug(variantSlugOrName) || "imagine-varianta";
+  return `${base}-${imageIndex}`;
+}
+
 export function generateSku(brandName: string, text: string) {
   const cleanBrand = brandName.replace(/[^a-zA-Z]/g, "").toUpperCase();
   const brandCode = (cleanBrand || "BRND").slice(0, 4);

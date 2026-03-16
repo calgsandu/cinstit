@@ -77,7 +77,13 @@ const resolveImageSrc = (value: string) => {
 
 type DisplayMode = "image" | "icon" | "logo";
 
-const CategoryCard = ({ category }: { category: Category }) => {
+const CategoryCard = ({
+  category,
+  animationIndex = 0,
+}: {
+  category: Category;
+  animationIndex?: number;
+}) => {
   const imageRaw = category.image?.trim();
 
   const imageSrc = useMemo(() => {
@@ -91,6 +97,7 @@ const CategoryCard = ({ category }: { category: Category }) => {
     if (category.icon?.trim()) return "icon";
     return "logo";
   });
+  void animationIndex;
 
   const onImageError = () => {
     if (mode === "image") {
@@ -103,7 +110,7 @@ const CategoryCard = ({ category }: { category: Category }) => {
 
   return (
     <Link href={`/category/${category.slug}`} className="group block h-full">
-      <div className="flex h-full min-h-[392px] w-full flex-col rounded-[1.5rem] bg-white p-6 shadow-[0_20px_42px_-34px_rgba(78,31,0,0.28)] transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_24px_46px_-32px_rgba(78,31,0,0.32)]">
+      <div className="flex h-full min-h-[392px] w-full flex-col rounded-[1.5rem] bg-white p-6 shadow-[0_20px_42px_-34px_rgba(78,31,0,0.28)] transition-shadow duration-300 group-hover:shadow-[0_24px_46px_-32px_rgba(78,31,0,0.32)]">
         <div className="aspect-square w-full rounded-[1.25rem] bg-[#ebe5d4] p-4 transition-colors duration-300 group-hover:bg-[#e7dfcb] sm:p-5">
           <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[1rem]">
             {mode === "icon" ? (

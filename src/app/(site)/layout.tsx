@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { Footer, Navbar } from "@/features/storefront";
+import { AccountWelcomeBeacon, Footer, Navbar } from "@/features/storefront";
 import { companyProfile } from "@/lib/site/compliance";
-
-export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
@@ -91,6 +89,7 @@ export default function RootLayout({
         {children}
         <Footer />
       </div>
+      <AccountWelcomeBeacon />
     </>
   );
 }

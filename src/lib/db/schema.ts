@@ -56,6 +56,41 @@ export const tipValoareAtribut = pgEnum("tip_valoare_atribut", [
   "boolean",
 ]);
 
+export const abonatiNewsletter = pgTable(
+  "abonati_newsletter",
+  {
+    id: serial().primaryKey().notNull(),
+    email: varchar({ length: 255 }).notNull(),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+    welcomeEmailSentAt: timestamp("welcome_email_sent_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+  },
+  (table) => [uniqueIndex("abonati_newsletter_email_unique").on(table.email)],
+);
+
+export const emailuriBunVenitCont = pgTable(
+  "emailuri_bun_venit_cont",
+  {
+    id: serial().primaryKey().notNull(),
+    userId: text("user_id").notNull(),
+    email: varchar({ length: 255 }),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+    sentAt: timestamp("sent_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+  },
+  (table) => [uniqueIndex("emailuri_bun_venit_cont_user_id_unique").on(table.userId)],
+);
+
 export const itemeCos = pgTable(
   "iteme_cos",
   {
@@ -409,6 +444,7 @@ export const branduri = pgTable(
     id: serial().primaryKey().notNull(),
     nume: varchar({ length: 255 }).notNull(),
     slug: varchar({ length: 255 }).notNull(),
+    logoUrl: varchar("logo_url", { length: 2048 }),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",

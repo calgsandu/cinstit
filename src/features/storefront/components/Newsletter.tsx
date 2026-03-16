@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { subscribeToNewsletterAction } from "@/features/storefront/actions/newsletter";
 
 function Newsletter() {
@@ -28,7 +29,8 @@ function Newsletter() {
   };
 
   return (
-    <section className="section-spacing relative overflow-hidden bg-cinstit-main">
+    <MotionProvider>
+      <section className="section-spacing relative overflow-hidden bg-cinstit-main">
       <div className="absolute inset-0 pattern-confetti opacity-60" />
       <div className="pointer-events-none absolute -left-16 top-20 h-48 w-48 rounded-full border-[8px] border-cinstit-secondary/25" />
       <div className="pointer-events-none absolute right-[8%] top-16 h-3 w-3 rounded-full bg-cinstit-red/55" />
@@ -126,23 +128,25 @@ function Newsletter() {
       </svg>
 
       <div className="site-container relative">
-        <div className="rounded-[2rem] bg-white/40 p-8 shadow-[0_30px_70px_-40px_rgba(78,31,0,0.42)] backdrop-blur-sm md:p-10">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(360px,430px)] lg:items-center">
-            <div className="space-y-4">
+        <Reveal>
+          <div className="rounded-[2rem] bg-white/40 p-8 shadow-[0_30px_70px_-40px_rgba(78,31,0,0.42)] backdrop-blur-sm md:p-10 xl:px-12">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.04fr)_minmax(390px,520px)] lg:items-center lg:gap-12 xl:grid-cols-[minmax(0,1.08fr)_minmax(430px,560px)]">
+            <Reveal delay={0.06} className="space-y-4">
               <p className="section-kicker">Newsletter</p>
-              <h2 className="section-title max-w-[12ch]">
+              <h2 className="section-title max-w-[16ch] [text-wrap:balance] lg:max-w-[18ch]">
                 Oferte noi direct în inbox.
               </h2>
               <p className="section-copy max-w-2xl">
                 Primești reduceri, produse noi și selecții utile fără să cauți
                 prin tot site-ul. Un email scurt, când chiar avem ceva bun.
               </p>
-            </div>
+            </Reveal>
 
-            <form
-              className="space-y-4 rounded-[1.75rem] border border-cinstit-brown/10 bg-cinstit-secondary/78 p-5 shadow-[0_18px_40px_-30px_rgba(78,31,0,0.35)]"
-              onSubmit={handleSubmit}
-            >
+            <Reveal delay={0.14}>
+              <form
+                className="space-y-4 rounded-[1.75rem] border border-cinstit-brown/10 bg-cinstit-secondary/78 p-5 shadow-[0_18px_40px_-30px_rgba(78,31,0,0.35)]"
+                onSubmit={handleSubmit}
+              >
               <label className="block space-y-2">
                 <span className="text-sm font-semibold text-cinstit-brown">
                   Adresa ta de email
@@ -180,11 +184,14 @@ function Newsletter() {
               <p className="text-xs leading-6 text-cinstit-brown/65">
                 Fără spam. Doar noutăți, promoții și selecții ocazionale.
               </p>
-            </form>
+              </form>
+            </Reveal>
           </div>
-        </div>
+          </div>
+        </Reveal>
       </div>
-    </section>
+      </section>
+    </MotionProvider>
   );
 }
 

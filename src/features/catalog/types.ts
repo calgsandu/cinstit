@@ -61,7 +61,7 @@ export type VariantaProdus = {
 export type VariantaAtribut = {
   id: number;
   atribut: { id: number; nume: string; slug: string };
-  valoare: { id: number; valoare: string; slug: string };
+  valoare: { id: number; eticheta: string; valoare: string; slug: string };
 };
 
 export type Pret = {
@@ -135,4 +135,5 @@ export type Product = {
 export type BrandOption = {
   id: string;
   name: string;
+  logoUrl?: string | null;
 };

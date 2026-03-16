@@ -4,11 +4,18 @@ export { default as CategoryPageLoadingSkeleton } from "./components/CategoryPag
 export { default as ProductContent } from "./components/ProductContent";
 export { default as ProductNotFound } from "./components/ProductNotFound";
 export { default as ProductPageLoadingSkeleton } from "./components/ProductPageLoadingSkeleton";
+export { default as ProductRecommendations } from "./components/ProductRecommendations";
 export { default as SearchInput } from "./components/SearchInput";
+export { default as BrandLogoStrip } from "./components/BrandLogoStrip";
+export {
+  CategoriesSectionFallback,
+  ProductsTopSectionFallback,
+} from "./components/HomeSectionFallbacks";
 
 export type {
   CategoryAttributeDefinition,
   CategoryAttributeValueDefinition,
+  CategoryBrandOption,
   CategoryPageInitialData,
   CategoryProductAttribute,
   CategoryProductCard,

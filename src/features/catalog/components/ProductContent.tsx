@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import type { ProductView } from "@/features/catalog/product-types";
 import ProductDetails from "@/features/catalog/components/ProductDetails";
 import ProductSpecifications from "@/features/catalog/components/ProductSpecifications";
@@ -39,6 +40,16 @@ const getDisplayColorLabel = (label: string, hex: string) => {
   return HEX_COLOR_NAME_MAP[hex.toUpperCase()] ?? "Culoare";
 };
 
+const getSelectorLabel = (
+  attributeName: string,
+  option: { label: string; value: string; hex?: string },
+) => {
+  if (option.hex) {
+    return getDisplayColorLabel(option.label || option.value, option.hex);
+  }
+  return option.label || option.value || attributeName;
+};
+
 export default function ProductContent({ product }: Props) {
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -72,8 +83,9 @@ export default function ProductContent({ product }: Props) {
   };
 
   return (
-    <div className="space-y-14 md:space-y-18 xl:space-y-24">
-      <section className="grid grid-cols-1 items-start gap-7 md:grid-cols-[minmax(0,47%)_minmax(0,53%)] md:gap-5 lg:grid-cols-[minmax(0,45%)_minmax(0,55%)] lg:gap-7 xl:grid-cols-[minmax(0,48%)_minmax(0,52%)] xl:gap-12">
+    <MotionProvider>
+      <div className="space-y-14 md:space-y-18 xl:space-y-24">
+      <section className="grid grid-cols-1 items-start gap-7 md:grid-cols-[minmax(0,46%)_minmax(0,54%)] md:gap-6 lg:grid-cols-[minmax(0,44%)_minmax(0,56%)] lg:gap-8 xl:grid-cols-[minmax(0,46%)_minmax(0,54%)] xl:gap-14">
         <div className="space-y-5">
           <div className="relative mx-auto w-full max-w-[22rem] overflow-hidden rounded-[1.25rem] bg-white p-1.5 sm:max-w-[24rem] sm:p-2.5 md:max-w-none md:p-2 lg:p-2 xl:p-3">
             <div className="relative aspect-[351/427] md:aspect-[351/404] xl:aspect-[351/390] w-full">
@@ -82,7 +94,7 @@ export default function ProductContent({ product }: Props) {
                 src={mainSrc}
                 alt={product.title}
                 fill
-                sizes="(max-width: 640px) 22rem, (max-width: 768px) 24rem, (max-width: 1024px) 44vw, (max-width: 1280px) 46vw, 48vw"
+                sizes="(max-width: 640px) 22rem, (max-width: 768px) 24rem, (max-width: 1024px) 42vw, (max-width: 1536px) 40vw, 38vw"
                 className="scale-[0.9] object-contain object-top px-2 pt-1 pb-14 drop-shadow-[0_24px_28px_rgba(78,31,0,0.18)] sm:px-3 sm:pt-2 sm:pb-18 md:px-2.5 md:pt-1.5 md:pb-16 lg:px-3 lg:pt-2 lg:pb-18 xl:px-4 xl:pb-20"
                 priority
               />
@@ -138,7 +150,7 @@ export default function ProductContent({ product }: Props) {
           </div>
         </div>
 
-        <div className="relative">
+        <Reveal delay={0.08} className="relative">
           <div className="pointer-events-none absolute -left-1 top-3 h-3 w-14 rounded-full bg-cinstit-red/18 md:hidden" />
           <div className="pointer-events-none absolute right-2 top-0 h-4 w-4 rounded-full bg-cinstit-blue/24 md:hidden" />
           <svg
@@ -152,49 +164,70 @@ export default function ProductContent({ product }: Props) {
             />
           </svg>
           <ProductDetails product={product}>
-            {product.colorOptions.length > 0 && (
-              <div className="space-y-3">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-cinstit-browndeschis/80">
-                  Culoare
-                </p>
-                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                  {product.colorOptions.map((option) => (
-                    <Link
-                      key={`${option.variantSlug}-${option.hex}`}
-                      href={`/product/${option.variantSlug}`}
-                      className={`inline-flex items-center gap-2.5 rounded-full border px-3.5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/40 sm:text-base ${
-                        option.isCurrent
-                          ? "border-cinstit-brown bg-cinstit-highlight/35 text-cinstit-brown"
-                          : "border-cinstit-brown/15 bg-white/60 text-cinstit-brown hover:border-cinstit-brown/35 hover:bg-white"
-                      }`}
-                      aria-label={`Alege culoarea ${getDisplayColorLabel(option.label, option.hex)}`}
-                      title={`${getDisplayColorLabel(option.label, option.hex)} (${option.hex})`}
-                    >
-                      <span
-                        className="h-7 w-7 rounded-full border border-cinstit-browndeschis/25"
-                        style={{ backgroundColor: option.hex }}
-                      />
-                      <span>{getDisplayColorLabel(option.label, option.hex)}</span>
-                      {option.isCurrent && (
-                        <span className="h-2.5 w-2.5 rounded-full bg-cinstit-brown" />
+            {product.variantSelectors.length > 0 && (
+              <div className="space-y-5">
+                {product.variantSelectors.map((group) => (
+                  <div key={group.attributeSlug} className="space-y-3">
+                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-cinstit-browndeschis/80">
+                      {group.attributeName}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                      {group.options.map((option) =>
+                        option.hex ? (
+                          <Link
+                            key={`${group.attributeSlug}-${option.variantSlug}-${option.value}`}
+                            href={`/product/${option.variantSlug}`}
+                            className={`inline-flex items-center gap-2.5 rounded-full border px-3.5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/40 sm:text-base ${
+                              option.isCurrent
+                                ? "border-cinstit-brown bg-cinstit-highlight/35 text-cinstit-brown"
+                                : "border-cinstit-brown/15 bg-white/60 text-cinstit-brown hover:border-cinstit-brown/35 hover:bg-white"
+                            }`}
+                            aria-label={`Alege ${group.attributeName.toLowerCase()} ${getSelectorLabel(group.attributeName, option)}`}
+                            title={getSelectorLabel(group.attributeName, option)}
+                          >
+                            <span
+                              className="h-7 w-7 rounded-full border border-cinstit-browndeschis/25"
+                              style={{ backgroundColor: option.hex }}
+                            />
+                            <span>{getSelectorLabel(group.attributeName, option)}</span>
+                            {option.isCurrent && (
+                              <span className="h-2.5 w-2.5 rounded-full bg-cinstit-brown" />
+                            )}
+                          </Link>
+                        ) : (
+                          <Link
+                            key={`${group.attributeSlug}-${option.variantSlug}-${option.value}`}
+                            href={`/product/${option.variantSlug}`}
+                            className={`inline-flex min-h-[3rem] items-center rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/40 sm:text-base ${
+                              option.isCurrent
+                                ? "border-cinstit-brown bg-cinstit-highlight/35 text-cinstit-brown"
+                                : "border-cinstit-brown/15 bg-white/60 text-cinstit-brown hover:border-cinstit-brown/35 hover:bg-white"
+                            }`}
+                            aria-label={`Alege ${group.attributeName.toLowerCase()} ${getSelectorLabel(group.attributeName, option)}`}
+                            title={getSelectorLabel(group.attributeName, option)}
+                          >
+                            {getSelectorLabel(group.attributeName, option)}
+                          </Link>
+                        ),
                       )}
-                    </Link>
-                  ))}
-                </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </ProductDetails>
-        </div>
+        </Reveal>
       </section>
 
-      <div className="relative border-t border-cinstit-brown/8 pt-10 md:pt-14">
+      <Reveal delay={0.1} className="relative border-t border-cinstit-brown/8 pt-10 md:pt-14">
         <div className="pointer-events-none absolute -top-2 left-[8%] h-3 w-12 rounded-full bg-cinstit-main/36" />
         <div className="pointer-events-none absolute top-4 right-[6%] h-4 w-4 rounded-full bg-cinstit-blue/24" />
         <ProductSpecifications
           specifications={product.specifications}
           className="w-full"
         />
+      </Reveal>
       </div>
-    </div>
+    </MotionProvider>
   );
 }

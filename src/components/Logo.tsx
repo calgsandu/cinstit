@@ -1,15 +1,23 @@
 import Image from "next/image";
 import Link from "next/link";
 
-const Logo = () => {
+type LogoProps = {
+  className?: string;
+  imageClassName?: string;
+};
+
+const Logo = ({ className = "", imageClassName = "" }: LogoProps) => {
   return (
-    <div className="relative h-[68px] w-[108px] sm:h-[90px] sm:w-[138px]">
-      <Link href="/" className="block w-full h-full">
+    <div
+      className={`relative h-[65px] w-[55px] sm:h-[78px] sm:w-[66px] lg:h-[90px] lg:w-[76px] ${className}`.trim()}
+    >
+      <Link href="/" className="relative block h-full w-full">
         <Image
           src="/abcd.png"
           alt="logo"
           fill
-          className="object-contain"
+          sizes="(max-width: 640px) 55px, (max-width: 1024px) 66px, 76px"
+          className={`object-contain ${imageClassName}`.trim()}
           priority
         />
       </Link>
