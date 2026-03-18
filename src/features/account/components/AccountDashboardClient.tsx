@@ -26,7 +26,7 @@ import {
   setDefaultAccountAddressAction,
   updateAccountProfileAction,
 } from "@/features/account/actions/account";
-import { authClient } from "@/lib/auth-client";
+import { signOutAction } from "@/features/storefront/actions/auth";
 import type { AccountAddress, AccountData } from "@/features/account/server/account";
 
 const ORDER_STATUS_META = {
@@ -231,7 +231,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
     setSignOutPending(true);
 
     try {
-      await authClient.signOut();
+      await signOutAction();
       startTransition(() => {
         router.replace("/");
         router.refresh();

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import type { ProductView } from "@/features/catalog/product-types";
 import ProductDetails from "@/features/catalog/components/ProductDetails";
+import ProductImageLightbox from "@/features/catalog/components/ProductImageLightbox";
 import ProductSpecifications from "@/features/catalog/components/ProductSpecifications";
 
 type Props = {
@@ -62,6 +63,9 @@ export default function ProductContent({ product }: Props) {
   }, [product.image, product.images]);
 
   const [selectedImage, setSelectedImage] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const safeSelectedIndex =
     images.length > 0 ? Math.min(selectedImage, images.length - 1) : 0;
   const mainSrc = images[safeSelectedIndex] ?? product.image;
@@ -82,6 +86,47 @@ export default function ProductContent({ product }: Props) {
     );
   };
 
+  const openLightbox = (index = safeSelectedIndex) => {
+    setSelectedImage(index);
+    setZoom(1);
+    setIsLightboxOpen(true);
+  };
+
+  const closeLightbox = () => {
+    setIsLightboxOpen(false);
+    setZoom(1);
+  };
+
+  const resetZoom = () => setZoom(1);
+  const zoomIn = () => setZoom((current) => Math.min(4, Number((current + 0.25).toFixed(2))));
+  const zoomOut = () => setZoom((current) => Math.max(1, Number((current - 0.25).toFixed(2))));
+
+  useEffect(() => {
+    if (!isLightboxOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeLightbox();
+      if (event.key === "ArrowLeft") showPreviousImage();
+      if (event.key === "ArrowRight") showNextImage();
+    };
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isLightboxOpen, imageCount]);
+
+  useEffect(() => {
+    thumbnailRefs.current[safeSelectedIndex]?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+  }, [safeSelectedIndex]);
+
   return (
     <MotionProvider>
       <div className="space-y-14 md:space-y-18 xl:space-y-24">
@@ -90,14 +135,21 @@ export default function ProductContent({ product }: Props) {
           <div className="relative mx-auto w-full max-w-[22rem] overflow-hidden rounded-[1.25rem] bg-white p-1.5 sm:max-w-[24rem] sm:p-2.5 md:max-w-none md:p-2 lg:p-2 xl:p-3">
             <div className="relative aspect-[351/427] md:aspect-[351/404] xl:aspect-[351/390] w-full">
               <div className="pointer-events-none absolute inset-x-[20%] bottom-7 h-12 rounded-full bg-cinstit-brown/14 blur-2xl" />
-              <Image
-                src={mainSrc}
-                alt={product.title}
-                fill
-                sizes="(max-width: 640px) 22rem, (max-width: 768px) 24rem, (max-width: 1024px) 42vw, (max-width: 1536px) 40vw, 38vw"
-                className="scale-[0.9] object-contain object-top px-2 pt-1 pb-14 drop-shadow-[0_24px_28px_rgba(78,31,0,0.18)] sm:px-3 sm:pt-2 sm:pb-18 md:px-2.5 md:pt-1.5 md:pb-16 lg:px-3 lg:pt-2 lg:pb-18 xl:px-4 xl:pb-20"
-                priority
-              />
+              <button
+                type="button"
+                onClick={() => openLightbox()}
+                className="absolute inset-0 cursor-zoom-in rounded-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25"
+                aria-label="Deschide galeria imaginilor"
+              >
+                <Image
+                  src={mainSrc}
+                  alt={product.title}
+                  fill
+                  sizes="(max-width: 640px) 22rem, (max-width: 768px) 24rem, (max-width: 1024px) 42vw, (max-width: 1536px) 40vw, 38vw"
+                  className="scale-[0.9] object-contain object-top px-2 pt-1 pb-14 drop-shadow-[0_24px_28px_rgba(78,31,0,0.18)] sm:px-3 sm:pt-2 sm:pb-18 md:px-2.5 md:pt-1.5 md:pb-16 lg:px-3 lg:pt-2 lg:pb-18 xl:px-4 xl:pb-20"
+                  priority
+                />
+              </button>
             </div>
 
             {canNavigateImages && (
@@ -122,12 +174,16 @@ export default function ProductContent({ product }: Props) {
               </>
             )}
             {imageCount > 0 && (
-              <div className="absolute inset-x-0 bottom-4 flex flex-wrap justify-center gap-2.5 px-3 sm:bottom-5 sm:gap-3 sm:px-4 md:bottom-4 md:gap-2 md:px-2.5 lg:bottom-5 xl:bottom-6">
+              <div className="absolute inset-x-0 bottom-4 px-3 sm:bottom-5 sm:px-4 md:bottom-4 md:px-2.5 lg:bottom-5 xl:bottom-6">
+                <div className="mx-auto flex max-w-full snap-x snap-mandatory items-center gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-3 md:gap-2">
                 {images.map((img, idx) => (
                   <button
                     key={`${img}-${idx}`}
+                    ref={(element) => {
+                      thumbnailRefs.current[idx] = element;
+                    }}
                     onClick={() => setSelectedImage(idx)}
-                    className={`relative h-15 w-15 overflow-hidden rounded-lg border bg-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:h-[4.25rem] sm:w-[4.25rem] md:h-[4.15rem] md:w-[4.15rem] lg:h-[4.5rem] lg:w-[4.5rem] ${
+                    className={`relative h-15 w-15 shrink-0 snap-center overflow-hidden rounded-lg border bg-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:h-[4.25rem] sm:w-[4.25rem] md:h-[4.15rem] md:w-[4.15rem] lg:h-[4.5rem] lg:w-[4.5rem] ${
                       safeSelectedIndex === idx
                         ? "border-cinstit-brown/45 bg-white"
                         : "border-cinstit-brown/10 hover:border-cinstit-brown/25"
@@ -145,6 +201,7 @@ export default function ProductContent({ product }: Props) {
                     />
                   </button>
                 ))}
+                </div>
               </div>
             )}
           </div>
@@ -177,7 +234,7 @@ export default function ProductContent({ product }: Props) {
                           <Link
                             key={`${group.attributeSlug}-${option.variantSlug}-${option.value}`}
                             href={`/product/${option.variantSlug}`}
-                            className={`inline-flex items-center gap-2.5 rounded-full border px-3.5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/40 sm:text-base ${
+                            className={`inline-flex min-h-[3rem] items-center gap-2.5 rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/40 sm:text-base ${
                               option.isCurrent
                                 ? "border-cinstit-brown bg-cinstit-highlight/35 text-cinstit-brown"
                                 : "border-cinstit-brown/15 bg-white/60 text-cinstit-brown hover:border-cinstit-brown/35 hover:bg-white"
@@ -186,13 +243,10 @@ export default function ProductContent({ product }: Props) {
                             title={getSelectorLabel(group.attributeName, option)}
                           >
                             <span
-                              className="h-7 w-7 rounded-full border border-cinstit-browndeschis/25"
+                              className="h-6 w-6 rounded-full border border-cinstit-browndeschis/20"
                               style={{ backgroundColor: option.hex }}
                             />
                             <span>{getSelectorLabel(group.attributeName, option)}</span>
-                            {option.isCurrent && (
-                              <span className="h-2.5 w-2.5 rounded-full bg-cinstit-brown" />
-                            )}
                           </Link>
                         ) : (
                           <Link
@@ -228,6 +282,27 @@ export default function ProductContent({ product }: Props) {
         />
       </Reveal>
       </div>
+
+      <ProductImageLightbox
+        isOpen={isLightboxOpen}
+        imageCount={imageCount}
+        currentIndex={safeSelectedIndex}
+        currentSrc={mainSrc}
+        title={product.title}
+        images={images}
+        zoom={zoom}
+        onClose={closeLightbox}
+        onResetZoom={resetZoom}
+        onZoomIn={zoomIn}
+        onZoomOut={zoomOut}
+        onPrevious={showPreviousImage}
+        onNext={showNextImage}
+        onSelectImage={(index) => {
+          setSelectedImage(index);
+          setZoom(1);
+        }}
+        canNavigate={canNavigateImages}
+      />
     </MotionProvider>
   );
 }

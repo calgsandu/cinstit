@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Plus, Minus, ShoppingCart, Trash2 } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
+import { ProductRecommendations, type HomeTopProduct } from "@/features/catalog";
 import {
   clearCartAction,
   removeCartItemAction,
@@ -18,10 +19,12 @@ const formatPrice = (price: number) => {
 
 type CartPageClientProps = {
   initialSnapshot: CartSnapshot;
+  recommendations?: HomeTopProduct[];
 };
 
 export default function CartPageClient({
   initialSnapshot,
+  recommendations = [],
 }: CartPageClientProps) {
   const [snapshot, setSnapshot] = useState<CartSnapshot>(initialSnapshot);
   const [error, setError] = useState<string | null>(null);
@@ -247,6 +250,12 @@ export default function CartPageClient({
               </div>
             </Reveal>
           </div>
+
+          {recommendations.length > 0 ? (
+            <div className="mt-12">
+              <ProductRecommendations products={recommendations} />
+            </div>
+          ) : null}
         </>
       ) : (
         <Reveal className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">

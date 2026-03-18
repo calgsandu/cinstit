@@ -4,16 +4,22 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Heart, Trash2 } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
-import { ProductCard } from "@/features/catalog";
+import {
+  ProductCard,
+  ProductRecommendations,
+  type HomeTopProduct,
+} from "@/features/catalog";
 import { clearWishlistAction } from "@/features/commerce/actions/wishlist";
 import type { WishlistSnapshot } from "@/features/commerce/types";
 
 type WishlistPageClientProps = {
   initialSnapshot: WishlistSnapshot;
+  recommendations?: HomeTopProduct[];
 };
 
 export default function WishlistPageClient({
   initialSnapshot,
+  recommendations = [],
 }: WishlistPageClientProps) {
   const [snapshot, setSnapshot] = useState<WishlistSnapshot>(initialSnapshot);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +114,12 @@ export default function WishlistPageClient({
               </div>
             ))}
           </div>
+
+          {recommendations.length > 0 ? (
+            <div className="mt-12">
+              <ProductRecommendations products={recommendations} />
+            </div>
+          ) : null}
         </>
       ) : (
         <Reveal className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">

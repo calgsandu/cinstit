@@ -1,27 +1,27 @@
-import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import {
   ProductContent,
   ProductNotFound,
   ProductRecommendations,
   type ProductView,
 } from "@/features/catalog";
-import { getVariantDetailsById } from "@/features/catalog/server";
+import {
+  getRecommendedProductsForVariantIds,
+  getVariantDetailsById,
+} from "@/features/catalog/server";
 import { getWishlistSnapshot } from "@/features/commerce/server";
 import { db } from "@/lib/db";
 import {
-  administrareStock,
   atribute,
   branduri,
   categorii,
   imaginiProduse,
-  preturi,
   produse,
   subcategorii,
   valoriAtribute,
   varianteProduse,
   varianteProduseAtribute,
 } from "@/lib/db/schema";
-import type { HomeTopProduct } from "@/features/catalog";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 type PageProps = {
@@ -207,115 +207,11 @@ export default async function ProductPage({ params }: PageProps) {
     })),
   );
 
-  const relatedVariantRows =
-    variantMeta.categorySlug
-      ? await db
-          .select({
-            id: varianteProduse.id,
-            title: varianteProduse.nume,
-            slug: varianteProduse.slug,
-            isNew: varianteProduse.esteNou,
-          })
-          .from(varianteProduse)
-          .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-          .innerJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-          .innerJoin(categorii, eq(categorii.id, subcategorii.categorieId))
-          .where(
-            and(
-              eq(categorii.slug, variantMeta.categorySlug),
-              ne(varianteProduse.id, variantMeta.variantId),
-              isNull(varianteProduse.deletedAt),
-              isNull(produse.deletedAt),
-              varianteProduse.esteActiva,
-            ),
-          )
-          .orderBy(desc(varianteProduse.esteTop), desc(varianteProduse.createdAt))
-          .limit(12)
-      : [];
-
-  const relatedVariantIds = relatedVariantRows.map((item) => item.id);
-  const [relatedImageRows, relatedPriceRows, relatedStockRows] =
-    relatedVariantIds.length > 0
-      ? await Promise.all([
-          db
-            .select({
-              variantId: imaginiProduse.variantaProdusId,
-              url: imaginiProduse.url,
-            })
-            .from(imaginiProduse)
-            .where(inArray(imaginiProduse.variantaProdusId, relatedVariantIds))
-            .orderBy(
-              desc(imaginiProduse.estePrincipala),
-              desc(imaginiProduse.createdAt),
-            ),
-          db
-            .select({
-              variantId: preturi.variantaProdusId,
-              tip: preturi.tip,
-              valoare: preturi.valoare,
-              validDin: preturi.validDin,
-              validPana: preturi.validPana,
-              createdAt: preturi.createdAt,
-            })
-            .from(preturi)
-            .where(inArray(preturi.variantaProdusId, relatedVariantIds)),
-          db
-            .select({
-              variantId: administrareStock.variantaProdusId,
-              stock: administrareStock.stocActual,
-              createdAt: administrareStock.createdAt,
-            })
-            .from(administrareStock)
-            .where(inArray(administrareStock.variantaProdusId, relatedVariantIds)),
-        ])
-      : [[], [], []];
-
-  const relatedImageByVariant = new Map<number, string>();
-  relatedImageRows.forEach((item) => {
-    if (!relatedImageByVariant.has(item.variantId)) {
-      relatedImageByVariant.set(item.variantId, item.url);
-    }
+  const relatedProducts = await getRecommendedProductsForVariantIds({
+    sourceVariantIds: [variantMeta.variantId],
+    wishlistedVariantIds,
+    limit: 8,
   });
-
-  const relatedPricesByVariant = new Map<number, typeof relatedPriceRows>();
-  relatedPriceRows.forEach((item) => {
-    const bucket = relatedPricesByVariant.get(item.variantId) ?? [];
-    bucket.push(item);
-    relatedPricesByVariant.set(item.variantId, bucket);
-  });
-
-  const latestRelatedStockByVariant = new Map<number, number>();
-  relatedStockRows
-    .sort(
-      (left, right) =>
-        new Date(right.createdAt ?? 0).getTime() -
-        new Date(left.createdAt ?? 0).getTime(),
-    )
-    .forEach((item) => {
-      if (!latestRelatedStockByVariant.has(item.variantId)) {
-        latestRelatedStockByVariant.set(item.variantId, item.stock);
-      }
-    });
-
-  const relatedProducts: HomeTopProduct[] = relatedVariantRows
-    .filter((item) => (latestRelatedStockByVariant.get(item.id) ?? 0) > 0)
-    .slice(0, 8)
-    .map((item) => {
-      const relatedPriceSnapshot = getPriceSnapshot(
-        relatedPricesByVariant.get(item.id) ?? [],
-      );
-      return {
-        id: String(item.id),
-        title: item.title,
-        price: relatedPriceSnapshot.price,
-        oldPrice: relatedPriceSnapshot.oldPrice,
-        image: relatedImageByVariant.get(item.id) ?? "/logoresized.png",
-        isNew: Boolean(item.isNew),
-        isDiscounted: relatedPriceSnapshot.isDiscounted,
-        slug: item.slug,
-        isWishlisted: wishlistedVariantIds.has(item.id),
-      };
-    });
 
   const productSelectorRows = await db
     .select({

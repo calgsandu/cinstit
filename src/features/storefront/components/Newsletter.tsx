@@ -30,7 +30,7 @@ function Newsletter() {
 
   return (
     <MotionProvider>
-      <section className="section-spacing relative overflow-hidden bg-cinstit-main">
+      <section className="section-spacing relative overflow-hidden bg-cinstit-main py-20 md:py-24">
       <div className="absolute inset-0 pattern-confetti opacity-60" />
       <div className="pointer-events-none absolute -left-16 top-20 h-48 w-48 rounded-full border-[8px] border-cinstit-secondary/25" />
       <div className="pointer-events-none absolute right-[8%] top-16 h-3 w-3 rounded-full bg-cinstit-red/55" />
@@ -127,6 +127,15 @@ function Newsletter() {
         />
       </svg>
 
+      <div className="section-wave -top-px rotate-180 text-[#f8f4e1]">
+        <svg viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M0,60L48,60C96,60,192,60,288,71C384,82,480,104,576,109C672,114,768,102,864,88C960,74,1056,58,1152,50C1248,42,1344,42,1392,42L1440,42L1440,120L1392,120C1344,120,1248,120,1152,120C1056,120,960,120,864,120C768,120,672,120,576,120C480,120,384,120,288,120C192,120,96,120,48,120L0,120Z"
+          />
+        </svg>
+      </div>
+
       <div className="site-container relative">
         <Reveal>
           <div className="rounded-[2rem] bg-white/40 p-8 shadow-[0_30px_70px_-40px_rgba(78,31,0,0.42)] backdrop-blur-sm md:p-10 xl:px-12">
@@ -189,6 +198,15 @@ function Newsletter() {
           </div>
           </div>
         </Reveal>
+      </div>
+
+      <div className="section-wave -bottom-px text-[#f8f4e1]">
+        <svg viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M0,60L48,60C96,60,192,60,288,71C384,82,480,104,576,109C672,114,768,102,864,88C960,74,1056,58,1152,50C1248,42,1344,42,1392,42L1440,42L1440,120L1392,120C1344,120,1248,120,1152,120C1056,120,960,120,864,120C768,120,672,120,576,120C480,120,384,120,288,120C192,120,96,120,48,120L0,120Z"
+          />
+        </svg>
       </div>
       </section>
     </MotionProvider>

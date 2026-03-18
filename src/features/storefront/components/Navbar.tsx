@@ -8,11 +8,13 @@ import { getCartSnapshot, getWishlistSnapshot } from "@/features/commerce/server
 import MobileElements, { AccountButton } from "./MobileElements";
 import { NavbarProvider } from "@/features/storefront/context/NavbarContext";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
+import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 
 async function Navbar() {
-  const [categoriesData, userId] = await Promise.all([
+  const [categoriesData, userId, authenticatedUserId] = await Promise.all([
     getCategoriesPageData(),
     getExistingEffectiveUserId(),
+    getAuthenticatedUserId(),
   ]);
   const { categories } = categoriesData;
   const [wishlistSnapshot, cartSnapshot] = userId
@@ -45,6 +47,7 @@ async function Navbar() {
             <MobileElements
               wishlistCount={wishlistCount}
               cartCount={cartCount}
+              authenticated={Boolean(authenticatedUserId)}
             />
           </div>
 
@@ -61,25 +64,38 @@ async function Navbar() {
             <div className="flex items-center gap-3 text-cinstit-brown">
               <Link
                 href="/wishlist"
-                className="relative flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)]"
+                className="group relative flex items-center justify-center"
               >
-                <Heart className="h-5 w-5" />
-                <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-cinstit-main text-[10px] font-bold text-cinstit-brown">
-                  {wishlistCount}
+                <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] transition hover:bg-cinstit-secondary/70">
+                  <Heart className="h-5 w-5" />
+                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-cinstit-main text-[10px] font-bold text-cinstit-brown">
+                    {wishlistCount}
+                  </span>
+                </span>
+                <span className="pointer-events-none absolute top-full z-10 mt-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover:opacity-100">
+                  Favorite
                 </span>
               </Link>
 
               <Link
                 href="/cart"
-                className="relative flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)]"
+                className="group relative flex items-center justify-center"
               >
-                <ShoppingCart className="h-5 w-5" />
-                <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-cinstit-main text-[10px] font-bold text-cinstit-brown">
-                  {cartCount}
+                <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] transition hover:bg-cinstit-secondary/70">
+                  <ShoppingCart className="h-5 w-5" />
+                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-cinstit-main text-[10px] font-bold text-cinstit-brown">
+                    {cartCount}
+                  </span>
+                </span>
+                <span className="pointer-events-none absolute top-full z-10 mt-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover:opacity-100">
+                  Coș
                 </span>
               </Link>
 
-              <AccountButton />
+              <AccountButton
+                withHoverLabel
+                authenticated={Boolean(authenticatedUserId)}
+              />
             </div>
           </div>
         </div>

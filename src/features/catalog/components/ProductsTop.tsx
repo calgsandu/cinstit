@@ -8,7 +8,7 @@ import {
   produse,
   varianteProduse,
 } from "@/lib/db/schema";
-import { ProductCard, type HomeTopProduct } from "@/features/catalog";
+import { type HomeTopProduct } from "@/features/catalog";
 import { getWishlistSnapshot } from "@/features/commerce/server";
 import Link from "next/link";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
@@ -338,11 +338,11 @@ export default async function ProductsTop() {
 
       <MotionProvider>
         <div className="site-container relative">
-        <div className="mb-10 flex flex-col gap-5 md:mb-14 md:flex-row md:items-end md:justify-between">
+        <div className="mb-12 flex flex-col gap-6 md:mb-16 md:flex-row md:items-end md:justify-between">
           <Reveal className="max-w-2xl space-y-4 text-left">
             <p className="section-kicker">Selectie recomandata de Cinstit</p>
             <h2 className="section-title">Produse top</h2>
-            <p className="section-copy">
+            <p className="section-copy max-w-[38rem]">
               Descopera articolele care definesc selectia noastra actuala, de la
               electronica si electrocasnice pana la casa, gradina, auto, sport
               si produse utile pentru ritmul de zi cu zi.
@@ -359,20 +359,7 @@ export default async function ProductsTop() {
           </Reveal>
         </div>
 
-        <div className="hidden gap-6 min-[500px]:grid min-[500px]:grid-cols-2 min-[800px]:grid-cols-3 2xl:grid-cols-4">
-          {productsWithWishlist.map((product, index) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              priority={index < 4}
-              animationIndex={index}
-            />
-          ))}
-        </div>
-
-        <div className="min-[500px]:hidden">
-          <ProductCarousel topproducts={productsWithWishlist} />
-        </div>
+        <ProductCarousel topproducts={productsWithWishlist} />
         </div>
       </MotionProvider>
     </section>

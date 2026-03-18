@@ -14,7 +14,7 @@ export default function ProductCarousel({ topproducts }: ProductCarouselProps) {
     align: "start",
     loop: false,
     skipSnaps: false,
-    dragFree: true,
+    dragFree: false,
   });
 
   const [prevBtnEnabled, setPrevBtnEnabled] = useState(false);
@@ -53,20 +53,21 @@ export default function ProductCarousel({ topproducts }: ProductCarouselProps) {
   }, [emblaApi, onSelect]);
 
   return (
-    <div className="relative">
+    <div className="relative overflow-visible">
       <div
-        className="overflow-hidden cursor-grab active:cursor-grabbing"
+        className="-mx-5 overflow-hidden px-5 pb-14 cursor-grab active:cursor-grabbing sm:-mx-6 sm:px-6 sm:pb-16"
         ref={emblaRef}
       >
-        <div className="flex gap-4 py-4">
+        <div className="flex gap-4 py-4 md:gap-5 xl:gap-6">
           {topproducts.map((product, index) => (
             <div
               key={product.id}
               className="
                 min-w-0
-                flex-[0_0_82%]
-                xs:flex-[0_0_72%]
-                sm:flex-[0_0_48%]
+                flex-[0_0_calc(100%-0rem)]
+                min-[500px]:flex-[0_0_calc(50%-0.5rem)]
+                min-[800px]:flex-[0_0_calc((100%-2rem)/3)]
+                2xl:flex-[0_0_calc((100%-4.5rem)/4)]
               "
             >
               <ProductCard product={product} priority={index < 2} />
@@ -75,7 +76,7 @@ export default function ProductCarousel({ topproducts }: ProductCarouselProps) {
         </div>
       </div>
 
-      <div className="flex justify-center gap-4 mt-6 md:hidden">
+      <div className="mt-6 flex justify-center gap-4">
         <NavigationButton
           onClick={scrollPrev}
           disabled={!prevBtnEnabled}

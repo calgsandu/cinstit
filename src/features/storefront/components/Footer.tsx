@@ -38,8 +38,8 @@ function Footer() {
               </h3>
               <div className="space-y-3">
                 <p className="text-sm leading-7 text-cinstit-browndeschis/80 text-center sm:text-left">
-                  Magazin online cu checkout securizat prin MAIB, pagini legale publice
-                  si confirmare operationala a platii doar server-side.
+                  Un magazin online construit in Republica Moldova, cu selectie clara,
+                  design memorabil si produse alese pentru casa, familie si ritmul de zi cu zi.
                 </p>
                 <div className="flex space-x-4 pt-1 justify-center sm:justify-start">
                   {socialLinks.map((item) => {

@@ -120,47 +120,39 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
         <Reveal>
           <section className="relative overflow-hidden rounded-[2rem] border border-cinstit-brown/8 bg-[linear-gradient(140deg,rgba(255,255,255,0.86),rgba(248,244,225,0.94))] p-6 sm:p-8">
           <div className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full bg-cinstit-main/16 blur-3xl" />
-          <div className="pointer-events-none absolute bottom-0 right-0 hidden h-56 w-56 md:block">
-            <Image
-              src="/heroresized.png"
-              alt="Pachet checkout"
-              fill
-              className="object-contain opacity-85"
-            />
-          </div>
 
-          <div className="relative max-w-[42rem]">
+          <div className="relative">
             <p className="section-kicker text-cinstit-browndeschis/74">Checkout securizat</p>
             <h1 className="mt-2 font-anton text-[clamp(2.3rem,5vw,4.8rem)] leading-[0.94] text-cinstit-brown">
-              Finalizezi comanda la MAIB, nu introduci cardul la noi.
+              Finalizezi comanda în portalul de plată, nu introduci cardul la noi.
             </h1>
-            <p className="mt-4 max-w-[55ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
+            <p className="mt-4 max-w-[58ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
               Cinstit inițiază plata, iar detaliile cardului sunt completate exclusiv în
-              checkout-ul securizat MAIB. Confirmarea reală a plății se face server-side.
+              portalul de plată securizat. Confirmarea reală a plății se face server-side.
             </p>
+          </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white/75 px-4 py-4">
-                <ShieldCheck className="h-5 w-5 text-cinstit-brown" />
-                <p className="mt-3 font-semibold text-cinstit-brown">Semnătură verificată</p>
-                <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
-                  Callback-ul MAIB este validat criptografic înainte de update în DB.
-                </p>
-              </div>
-              <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white/75 px-4 py-4">
-                <LockKeyhole className="h-5 w-5 text-cinstit-brown" />
-                <p className="mt-3 font-semibold text-cinstit-brown">Date de card izolate</p>
-                <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
-                  Cardul nu trece prin frontend-ul sau backend-ul aplicației.
-                </p>
-              </div>
-              <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white/75 px-4 py-4">
-                <Truck className="h-5 w-5 text-cinstit-brown" />
-                <p className="mt-3 font-semibold text-cinstit-brown">Stoc rezervat controlat</p>
-                <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
-                  Produsele sunt rezervate pe durata checkout-ului și se eliberează la eșec.
-                </p>
-              </div>
+          <div className="mt-8 grid gap-3 md:grid-cols-3 xl:gap-4">
+            <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white/75 px-4 py-4">
+              <ShieldCheck className="h-5 w-5 text-cinstit-brown" />
+              <p className="mt-3 font-semibold text-cinstit-brown">Semnătură verificată</p>
+              <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
+                Callback-ul MAIB este validat criptografic înainte de update în DB.
+              </p>
+            </div>
+            <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white/75 px-4 py-4">
+              <LockKeyhole className="h-5 w-5 text-cinstit-brown" />
+              <p className="mt-3 font-semibold text-cinstit-brown">Date de card izolate</p>
+              <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
+                Cardul nu trece prin frontend-ul sau backend-ul aplicației.
+              </p>
+            </div>
+            <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white/75 px-4 py-4">
+              <Truck className="h-5 w-5 text-cinstit-brown" />
+              <p className="mt-3 font-semibold text-cinstit-brown">Stoc rezervat controlat</p>
+              <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
+                Produsele sunt rezervate pe durata checkout-ului și se eliberează la eșec.
+              </p>
             </div>
           </div>
           </section>

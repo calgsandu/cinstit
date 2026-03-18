@@ -5,15 +5,20 @@ import { Heart, Menu, ShoppingCart, User, X } from "lucide-react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
+import AccountAuthDialog from "./AccountAuthDialog";
 
 type MobileElementsProps = {
   wishlistCount: number;
   cartCount: number;
+  authenticated?: boolean;
 };
 
 const MobileElements = ({
   wishlistCount,
   cartCount,
+  authenticated = false,
 }: MobileElementsProps) => {
   const {
     hamburgerOpen,
@@ -85,14 +90,10 @@ const MobileElements = ({
                     </div>
                   </Link>
 
-                  <Link
-                    href="/account"
-                    onClick={closeHamburgerMenu}
-                    className="flex items-center gap-4 rounded-[1.15rem] p-3 text-cinstit-brown transition hover:bg-white/45"
-                  >
-                    <User className="w-6 h-6" />
-                    <span className="font-semibold">Contul Meu</span>
-                  </Link>
+                  <MobileAccountLink
+                    authenticated={authenticated}
+                    onNavigate={closeHamburgerMenu}
+                  />
                 </div>
               </div>
             )}
@@ -125,14 +126,104 @@ const MobileElements = ({
   );
 };
 
-export const AccountButton = () => {
+export const AccountButton = ({
+  withHoverLabel = false,
+  authenticated = false,
+  onNavigate,
+}: {
+  withHoverLabel?: boolean;
+  authenticated?: boolean;
+  onNavigate?: () => void;
+}) => {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const isAuthenticated = session?.user?.id ? true : authenticated;
+
   const buttonClassName =
     "flex h-12 w-12 items-center justify-center rounded-full border border-transparent bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] transition hover:bg-cinstit-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30";
 
+  const tooltipClassName =
+    "pointer-events-none absolute top-full z-10 mt-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover:opacity-100";
+
+  const handleClick = () => {
+    if (!isPending && isAuthenticated) {
+      onNavigate?.();
+      router.push("/account");
+      return;
+    }
+
+    setDialogOpen(true);
+  };
+
   return (
-    <Link href="/account" aria-label="Contul meu" className={buttonClassName}>
-      <User className="h-5 w-5" />
-    </Link>
+    <>
+      <button
+        type="button"
+        aria-label="Contul meu"
+        onClick={handleClick}
+        className={withHoverLabel ? "group relative flex items-center justify-center" : ""}
+      >
+        <span className={buttonClassName}>
+          <User className="h-5 w-5" />
+        </span>
+        {withHoverLabel ? (
+          <span className={tooltipClassName}>Cont</span>
+        ) : null}
+      </button>
+
+      {dialogOpen ? (
+        <AccountAuthDialog
+          onClose={() => setDialogOpen(false)}
+          onAuthenticated={() => {
+            onNavigate?.();
+          }}
+        />
+      ) : null}
+    </>
+  );
+};
+
+const MobileAccountLink = ({
+  authenticated,
+  onNavigate,
+}: {
+  authenticated: boolean;
+  onNavigate: () => void;
+}) => {
+  const { data: session } = authClient.useSession();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const isAuthenticated = session?.user?.id ? true : authenticated;
+
+  return (
+    <>
+      {isAuthenticated ? (
+        <Link
+          href="/account"
+          onClick={onNavigate}
+          className="flex items-center gap-4 rounded-[1.15rem] p-3 text-cinstit-brown transition hover:bg-white/45"
+        >
+          <User className="w-6 h-6" />
+          <span className="font-semibold">Contul Meu</span>
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate();
+            setDialogOpen(true);
+          }}
+          className="flex w-full items-center gap-4 rounded-[1.15rem] p-3 text-left text-cinstit-brown transition hover:bg-white/45"
+        >
+          <User className="w-6 h-6" />
+          <span className="font-semibold">Conectare</span>
+        </button>
+      )}
+
+      {dialogOpen ? (
+        <AccountAuthDialog onClose={() => setDialogOpen(false)} />
+      ) : null}
+    </>
   );
 };
 

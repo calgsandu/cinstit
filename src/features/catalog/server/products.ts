@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, not, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
@@ -20,6 +20,7 @@ import type {
   ProductVariant,
   VariantaDetalii,
 } from "@/features/catalog/types";
+import type { HomeTopProduct } from "@/features/catalog/components/ProductCard";
 import { generateSlug } from "@/lib/utils/slug";
 import { buildPaginationMeta, ensurePaginatedWindow } from "@/lib/pagination";
 import { parseOrThrow } from "@/lib/utils/normalizers";
@@ -2062,6 +2063,215 @@ export const getVariantDetailsById = async (
       })),
     },
   };
+};
+
+export const getRecommendedProductsForVariantIds = async ({
+  sourceVariantIds,
+  wishlistedVariantIds = new Set<number>(),
+  limit = 8,
+}: {
+  sourceVariantIds: number[];
+  wishlistedVariantIds?: Set<number>;
+  limit?: number;
+}): Promise<HomeTopProduct[]> => {
+  const uniqueSourceVariantIds = Array.from(
+    new Set(
+      sourceVariantIds
+        .map((value) => Number(value))
+        .filter((value) => Number.isInteger(value) && value > 0),
+    ),
+  );
+
+  if (uniqueSourceVariantIds.length === 0) return [];
+
+  const sourceCategoryRows = await db
+    .select({
+      categorySlug: categorii.slug,
+    })
+    .from(varianteProduse)
+    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+    .innerJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+    .innerJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .where(
+      and(
+        inArray(varianteProduse.id, uniqueSourceVariantIds),
+        isNull(varianteProduse.deletedAt),
+        isNull(produse.deletedAt),
+      ),
+    );
+
+  const categorySlugs = Array.from(
+    new Set(
+      sourceCategoryRows
+        .map((row) => row.categorySlug)
+        .filter((slug): slug is string => Boolean(slug)),
+    ),
+  );
+
+  if (categorySlugs.length === 0) return [];
+
+  const candidateRows = await db
+    .select({
+      id: varianteProduse.id,
+      title: varianteProduse.nume,
+      slug: varianteProduse.slug,
+      isNew: varianteProduse.esteNou,
+    })
+    .from(varianteProduse)
+    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+    .innerJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+    .innerJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .where(
+      and(
+        inArray(categorii.slug, categorySlugs),
+        not(inArray(varianteProduse.id, uniqueSourceVariantIds)),
+        isNull(varianteProduse.deletedAt),
+        isNull(produse.deletedAt),
+        eq(varianteProduse.esteActiva, true),
+      ),
+    )
+    .orderBy(desc(varianteProduse.esteTop), desc(varianteProduse.createdAt))
+    .limit(Math.max(limit * 3, 18));
+
+  if (candidateRows.length === 0) return [];
+
+  const getRecommendationPriceSnapshot = (
+    prices: {
+      tip: "standard" | "reducere" | "promo";
+      valoare: string | number;
+      validDin: string | null;
+      validPana: string | null;
+      createdAt: string | null;
+    }[],
+  ) => {
+    const now = Date.now();
+    const priority: Record<string, number> = {
+      standard: 1,
+      reducere: 2,
+      promo: 3,
+    };
+
+    const activePrices = prices.filter((item) => {
+      const start = new Date(item.validDin ?? 0).getTime();
+      const end = item.validPana ? new Date(item.validPana).getTime() : Infinity;
+      return start <= now && now <= end;
+    });
+
+    const sortedActive = [...activePrices].sort((left, right) => {
+      const byPriority = (priority[right.tip] ?? 0) - (priority[left.tip] ?? 0);
+      if (byPriority !== 0) return byPriority;
+      const byStart =
+        new Date(right.validDin ?? 0).getTime() -
+        new Date(left.validDin ?? 0).getTime();
+      if (byStart !== 0) return byStart;
+      return (
+        new Date(right.createdAt ?? right.validDin ?? 0).getTime() -
+        new Date(left.createdAt ?? left.validDin ?? 0).getTime()
+      );
+    });
+
+    const sortedAll = [...prices].sort((left, right) => {
+      const byStart =
+        new Date(right.validDin ?? 0).getTime() -
+        new Date(left.validDin ?? 0).getTime();
+      if (byStart !== 0) return byStart;
+      return (
+        new Date(right.createdAt ?? right.validDin ?? 0).getTime() -
+        new Date(left.createdAt ?? left.validDin ?? 0).getTime()
+      );
+    });
+
+    const current = sortedActive[0];
+    const standard = sortedAll.find((item) => item.tip === "standard");
+    const price = current ? parseOrThrow(z.coerce.number(), current.valoare) : 0;
+    const standardPrice =
+      standard ? parseOrThrow(z.coerce.number(), standard.valoare) : undefined;
+    const isDiscounted = Boolean(current && current.tip !== "standard");
+
+    return {
+      price,
+      oldPrice: isDiscounted && typeof standardPrice === "number" ? standardPrice : undefined,
+      isDiscounted,
+    };
+  };
+
+  const candidateVariantIds = candidateRows.map((item) => item.id);
+  const [imageRows, priceRows, stockRows] = await Promise.all([
+    db
+      .select({
+        variantId: imaginiProduse.variantaProdusId,
+        url: imaginiProduse.url,
+      })
+      .from(imaginiProduse)
+      .where(inArray(imaginiProduse.variantaProdusId, candidateVariantIds))
+      .orderBy(desc(imaginiProduse.estePrincipala), desc(imaginiProduse.createdAt)),
+    db
+      .select({
+        variantId: preturi.variantaProdusId,
+        tip: preturi.tip,
+        valoare: preturi.valoare,
+        validDin: preturi.validDin,
+        validPana: preturi.validPana,
+        createdAt: preturi.createdAt,
+      })
+      .from(preturi)
+      .where(inArray(preturi.variantaProdusId, candidateVariantIds)),
+    db
+      .select({
+        variantId: administrareStock.variantaProdusId,
+        stock: administrareStock.stocActual,
+        createdAt: administrareStock.createdAt,
+      })
+      .from(administrareStock)
+      .where(inArray(administrareStock.variantaProdusId, candidateVariantIds)),
+  ]);
+
+  const imageByVariant = new Map<number, string>();
+  imageRows.forEach((row) => {
+    if (!imageByVariant.has(row.variantId)) {
+      imageByVariant.set(row.variantId, row.url);
+    }
+  });
+
+  const pricesByVariant = new Map<number, typeof priceRows>();
+  priceRows.forEach((row) => {
+    const bucket = pricesByVariant.get(row.variantId) ?? [];
+    bucket.push(row);
+    pricesByVariant.set(row.variantId, bucket);
+  });
+
+  const latestStockByVariant = new Map<number, number>();
+  [...stockRows]
+    .sort(
+      (left, right) =>
+        new Date(right.createdAt ?? 0).getTime() -
+        new Date(left.createdAt ?? 0).getTime(),
+    )
+    .forEach((row) => {
+      if (!latestStockByVariant.has(row.variantId)) {
+        latestStockByVariant.set(row.variantId, row.stock);
+      }
+    });
+
+  return candidateRows
+    .filter((item) => (latestStockByVariant.get(item.id) ?? 0) > 0)
+    .slice(0, limit)
+    .map((item) => {
+      const priceSnapshot = getRecommendationPriceSnapshot(
+        pricesByVariant.get(item.id) ?? [],
+      );
+      return {
+        id: String(item.id),
+        title: item.title,
+        price: priceSnapshot.price,
+        oldPrice: priceSnapshot.oldPrice,
+        image: imageByVariant.get(item.id) ?? "/logoresized.png",
+        isNew: Boolean(item.isNew),
+        isDiscounted: priceSnapshot.isDiscounted,
+        slug: item.slug,
+        isWishlisted: wishlistedVariantIds.has(item.id),
+      } satisfies HomeTopProduct;
+    });
 };
 
 export const getVariantAttributeOptions = async (variantId: number) => {

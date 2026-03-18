@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { WishlistPageClient } from "@/features/commerce";
+import { getRecommendedProductsForVariantIds } from "@/features/catalog/server";
 import { getWishlistSnapshot } from "@/features/commerce/server";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 export default async function WishlistPage() {
   const userId = await getExistingEffectiveUserId();
   const snapshot = userId ? await getWishlistSnapshot(userId) : { items: [] };
+  const recommendations = await getRecommendedProductsForVariantIds({
+    sourceVariantIds: snapshot.items.map((item) => item.variantId),
+    wishlistedVariantIds: new Set(snapshot.items.map((item) => item.variantId)),
+    limit: 8,
+  });
   const wishlistRenderKey = `${userId ?? "anonymous"}:${snapshot.items
     .map((item) => item.variantId)
     .join(",")}`;
@@ -31,7 +37,11 @@ export default async function WishlistPage() {
       </div>
 
       <div className="site-container py-10 md:py-14">
-        <WishlistPageClient key={wishlistRenderKey} initialSnapshot={snapshot} />
+        <WishlistPageClient
+          key={wishlistRenderKey}
+          initialSnapshot={snapshot}
+          recommendations={recommendations}
+        />
       </div>
     </div>
   );

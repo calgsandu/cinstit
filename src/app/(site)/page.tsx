@@ -4,7 +4,7 @@ import {
   ProductsTopSectionFallback,
 } from "@/features/catalog";
 import { Categories, ProductsTop } from "@/features/catalog/server";
-import { Hero, Newsletter } from "@/features/storefront";
+import { Hero, HomeTrustStrip, Newsletter } from "@/features/storefront";
 
 export default async function Home() {
   return (
@@ -13,6 +13,7 @@ export default async function Home() {
       <Suspense fallback={<ProductsTopSectionFallback />}>
         <ProductsTop />
       </Suspense>
+      <HomeTrustStrip />
       <Suspense fallback={<CategoriesSectionFallback />}>
         <Categories />
       </Suspense>

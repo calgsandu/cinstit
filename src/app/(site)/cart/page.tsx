@@ -1,14 +1,23 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { CartPageClient } from "@/features/commerce";
+import { getWishlistSnapshot } from "@/features/commerce/server";
+import { getRecommendedProductsForVariantIds } from "@/features/catalog/server";
 import { getCartSnapshot } from "@/features/commerce/server";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 export default async function CartPage() {
   const userId = await getExistingEffectiveUserId();
-  const snapshot = userId
-    ? await getCartSnapshot(userId)
-    : { items: [], subtotal: 0, totalQuantity: 0 };
+  const [snapshot, wishlistSnapshot] = userId
+    ? await Promise.all([getCartSnapshot(userId), getWishlistSnapshot(userId)])
+    : [{ items: [], subtotal: 0, totalQuantity: 0 }, { items: [] }];
+  const recommendations = await getRecommendedProductsForVariantIds({
+    sourceVariantIds: snapshot.items.map((item) => item.variantId),
+    wishlistedVariantIds: new Set(
+      wishlistSnapshot.items.map((item) => item.variantId),
+    ),
+    limit: 8,
+  });
   const cartRenderKey = `${userId ?? "anonymous"}:${snapshot.totalQuantity}:${snapshot.subtotal}:${snapshot.items
     .map((item) => `${item.variantId}-${item.quantity}`)
     .join(",")}`;
@@ -33,7 +42,11 @@ export default async function CartPage() {
       </div>
 
       <div className="site-container py-10 md:py-14">
-        <CartPageClient key={cartRenderKey} initialSnapshot={snapshot} />
+        <CartPageClient
+          key={cartRenderKey}
+          initialSnapshot={snapshot}
+          recommendations={recommendations}
+        />
       </div>
     </div>
   );

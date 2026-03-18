@@ -23,13 +23,15 @@ export default function ProductRecommendations({
       <div className="pointer-events-none absolute left-[22%] bottom-8 h-3 w-12 rounded-full bg-cinstit-main/28" />
 
       <MotionProvider>
-        <div className="relative rounded-[1.75rem] border border-cinstit-brown/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.32),rgba(255,255,255,0.12))] px-5 py-7 sm:px-7 sm:py-8">
-          <Reveal className="mb-7 max-w-2xl space-y-4 text-left">
+        <div className="relative rounded-[1.75rem] border border-cinstit-brown/10 bg-[#fffaf0] px-5 py-7 sm:px-7 sm:py-8">
+          <Reveal className="mb-7 w-full max-w-none space-y-4 text-left">
             <p className="section-kicker text-cinstit-browndeschis/80">
               Din aceeași categorie
             </p>
-            <h2 className="section-title">Produse care ți-ar putea plăcea</h2>
-            <p className="section-copy">
+            <h2 className="section-title max-w-none text-wrap-normal">
+              Produse care ți-ar putea plăcea
+            </h2>
+            <p className="section-copy max-w-4xl">
               O selecție apropiată de produsul pe care îl vezi acum, aleasă din
               aceeași categorie pentru a compara mai ușor opțiunile relevante.
             </p>

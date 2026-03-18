@@ -43,7 +43,7 @@ export default function ProductSpecifications({
       </svg>
       <div className="pointer-events-none absolute right-[14%] top-3 h-3 w-12 rounded-full bg-cinstit-main/34 sm:h-3 sm:w-12 md:w-14" />
       <div className="pointer-events-none absolute left-[8%] bottom-6 h-4 w-4 rounded-full bg-cinstit-red/22" />
-      <div className="relative overflow-hidden rounded-[1.75rem] border border-cinstit-brown/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.34),rgba(255,255,255,0.12))] px-5 py-6 sm:px-7 sm:py-7">
+      <div className="relative overflow-hidden rounded-[1.75rem] border border-cinstit-brown/10 bg-[#fffaf0] px-5 py-6 sm:px-7 sm:py-7">
         <div className="pattern-confetti pointer-events-none absolute right-3 top-3 h-14 w-14 rounded-[1rem] opacity-45 sm:right-4 sm:top-4 sm:h-16 sm:w-16 sm:rounded-[1.25rem]" />
         <div className="pointer-events-none absolute left-5 bottom-5 h-3 w-16 rounded-full bg-cinstit-main/35" />
         <div className="relative border-b border-cinstit-brown/10 pb-5">
@@ -56,12 +56,12 @@ export default function ProductSpecifications({
         </div>
 
         {hasSpecifications ? (
-          <dl className="relative mt-6 overflow-hidden rounded-[1.25rem] border border-cinstit-brown/8 bg-white/45">
+          <dl className="relative mt-6 overflow-hidden rounded-[1.25rem] border border-cinstit-brown/8 bg-white">
             {specifications!.map((spec, index) => (
               <div
                 key={`${spec.label}-${spec.value}`}
                 className={`grid gap-2 border-b border-cinstit-brown/8 px-4 py-4 last:border-none sm:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] sm:items-center sm:gap-8 sm:px-5 sm:py-5 ${
-                  index % 2 === 0 ? "bg-white/24" : "bg-transparent"
+                  index % 2 === 0 ? "bg-[#fff7e6]" : "bg-white"
                 }`}
               >
                 <dt className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-browndeschis/85 sm:text-sm">

@@ -33,27 +33,9 @@ export default function BrandLogoStrip({
   if (repeatedBrands.length === 0) return null;
 
   return (
-    <section className="relative overflow-hidden rounded-[1.9rem] bg-cinstit-main px-3 py-4 shadow-[0_22px_46px_-34px_rgba(78,31,0,0.38)] sm:px-4 sm:py-4.5">
-      <div className="absolute inset-0 pattern-confetti opacity-45" />
-      <div className="pointer-events-none absolute -left-10 top-5 h-24 w-24 rounded-full border-4 border-cinstit-secondary/24" />
-      <div className="pointer-events-none absolute right-[8%] top-4 h-3 w-3 rounded-full bg-cinstit-red/45" />
-      <div className="pointer-events-none absolute left-[30%] top-[22%] h-3 w-3 rounded-full bg-cinstit-blue/60" />
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 180 80"
-        className="pointer-events-none absolute right-[4%] bottom-4 h-8 w-20 text-cinstit-blue/28"
-      >
-        <path
-          d="M10 52c16-20 34-20 50 0s34 20 50 0 34-20 50 0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="7"
-          strokeLinecap="round"
-        />
-      </svg>
-
+    <section className="rounded-[1.9rem] bg-[#fff7df] px-3 py-4 sm:px-4 sm:py-4.5">
       <div className="-mx-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="relative flex min-w-max items-stretch gap-2 px-1 sm:gap-3">
+        <div className="flex min-w-max items-center gap-6 px-2 sm:gap-8">
           {repeatedBrands.map((brand, index) => {
             const isActive = activeBrands.includes(brand.name);
 
@@ -63,10 +45,10 @@ export default function BrandLogoStrip({
                 type="button"
                 onClick={() => onBrandSelect(brand.name)}
                 className={cn(
-                  "group flex h-[4.65rem] min-w-[8.75rem] items-center justify-center rounded-[1.3rem] border px-4 transition-all sm:h-[5rem] sm:min-w-[10rem] sm:px-5",
+                  "group relative flex h-12 min-w-[7.5rem] items-center justify-center rounded-full border px-3 transition-all sm:h-14 sm:min-w-[8.75rem] sm:px-4",
                   isActive
-                    ? "border-cinstit-brown/20 bg-cinstit-secondary/92 text-cinstit-brown shadow-[0_18px_28px_-24px_rgba(78,31,0,0.38)]"
-                    : "border-cinstit-brown/6 bg-[#fff8e8]/88 text-cinstit-brown/78 hover:border-cinstit-brown/12 hover:bg-[#fff9ec]",
+                    ? "border-cinstit-brown/18 bg-white/75 text-cinstit-brown shadow-[0_12px_24px_-20px_rgba(78,31,0,0.28)]"
+                    : "border-transparent bg-transparent text-cinstit-brown/72 hover:border-cinstit-brown/10 hover:bg-white/45 hover:text-cinstit-brown",
                 )}
                 aria-pressed={isActive}
                 title={brand.name}
@@ -78,7 +60,7 @@ export default function BrandLogoStrip({
                     width={150}
                     height={56}
                     sizes="(max-width: 640px) 140px, 160px"
-                    className="h-auto max-h-9 w-auto max-w-[7rem] object-contain sm:max-h-10 sm:max-w-[7.75rem]"
+                    className="h-auto max-h-8 w-auto max-w-[6.75rem] object-contain sm:max-h-9 sm:max-w-[7.5rem]"
                   />
                 ) : (
                   <span className="text-sm font-semibold sm:text-base">
