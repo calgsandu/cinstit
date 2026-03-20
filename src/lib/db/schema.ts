@@ -724,6 +724,48 @@ export const evenimentePlata = pgTable(
   ],
 );
 
+export const campaniiHero = pgTable(
+  "campanii_hero",
+  {
+    id: serial().primaryKey().notNull(),
+    name: varchar({ length: 255 }).notNull(),
+    href: varchar({ length: 2048 }),
+    desktopImageUrl: varchar("desktop_image_url", { length: 2048 }),
+    mobileImageUrl: varchar("mobile_image_url", { length: 2048 }),
+    startsAt: timestamp("starts_at", {
+      withTimezone: true,
+      mode: "string",
+    }).notNull(),
+    endsAt: timestamp("ends_at", {
+      withTimezone: true,
+      mode: "string",
+    }).notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    isEnabled: boolean("is_enabled").notNull().default(true),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+    updatedAt: timestamp("updated_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+  },
+  (table) => [
+    check(
+      "campanii_hero_has_image",
+      sql`${table.desktopImageUrl} is not null or ${table.mobileImageUrl} is not null`,
+    ),
+    check(
+      "campanii_hero_valid_interval",
+      sql`${table.endsAt} >= ${table.startsAt}`,
+    ),
+    index("campanii_hero_is_enabled_starts_at_idx").on(table.isEnabled, table.startsAt),
+    index("campanii_hero_sort_order_idx").on(table.sortOrder),
+  ],
+);
+
 export const atribute = pgTable(
   "atribute",
   {

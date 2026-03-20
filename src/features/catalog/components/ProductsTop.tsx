@@ -200,7 +200,6 @@ export default async function ProductsTop() {
       className="section-spacing relative overflow-hidden bg-cinstit-secondary"
     >
       <div className="pointer-events-none absolute inset-0 pattern-dots opacity-40" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-white/50 to-transparent" />
       <div className="pointer-events-none absolute -left-20 top-24 h-56 w-56 rounded-full border-[8px] border-cinstit-main/18" />
       <div className="pointer-events-none absolute -right-24 bottom-16 h-64 w-64 rounded-full border-[8px] border-cinstit-main/18" />
       <div className="pointer-events-none absolute left-[10%] top-[20%] h-4 w-24 rounded-full bg-cinstit-red/16" />

@@ -12,7 +12,9 @@ type ProductRecommendationsProps = {
 export default function ProductRecommendations({
   products,
 }: ProductRecommendationsProps) {
-  if (products.length === 0) return null;
+  const visibleProducts = products.slice(0, 4);
+
+  if (visibleProducts.length === 0) return null;
 
   return (
     <section className="relative overflow-hidden">
@@ -38,7 +40,7 @@ export default function ProductRecommendations({
           </Reveal>
 
           <div className="grid gap-6 min-[500px]:grid-cols-2 min-[800px]:grid-cols-3 2xl:grid-cols-4">
-            {products.map((product, index) => (
+            {visibleProducts.map((product, index) => (
               <ProductCard
                 key={product.id}
                 product={product}

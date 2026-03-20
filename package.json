@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:payments": "tsc -p tsconfig.payments-tests.json && node --test .tmp-tests/tests/payments/*.test.js",
+    "test:auth": "tsc -p tsconfig.auth-tests.json && node --test .tmp-tests/tests/auth/*.test.js",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"

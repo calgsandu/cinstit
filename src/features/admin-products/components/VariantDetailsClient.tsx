@@ -1093,9 +1093,9 @@ function ImageCard({
   return (
     <div
       className={cn(
-        "h-full flex flex-col rounded-2xl border p-3 transition-shadow",
+        "h-full flex flex-col rounded-2xl border p-3",
         imagine.estePrincipala
-          ? "border-cinstit-brown shadow-md bg-cinstit-secondary/60"
+          ? "border-cinstit-brown bg-cinstit-secondary/60"
           : "border-cinstit-brown/10",
       )}
     >

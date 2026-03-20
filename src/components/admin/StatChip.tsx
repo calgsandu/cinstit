@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { adminRaisedSurfaceClass } from "@/components/admin/admin-theme";
 
 type StatChipProps = {
   label: string;
@@ -10,10 +11,15 @@ type StatChipProps = {
 export function StatChip({ label, value, accent, className }: StatChipProps) {
   return (
     <div className={cn("w-full", className)}>
-      <div className="h-full rounded-[18px] sm:rounded-[22px] border-2 border-cinstit-brown/30 bg-white/90 px-2 py-2 sm:px-4 sm:py-3 text-center flex flex-col justify-center">
+      <div
+        className={cn(
+          adminRaisedSurfaceClass,
+          "flex h-full flex-col justify-center rounded-[1.35rem] px-2 py-2 text-center sm:px-4 sm:py-3",
+        )}
+      >
         <p
           className={cn(
-            "text-[0.52rem] sm:text-[0.6rem] uppercase tracking-[0.2em] sm:tracking-[0.32em] text-cinstit-brown/60",
+            "text-[0.52rem] uppercase tracking-[0.2em] text-cinstit-brown/56 sm:text-[0.6rem] sm:tracking-[0.32em]",
             "font-anton",
           )}
         >

@@ -1,0 +1,770 @@
+"use client";
+
+import Image from "next/image";
+import { useMemo, useState } from "react";
+import {
+  Eye,
+  EyeOff,
+  Images,
+  Monitor,
+  Pencil,
+  Plus,
+  Smartphone,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { toast } from "react-toastify";
+import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import {
+  AdminFormField,
+  AdminPageHeader,
+  adminGhostButtonClass,
+  adminInputClass,
+  adminPrimaryButtonClass,
+  adminSecondaryButtonClass,
+} from "@/components/admin/admin-ui";
+import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
+import type { HeroCampaign, HeroCampaignStatus } from "@/features/admin-campaigns/types";
+import {
+  deleteHeroCampaignAction,
+  saveHeroCampaignAction,
+  toggleHeroCampaignAction,
+} from "@/features/admin-campaigns/actions";
+import { uploadImageFile } from "@/lib/client/upload-image";
+import { cn } from "@/lib/utils";
+
+type HeroCampaignsAdminClientProps = {
+  campaigns: HeroCampaign[];
+};
+
+type CampaignFormState = {
+  name: string;
+  href: string;
+  desktopImageUrl: string;
+  mobileImageUrl: string;
+  startsAt: string;
+  endsAt: string;
+  sortOrder: string;
+  isEnabled: boolean;
+};
+
+const emptyForm: CampaignFormState = {
+  name: "",
+  href: "",
+  desktopImageUrl: "",
+  mobileImageUrl: "",
+  startsAt: "",
+  endsAt: "",
+  sortOrder: "0",
+  isEnabled: true,
+};
+
+const imageBlurPlaceholder =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+
+const statusLabelMap: Record<HeroCampaignStatus, string> = {
+  programata: "Programata",
+  activa: "Activa",
+  expirata: "Expirata",
+  dezactivata: "Dezactivata",
+};
+
+const statusClassMap: Record<HeroCampaignStatus, string> = {
+  programata: "bg-[#e9f1ff] text-[#23527c]",
+  activa: "bg-[#e0f6e8] text-[#0f6b34]",
+  expirata: "bg-[#f0ece7] text-cinstit-browndeschis/72",
+  dezactivata: "bg-[#f7dfdf] text-[#8d2f2f]",
+};
+
+const formatDateTimeInput = (value?: string | null) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+};
+
+const formatDateRange = (startsAt: string, endsAt: string) => {
+  const formatter = new Intl.DateTimeFormat("ro-RO", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  return `${formatter.format(new Date(startsAt))} - ${formatter.format(new Date(endsAt))}`;
+};
+
+function StatusBadge({ status }: { status: HeroCampaignStatus }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex rounded-full px-3 py-1 text-xs font-bold",
+        statusClassMap[status],
+      )}
+    >
+      {statusLabelMap[status]}
+    </span>
+  );
+}
+
+function AssetBadges({ campaign }: { campaign: HeroCampaign }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {campaign.desktopImageUrl ? (
+        <span className="inline-flex items-center gap-1 rounded-full bg-cinstit-highlight/35 px-2.5 py-1 text-xs font-semibold text-cinstit-brown">
+          <Monitor className="h-3.5 w-3.5" />
+          Desktop
+        </span>
+      ) : null}
+      {campaign.mobileImageUrl ? (
+        <span className="inline-flex items-center gap-1 rounded-full bg-cinstit-highlight/35 px-2.5 py-1 text-xs font-semibold text-cinstit-brown">
+          <Smartphone className="h-3.5 w-3.5" />
+          Mobil
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function CampaignPreview({ campaign }: { campaign: HeroCampaign }) {
+  const previewUrl = campaign.desktopImageUrl ?? campaign.mobileImageUrl;
+  if (!previewUrl) {
+    return (
+      <div className="flex h-14 w-20 items-center justify-center rounded-2xl border border-dashed border-cinstit-brown/15 bg-cinstit-highlight/18 text-cinstit-brown/45">
+        <Images className="h-5 w-5" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative h-14 w-20 overflow-hidden rounded-2xl border border-cinstit-brown/10 bg-white">
+      <Image
+        src={previewUrl}
+        alt={campaign.name}
+        fill
+        sizes="80px"
+        placeholder="blur"
+        blurDataURL={imageBlurPlaceholder}
+        className="object-cover"
+      />
+    </div>
+  );
+}
+
+function CampaignHeroPreview({ campaign }: { campaign: HeroCampaign }) {
+  const desktopPreviewUrl = campaign.desktopImageUrl ?? campaign.mobileImageUrl;
+  const mobilePreviewUrl = campaign.mobileImageUrl ?? campaign.desktopImageUrl;
+  const hasAnyImage = Boolean(desktopPreviewUrl || mobilePreviewUrl);
+
+  return (
+    <div className="relative overflow-hidden rounded-[1.7rem] border border-cinstit-brown/10 bg-cinstit-highlight/20">
+      <div className="relative aspect-[16/10] overflow-hidden">
+        {desktopPreviewUrl ? (
+          <Image
+            src={desktopPreviewUrl}
+            alt={campaign.name}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            placeholder="blur"
+            blurDataURL={imageBlurPlaceholder}
+            className="object-cover"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-cinstit-brown/45">
+            <div className="flex flex-col items-center gap-3">
+              <Images className="h-10 w-10" />
+              <p className="text-sm font-semibold">Fara preview</p>
+            </div>
+          </div>
+        )}
+
+        <div className="absolute left-4 top-4 flex items-center gap-2">
+          <StatusBadge status={campaign.status} />
+          <span className="inline-flex items-center rounded-full bg-white/88 px-3 py-1 text-xs font-semibold text-cinstit-brown">
+            Ordine {campaign.sortOrder}
+          </span>
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-[rgba(27,11,1,0.34)] via-[rgba(27,11,1,0.12)] to-transparent px-4 pb-4 pt-10">
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold text-white">{campaign.name}</p>
+            <p className="mt-1 text-xs font-medium text-white/82">
+              {formatDateRange(campaign.startsAt, campaign.endsAt)}
+            </p>
+          </div>
+
+          {mobilePreviewUrl && hasAnyImage ? (
+            <div className="relative hidden h-24 w-[4.6rem] shrink-0 overflow-hidden rounded-[1.1rem] border border-white/40 bg-white/10 sm:block">
+              <Image
+                src={mobilePreviewUrl}
+                alt={`${campaign.name} mobil`}
+                fill
+                sizes="74px"
+                placeholder="blur"
+                blurDataURL={imageBlurPlaceholder}
+                className="object-cover"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-[rgba(27,11,1,0.42)] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
+                Mobil
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function HeroCampaignsAdminClient({
+  campaigns: initialCampaigns,
+}: HeroCampaignsAdminClientProps) {
+  const [campaigns, setCampaigns] = useState(initialCampaigns);
+  const [search, setSearch] = useState("");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingCampaign, setEditingCampaign] = useState<HeroCampaign | null>(null);
+  const [form, setForm] = useState<CampaignFormState>(emptyForm);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadingField, setUploadingField] = useState<"desktop" | "mobile" | null>(null);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone?: "default" | "danger";
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [confirmPending, setConfirmPending] = useState(false);
+
+  const filteredCampaigns = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return campaigns;
+    return campaigns.filter((campaign) =>
+      campaign.name.toLowerCase().includes(query),
+    );
+  }, [campaigns, search]);
+
+  const openCreate = () => {
+    setEditingCampaign(null);
+    setForm(emptyForm);
+    setIsDialogOpen(true);
+  };
+
+  const openEdit = (campaign: HeroCampaign) => {
+    setEditingCampaign(campaign);
+    setForm({
+      name: campaign.name,
+      href: campaign.href ?? "",
+      desktopImageUrl: campaign.desktopImageUrl ?? "",
+      mobileImageUrl: campaign.mobileImageUrl ?? "",
+      startsAt: formatDateTimeInput(campaign.startsAt),
+      endsAt: formatDateTimeInput(campaign.endsAt),
+      sortOrder: String(campaign.sortOrder),
+      isEnabled: campaign.isEnabled,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const closeDialog = () => {
+    if (isSubmitting || uploadingField) return;
+    setIsDialogOpen(false);
+    setEditingCampaign(null);
+    setForm(emptyForm);
+  };
+
+  const applySnapshot = (nextCampaigns: HeroCampaign[]) => {
+    setCampaigns(nextCampaigns);
+  };
+
+  const handleSubmit = async () => {
+    setIsSubmitting(true);
+    try {
+      const nextCampaigns = await toast.promise(
+        saveHeroCampaignAction({
+          id: editingCampaign?.id,
+          name: form.name.trim(),
+          href: form.href.trim() || undefined,
+          desktopImageUrl: form.desktopImageUrl.trim() || undefined,
+          mobileImageUrl: form.mobileImageUrl.trim() || undefined,
+          startsAt: form.startsAt,
+          endsAt: form.endsAt,
+          sortOrder: Number(form.sortOrder || 0),
+          isEnabled: form.isEnabled,
+        }),
+        {
+          pending: editingCampaign
+            ? "Se actualizeaza campania..."
+            : "Se creeaza campania...",
+          success: editingCampaign ? "Campanie actualizata." : "Campanie creata.",
+          error: "Campania nu a putut fi salvata.",
+        },
+      );
+
+      applySnapshot(nextCampaigns);
+      closeDialog();
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleUpload = async (file: File, kind: "desktop" | "mobile") => {
+    setUploadingField(kind);
+    try {
+      const result = await toast.promise(
+        uploadImageFile(file, {
+          folder: "e-cinstit/hero-campaigns",
+        }),
+        {
+          pending: "Se incarca imaginea...",
+          success: "Imagine incarcata.",
+          error: "Imaginea nu a putut fi incarcata.",
+        },
+      );
+
+      setForm((current) => ({
+        ...current,
+        desktopImageUrl:
+          kind === "desktop" ? result.url : current.desktopImageUrl,
+        mobileImageUrl: kind === "mobile" ? result.url : current.mobileImageUrl,
+      }));
+    } finally {
+      setUploadingField(null);
+    }
+  };
+
+  const handleConfirm = async () => {
+    if (!confirmState) return;
+    setConfirmPending(true);
+    try {
+      await confirmState.onConfirm();
+      setConfirmState(null);
+    } finally {
+      setConfirmPending(false);
+    }
+  };
+
+  const promptToggle = (campaign: HeroCampaign) => {
+    setConfirmState({
+      title: campaign.isEnabled ? "Dezactiveaza campania" : "Activeaza campania",
+      description: campaign.isEnabled
+        ? `Campania ${campaign.name} nu va mai aparea in hero pana o reactivezi.`
+        : `Campania ${campaign.name} va putea aparea din nou in hero daca este in intervalul activ.`,
+      confirmLabel: campaign.isEnabled ? "Dezactiveaza" : "Activeaza",
+      onConfirm: async () => {
+        const nextCampaigns = await toast.promise(
+          toggleHeroCampaignAction({
+            id: campaign.id,
+            isEnabled: !campaign.isEnabled,
+          }),
+          {
+            pending: "Se actualizeaza statusul...",
+            success: campaign.isEnabled
+              ? "Campanie dezactivata."
+              : "Campanie activata.",
+            error: "Statusul nu a putut fi actualizat.",
+          },
+        );
+        applySnapshot(nextCampaigns);
+      },
+    });
+  };
+
+  const promptDelete = (campaign: HeroCampaign) => {
+    setConfirmState({
+      title: "Sterge campania",
+      description: `Campania ${campaign.name} va fi stearsa definitiv din admin si din hero.`,
+      confirmLabel: "Sterge",
+      tone: "danger",
+      onConfirm: async () => {
+        const nextCampaigns = await toast.promise(
+          deleteHeroCampaignAction(campaign.id),
+          {
+            pending: "Se sterge campania...",
+            success: "Campanie stearsa.",
+            error: "Campania nu a putut fi stearsa.",
+          },
+        );
+        applySnapshot(nextCampaigns);
+      },
+    });
+  };
+
+  return (
+    <AdminGrid>
+      <AdminPanel className="overflow-hidden p-4 md:p-8">
+        <AdminPageHeader
+          title="Campanii"
+          description="Gestioneaza bannerele promotionale afisate in hero pe homepage. Daca nu exista campanii active, hero-ul obisnuit ramane neschimbat."
+          titleClassName="font-anton"
+          actions={
+            <button
+              type="button"
+              onClick={openCreate}
+              className={cn(adminPrimaryButtonClass, "w-full md:w-auto", "font-anton")}
+            >
+              <Plus className="h-5 w-5" strokeWidth={2.8} />
+              Campanie noua
+            </button>
+          }
+        />
+
+        <div className="mb-5">
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Cauta campanii dupa nume..."
+            className={cn(adminInputClass, "rounded-full")}
+          />
+        </div>
+
+        {filteredCampaigns.length === 0 ? (
+          <div className="rounded-[1.9rem] border border-cinstit-brown/12 bg-white px-5 py-10 text-center md:px-8 md:py-14">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-cinstit-highlight/36 text-cinstit-brown">
+              <Images className="h-6 w-6" />
+            </div>
+            <p className="mt-4 font-semibold text-cinstit-brown">Nu exista campanii</p>
+            <p className="mt-2 text-sm text-cinstit-browndeschis/72">
+              Adauga prima campanie pentru a afisa bannere in hero.
+            </p>
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={openCreate}
+                className={cn(adminPrimaryButtonClass, "font-anton")}
+              >
+                <Plus className="h-5 w-5" strokeWidth={2.8} />
+                Campanie noua
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+            {filteredCampaigns.map((campaign) => (
+              <article
+                key={campaign.id}
+                className="overflow-hidden rounded-[1.9rem] border border-cinstit-brown/12 bg-white p-4 md:p-5"
+              >
+                <CampaignHeroPreview campaign={campaign} />
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <AssetBadges campaign={campaign} />
+                  {!campaign.desktopImageUrl && !campaign.mobileImageUrl ? (
+                    <span className="text-xs font-medium text-cinstit-browndeschis/60">
+                      Adauga o imagine pentru preview.
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="mt-4 grid gap-3 rounded-[1.35rem] border border-cinstit-brown/10 bg-cinstit-highlight/18 p-3 sm:grid-cols-2">
+                  <div className="flex items-start gap-3">
+                    <CampaignPreview campaign={campaign} />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
+                    Preview rapid
+                  </p>
+                  <p className="mt-1 text-sm text-cinstit-browndeschis/78">
+                    Hero desktop sau fallback mobil.
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-[1.1rem] border border-cinstit-brown/10 bg-white px-3 py-3">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
+                  Interval
+                </p>
+                <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/78">
+                  {formatDateRange(campaign.startsAt, campaign.endsAt)}
+                </p>
+              </div>
+            </div>
+
+                <div className="mt-4 rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-highlight/18 px-3 py-3">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
+                    Link campanie
+                  </p>
+                  <p className="mt-2 break-all text-sm leading-6 text-cinstit-browndeschis/78">
+                    {campaign.href ?? "Fara link. Bannerul este doar vizual."}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(campaign)}
+                    className={cn(adminGhostButtonClass, "gap-1.5")}
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Editeaza
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => promptToggle(campaign)}
+                    className={cn(adminGhostButtonClass, "gap-1.5")}
+                  >
+                    {campaign.isEnabled ? (
+                      <>
+                        <EyeOff className="h-3.5 w-3.5" />
+                        Dezactiveaza
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="h-3.5 w-3.5" />
+                        Activeaza
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => promptDelete(campaign)}
+                    className={cn(adminGhostButtonClass, "gap-1.5")}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Sterge
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </AdminPanel>
+
+      {isDialogOpen ? (
+        <AccessibleDialog
+          title={editingCampaign ? "Editeaza campania" : "Campanie noua"}
+          onClose={closeDialog}
+          panelClassName="max-w-3xl"
+          titleClassName="font-anton"
+        >
+          <div className="grid gap-4 p-6 md:grid-cols-2">
+            <AdminFormField label="Nume campanie" htmlFor="campaign-name" required>
+              <input
+                id="campaign-name"
+                value={form.name}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, name: event.target.value }))
+                }
+                className={adminInputClass}
+                placeholder="Ex: Campanie de primavara"
+              />
+            </AdminFormField>
+
+            <AdminFormField label="Link destinatie" htmlFor="campaign-href">
+              <input
+                id="campaign-href"
+                value={form.href}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, href: event.target.value }))
+                }
+                className={adminInputClass}
+                placeholder="/catalog?categorie=telefoane sau https://..."
+              />
+              <p className="mt-2 text-xs text-cinstit-browndeschis/68">
+                Poti folosi un path intern cu filtre sau un URL complet. Daca il lasi
+                gol, bannerul nu va fi clickabil.
+              </p>
+            </AdminFormField>
+
+            <AdminFormField label="Ordine afisare" htmlFor="campaign-sort-order" required>
+              <input
+                id="campaign-sort-order"
+                type="number"
+                min={0}
+                step={1}
+                value={form.sortOrder}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, sortOrder: event.target.value }))
+                }
+                className={adminInputClass}
+              />
+            </AdminFormField>
+
+            <AdminFormField label="Data start" htmlFor="campaign-start" required>
+              <input
+                id="campaign-start"
+                type="datetime-local"
+                value={form.startsAt}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, startsAt: event.target.value }))
+                }
+                className={adminInputClass}
+              />
+            </AdminFormField>
+
+            <AdminFormField label="Data sfarsit" htmlFor="campaign-end" required>
+              <input
+                id="campaign-end"
+                type="datetime-local"
+                value={form.endsAt}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, endsAt: event.target.value }))
+                }
+                className={adminInputClass}
+              />
+            </AdminFormField>
+
+            <div className="space-y-3 rounded-[1.4rem] border border-cinstit-brown/10 bg-white px-4 py-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold text-cinstit-brown">Imagine desktop</p>
+                  <p className="text-xs text-cinstit-browndeschis/68">
+                    Banner afisat pe ecrane mari.
+                  </p>
+                </div>
+                <label className={cn(adminSecondaryButtonClass, "cursor-pointer px-4 py-2.5 text-xs")}>
+                  <Upload className="h-4 w-4" />
+                  {uploadingField === "desktop" ? "Se incarca..." : "Upload"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingField !== null}
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      await handleUpload(file, "desktop");
+                      event.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+
+              {form.desktopImageUrl ? (
+                <div className="space-y-3">
+                  <div className="relative aspect-[16/6] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
+                    <Image
+                      src={form.desktopImageUrl}
+                      alt="Preview desktop"
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      placeholder="blur"
+                      blurDataURL={imageBlurPlaceholder}
+                      className="object-cover"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((current) => ({ ...current, desktopImageUrl: "" }))
+                    }
+                    className={cn(adminGhostButtonClass, "gap-1.5")}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Scoate imaginea
+                  </button>
+                </div>
+              ) : (
+                <div className="rounded-[1.2rem] border border-dashed border-cinstit-brown/16 bg-cinstit-highlight/18 px-4 py-6 text-center text-sm text-cinstit-browndeschis/68">
+                  Nu exista imagine desktop.
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-3 rounded-[1.4rem] border border-cinstit-brown/10 bg-white px-4 py-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold text-cinstit-brown">Imagine mobil</p>
+                  <p className="text-xs text-cinstit-browndeschis/68">
+                    Banner afisat pe telefon. Daca lipseste, se foloseste imaginea desktop.
+                  </p>
+                </div>
+                <label className={cn(adminSecondaryButtonClass, "cursor-pointer px-4 py-2.5 text-xs")}>
+                  <Upload className="h-4 w-4" />
+                  {uploadingField === "mobile" ? "Se incarca..." : "Upload"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingField !== null}
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      await handleUpload(file, "mobile");
+                      event.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+
+              {form.mobileImageUrl ? (
+                <div className="space-y-3">
+                  <div className="relative mx-auto aspect-[3/4] w-full max-w-[12rem] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
+                    <Image
+                      src={form.mobileImageUrl}
+                      alt="Preview mobil"
+                      fill
+                      sizes="192px"
+                      placeholder="blur"
+                      blurDataURL={imageBlurPlaceholder}
+                      className="object-cover"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((current) => ({ ...current, mobileImageUrl: "" }))
+                    }
+                    className={cn(adminGhostButtonClass, "gap-1.5")}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Scoate imaginea
+                  </button>
+                </div>
+              ) : (
+                <div className="rounded-[1.2rem] border border-dashed border-cinstit-brown/16 bg-cinstit-highlight/18 px-4 py-6 text-center text-sm text-cinstit-browndeschis/68">
+                  Nu exista imagine mobil.
+                </div>
+              )}
+            </div>
+
+            <label className="flex items-center gap-3 rounded-[1.4rem] border border-cinstit-brown/10 bg-white px-4 py-4 text-sm font-semibold text-cinstit-brown md:col-span-2">
+              <input
+                type="checkbox"
+                checked={form.isEnabled}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    isEnabled: event.target.checked,
+                  }))
+                }
+                className="h-4 w-4 rounded border-cinstit-brown/20 text-cinstit-brown"
+              />
+              Campania este activa si poate aparea in hero in intervalul selectat.
+            </label>
+          </div>
+
+          <div className="flex flex-col gap-2 border-t border-cinstit-brown/10 px-6 py-5 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={closeDialog}
+              className={cn(adminSecondaryButtonClass, "font-anton")}
+              disabled={isSubmitting || uploadingField !== null}
+            >
+              Renunta
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              className={cn(adminPrimaryButtonClass, "font-anton")}
+              disabled={isSubmitting || uploadingField !== null}
+            >
+              {editingCampaign ? "Salveaza modificarile" : "Creeaza campania"}
+            </button>
+          </div>
+        </AccessibleDialog>
+      ) : null}
+
+      {confirmState ? (
+        <ConfirmDialog
+          open
+          title={confirmState.title}
+          description={confirmState.description}
+          confirmLabel={confirmState.confirmLabel}
+          onClose={() => {
+            if (!confirmPending) {
+              setConfirmState(null);
+            }
+          }}
+          onConfirm={handleConfirm}
+          pending={confirmPending}
+          tone={confirmState.tone}
+        />
+      ) : null}
+    </AdminGrid>
+  );
+}

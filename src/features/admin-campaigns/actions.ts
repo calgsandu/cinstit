@@ -1,0 +1,154 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import {
+  deleteHeroCampaign,
+  createHeroCampaign,
+  getAdminHeroCampaignsPageData,
+  toggleHeroCampaign,
+  updateHeroCampaign,
+} from "@/features/admin-campaigns/server/hero-campaigns";
+import {
+  heroCampaignSaveSchema,
+  heroCampaignToggleSchema,
+  idActionSchema,
+  parseOrThrow,
+} from "@/lib/validations/admin-actions";
+import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
+import { requireAuthenticatedAdminUser } from "@/lib/server/admin-auth";
+
+const campaignsPath = "/dashboard/campanii";
+const homepagePath = "/";
+const mutationGuard = createAdminMutationGuard({
+  scope: "admin-hero-campaigns",
+  maxPayloadBytes: 512 * 1024,
+  perClientMax: 25,
+  globalMax: 120,
+});
+const logAction = mutationGuard.log;
+
+const revalidateHeroCampaigns = () => {
+  revalidatePath(campaignsPath);
+  revalidatePath(homepagePath);
+};
+
+const getCampaignsSnapshot = async () => {
+  revalidateHeroCampaigns();
+  return getAdminHeroCampaignsPageData();
+};
+
+export const saveHeroCampaignAction = async (payload: {
+  id?: string;
+  name: string;
+  href?: string;
+  desktopImageUrl?: string;
+  mobileImageUrl?: string;
+  startsAt: string;
+  endsAt: string;
+  sortOrder: number;
+  isEnabled: boolean;
+}) => {
+  await requireAuthenticatedAdminUser();
+  const input = parseOrThrow(heroCampaignSaveSchema, payload);
+  const action = input.id ? "updateHeroCampaign" : "createHeroCampaign";
+
+  return mutationGuard.runIdempotent(
+    {
+      action: "saveHeroCampaignAction",
+      payload: input,
+      rateLimitKey: String(input.id ?? "new"),
+    },
+    async () => {
+      try {
+        if (input.id) {
+          await updateHeroCampaign(input.id, {
+            name: input.name,
+            href: input.href,
+            desktopImageUrl: input.desktopImageUrl,
+            mobileImageUrl: input.mobileImageUrl,
+            startsAt: input.startsAt,
+            endsAt: input.endsAt,
+            sortOrder: input.sortOrder,
+            isEnabled: input.isEnabled,
+          });
+        } else {
+          const adminUser = await requireAuthenticatedAdminUser();
+          await createHeroCampaign({
+            name: input.name,
+            href: input.href,
+            desktopImageUrl: input.desktopImageUrl,
+            mobileImageUrl: input.mobileImageUrl,
+            startsAt: input.startsAt,
+            endsAt: input.endsAt,
+            sortOrder: input.sortOrder,
+            isEnabled: input.isEnabled,
+            createdBy: adminUser.id,
+          });
+        }
+
+        logAction(action, "success", { id: input.id ?? null, name: input.name });
+        return getCampaignsSnapshot();
+      } catch (error) {
+        logAction(action, "error", {
+          id: input.id ?? null,
+          name: input.name,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
+};
+
+export const toggleHeroCampaignAction = async (payload: {
+  id: string;
+  isEnabled: boolean;
+}) => {
+  await requireAuthenticatedAdminUser();
+  const input = parseOrThrow(heroCampaignToggleSchema, payload);
+  return mutationGuard.runIdempotent(
+    {
+      action: "toggleHeroCampaignAction",
+      payload: input,
+      rateLimitKey: String(input.id),
+    },
+    async () => {
+      try {
+        await toggleHeroCampaign(input.id, input.isEnabled);
+        logAction("toggleHeroCampaign", "success", input);
+        return getCampaignsSnapshot();
+      } catch (error) {
+        logAction("toggleHeroCampaign", "error", {
+          ...input,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
+};
+
+export const deleteHeroCampaignAction = async (rawId: string) => {
+  await requireAuthenticatedAdminUser();
+  const id = parseOrThrow(idActionSchema, rawId);
+  return mutationGuard.runIdempotent(
+    {
+      action: "deleteHeroCampaignAction",
+      payload: { id },
+      rateLimitKey: String(id),
+    },
+    async () => {
+      try {
+        await deleteHeroCampaign(id);
+        logAction("deleteHeroCampaign", "success", { id });
+        return getCampaignsSnapshot();
+      } catch (error) {
+        logAction("deleteHeroCampaign", "error", {
+          id,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
+};

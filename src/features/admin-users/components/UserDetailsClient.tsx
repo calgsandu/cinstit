@@ -26,6 +26,7 @@ import { orderStatusMap } from "@/features/orders";
 import { formatMoney } from "@/features/orders";
 import { InfoRow } from "@/components/admin/InfoRow";
 import { SummaryCard } from "@/components/admin/SummaryCard";
+import { adminGhostButtonClass } from "@/components/admin/admin-ui";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { toggleUserBanAction } from "@/features/admin-users/actions";
 import { toast } from "react-toastify";
@@ -119,19 +120,23 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
 
   if (!resolvedUser) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-cinstit-secondary text-cinstit-brown">
-        <div className="text-center space-y-3">
-          <p className={cn("text-4xl", "font-anton")}>404</p>
-          <p className="text-lg font-semibold">Utilizatorul nu exista</p>
-          <button
-            type="button"
-            onClick={() => router.push("/dashboard/utilizatori")}
-            className="px-5 py-2 rounded-full border-2 border-cinstit-brown text-cinstit-brown font-semibold"
-          >
-            Inapoi la lista
-          </button>
-        </div>
-      </div>
+      <AdminGrid>
+        <AdminPanel className="p-6 md:p-8">
+          <div className="flex min-h-[420px] items-center justify-center text-cinstit-brown">
+            <div className="space-y-3 text-center">
+              <p className={cn("text-4xl", "font-anton")}>404</p>
+              <p className="text-lg font-semibold">Utilizatorul nu exista</p>
+              <button
+                type="button"
+                onClick={() => router.push("/dashboard/utilizatori")}
+                className={adminGhostButtonClass}
+              >
+                Inapoi la lista
+              </button>
+            </div>
+          </div>
+        </AdminPanel>
+      </AdminGrid>
     );
   }
 

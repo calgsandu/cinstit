@@ -216,25 +216,27 @@
 }
 
 .admin-toast {
-  background: #f8f4e1 !important;
+  background: rgba(255, 250, 240, 0.96) !important;
   color: #4e1f00 !important;
-  border: 1px solid rgba(78, 31, 0, 0.22) !important;
-  border-radius: 0.75rem !important;
+  border: 1px solid rgba(78, 31, 0, 0.12) !important;
+  border-radius: 1.1rem !important;
   min-height: 56px !important;
   padding: 12px 14px !important;
   width: min(92vw, 420px) !important;
+  box-shadow: 0 22px 38px -26px rgba(78, 31, 0, 0.34) !important;
+  backdrop-filter: blur(10px) !important;
 }
 
 .admin-toast.admin-toast--success {
-  background: #c9efc6 !important;
+  background: rgba(231, 249, 225, 0.96) !important;
   color: #1f3b08 !important;
-  border-color: rgba(34, 139, 34, 0.35) !important;
+  border-color: rgba(34, 139, 34, 0.2) !important;
 }
 
 .admin-toast.admin-toast--error {
-  background: #fbe3df !important;
+  background: rgba(253, 236, 232, 0.96) !important;
   color: #8a1c12 !important;
-  border-color: rgba(194, 24, 7, 0.35) !important;
+  border-color: rgba(194, 24, 7, 0.18) !important;
 }
 
 .admin-toast .Toastify__toast-body {

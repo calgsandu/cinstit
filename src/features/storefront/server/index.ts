@@ -1,0 +1,1 @@
+export { finalizeAuthenticatedSession } from "./auth";

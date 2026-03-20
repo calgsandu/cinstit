@@ -29,6 +29,11 @@ import type {
 import { InfoRow } from "@/components/admin/InfoRow";
 import { SummaryCard } from "@/components/admin/SummaryCard";
 import {
+  adminGhostButtonClass,
+  adminPrimaryButtonClass,
+  adminSecondaryButtonClass,
+} from "@/components/admin/admin-ui";
+import {
   refundOrderPaymentAction,
   updateOrderDeliveryAction,
   updateOrderStatusAction,
@@ -108,19 +113,23 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
 
   if (!resolvedOrder) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-cinstit-secondary text-cinstit-brown">
-        <div className="text-center space-y-3">
-          <p className={cn("text-4xl", "font-anton")}>404</p>
-          <p className="text-lg font-semibold">Comanda nu exista</p>
-          <button
-            type="button"
-            onClick={() => router.push("/dashboard/comenzi")}
-            className="px-5 py-2 rounded-full border-2 border-cinstit-brown text-cinstit-brown font-semibold"
-          >
-            Inapoi la lista
-          </button>
-        </div>
-      </div>
+      <AdminGrid>
+        <AdminPanel className="p-6 md:p-8">
+          <div className="flex min-h-[420px] items-center justify-center text-cinstit-brown">
+            <div className="space-y-3 text-center">
+              <p className={cn("text-4xl", "font-anton")}>404</p>
+              <p className="text-lg font-semibold">Comanda nu exista</p>
+              <button
+                type="button"
+                onClick={() => router.push("/dashboard/comenzi")}
+                className={adminGhostButtonClass}
+              >
+                Inapoi la lista
+              </button>
+            </div>
+          </div>
+        </AdminPanel>
+      </AdminGrid>
     );
   }
 
@@ -304,7 +313,7 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 }}
                 disabled={statusPending || deliveryPending || refundPending}
                 className={cn(
-                  "px-5 py-3 rounded-full border border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center gap-2",
+                  adminSecondaryButtonClass,
                   (statusPending || deliveryPending || refundPending) &&
                     "opacity-60 cursor-not-allowed",
                 )}
@@ -321,7 +330,7 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 }}
                 disabled={statusPending || deliveryPending || refundPending}
                 className={cn(
-                  "px-5 py-3 rounded-full bg-cinstit-brown text-cinstit-secondary font-bold flex items-center gap-2",
+                  adminPrimaryButtonClass,
                   "font-anton",
                   (statusPending || deliveryPending || refundPending) &&
                     "opacity-60 cursor-not-allowed",

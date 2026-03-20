@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { adminFloatingSurfaceClass } from "@/components/admin/admin-theme";
 
 type AccessibleDialogProps = {
   title: string;
@@ -30,12 +32,16 @@ export function AccessibleDialog({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const portalTarget =
+    typeof window === "undefined" ? null : document.body;
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
   useEffect(() => {
+    if (!portalTarget) return;
+
     previousFocusedRef.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -107,11 +113,13 @@ export function AccessibleDialog({
         previousFocused.focus();
       }
     };
-  }, []);
+  }, [portalTarget]);
 
-  return (
+  if (!portalTarget) return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(27,11,1,0.4)] p-4 backdrop-blur-[3px]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -125,13 +133,14 @@ export function AccessibleDialog({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border-2 border-cinstit-brown bg-cinstit-secondary shadow-xl focus:outline-none",
+          adminFloatingSurfaceClass,
+          "max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[1.9rem] bg-[#f8f2e4] focus:outline-none",
           panelClassName,
         )}
       >
         <div
           className={cn(
-            "sticky top-0 flex items-center justify-between rounded-t-3xl border-b-2 border-cinstit-brown/20 bg-cinstit-secondary px-6 py-4",
+            "sticky top-0 flex items-center justify-between rounded-t-[1.9rem] border-b border-cinstit-brown/10 bg-[#f8f2e4]/96 px-6 py-4 backdrop-blur-sm",
             headerClassName,
           )}
         >
@@ -141,7 +150,7 @@ export function AccessibleDialog({
           <button
             type="button"
             aria-label={closeLabel}
-            className="rounded-full p-2 text-cinstit-brown transition-colors hover:bg-cinstit-brown/10"
+            className="rounded-full border border-cinstit-brown/10 bg-white p-2 text-cinstit-brown transition-colors hover:bg-cinstit-highlight/24"
             onClick={onClose}
           >
             <X className="h-5 w-5" strokeWidth={2.5} />
@@ -149,6 +158,7 @@ export function AccessibleDialog({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    portalTarget,
   );
 }

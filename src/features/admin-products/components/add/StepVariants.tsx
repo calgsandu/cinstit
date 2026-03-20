@@ -15,11 +15,16 @@ import {
   Box,
   Image as ImageIcon,
   Upload,
-  X,
   Pencil,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
+import {
+  adminInputClass,
+  adminPrimaryButtonClass,
+  adminSecondaryButtonClass,
+} from "@/components/admin/admin-ui";
 import { useAddProductWizard } from "@/features/admin-products/components/add/AddProductWizardContext";
 import { uploadImageFile } from "@/lib/client/upload-image";
 import { generateVariantImageAlt } from "@/features/admin-products/utils";
@@ -897,25 +902,17 @@ function WizardAttributeModal({
     attributeSource === "existing"
       ? attributeOptions.find((option) => option.id === attributeId)
       : undefined;
+  const dialogTitle = isEditing ? "Editeaza atribut" : "Adauga atribut";
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-cinstit-secondary rounded-3xl w-full max-w-xl max-h-[90vh] overflow-y-auto border-2 border-cinstit-brown shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-cinstit-brown/20 sticky top-0 bg-cinstit-secondary rounded-t-3xl">
-          <h3 className="text-xl md:text-2xl text-cinstit-brown font-anton">
-            {isEditing ? "Editeaza atribut" : "Adauga atribut"}
-          </h3>
-          <button
-            type="button"
-            className="p-2 rounded-full hover:bg-cinstit-brown/10 text-cinstit-brown transition-colors"
-            onClick={onClose}
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <AccessibleDialog
+      title={dialogTitle}
+      onClose={onClose}
+      titleClassName={cn("text-2xl", "font-anton")}
+      panelClassName="max-w-2xl overflow-hidden"
+    >
         <form
-          className="p-6 space-y-4"
+          className="flex max-h-[min(88vh,48rem)] flex-col"
           onSubmit={(e) => {
             e.preventDefault();
             const normalizedAttributeSlug = attributeSlug.trim().toLowerCase();
@@ -1019,353 +1016,351 @@ function WizardAttributeModal({
             });
           }}
         >
-          <p className="text-xs text-cinstit-brown/60">
-            Poti folosi atribute globale existente sau crea direct aici atribut si
-            valoare. La salvare, atributul se leaga automat la subcategoria
-            produsului.
-          </p>
-
-          <div className="border border-cinstit-brown/20 rounded-2xl p-4 space-y-3">
-            <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
-              Atribut
+          <div className="space-y-4 overflow-y-auto p-6">
+            <p className="text-sm leading-6 text-cinstit-browndeschis/82">
+              Poti folosi atribute globale existente sau crea direct aici atribut si
+              valoare. La salvare, atributul se leaga automat la subcategoria
+              produsului.
             </p>
 
-            <div className="flex gap-4 text-sm flex-wrap">
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  className="accent-cinstit-brown"
-                  checked={attributeSource === "existing"}
-                  onChange={() => {
-                    setAttributeSource("existing");
-                    setValueSource("existing");
-                  }}
-                />
-                Foloseste existent
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  className="accent-cinstit-brown"
-                  checked={attributeSource === "new"}
-                  onChange={() => {
-                    setAttributeSource("new");
-                    setValueSource("new");
-                    setAttributeId("");
-                    setValueId("");
-                    setValueLabel("");
-                    setValue("");
-                    setValueSlug("");
-                    setValueSlugEdited(false);
-                  }}
-                />
-                Creeaza nou
-              </label>
-            </div>
+            <div className="space-y-3 rounded-[1.6rem] border border-cinstit-brown/14 bg-cinstit-highlight/32 p-4">
+              <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
+                Atribut
+              </p>
 
-            {attributeSource === "existing" ? (
-              <div className="space-y-3">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-cinstit-brown/60 mb-2">
-                    Afisare
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAttributeDisplayMode("all")}
-                      className={cn(
-                        "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
-                        attributeDisplayMode === "all"
-                          ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
-                          : "border-cinstit-brown/30 text-cinstit-brown",
-                      )}
-                    >
-                      Toate
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAttributeDisplayMode("linked")}
-                      className={cn(
-                        "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
-                        attributeDisplayMode === "linked"
-                          ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
-                          : "border-cinstit-brown/30 text-cinstit-brown",
-                      )}
-                    >
-                      Din subcategorie
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAttributeDisplayMode("global")}
-                      className={cn(
-                        "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
-                        attributeDisplayMode === "global"
-                          ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
-                          : "border-cinstit-brown/30 text-cinstit-brown",
-                      )}
-                    >
-                      Globale
-                    </button>
+              <div className="flex flex-wrap gap-4 text-sm text-cinstit-brown">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    className="accent-cinstit-brown"
+                    checked={attributeSource === "existing"}
+                    onChange={() => {
+                      setAttributeSource("existing");
+                      setValueSource("existing");
+                    }}
+                  />
+                  Foloseste existent
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    className="accent-cinstit-brown"
+                    checked={attributeSource === "new"}
+                    onChange={() => {
+                      setAttributeSource("new");
+                      setValueSource("new");
+                      setAttributeId("");
+                      setValueId("");
+                      setValueLabel("");
+                      setValue("");
+                      setValueSlug("");
+                      setValueSlugEdited(false);
+                    }}
+                  />
+                  Creeaza nou
+                </label>
+              </div>
+
+              {attributeSource === "existing" ? (
+                <div className="space-y-3">
+                  <div>
+                    <p className="mb-2 text-xs uppercase tracking-[0.2em] text-cinstit-brown/60">
+                      Afisare
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAttributeDisplayMode("all")}
+                        className={cn(
+                          "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                          attributeDisplayMode === "all"
+                            ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
+                            : "border-cinstit-brown/20 bg-white text-cinstit-brown hover:bg-cinstit-highlight/40",
+                        )}
+                      >
+                        Toate
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAttributeDisplayMode("linked")}
+                        className={cn(
+                          "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                          attributeDisplayMode === "linked"
+                            ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
+                            : "border-cinstit-brown/20 bg-white text-cinstit-brown hover:bg-cinstit-highlight/40",
+                        )}
+                      >
+                        Din subcategorie
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAttributeDisplayMode("global")}
+                        className={cn(
+                          "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                          attributeDisplayMode === "global"
+                            ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
+                            : "border-cinstit-brown/20 bg-white text-cinstit-brown hover:bg-cinstit-highlight/40",
+                        )}
+                      >
+                        Globale
+                      </button>
+                    </div>
+                  </div>
+
+                  <label className="block text-sm font-semibold text-cinstit-brown/88">
+                    Selecteaza atribut
+                    <div className="mt-1">
+                      <AdminDropdown
+                        value={attributeId}
+                        onChange={(nextAttributeId) => {
+                          const selected = attributeOptions.find(
+                            (item) => item.id === nextAttributeId,
+                          );
+                          setAttributeId(nextAttributeId);
+                          setAttributeName(selected?.name ?? "");
+                          setAttributeSlug(selected?.slug ?? "");
+                          setValueType(selected?.valueType ?? "text");
+                          setIsFilterable(selected?.isFilterable ?? true);
+                          setIsVisible(selected?.isVisible ?? true);
+                          setValueId("");
+                          setValueLabel("");
+                          setValue("");
+                          setValueSlug("");
+                          setValueSlugEdited(false);
+                        }}
+                        options={[
+                          { value: "", label: "Alege atribut" },
+                          ...linkedAttributeOptions.map((option) => ({
+                            value: option.id,
+                            label: option.name,
+                            group: "Atribute din subcategorie",
+                          })),
+                          ...globalAttributeOptions.map((option) => ({
+                            value: option.id,
+                            label: option.name,
+                            group: "Atribute globale",
+                          })),
+                        ]}
+                        placeholder="Alege atribut"
+                        buttonClassName="bg-white"
+                      />
+                    </div>
+                  </label>
+
+                  {filteredAttributeOptions.length === 0 && (
+                    <p className="text-xs text-cinstit-brown/60">
+                      Nu exista atribute in acest mod de afisare.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block text-sm font-semibold text-cinstit-brown/88">
+                    Nume atribut
+                    <input
+                      className={adminInputClass}
+                      value={attributeName}
+                      onChange={(e) => setAttributeName(e.target.value)}
+                    />
+                  </label>
+
+                  <label className="block text-sm font-semibold text-cinstit-brown/88">
+                    Slug atribut
+                    <input
+                      className={cn(adminInputClass, "font-mono")}
+                      value={attributeSlug}
+                      onChange={(e) => setAttributeSlug(e.target.value)}
+                      onBlur={() => {
+                        if (!attributeSlug.trim() && attributeName.trim()) {
+                          setAttributeSlug(generateSlug(attributeName.trim()));
+                        }
+                      }}
+                    />
+                  </label>
+
+                  <label className="block text-sm font-semibold text-cinstit-brown/88">
+                    Tip valoare
+                    <div className="mt-1">
+                      <AdminDropdown
+                        value={valueType}
+                        onChange={(value) =>
+                          setValueType(
+                            value as "text" | "color" | "number" | "boolean",
+                          )
+                        }
+                        options={[
+                          { value: "text", label: "Text" },
+                          { value: "color", label: "Color" },
+                          { value: "number", label: "Number" },
+                          { value: "boolean", label: "Boolean" },
+                        ]}
+                        buttonClassName="bg-white"
+                      />
+                    </div>
+                  </label>
+
+                  <div className="flex flex-wrap gap-6 sm:col-span-2">
+                    <label className="flex items-center gap-2 text-sm text-cinstit-brown">
+                      <input
+                        type="checkbox"
+                        className="accent-cinstit-brown"
+                        checked={isFilterable}
+                        onChange={(e) => setIsFilterable(e.target.checked)}
+                      />
+                      Filtrabil
+                    </label>
+                    <label className="flex items-center gap-2 text-sm text-cinstit-brown">
+                      <input
+                        type="checkbox"
+                        className="accent-cinstit-brown"
+                        checked={isVisible}
+                        onChange={(e) => setIsVisible(e.target.checked)}
+                      />
+                      Vizibil
+                    </label>
                   </div>
                 </div>
+              )}
+            </div>
 
-                <label className="block text-sm font-medium text-cinstit-brown">
-                  Selecteaza atribut
+            <div className="space-y-3 rounded-[1.6rem] border border-cinstit-brown/14 bg-cinstit-highlight/32 p-4">
+              <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
+                Valoare
+              </p>
+
+              <div className="flex flex-wrap gap-4 text-sm text-cinstit-brown">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    className="accent-cinstit-brown"
+                    checked={valueSource === "existing"}
+                    onChange={() => setValueSource("existing")}
+                    disabled={!currentAttributeOption}
+                  />
+                  Foloseste existenta
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    className="accent-cinstit-brown"
+                    checked={valueSource === "new"}
+                    onChange={() => {
+                      setValueSource("new");
+                      setValueId("");
+                      setValueLabel("");
+                      setValue("");
+                      setValueSlug("");
+                      setValueSlugEdited(false);
+                    }}
+                  />
+                  Creeaza noua
+                </label>
+              </div>
+
+              {valueSource === "existing" && currentAttributeOption ? (
+                <label className="block text-sm font-semibold text-cinstit-brown/88">
+                  Selecteaza valoare
                   <div className="mt-1">
                     <AdminDropdown
-                      value={attributeId}
-                      onChange={(nextAttributeId) => {
-                        const selected = attributeOptions.find(
-                          (item) => item.id === nextAttributeId,
+                      value={valueId}
+                      onChange={(nextValueId) => {
+                        const selected = currentAttributeOption.values.find(
+                          (item) => item.id === nextValueId,
                         );
-                        setAttributeId(nextAttributeId);
-                        setAttributeName(selected?.name ?? "");
-                        setAttributeSlug(selected?.slug ?? "");
-                        setValueType(selected?.valueType ?? "text");
-                        setIsFilterable(selected?.isFilterable ?? true);
-                        setIsVisible(selected?.isVisible ?? true);
-                        setValueId("");
-                        setValueLabel("");
-                        setValue("");
-                        setValueSlug("");
-                        setValueSlugEdited(false);
+                        setValueId(nextValueId);
+                        setValueLabel(selected?.label ?? "");
+                        setValue(selected?.value ?? "");
+                        setValueSlug(selected?.slug ?? "");
+                        setValueSlugEdited(true);
                       }}
                       options={[
-                        { value: "", label: "Alege atribut" },
-                        ...linkedAttributeOptions.map((option) => ({
+                        { value: "", label: "Alege valoare" },
+                        ...currentAttributeOption.values.map((option) => ({
                           value: option.id,
-                          label: option.name,
-                          group: "Atribute din subcategorie",
-                        })),
-                        ...globalAttributeOptions.map((option) => ({
-                          value: option.id,
-                          label: option.name,
-                          group: "Atribute globale",
+                          label:
+                            option.label === option.value
+                              ? option.value
+                              : `${option.label} (${option.value})`,
                         })),
                       ]}
-                      placeholder="Alege atribut"
+                      placeholder="Alege valoare"
                       buttonClassName="bg-white"
                     />
                   </div>
                 </label>
-
-                {filteredAttributeOptions.length === 0 && (
-                  <p className="text-xs text-cinstit-brown/60">
-                    Nu exista atribute in acest mod de afisare.
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-sm font-medium text-cinstit-brown">
-                  Nume atribut
-                  <input
-                    className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                    value={attributeName}
-                    onChange={(e) => setAttributeName(e.target.value)}
-                  />
-                </label>
-
-                <label className="block text-sm font-medium text-cinstit-brown">
-                  Slug atribut
-                  <input
-                    className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                    value={attributeSlug}
-                    onChange={(e) => setAttributeSlug(e.target.value)}
-                    onBlur={() => {
-                      if (!attributeSlug.trim() && attributeName.trim()) {
-                        setAttributeSlug(generateSlug(attributeName.trim()));
-                      }
-                    }}
-                  />
-                </label>
-
-                <label className="block text-sm font-medium text-cinstit-brown">
-                  Tip valoare
-                  <div className="mt-1">
-                    <AdminDropdown
-                      value={valueType}
-                      onChange={(value) =>
-                        setValueType(
-                          value as "text" | "color" | "number" | "boolean",
-                        )
-                      }
-                      options={[
-                        { value: "text", label: "Text" },
-                        { value: "color", label: "Color" },
-                        { value: "number", label: "Number" },
-                        { value: "boolean", label: "Boolean" },
-                      ]}
-                      buttonClassName="bg-white"
-                    />
-                  </div>
-                </label>
-
-                <div className="sm:col-span-2 flex gap-6 flex-wrap">
-                  <label className="flex items-center gap-2 text-sm text-cinstit-brown">
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block text-sm font-semibold text-cinstit-brown/88 sm:col-span-2">
+                    Eticheta valoare *
                     <input
-                      type="checkbox"
-                      className="accent-cinstit-brown"
-                      checked={isFilterable}
-                      onChange={(e) => setIsFilterable(e.target.checked)}
+                      className={adminInputClass}
+                      value={valueLabel}
+                      onChange={(e) => {
+                        const nextLabel = e.target.value;
+                        setValueLabel(nextLabel);
+                        if (!valueSlugEdited) {
+                          setValueSlug(
+                            generateSlug(`${nextLabel.trim()} ${value.trim()}`),
+                          );
+                        }
+                      }}
                     />
-                    Filtrabil
                   </label>
-                  <label className="flex items-center gap-2 text-sm text-cinstit-brown">
+                  <label className="block text-sm font-semibold text-cinstit-brown/88">
+                    Valoare concreta *
                     <input
-                      type="checkbox"
-                      className="accent-cinstit-brown"
-                      checked={isVisible}
-                      onChange={(e) => setIsVisible(e.target.checked)}
+                      className={adminInputClass}
+                      value={value}
+                      onChange={(e) => {
+                        const nextValue = e.target.value;
+                        setValue(nextValue);
+                        if (!valueSlugEdited) {
+                          setValueSlug(
+                            generateSlug(`${valueLabel.trim()} ${nextValue.trim()}`),
+                          );
+                        }
+                      }}
                     />
-                    Vizibil
+                  </label>
+                  <label className="block text-sm font-semibold text-cinstit-brown/88">
+                    Slug valoare *
+                    <input
+                      className={cn(adminInputClass, "font-mono")}
+                      value={valueSlug}
+                      onChange={(e) => {
+                        setValueSlug(e.target.value);
+                        setValueSlugEdited(true);
+                      }}
+                      onBlur={() => {
+                        if (!valueSlug.trim()) {
+                          setValueSlug(
+                            generateSlug(`${valueLabel.trim()} ${value.trim()}`),
+                          );
+                          setValueSlugEdited(false);
+                        }
+                      }}
+                    />
                   </label>
                 </div>
-              </div>
-            )}
-          </div>
-
-          <div className="border border-cinstit-brown/20 rounded-2xl p-4 space-y-3">
-            <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
-              Valoare
-            </p>
-
-            <div className="flex gap-4 text-sm flex-wrap">
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  className="accent-cinstit-brown"
-                  checked={valueSource === "existing"}
-                  onChange={() => setValueSource("existing")}
-                  disabled={!currentAttributeOption}
-                />
-                Foloseste existenta
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  className="accent-cinstit-brown"
-                  checked={valueSource === "new"}
-                  onChange={() => {
-                    setValueSource("new");
-                    setValueId("");
-                    setValueLabel("");
-                    setValue("");
-                    setValueSlug("");
-                    setValueSlugEdited(false);
-                  }}
-                />
-                Creeaza noua
-              </label>
+              )}
             </div>
 
-            {valueSource === "existing" && currentAttributeOption ? (
-              <label className="block text-sm font-medium text-cinstit-brown">
-                Selecteaza valoare
-                <div className="mt-1">
-                  <AdminDropdown
-                    value={valueId}
-                    onChange={(nextValueId) => {
-                      const selected = currentAttributeOption.values.find(
-                        (item) => item.id === nextValueId,
-                      );
-                      setValueId(nextValueId);
-                      setValueLabel(selected?.label ?? "");
-                      setValue(selected?.value ?? "");
-                      setValueSlug(selected?.slug ?? "");
-                      setValueSlugEdited(true);
-                    }}
-                    options={[
-                      { value: "", label: "Alege valoare" },
-                      ...currentAttributeOption.values.map((option) => ({
-                        value: option.id,
-                        label:
-                          option.label === option.value
-                            ? option.value
-                            : `${option.label} (${option.value})`,
-                      })),
-                    ]}
-                    placeholder="Alege valoare"
-                    buttonClassName="bg-white"
-                  />
-                </div>
-              </label>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-sm font-medium text-cinstit-brown sm:col-span-2">
-                  Eticheta valoare *
-                  <input
-                    className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                    value={valueLabel}
-                    onChange={(e) => {
-                      const nextLabel = e.target.value;
-                      setValueLabel(nextLabel);
-                      if (!valueSlugEdited) {
-                        setValueSlug(
-                          generateSlug(`${nextLabel.trim()} ${value.trim()}`),
-                        );
-                      }
-                    }}
-                  />
-                </label>
-                <label className="block text-sm font-medium text-cinstit-brown">
-                  Valoare concreta *
-                  <input
-                    className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                    value={value}
-                    onChange={(e) => {
-                      const nextValue = e.target.value;
-                      setValue(nextValue);
-                      if (!valueSlugEdited) {
-                        setValueSlug(
-                          generateSlug(`${valueLabel.trim()} ${nextValue.trim()}`),
-                        );
-                      }
-                    }}
-                  />
-                </label>
-                <label className="block text-sm font-medium text-cinstit-brown">
-                  Slug valoare *
-                  <input
-                    className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                    value={valueSlug}
-                    onChange={(e) => {
-                      setValueSlug(e.target.value);
-                      setValueSlugEdited(true);
-                    }}
-                    onBlur={() => {
-                      if (!valueSlug.trim()) {
-                        setValueSlug(
-                          generateSlug(`${valueLabel.trim()} ${value.trim()}`),
-                        );
-                        setValueSlugEdited(false);
-                      }
-                    }}
-                  />
-                </label>
-              </div>
-            )}
+            {error && <p className="text-sm text-red-600">{error}</p>}
           </div>
 
-          {error && <p className="text-sm text-red-500">{error}</p>}
-
-          <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
+          <div className="flex flex-col-reverse gap-3 border-t-2 border-cinstit-brown/20 bg-cinstit-secondary px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
-              className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
+              className={adminSecondaryButtonClass}
               onClick={onClose}
             >
               Anuleaza
             </button>
-            <button
-              type="submit"
-              className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors"
-            >
+            <button type="submit" className={adminPrimaryButtonClass}>
               {isEditing ? "Actualizeaza" : "Salveaza"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AccessibleDialog>
   );
 }

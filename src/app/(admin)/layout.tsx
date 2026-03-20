@@ -15,13 +15,18 @@ export const metadata: Metadata = {
 };
 
 const AdminLayout = async ({ children }: { children: React.ReactNode }) => {
-  await requireAuthenticatedAdminUser();
+  const adminUser = await requireAuthenticatedAdminUser();
 
   return (
-    <SidemenuProvider>
-      <div className="bg-cinstit-main min-h-screen">
+    <SidemenuProvider
+      adminUser={{
+        name: adminUser.name,
+        email: adminUser.email,
+      }}
+    >
+      <div className="min-h-screen bg-[#f6efdd]">
         <AdminToastProvider />
-        <main className="min-h-screen p-4 pt-12 md:p-6 overflow-x-hidden">
+        <main className="min-h-screen overflow-x-hidden px-3 py-4 md:px-6 md:py-6">
           {children}
         </main>
       </div>

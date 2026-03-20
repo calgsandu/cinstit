@@ -42,7 +42,7 @@ export function OrdersListItems({ titleClassName }: OrdersListItemsProps) {
   };
 
   return (
-    <div className="mt-6 space-y-4 md:flex-1 md:overflow-y-auto md:pr-2">
+    <div className="space-y-4 md:flex-1 md:overflow-y-auto md:pr-2">
       {sortedOrders.length === 0 ? (
         <EmptyState
           title="Nu exista comenzi pentru filtrele curente."

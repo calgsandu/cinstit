@@ -18,8 +18,8 @@ export function CategoriesShell({ pagination }: CategoriesShellProps) {
       <AdminPanel className="p-4 md:p-8 overflow-hidden">
         <CategoriesHeader titleClassName="font-anton" />
         <CategoriesSearch />
+        <ListPagination pagination={pagination} className="mb-6 mt-0" />
         <CategoriesList titleClassName="font-anton" />
-        <ListPagination pagination={pagination} />
       </AdminPanel>
       <CategoriesModals titleClassName="font-anton" />
     </AdminGrid>

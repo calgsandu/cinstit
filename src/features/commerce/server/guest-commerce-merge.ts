@@ -3,6 +3,47 @@ import { db } from "@/lib/db";
 import { cosuri, dorinte, dorinteItems, itemeCos } from "@/lib/db/schema";
 import { isGuestCommerceUser } from "@/features/commerce/server/guest-commerce-cleanup";
 
+let cartUpdatedAtSupported = true;
+let wishlistUpdatedAtSupported = true;
+
+const touchCartUpdatedAt = async (cartId: number) => {
+  if (!cartUpdatedAtSupported) {
+    return;
+  }
+
+  try {
+    await db
+      .update(cosuri)
+      .set({ updatedAt: sql`now()` })
+      .where(eq(cosuri.id, cartId));
+  } catch (error) {
+    cartUpdatedAtSupported = false;
+    console.warn(
+      "[guest-commerce-merge] Skipping cart updated_at touch because the column is not available yet.",
+      error,
+    );
+  }
+};
+
+const touchWishlistUpdatedAt = async (wishlistId: number) => {
+  if (!wishlistUpdatedAtSupported) {
+    return;
+  }
+
+  try {
+    await db
+      .update(dorinte)
+      .set({ updatedAt: sql`now()` })
+      .where(eq(dorinte.id, wishlistId));
+  } catch (error) {
+    wishlistUpdatedAtSupported = false;
+    console.warn(
+      "[guest-commerce-merge] Skipping wishlist updated_at touch because the column is not available yet.",
+      error,
+    );
+  }
+};
+
 const getOrCreateCartId = async (userId: string) => {
   const [existing] = await db
     .select({ id: cosuri.id })
@@ -113,10 +154,7 @@ const mergeGuestCartIntoUser = async (guestUserId: string, authUserId: string) =
     });
   }
 
-  await db
-    .update(cosuri)
-    .set({ updatedAt: sql`now()` })
-    .where(eq(cosuri.id, authCartId));
+  await touchCartUpdatedAt(authCartId);
 
   await db.delete(cosuri).where(eq(cosuri.id, guestCart.id));
   return guestItems.length > 0;
@@ -162,10 +200,7 @@ const mergeGuestWishlistIntoUser = async (guestUserId: string, authUserId: strin
     });
   }
 
-  await db
-    .update(dorinte)
-    .set({ updatedAt: sql`now()` })
-    .where(eq(dorinte.id, authWishlistId));
+  await touchWishlistUpdatedAt(authWishlistId);
 
   await db.delete(dorinte).where(eq(dorinte.id, guestWishlist.id));
   return guestItems.length > 0;

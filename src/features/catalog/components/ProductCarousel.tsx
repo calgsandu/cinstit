@@ -101,23 +101,33 @@ function NavigationButton({
   disabled: boolean;
   direction: "left" | "right";
 }) {
+  const label = direction === "left" ? "Inapoi" : "Inainte";
+
   return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={`rounded-full border border-cinstit-brown/10 bg-white p-3 text-cinstit-brown transition shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)]
-        ${
-          disabled
-            ? "opacity-30 cursor-not-allowed"
-            : "hover:bg-cinstit-main/30 active:scale-95"
-        }
-      `}
-    >
-      {direction === "left" ? (
-        <ChevronLeft className="w-6 h-6" />
-      ) : (
-        <ChevronRight className="w-6 h-6" />
-      )}
-    </button>
+    <div className="group relative flex items-center justify-center">
+      <button
+        onClick={onClick}
+        disabled={disabled}
+        aria-label={label}
+        className={`inline-flex h-14 w-14 items-center justify-center rounded-full border border-cinstit-brown/10 bg-white/94 text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.32)] transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30
+          ${
+            disabled
+              ? "cursor-not-allowed opacity-35"
+              : "cursor-pointer hover:-translate-y-0.5 hover:bg-cinstit-secondary/70 hover:shadow-[0_20px_36px_-26px_rgba(78,31,0,0.4)] active:translate-y-0 active:scale-95"
+          }
+        `}
+      >
+        {direction === "left" ? (
+          <ChevronLeft className="h-6 w-6" />
+        ) : (
+          <ChevronRight className="h-6 w-6" />
+        )}
+      </button>
+      {!disabled ? (
+        <span className="pointer-events-none absolute top-full z-10 mt-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover:opacity-100">
+          {label}
+        </span>
+      ) : null}
+    </div>
   );
 }

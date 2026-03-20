@@ -4,6 +4,11 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BellRing, LoaderCircle, RefreshCcw } from "lucide-react";
 import {
+  adminGhostButtonClass,
+  adminPrimaryButtonClass,
+  adminSecondaryButtonClass,
+} from "@/components/admin/admin-ui";
+import {
   runMaibOpsCheckAction,
   runMaibReconciliationAction,
 } from "@/features/admin-payments/actions";
@@ -80,7 +85,7 @@ export function PaymentOperationsActionsClient() {
           type="button"
           onClick={runReconcile}
           disabled={isPending}
-          className="inline-flex items-center justify-center gap-2 rounded-full border border-cinstit-brown/20 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-highlight disabled:cursor-not-allowed disabled:opacity-60"
+          className={adminSecondaryButtonClass}
         >
           {isPending ? (
             <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -94,7 +99,7 @@ export function PaymentOperationsActionsClient() {
           type="button"
           onClick={() => runOpsCheck(false)}
           disabled={isPending}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-cinstit-brown px-4 py-2 text-sm font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis disabled:cursor-not-allowed disabled:opacity-60"
+          className={adminPrimaryButtonClass}
         >
           {isPending ? (
             <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -108,7 +113,7 @@ export function PaymentOperationsActionsClient() {
           type="button"
           onClick={() => runOpsCheck(true)}
           disabled={isPending}
-          className="inline-flex items-center justify-center gap-2 rounded-full border border-cinstit-brown/15 bg-cinstit-secondary/70 px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-highlight disabled:cursor-not-allowed disabled:opacity-60"
+          className={adminGhostButtonClass}
         >
           {isPending ? (
             <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -123,8 +128,8 @@ export function PaymentOperationsActionsClient() {
         <p
           className={
             actionState.tone === "success"
-              ? "max-w-[52ch] rounded-[1.15rem] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-              : "max-w-[52ch] rounded-[1.15rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+              ? "max-w-[52ch] rounded-[1.15rem] border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-sm text-emerald-900"
+              : "max-w-[52ch] rounded-[1.15rem] border border-red-200 bg-red-50/90 px-4 py-3 text-sm text-red-800"
           }
         >
           {actionState.message}

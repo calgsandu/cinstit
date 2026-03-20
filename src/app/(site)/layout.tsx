@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { AccountWelcomeBeacon, Footer, Navbar } from "@/features/storefront";
+import {
+  AccountWelcomeBeacon,
+  AuthDialogProvider,
+  Footer,
+  Navbar,
+} from "@/features/storefront";
 import { companyProfile } from "@/lib/site/compliance";
 
 export const metadata: Metadata = {
@@ -85,9 +90,11 @@ export default function RootLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
       />
       <div>
-        <Navbar />
-        {children}
-        <Footer />
+        <AuthDialogProvider>
+          <Navbar />
+          {children}
+          <Footer />
+        </AuthDialogProvider>
       </div>
       <AccountWelcomeBeacon />
     </>

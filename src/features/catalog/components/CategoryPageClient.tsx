@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type SetStateAction } from "react";
+import { useMemo, useState, type ReactNode, type SetStateAction } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Filter, X } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
@@ -73,6 +73,18 @@ export type CategoryPageInitialData = {
 type CategoryPageClientProps = {
   data: CategoryPageInitialData;
   initialFilters?: Partial<Filters>;
+  headerContent?: {
+    breadcrumbItems?: Array<{ label: string; href?: string }>;
+    kicker?: string;
+    title?: string;
+    titleClassName?: string;
+    description?: string;
+    selectionLabel?: string;
+    resultsCountLabel?: string;
+    emptyTitle?: string;
+    showBrandStrip?: boolean;
+    heroContent?: ReactNode;
+  };
 };
 
 const PRODUCTS_PER_PAGE = 21;
@@ -108,6 +120,7 @@ const getAttributeIntersection = (
 export default function CategoryPageClient({
   data,
   initialFilters,
+  headerContent,
 }: CategoryPageClientProps) {
   const hasFixedSubcategory = Boolean(data.fixedSubcategorySlug);
   const fixedSubcategoryLabel = useMemo(
@@ -340,6 +353,7 @@ export default function CategoryPageClient({
       case "newest":
         return sorted.sort(
           (a, b) =>
+            Number(b.isNew) - Number(a.isNew) ||
             new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
         );
       case "popular":
@@ -455,6 +469,32 @@ export default function CategoryPageClient({
     }));
   };
 
+  const breadcrumbItems =
+    headerContent?.breadcrumbItems ??
+    [
+      { label: "Acasa", href: "/" },
+      { label: "Categorii", href: "/#categorii" },
+      ...(fixedSubcategoryLabel
+        ? [
+            { label: data.category.label, href: `/category/${data.category.slug}` },
+            { label: fixedSubcategoryLabel },
+          ]
+        : [{ label: data.category.label }]),
+    ];
+
+  const headerKicker = headerContent?.kicker ?? "Colectie selectata";
+  const headerTitle = headerContent?.title ?? fixedSubcategoryLabel ?? data.category.label;
+  const headerTitleClassName = headerContent?.titleClassName ?? "";
+  const headerDescription =
+    headerContent?.description ??
+    "Descopera produsele din aceasta selectie si filtreaza rapid dupa brand, pret si specificatiile care conteaza pentru tine.";
+  const selectionLabel = headerContent?.selectionLabel ?? "Selectie disponibila";
+  const resultsCountLabel = headerContent?.resultsCountLabel ?? "produse gasite";
+  const emptyTitle =
+    headerContent?.emptyTitle ?? "Nu am gasit produse care sa corespunda criteriilor tale";
+  const showBrandStrip = headerContent?.showBrandStrip ?? true;
+  const heroContent = headerContent?.heroContent;
+
   return (
     <MotionProvider>
       <div className="relative min-h-screen overflow-hidden bg-cinstit-secondary">
@@ -511,45 +551,40 @@ export default function CategoryPageClient({
         <div className="site-container relative py-8 sm:py-10 md:py-12">
           <Reveal>
             <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
-            <Link href="/" className="transition-colors hover:text-cinstit-brown">
-              Acasa
-            </Link>
-            <ChevronRight className="h-4 w-4 text-cinstit-brown/55" />
-            <Link href="/#categorii" className="transition-colors hover:text-cinstit-brown">
-              Categorii
-            </Link>
-            <ChevronRight className="h-4 w-4 text-cinstit-brown/55" />
-            {fixedSubcategoryLabel ? (
-              <Link
-                href={`/category/${data.category.slug}`}
-                className="transition-colors hover:text-cinstit-brown"
-              >
-                {data.category.label}
-              </Link>
-            ) : (
-              <span className="font-bold text-cinstit-brown">{data.category.label}</span>
-            )}
-            {fixedSubcategoryLabel && (
-              <>
-                <ChevronRight className="h-4 w-4 text-cinstit-brown/55" />
-                <span className="font-bold text-cinstit-brown">{fixedSubcategoryLabel}</span>
-              </>
-            )}
+            {breadcrumbItems.map((item, index) => (
+              <span key={`${item.label}-${index}`} className="contents">
+                {item.href ? (
+                  <Link href={item.href} className="transition-colors hover:text-cinstit-brown">
+                    {item.label}
+                  </Link>
+                ) : (
+                  <span className="font-bold text-cinstit-brown">{item.label}</span>
+                )}
+                {index < breadcrumbItems.length - 1 ? (
+                  <ChevronRight className="h-4 w-4 text-cinstit-brown/55" />
+                ) : null}
+              </span>
+            ))}
             </nav>
           </Reveal>
 
-          <Reveal delay={0.06} className="max-w-[58rem] space-y-5">
-            <p className="section-kicker text-cinstit-browndeschis/78">
-              Colectie selectata
-            </p>
-            <h1 className="font-anton text-[clamp(2.8rem,6vw,5.75rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
-              {fixedSubcategoryLabel ?? data.category.label}
-            </h1>
-            <p className="max-w-[56ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
-              Descopera produsele din aceasta selectie si filtreaza rapid dupa brand,
-              pret si specificatiile care conteaza pentru tine.
-            </p>
-          </Reveal>
+          {heroContent ? (
+            <Reveal delay={0.06}>{heroContent}</Reveal>
+          ) : (
+            <Reveal delay={0.06} className="max-w-[58rem] space-y-5">
+              <p className="section-kicker text-cinstit-browndeschis/78">
+                {headerKicker}
+              </p>
+              <h1
+                className={`font-anton text-[clamp(2.8rem,6vw,5.75rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown ${headerTitleClassName}`}
+              >
+                {headerTitle}
+              </h1>
+              <p className="max-w-[56ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
+                {headerDescription}
+              </p>
+            </Reveal>
+          )}
 
           {!hasFixedSubcategory && data.category.subcategories.length > 0 && (
             <Reveal delay={0.1} className="mt-8 flex flex-wrap gap-3">
@@ -581,7 +616,7 @@ export default function CategoryPageClient({
       </div>
 
       <div className="site-container py-10 md:py-14">
-        {data.brands.length > 0 && (
+        {showBrandStrip && data.brands.length > 0 && (
           <div className="mb-6 md:mb-8">
             <BrandLogoStrip
               brands={data.brands}
@@ -654,10 +689,10 @@ export default function CategoryPageClient({
 
             <div className="mb-5 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/78">
-                Selectie disponibila
+                {selectionLabel}
               </p>
               <div className="text-base font-semibold text-cinstit-brown sm:text-lg">
-                {sortedProducts.length} produse gasite
+                {sortedProducts.length} {resultsCountLabel}
               </div>
             </div>
 
@@ -731,7 +766,7 @@ export default function CategoryPageClient({
             ) : (
               <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
                 <p className="text-2xl font-bold text-cinstit-brown mb-4">
-                  Nu am gasit produse care sa corespunda criteriilor tale
+                  {emptyTitle}
                 </p>
                 <button
                   onClick={() =>

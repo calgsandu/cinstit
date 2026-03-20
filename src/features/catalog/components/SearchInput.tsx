@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import {
   formatSearchPrice,
@@ -18,6 +19,7 @@ type OverlayPosition = {
 };
 
 const SearchInput = () => {
+  const router = useRouter();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const layerRef = useRef<HTMLDivElement | null>(null);
   const [focused, setFocused] = useState(false);
@@ -133,6 +135,14 @@ const SearchInput = () => {
     closeSearchMobile();
     inputRef.current?.blur();
   }, [closeSearchMobile, inputRef]);
+
+  const submitSearch = useCallback(() => {
+    if (trimmedQuery.length < 2) return;
+
+    closeOverlay();
+    setShowAllMobileProducts(false);
+    router.push(`/cauta?q=${encodeURIComponent(trimmedQuery)}`);
+  }, [closeOverlay, router, trimmedQuery]);
 
   useEffect(() => {
     if (!shouldShowLayer) return;
@@ -412,6 +422,11 @@ const SearchInput = () => {
             onChange={(event) => {
               setQuery(event.target.value);
               setShowAllMobileProducts(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              submitSearch();
             }}
           />
           {query || searchOpen ? (

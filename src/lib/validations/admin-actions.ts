@@ -47,6 +47,28 @@ const optionalUrlSchema = z
   .optional()
   .transform((value) => (value && value.length > 0 ? value : undefined));
 
+const imageUrlSchema = z
+  .string()
+  .trim()
+  .url("URL-ul imaginii este invalid.")
+  .max(2048, "URL-ul imaginii este prea lung.")
+  .optional()
+  .transform((value) => (value && value.length > 0 ? value : undefined));
+
+const optionalCampaignHrefSchema = z
+  .string()
+  .trim()
+  .max(2048, "Linkul este prea lung.")
+  .optional()
+  .transform((value) => (value && value.length > 0 ? value : undefined))
+  .refine(
+    (value) =>
+      !value ||
+      value.startsWith("/") ||
+      /^https?:\/\//i.test(value),
+    "Linkul trebuie sa fie un path intern care incepe cu / sau un URL complet http/https.",
+  );
+
 const requiredNameSchema = z
   .string()
   .trim()
@@ -133,3 +155,50 @@ export const attributeValueSaveSchema = z.object({
 });
 
 export const idActionSchema = positiveIdStringSchema;
+
+const validDateTimeStringSchema = z
+  .string()
+  .trim()
+  .min(1, "Data este obligatorie.")
+  .refine((value) => !Number.isNaN(new Date(value).getTime()), "Data invalida.");
+
+export const heroCampaignSaveSchema = z
+  .object({
+    id: positiveIdStringSchema.optional(),
+    name: requiredNameSchema,
+    href: optionalCampaignHrefSchema,
+    desktopImageUrl: imageUrlSchema,
+    mobileImageUrl: imageUrlSchema,
+    startsAt: validDateTimeStringSchema,
+    endsAt: validDateTimeStringSchema,
+    sortOrder: z.coerce
+      .number()
+      .int("Ordinea trebuie sa fie un numar intreg.")
+      .min(0, "Ordinea nu poate fi negativa.")
+      .max(9999, "Ordinea este prea mare."),
+    isEnabled: z.boolean().default(true),
+  })
+  .superRefine((input, ctx) => {
+    if (!input.desktopImageUrl && !input.mobileImageUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Adauga cel putin o imagine pentru campanie.",
+        path: ["desktopImageUrl"],
+      });
+    }
+
+    const startsAt = new Date(input.startsAt).getTime();
+    const endsAt = new Date(input.endsAt).getTime();
+    if (Number.isFinite(startsAt) && Number.isFinite(endsAt) && endsAt < startsAt) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Data de sfarsit trebuie sa fie dupa data de start.",
+        path: ["endsAt"],
+      });
+    }
+  });
+
+export const heroCampaignToggleSchema = z.object({
+  id: positiveIdStringSchema,
+  isEnabled: z.boolean(),
+});

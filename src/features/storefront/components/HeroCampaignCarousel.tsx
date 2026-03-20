@@ -1,0 +1,264 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import useEmblaCarousel from "embla-carousel-react";
+import { cn } from "@/lib/utils";
+import type { HeroCampaign } from "@/features/admin-campaigns/types";
+
+type HeroCampaignCarouselProps = {
+  campaigns: HeroCampaign[];
+  variant?: "primary" | "secondary";
+};
+
+const AUTO_PLAY_MS = 5000;
+const imageBlurPlaceholder =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+
+const getCampaignHref = (campaign: HeroCampaign) => {
+  if (!campaign.href) return null;
+
+  try {
+    const isAbsolute = /^https?:\/\//i.test(campaign.href);
+    const url = new URL(campaign.href, "http://localhost");
+
+    if (url.pathname === "/cauta") {
+      url.searchParams.set("campanie", campaign.id);
+    }
+
+    if (isAbsolute) {
+      return url.toString();
+    }
+
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return campaign.href;
+  }
+};
+
+function CampaignSlide({
+  campaign,
+  priority = false,
+}: {
+  campaign: HeroCampaign;
+  priority?: boolean;
+}) {
+  const desktopUrl = campaign.desktopImageUrl ?? campaign.mobileImageUrl;
+  const mobileUrl = campaign.mobileImageUrl ?? campaign.desktopImageUrl;
+
+  if (!desktopUrl && !mobileUrl) {
+    return null;
+  }
+
+  const content = (
+    <div className="relative h-full w-full overflow-hidden rounded-[2rem] bg-cinstit-main">
+      {desktopUrl ? (
+        <Image
+          src={desktopUrl}
+          alt={campaign.name}
+          fill
+          sizes="100vw"
+          priority={priority}
+          placeholder="blur"
+          blurDataURL={imageBlurPlaceholder}
+          className={cn("hidden object-cover md:block", mobileUrl && "md:block")}
+        />
+      ) : null}
+      {mobileUrl ? (
+        <Image
+          src={mobileUrl}
+          alt={campaign.name}
+          fill
+          sizes="100vw"
+          priority={priority}
+          placeholder="blur"
+          blurDataURL={imageBlurPlaceholder}
+          className="object-cover md:hidden"
+        />
+      ) : null}
+      {!mobileUrl && desktopUrl ? (
+        <Image
+          src={desktopUrl}
+          alt={campaign.name}
+          fill
+          sizes="100vw"
+          priority={priority}
+          placeholder="blur"
+          blurDataURL={imageBlurPlaceholder}
+          className="object-cover md:hidden"
+        />
+      ) : null}
+      {!desktopUrl && mobileUrl ? (
+        <Image
+          src={mobileUrl}
+          alt={campaign.name}
+          fill
+          sizes="100vw"
+          priority={priority}
+          placeholder="blur"
+          blurDataURL={imageBlurPlaceholder}
+          className="hidden object-cover md:block"
+        />
+      ) : null}
+    </div>
+  );
+
+  const campaignHref = getCampaignHref(campaign);
+
+  if (!campaignHref) {
+    return content;
+  }
+
+  const isExternal = /^https?:\/\//i.test(campaignHref);
+
+  return (
+    <Link
+      href={campaignHref}
+      className="block h-full w-full"
+      {...(isExternal ? { target: "_blank", rel: "noreferrer" } : {})}
+    >
+      {content}
+    </Link>
+  );
+}
+
+export default function HeroCampaignCarousel({
+  campaigns,
+  variant = "primary",
+}: HeroCampaignCarouselProps) {
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    loop: campaigns.length > 1,
+    align: "start",
+    skipSnaps: false,
+  });
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+
+    const onSelect = () => {
+      setSelectedIndex(emblaApi.selectedScrollSnap());
+    };
+
+    onSelect();
+    emblaApi.on("select", onSelect);
+    emblaApi.on("reInit", onSelect);
+
+    return () => {
+      emblaApi.off("select", onSelect);
+      emblaApi.off("reInit", onSelect);
+    };
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi || campaigns.length <= 1) return;
+
+    const intervalId = window.setInterval(() => {
+      if (emblaApi.canScrollNext()) {
+        emblaApi.scrollNext();
+        return;
+      }
+      emblaApi.scrollTo(0);
+    }, AUTO_PLAY_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, [campaigns.length, emblaApi]);
+
+  return (
+    <section
+      className={cn(
+        "relative overflow-hidden bg-[#f8f4e1]",
+        variant === "secondary" && "bg-cinstit-secondary pt-2 sm:pt-4",
+      )}
+    >
+      <div className={cn("pointer-events-none absolute inset-x-0 top-0 h-[62%]", variant === "secondary" && "hidden")} />
+      <div
+        className={cn(
+          "pointer-events-none absolute -left-16 top-12 h-40 w-40 rounded-full border-[10px] border-cinstit-main/18 sm:-left-10 sm:h-56 sm:w-56",
+          variant === "secondary" && "top-6 h-28 w-28 border-[8px] sm:h-40 sm:w-40",
+        )}
+      />
+      <div className="pointer-events-none absolute right-[8%] top-[16%] hidden h-4 w-16 rounded-full bg-cinstit-red/14 sm:block" />
+      <div className="pointer-events-none absolute left-[12%] top-[74%] hidden h-3 w-3 rounded-full bg-cinstit-red/45 sm:block" />
+      <div className="pointer-events-none absolute right-[18%] top-[72%] hidden h-8 w-14 -rotate-[28deg] rounded-full bg-[#1d6fb8]/12 sm:block" />
+
+      <div
+        className={cn(
+          "site-container relative pb-10 pt-14 sm:pb-12 sm:pt-16 md:pb-14 md:pt-18",
+          variant === "secondary" && "pb-12 pt-4 sm:pb-14 sm:pt-6 md:pb-16 md:pt-8",
+        )}
+      >
+        {variant === "secondary" ? (
+          <div className="mb-4 sm:mb-5">
+            <p className="section-kicker text-cinstit-brown/78">
+              Campanii promotionale active
+            </p>
+            <h2 className="font-anton text-[2.1rem] leading-[0.95] text-cinstit-brown sm:text-[2.6rem]">
+              Promotii selectate
+            </h2>
+          </div>
+        ) : null}
+
+        <div
+          className={cn(
+            "relative overflow-hidden rounded-[2rem] border border-cinstit-brown/10 bg-white/84 sm:rounded-[2.4rem]",
+            variant === "secondary" && "bg-white/92",
+          )}
+        >
+          <div className="overflow-hidden rounded-[inherit] bg-cinstit-secondary">
+            <div ref={emblaRef} className="overflow-hidden">
+              <div className="flex">
+                {campaigns.map((campaign, index) => (
+                  <div key={campaign.id} className="min-w-0 flex-[0_0_100%]">
+                    <div
+                      className={cn(
+                        "relative aspect-[4/5] min-h-[32rem] sm:aspect-[16/13.8] md:aspect-[16/12] lg:aspect-[16/9.2] xl:aspect-[16/8.8]",
+                        variant === "secondary" &&
+                          "min-h-[22rem] sm:aspect-[16/11.6] md:aspect-[16/9.8] lg:aspect-[16/7.7] xl:aspect-[16/7.3]",
+                      )}
+                    >
+                      <CampaignSlide campaign={campaign} priority={index === 0} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {campaigns.length > 1 ? (
+            <div className="absolute inset-x-0 bottom-0 z-10 flex justify-start px-4 pb-4 sm:px-5 sm:pb-5">
+              <div className="flex gap-2 rounded-full border border-white/45 bg-white/84 px-3 py-2 backdrop-blur-sm">
+                {campaigns.map((campaign, index) => (
+                  <button
+                    key={campaign.id}
+                    type="button"
+                    aria-label={`Mergi la slide-ul ${index + 1}`}
+                    onClick={() => emblaApi?.scrollTo(index)}
+                    className={cn(
+                      "h-2.5 rounded-full transition-all",
+                      selectedIndex === index
+                        ? "w-10 bg-cinstit-brown"
+                        : "w-2.5 bg-cinstit-brown/24 hover:bg-cinstit-brown/42",
+                    )}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {variant === "primary" ? (
+        <div className="section-wave -bottom-px text-[#f8f4e1]">
+          <svg viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M0,60L48,60C96,60,192,60,288,71C384,82,480,104,576,109C672,114,768,102,864,88C960,74,1056,58,1152,50C1248,42,1344,42,1392,42L1440,42L1440,120L1392,120C1344,120,1248,120,1152,120C1056,120,960,120,864,120C768,120,672,120,576,120C480,120,384,120,288,120C192,120,96,120,48,120L0,120Z"
+            />
+          </svg>
+        </div>
+      ) : null}
+    </section>
+  );
+}

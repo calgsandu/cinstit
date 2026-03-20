@@ -4,37 +4,51 @@ import Image from "next/image";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Lock, Mail, UserRound, X } from "lucide-react";
-import {
-  finalizeAuthenticatedSessionAction,
-} from "@/features/storefront/actions/auth";
 import { authClient } from "@/lib/auth-client";
+import {
+  DEFAULT_AUTH_REDIRECT,
+  getAuthDialogErrorMessage,
+  POST_AUTH_REDIRECT_KEY,
+  POST_AUTH_SYNC_KEY,
+  sanitizeRedirectTo,
+  type AuthDialogErrorCode,
+  type AuthDialogMode,
+} from "@/features/storefront/lib/auth-dialog";
 
 type AccountAuthDialogProps = {
+  initialErrorCode?: AuthDialogErrorCode | null;
+  initialMode?: AuthDialogMode;
   onClose: () => void;
-  onAuthenticated?: () => void;
+  redirectTo?: string | null;
 };
-
-type AuthMode = "sign-in" | "sign-up";
 
 const focusableSelector =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function AccountAuthDialog({
+  initialErrorCode = null,
+  initialMode = "sign-in",
   onClose,
-  onAuthenticated,
+  redirectTo = DEFAULT_AUTH_REDIRECT,
 }: AccountAuthDialogProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusedRef = useRef<HTMLElement | null>(null);
   const [mounted, setMounted] = useState(false);
-  const [mode, setMode] = useState<AuthMode>("sign-in");
+  const [mode, setMode] = useState<AuthDialogMode>(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [pending, setPending] = useState<"email" | "google" | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const { refetch: refetchSession } = authClient.useSession();
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    getAuthDialogErrorMessage(initialErrorCode),
+  );
+
+  const sanitizedRedirectTo = useMemo(
+    () => sanitizeRedirectTo(redirectTo, DEFAULT_AUTH_REDIRECT),
+    [redirectTo],
+  );
 
   useEffect(() => {
     setMounted(true);
@@ -131,22 +145,22 @@ export default function AccountAuthDialog({
     setErrorMessage(null);
   };
 
-  const handleSuccess = (redirectTo: string) => {
-    onAuthenticated?.();
-    onClose();
-    window.location.assign(redirectTo);
-  };
-
-  const completeAuthenticatedFlow = async (redirectTo = "/account") => {
-    await refetchSession?.();
-
-    const result = await finalizeAuthenticatedSessionAction();
-    if (!result.success) {
-      setErrorMessage(result.error ?? "Sesiunea nu a putut fi finalizata.");
+  const markPostAuthSyncPending = () => {
+    if (typeof window === "undefined") {
       return;
     }
 
-    handleSuccess(redirectTo);
+    window.sessionStorage.setItem(POST_AUTH_SYNC_KEY, "1");
+    window.sessionStorage.setItem(POST_AUTH_REDIRECT_KEY, sanitizedRedirectTo);
+  };
+
+  const clearPostAuthSyncPending = () => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    window.sessionStorage.removeItem(POST_AUTH_SYNC_KEY);
+    window.sessionStorage.removeItem(POST_AUTH_REDIRECT_KEY);
   };
 
   const validate = () => {
@@ -174,35 +188,33 @@ export default function AccountAuthDialog({
 
     try {
       if (mode === "sign-in") {
+        markPostAuthSyncPending();
+
         await authClient.signIn.email({
           email: email.trim(),
           password,
           rememberMe,
           fetchOptions: { throw: true },
         });
-
-        await completeAuthenticatedFlow("/account");
         return;
       }
 
-      const signUpResult = await authClient.signUp.email({
+      markPostAuthSyncPending();
+
+      await authClient.signUp.email({
         name: name.trim(),
         email: email.trim(),
         password,
-        callbackURL: "/account",
         fetchOptions: { throw: true },
       });
 
-      if ("token" in signUpResult && signUpResult.token) {
-        await completeAuthenticatedFlow("/account");
-        return;
-      }
-
-      setErrorMessage(
-        "Contul a fost creat, dar sesiunea nu a fost deschisa automat.",
-      );
-      setMode("sign-in");
+      await authClient.signIn.email({
+        email: email.trim(),
+        password,
+        fetchOptions: { throw: true },
+      });
     } catch (error) {
+      clearPostAuthSyncPending();
       setErrorMessage(
         error instanceof Error && error.message.trim()
           ? error.message
@@ -220,18 +232,20 @@ export default function AccountAuthDialog({
     setPending("google");
 
     try {
+      markPostAuthSyncPending();
+
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/account",
+        callbackURL: window.location.origin,
         fetchOptions: { throw: true },
       });
     } catch (error) {
+      clearPostAuthSyncPending();
       setErrorMessage(
         error instanceof Error && error.message.trim()
           ? error.message
           : "Autentificarea cu Google a esuat.",
       );
-    } finally {
       setPending(null);
     }
   };

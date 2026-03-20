@@ -27,6 +27,7 @@ export type SearchSuggestion = {
 
 const MAX_CANDIDATES = 24;
 const DEFAULT_LIMIT = 6;
+const MAX_RESULTS = 48;
 
 const normalizeText = (value: string) =>
   value
@@ -327,7 +328,7 @@ export async function searchProductSuggestions(
     })
     .filter((item) => item.score > 0)
     .sort((left, right) => right.score - left.score)
-    .slice(0, Math.max(1, Math.min(12, Math.trunc(limit))))
+    .slice(0, Math.max(1, Math.min(MAX_RESULTS, Math.trunc(limit))))
     .map((item) => ({
       id: item.id,
       title: item.title,

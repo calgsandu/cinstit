@@ -17,8 +17,8 @@ export function OrdersListShell({ pagination }: OrdersListShellProps) {
       <AdminPanel className="p-4 md:p-8 overflow-hidden">
         <OrdersListHeader titleClassName="font-anton" />
         <OrdersListFilters />
+        <ListPagination pagination={pagination} className="mb-6 mt-0" />
         <OrdersListItems titleClassName="font-anton" />
-        <ListPagination pagination={pagination} />
       </AdminPanel>
     </AdminGrid>
   );

@@ -4,6 +4,10 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ArrowDownUp, ArrowUp, ArrowDown, Rows3, Rows2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/admin/EmptyState";
+import {
+  adminFloatingSurfaceClass,
+  adminPillSurfaceClass,
+} from "@/components/admin/admin-theme";
 
 type DataTableSortDirection = "asc" | "desc";
 type DataTableDensity = "comfortable" | "compact";
@@ -98,7 +102,7 @@ export function DataTable<T>({
 
       <div className={cn("hidden md:block", className)}>
         <div className="mb-3 flex items-center justify-end">
-          <div className="inline-flex items-center rounded-full border border-cinstit-brown/20 bg-white p-1">
+          <div className={cn(adminPillSurfaceClass, "inline-flex items-center p-1")}>
             <button
               type="button"
               onClick={() => setDensity("comfortable")}
@@ -106,7 +110,7 @@ export function DataTable<T>({
                 "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
                 density === "comfortable"
                   ? "bg-cinstit-brown text-cinstit-secondary"
-                  : "text-cinstit-brown hover:bg-cinstit-highlight",
+                  : "text-cinstit-brown hover:bg-cinstit-highlight/28",
               )}
               title="Randuri confortabile"
             >
@@ -122,7 +126,7 @@ export function DataTable<T>({
                 "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
                 density === "compact"
                   ? "bg-cinstit-brown text-cinstit-secondary"
-                  : "text-cinstit-brown hover:bg-cinstit-highlight",
+                  : "text-cinstit-brown hover:bg-cinstit-highlight/28",
               )}
               title="Randuri compacte"
             >
@@ -134,11 +138,11 @@ export function DataTable<T>({
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-cinstit-brown/15 bg-white/90">
+        <div className={cn(adminFloatingSurfaceClass, "overflow-x-auto rounded-[1.7rem]")}>
           <table className="w-full border-collapse">
             <thead
               className={cn(
-                "bg-cinstit-secondary/70",
+                "bg-[#fbf6ea]/80",
                 stickyHeader && "sticky top-0 z-10",
               )}
             >
@@ -158,7 +162,7 @@ export function DataTable<T>({
                     <th
                       key={column.key}
                       className={cn(
-                        "border-b border-cinstit-brown/15 px-4 py-3 text-xs font-bold uppercase tracking-wide text-cinstit-brown/75",
+                        "border-b border-cinstit-brown/12 px-4 py-3 text-xs font-bold uppercase tracking-wide text-cinstit-brown/72",
                         headerAlignClass,
                         column.headerClassName,
                       )}
@@ -183,8 +187,8 @@ export function DataTable<T>({
                             headerAlignClass === "text-right" && "ml-auto",
                             headerAlignClass === "text-center" && "mx-auto",
                             isActive
-                              ? "bg-cinstit-main/50 text-cinstit-brown"
-                              : "hover:bg-cinstit-highlight text-cinstit-brown/80",
+                              ? "bg-cinstit-main/55 text-cinstit-brown"
+                              : "text-cinstit-brown/78 hover:bg-cinstit-highlight/24",
                           )}
                         >
                           <span>{column.header}</span>
@@ -214,7 +218,7 @@ export function DataTable<T>({
                 sortedRows.map((row) => (
                   <tr
                     key={rowKey(row)}
-                    className="border-b border-cinstit-brown/10 last:border-b-0 hover:bg-cinstit-highlight/45 transition-colors"
+                    className="border-b border-cinstit-brown/8 last:border-b-0 transition-colors hover:bg-cinstit-highlight/20"
                   >
                     {columns.map((column) => {
                       const alignClass = alignClassMap[column.align ?? "left"];

@@ -179,9 +179,9 @@ export function ProductsListClient({
             <div className="flex w-full flex-col gap-2 md:w-auto md:flex-row">
               <Link
                 href="/dashboard/produse/branduri"
-                className={cn(adminGhostButtonClass, "w-full md:w-auto", "font-anton")}
+                className={cn(adminGhostButtonClass, "w-full gap-2 md:w-auto", "font-anton")}
               >
-                <Tag className="w-5 h-5" strokeWidth={3} />
+                <Tag className="w-5 h-5" strokeWidth={3}/>
                 Branduri
               </Link>
               <Link
@@ -287,6 +287,14 @@ export function ProductsListClient({
             className={cn(adminInputClass, "rounded-full py-3 pl-12 pr-4 font-medium")}
           />
         </div>
+
+        <PaginationControls
+          className="mb-6"
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          totalPages={pagination.totalPages}
+        />
 
         <div className="space-y-4 md:flex-1 md:overflow-y-auto md:pr-2">
           {filteredProducts.length === 0 ? (
@@ -691,13 +699,6 @@ export function ProductsListClient({
             );
           })}
         </div>
-        <PaginationControls
-          className="mt-6"
-          page={pagination.page}
-          pageSize={pagination.pageSize}
-          totalItems={pagination.totalItems}
-          totalPages={pagination.totalPages}
-        />
         {editingProduct && (
           <ProductEditModal
             product={editingProduct}

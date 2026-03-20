@@ -69,7 +69,7 @@ function BrandSelectWithCreate({
       </button>
 
       {open ? (
-        <div className="absolute z-30 w-full mt-2 bg-white border-2 border-cinstit-brown/20 rounded-xl shadow-lg p-3 space-y-3">
+        <div className="absolute z-30 mt-2 w-full rounded-xl border-2 border-cinstit-brown/20 bg-white p-3 space-y-3">
           <div className="rounded-xl border border-cinstit-brown/20 p-3">
             <p
               className={cn(
@@ -390,7 +390,6 @@ export function StepProduct() {
               buttonClassName={cn(
                 selectedProductInvalid && "border-red-400 focus:border-red-500",
               )}
-              menuClassName="max-h-60"
             />
             {selectedProductInvalid && (
               <p className="mt-2 text-sm text-red-600">

@@ -8,6 +8,10 @@ import {
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
 import { AdminPageHeader } from "@/components/admin/admin-ui";
 import { PaymentOperationsActionsClient } from "@/features/admin-payments/components/PaymentOperationsActionsClient";
+import {
+  adminRaisedSurfaceClass,
+  adminSurfaceClass,
+} from "@/components/admin/admin-theme";
 import type { AdminPaymentOperationsData } from "@/features/admin-payments/server/admin-payment-operations";
 
 const formatDateTime = (value?: string | null) => {
@@ -32,32 +36,32 @@ const summaryCards = (
   {
     label: "Pending active",
     value: data.activePendingCount,
-    tone: "border-sky-300 bg-sky-50 text-sky-950",
+    tone: "border-sky-200 bg-sky-50/90 text-sky-950",
   },
   {
     label: "Pending prea vechi",
     value: data.stalePendingCount,
-    tone: "border-amber-300 bg-amber-50 text-amber-950",
+    tone: "border-amber-200 bg-amber-50/90 text-amber-950",
   },
   {
     label: "Fără callback",
     value: data.pendingWithoutCallbackCount,
-    tone: "border-rose-300 bg-rose-50 text-rose-950",
+    tone: "border-rose-200 bg-rose-50/90 text-rose-950",
   },
   {
     label: "Suspecte 24h",
     value: data.suspectPayments24h,
-    tone: "border-violet-300 bg-violet-50 text-violet-950",
+    tone: "border-violet-200 bg-violet-50/90 text-violet-950",
   },
   {
     label: "Callback invalid 24h",
     value: data.invalidCallbacks24h,
-    tone: "border-orange-300 bg-orange-50 text-orange-950",
+    tone: "border-orange-200 bg-orange-50/90 text-orange-950",
   },
   {
     label: "Incidente callback 24h",
     value: data.callbackIncidents24h,
-    tone: "border-red-300 bg-red-50 text-red-950",
+    tone: "border-red-200 bg-red-50/90 text-red-950",
   },
 ];
 
@@ -70,7 +74,7 @@ export function PaymentOperationsDashboard({
 }: PaymentOperationsDashboardProps) {
   return (
     <AdminGrid>
-      <AdminPanel className="p-4 md:p-8 overflow-hidden">
+      <AdminPanel className="p-4 md:p-8">
         <AdminPageHeader
           title="Operațiuni plăți MAIB"
           description="Observability operațional pentru pending, callback-uri respinse, plăți suspecte și reconcilieri."
@@ -81,7 +85,7 @@ export function PaymentOperationsDashboard({
           {summaryCards(data.summary).map((card) => (
             <div
               key={card.label}
-              className={`rounded-[1.75rem] border p-5 ${card.tone}`}
+              className={`${adminRaisedSurfaceClass} rounded-[1.75rem] p-5 ${card.tone}`}
             >
               <p className="text-xs font-bold uppercase tracking-[0.16em] opacity-75">
                 {card.label}
@@ -92,7 +96,7 @@ export function PaymentOperationsDashboard({
         </div>
 
         <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <section className="rounded-[2rem] border border-cinstit-brown/10 bg-white/70 p-5">
+          <section className={`${adminSurfaceClass} p-5`}>
             <div className="flex items-start gap-3">
               <Clock3 className="mt-1 h-5 w-5 text-cinstit-brown/65" />
               <div>
@@ -114,7 +118,7 @@ export function PaymentOperationsDashboard({
                 data.stalePendingPayments.map((payment) => (
                   <div
                     key={payment.paymentId}
-                    className="rounded-[1.25rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-4"
+                    className={`${adminRaisedSurfaceClass} rounded-[1.25rem] bg-white px-4 py-4`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
@@ -141,7 +145,7 @@ export function PaymentOperationsDashboard({
           </section>
 
           <section className="space-y-6">
-            <div className="rounded-[2rem] border border-cinstit-brown/10 bg-white/70 p-5">
+            <div className={`${adminSurfaceClass} p-5`}>
               <div className="flex items-start gap-3">
                 <ShieldAlert className="mt-1 h-5 w-5 text-cinstit-brown/65" />
                 <div>
@@ -163,7 +167,7 @@ export function PaymentOperationsDashboard({
                   data.recentCallbackIncidents.map((incident, index) => (
                     <div
                       key={`${incident.createdAt ?? "incident"}-${index}`}
-                      className="rounded-[1.25rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-4"
+                      className={`${adminRaisedSurfaceClass} rounded-[1.25rem] bg-white px-4 py-4`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <p className="font-semibold text-cinstit-brown">
@@ -185,7 +189,7 @@ export function PaymentOperationsDashboard({
               </div>
             </div>
 
-            <div className="rounded-[2rem] border border-cinstit-brown/10 bg-white/70 p-5">
+            <div className={`${adminSurfaceClass} p-5`}>
               <div className="flex items-start gap-3">
                 <AlertTriangle className="mt-1 h-5 w-5 text-cinstit-brown/65" />
                 <div>
@@ -207,7 +211,7 @@ export function PaymentOperationsDashboard({
                   data.recentSuspectPayments.map((payment) => (
                     <div
                       key={payment.paymentId}
-                      className="rounded-[1.25rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-4"
+                      className={`${adminRaisedSurfaceClass} rounded-[1.25rem] bg-white px-4 py-4`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <p className="font-semibold text-cinstit-brown">
@@ -231,7 +235,7 @@ export function PaymentOperationsDashboard({
           </section>
         </div>
 
-        <section className="mt-6 rounded-[2rem] border border-cinstit-brown/10 bg-[linear-gradient(160deg,rgba(78,31,0,0.95),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary">
+        <section className="mt-6 rounded-[2rem] border border-cinstit-brown/12 bg-cinstit-brown p-5 text-cinstit-secondary">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-secondary/70">

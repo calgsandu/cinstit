@@ -20,13 +20,13 @@ import {
   X,
 } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
+import { authClient } from "@/lib/auth-client";
 import {
   deleteAccountAddressAction,
   saveAccountAddressAction,
   setDefaultAccountAddressAction,
   updateAccountProfileAction,
 } from "@/features/account/actions/account";
-import { signOutAction } from "@/features/storefront/actions/auth";
 import type { AccountAddress, AccountData } from "@/features/account/server/account";
 
 const ORDER_STATUS_META = {
@@ -231,7 +231,11 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
     setSignOutPending(true);
 
     try {
-      await signOutAction();
+      await authClient.signOut({
+        fetchOptions: {
+          throw: true,
+        },
+      });
       startTransition(() => {
         router.replace("/");
         router.refresh();
@@ -263,7 +267,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                     key={section.id}
                     type="button"
                     onClick={() => setActiveSection(section.id)}
-                    className={`flex w-full items-start gap-3 rounded-[1.3rem] px-4 py-3 text-left transition ${
+                    className={`flex w-full cursor-pointer items-start gap-3 rounded-[1.3rem] px-4 py-3 text-left transition ${
                       isActive
                         ? "bg-cinstit-brown text-cinstit-secondary shadow-[0_20px_45px_-30px_rgba(78,31,0,0.6)]"
                         : "bg-cinstit-secondary/45 text-cinstit-brown hover:bg-cinstit-secondary"
@@ -509,7 +513,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
             <button
               type="button"
               onClick={() => beginAddressEdit()}
-              className="inline-flex items-center gap-2 rounded-full border border-cinstit-brown/12 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-cinstit-brown/12 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
             >
               <Plus className="h-4 w-4" />
               Adauga
@@ -572,7 +576,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                         type="button"
                         disabled={addressPending}
                         onClick={() => void handleSetDefault(address.id)}
-                        className="inline-flex items-center gap-2 rounded-full border border-cinstit-brown/12 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary disabled:opacity-60"
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-cinstit-brown/12 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary disabled:opacity-60"
                       >
                         Implicita
                       </button>
@@ -580,7 +584,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                     <button
                       type="button"
                       onClick={() => beginAddressEdit(address)}
-                      className="inline-flex items-center gap-2 rounded-full border border-cinstit-brown/12 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-cinstit-brown/12 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
                     >
                       <Pencil className="h-4 w-4" />
                       Editeaza
@@ -589,7 +593,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                       type="button"
                       disabled={addressPending}
                       onClick={() => void handleDeleteAddress(address.id)}
-                      className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
                     >
                       <Trash2 className="h-4 w-4" />
                       Sterge
@@ -617,7 +621,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                 <button
                   type="button"
                   onClick={cancelAddressEdit}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-cinstit-brown/12 text-cinstit-brown transition hover:bg-cinstit-secondary"
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-cinstit-brown/12 text-cinstit-brown transition hover:bg-cinstit-secondary"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -676,7 +680,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                 <button
                   type="submit"
                   disabled={addressPending}
-                  className="inline-flex min-h-[3rem] items-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-sm font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis disabled:opacity-70"
+                  className="inline-flex min-h-[3rem] cursor-pointer items-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-sm font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis disabled:opacity-70"
                 >
                   <Save className="h-4 w-4" />
                   {addressPending ? "Se salveaza..." : "Salveaza adresa"}
@@ -684,7 +688,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                 <button
                   type="button"
                   onClick={cancelAddressEdit}
-                  className="inline-flex min-h-[3rem] items-center gap-2 rounded-full border border-cinstit-brown/12 bg-white px-5 py-3 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
+                  className="inline-flex min-h-[3rem] cursor-pointer items-center gap-2 rounded-full border border-cinstit-brown/12 bg-white px-5 py-3 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
                 >
                   Renunta
                 </button>
@@ -728,7 +732,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                   <button
                     type="submit"
                     disabled={profilePending}
-                    className="inline-flex min-h-[3rem] items-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-sm font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis disabled:opacity-70"
+                    className="inline-flex min-h-[3rem] cursor-pointer items-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-sm font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis disabled:opacity-70"
                   >
                     <Save className="h-4 w-4" />
                     {profilePending ? "Se salveaza..." : "Salveaza"}
@@ -753,7 +757,7 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                   type="button"
                   onClick={() => void handleSignOut()}
                   disabled={signOutPending}
-                  className="mt-5 inline-flex min-h-[3rem] w-full items-center justify-center gap-2 rounded-full border border-red-200 bg-white px-5 py-3 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-70"
+                  className="mt-5 inline-flex min-h-[3rem] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-red-200 bg-white px-5 py-3 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-70"
                 >
                   <LogOut className="h-4 w-4" />
                   {signOutPending ? "Se inchide sesiunea..." : "Deconectare"}

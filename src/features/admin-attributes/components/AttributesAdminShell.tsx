@@ -18,8 +18,8 @@ export function AttributesAdminShell({ pagination }: AttributesAdminShellProps) 
       <AdminPanel className="p-4 md:p-8 overflow-hidden">
         <AttributesAdminHeader titleClassName="font-anton" />
         <AttributesAdminFilters />
+        <ListPagination pagination={pagination} className="mb-6 mt-0" />
         <AttributesAdminList titleClassName="font-anton" />
-        <ListPagination pagination={pagination} />
       </AdminPanel>
       <AttributesAdminModals titleClassName="font-anton" />
     </AdminGrid>

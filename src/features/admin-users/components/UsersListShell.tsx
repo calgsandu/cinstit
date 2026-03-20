@@ -17,8 +17,8 @@ export function UsersListShell({ pagination }: UsersListShellProps) {
       <AdminPanel className="p-4 md:p-8 overflow-hidden">
         <UsersListHeader titleClassName="font-anton" />
         <UsersListFilters />
+        <ListPagination pagination={pagination} className="mb-6 mt-0" />
         <UsersListItems titleClassName="font-anton" />
-        <ListPagination pagination={pagination} />
       </AdminPanel>
     </AdminGrid>
   );

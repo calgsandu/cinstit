@@ -51,7 +51,7 @@ export function OrdersListFilters() {
   });
 
   return (
-    <div className="col-span-12 grid grid-cols-12 gap-3 lg:gap-4 items-center">
+    <div className="col-span-12 mb-6 grid grid-cols-12 items-center gap-3 lg:gap-4">
       <div className="col-span-12 lg:col-span-5">
         <div className="grid grid-cols-2 gap-3 items-center">
           <div className="w-full">
@@ -84,7 +84,7 @@ export function OrdersListFilters() {
           value={searchTerm}
           onChange={(event) => setSearchTerm(event.target.value)}
           placeholder="Cauta dupa ID, user, email, telefon, produs, SKU, oras..."
-          className="w-full bg-white border-2 border-cinstit-brown/30 rounded-full py-3 pl-12 pr-4 text-cinstit-brown placeholder:text-cinstit-brown/50 focus:outline-none focus:border-cinstit-brown transition-colors font-medium shadow-sm"
+          className="w-full rounded-full border-2 border-cinstit-brown/30 bg-white py-3 pl-12 pr-4 font-medium text-cinstit-brown placeholder:text-cinstit-brown/50 transition-colors focus:border-cinstit-brown focus:outline-none"
         />
       </div>
     </div>
