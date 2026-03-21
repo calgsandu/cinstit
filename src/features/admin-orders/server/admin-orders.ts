@@ -35,6 +35,7 @@ import {
 import { logMaibOperationalEvent } from "@/lib/payments/maib-operations";
 import { sendRefundConfirmationEmail } from "@/lib/notifications/refund-confirmation";
 import { getNeonUserById } from "@/lib/server/neon-auth-users";
+import { deriveRefundLifecycleUpdate } from "./refund-lifecycle";
 
 type PaginatedOrderData = {
   orders: AdminOrder[];
@@ -112,10 +113,13 @@ const buildRefundEventKey = (
 ) => `maib_refund:${paymentId}:${Math.round(refundAmount * 100)}:${outcome}`;
 
 const persistSuccessfulRefund = async (args: {
+  orderId: number;
   paymentId: number;
   providerPayId: string;
   refundAmount: number;
   payload: string;
+  nextOrderStatus: OrderStatus | null;
+  nextDeliveryStatus: DeliveryStatus | null;
 }) => {
   await db.transaction(async (tx) => {
     await tx
@@ -126,6 +130,20 @@ const persistSuccessfulRefund = async (args: {
         refundedAt: sql`now()`,
       })
       .where(eq(plati.id, args.paymentId));
+
+    if (args.nextOrderStatus) {
+      await tx
+        .update(comenzi)
+        .set({ status: args.nextOrderStatus })
+        .where(eq(comenzi.id, args.orderId));
+    }
+
+    if (args.nextDeliveryStatus) {
+      await tx
+        .update(livrari)
+        .set({ status: args.nextDeliveryStatus })
+        .where(eq(livrari.comandaId, args.orderId));
+    }
 
     await tx
       .insert(evenimentePlata)
@@ -1083,9 +1101,11 @@ export const refundAdminOrderPayment = async ({
       paymentStatus: plati.status,
       paymentAmount: plati.valoare,
       orderStatus: comenzi.status,
+      deliveryStatus: livrari.status,
     })
     .from(plati)
     .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
+    .leftJoin(livrari, eq(livrari.comandaId, comenzi.id))
     .where(eq(plati.comandaId, input.orderId))
     .orderBy(desc(plati.createdAt))
     .limit(1);
@@ -1124,6 +1144,11 @@ export const refundAdminOrderPayment = async ({
 
   const isFullRefund =
     Math.abs(eligibility.refundAmount - parseNumeric(payment.paymentAmount)) < 0.001;
+  const refundLifecycle = deriveRefundLifecycleUpdate({
+    isFullRefund,
+    currentOrderStatus: normalizeOrderStatus(payment.orderStatus),
+    currentDeliveryStatus: normalizeDeliveryStatus(payment.deliveryStatus),
+  });
   const refund = await createMaibRefund({
     payId: payment.providerPayId!,
     refundAmount: isFullRefund ? undefined : eligibility.refundAmount,
@@ -1161,10 +1186,13 @@ export const refundAdminOrderPayment = async ({
 
   try {
     await persistSuccessfulRefund({
+      orderId: input.orderId,
       paymentId: payment.paymentId,
       providerPayId: refund.payId,
       refundAmount: refund.refundAmount,
       payload: refundPayload,
+      nextOrderStatus: refundLifecycle.nextOrderStatus,
+      nextDeliveryStatus: refundLifecycle.nextDeliveryStatus,
     });
   } catch (error) {
     logMaibOperationalEvent({
@@ -1195,10 +1223,13 @@ export const refundAdminOrderPayment = async ({
     }
 
     await persistSuccessfulRefund({
+      orderId: input.orderId,
       paymentId: payment.paymentId,
       providerPayId: refund.payId,
       refundAmount: refund.refundAmount,
       payload: refundPayload,
+      nextOrderStatus: refundLifecycle.nextOrderStatus,
+      nextDeliveryStatus: refundLifecycle.nextDeliveryStatus,
     });
   }
 
@@ -1207,6 +1238,6 @@ export const refundAdminOrderPayment = async ({
   return {
     paymentId: payment.paymentId,
     refundedAmount: refund.refundAmount,
-    orderStatus: payment.orderStatus,
+    orderStatus: refundLifecycle.resultingOrderStatus,
   };
 };

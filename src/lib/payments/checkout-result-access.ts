@@ -10,16 +10,14 @@ type CheckoutResultAccessInput = {
 };
 
 const getCheckoutResultAccessSecret = () => {
-  const explicit =
-    process.env.PAYMENT_RESULT_TOKEN_SECRET?.trim() ||
-    process.env.AUTH_SESSION_SECRET?.trim();
+  const explicit = process.env.PAYMENT_RESULT_TOKEN_SECRET?.trim();
   if (explicit) {
     return explicit;
   }
 
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV !== "development") {
     throw new Error(
-      "Lipsește secretul pentru rezultatul checkout-ului. Setează PAYMENT_RESULT_TOKEN_SECRET sau AUTH_SESSION_SECRET.",
+      "Lipsește secretul pentru rezultatul checkout-ului. Setează PAYMENT_RESULT_TOKEN_SECRET.",
     );
   }
 

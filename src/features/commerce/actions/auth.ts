@@ -2,34 +2,50 @@
 
 import { revalidatePath } from "next/cache";
 import { mergeGuestCommerceIntoAuthenticatedUser } from "@/features/commerce/server/guest-commerce-merge";
+import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import {
   clearCartUserId,
   getExistingCartUserId,
 } from "@/lib/server/cart-session";
 
+const guestCommerceMutationGuard = createPublicMutationGuard({
+  scope: "guest-commerce-merge",
+  maxPayloadBytes: 2 * 1024,
+  perClientMax: 5,
+  globalMax: 100,
+});
+
 export const mergeGuestCommerceAction = async () => {
-  const [authUserId, guestUserId] = await Promise.all([
-    getAuthenticatedUserId(),
-    getExistingCartUserId(),
-  ]);
+  return guestCommerceMutationGuard.run(
+    {
+      action: "mergeGuestCommerceAction",
+      rateLimitKey: "merge",
+    },
+    async () => {
+      const [authUserId, guestUserId] = await Promise.all([
+        getAuthenticatedUserId(),
+        getExistingCartUserId(),
+      ]);
 
-  if (!authUserId || !guestUserId) {
-    return { merged: false };
-  }
+      if (!authUserId || !guestUserId) {
+        return { merged: false };
+      }
 
-  const merged = await mergeGuestCommerceIntoAuthenticatedUser(
-    guestUserId,
-    authUserId,
+      const merged = await mergeGuestCommerceIntoAuthenticatedUser(
+        guestUserId,
+        authUserId,
+      );
+
+      await clearCartUserId();
+
+      if (merged) {
+        revalidatePath("/");
+        revalidatePath("/cart");
+        revalidatePath("/wishlist");
+      }
+
+      return { merged };
+    },
   );
-
-  await clearCartUserId();
-
-  if (merged) {
-    revalidatePath("/");
-    revalidatePath("/cart");
-    revalidatePath("/wishlist");
-  }
-
-  return { merged };
 };

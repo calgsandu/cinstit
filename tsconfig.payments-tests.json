@@ -25,6 +25,8 @@
     "src/lib/payments/maib-operations.ts",
     "src/lib/notifications/payment-confirmation.ts",
     "src/lib/security/constant-time.ts",
-    "src/lib/security/sliding-window-rate-limit.ts"
+    "src/lib/security/media-sources.ts",
+    "src/lib/security/sliding-window-rate-limit.ts",
+    "src/lib/server/guest-cart-token.ts"
   ]
 }

@@ -4,10 +4,12 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { setAdminUserBanned } from "@/features/admin-users/server/admin-users";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
+import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 
 const usersPath = "/dashboard/utilizatori";
 const mutationGuard = createAdminMutationGuard({
   scope: "admin-users",
+  authorize: assertAuthenticatedAdminUser,
   maxPayloadBytes: 64 * 1024,
   perClientMax: 20,
   globalMax: 80,

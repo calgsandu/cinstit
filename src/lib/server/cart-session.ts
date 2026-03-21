@@ -1,11 +1,22 @@
 import { randomUUID } from "crypto";
 import { cookies } from "next/headers";
+import {
+  createGuestCartUserToken,
+  verifyGuestCartUserToken,
+} from "@/lib/server/guest-cart-token";
 
 const CART_USER_COOKIE = "cart_user_id";
 
 export const getExistingCartUserId = async () => {
   const cookieStore = await cookies();
-  return cookieStore.get(CART_USER_COOKIE)?.value?.trim() || null;
+  const rawValue = cookieStore.get(CART_USER_COOKIE)?.value?.trim() || null;
+  const guestUserId = verifyGuestCartUserToken(rawValue);
+
+  if (guestUserId) {
+    return guestUserId;
+  }
+
+  return null;
 };
 
 export const getOrCreateCartUserId = async () => {
@@ -17,7 +28,7 @@ export const getOrCreateCartUserId = async () => {
   }
 
   const generated = `guest_${randomUUID()}`;
-  cookieStore.set(CART_USER_COOKIE, generated, {
+  cookieStore.set(CART_USER_COOKIE, createGuestCartUserToken(generated), {
     path: "/",
     httpOnly: true,
     sameSite: "lax",

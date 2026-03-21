@@ -5,7 +5,10 @@ import {
   Footer,
   Navbar,
 } from "@/features/storefront";
+import { getOrganizationJsonLd } from "@/lib/site/organization-json-ld";
 import { companyProfile } from "@/lib/site/compliance";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
@@ -64,30 +67,12 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const organizationJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'OnlineStore', 
-    'name': companyProfile.siteName,
-    'alternateName': companyProfile.merchantName,
-    'url': companyProfile.websiteUrl,
-    'logo': `${companyProfile.websiteUrl}/logo.png`,
-    'sameAs': [
-      'https://www.facebook.com/cinstit',
-      'https://www.instagram.com/cinstit'
-    ],
-    'contactPoint': {
-      '@type': 'ContactPoint',
-      'telephone': companyProfile.supportPhone,
-      'contactType': 'customer service',
-      'areaServed': 'MD',
-      'availableLanguage': ['Romanian', 'Russian']
-    }
-  };
+  const organizationJsonLd = getOrganizationJsonLd();
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: organizationJsonLd }}
       />
       <div>
         <AuthDialogProvider>

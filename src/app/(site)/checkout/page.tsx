@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { redirect } from "next/navigation";
-import { CheckoutPageClient } from "@/features/commerce";
+import CheckoutPageContent from "@/features/commerce/components/CheckoutPageContent";
 import { getCheckoutPageData } from "@/features/commerce/server";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
+
+export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage() {
   const [checkoutOwnerId, authUserId] = await Promise.all([
@@ -41,7 +43,7 @@ export default async function CheckoutPage() {
       </section>
 
       <section className="site-container py-10 md:py-14">
-        <CheckoutPageClient data={data} />
+        <CheckoutPageContent data={data} />
       </section>
     </main>
   );

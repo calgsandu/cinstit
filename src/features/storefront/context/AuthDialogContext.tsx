@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   createContext,
   useRef,
   useCallback,
@@ -61,9 +62,6 @@ const initialState: AuthDialogState = {
 };
 
 export function AuthDialogProvider({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const session = authClient.useSession();
   const [dialogState, setDialogState] = useState<AuthDialogState>(initialState);
   const syncedSessionUserIdRef = useRef<string | null>(null);
@@ -88,30 +86,6 @@ export function AuthDialogProvider({ children }: { children: ReactNode }) {
       isOpen: false,
     }));
   }, []);
-
-  useEffect(() => {
-    if (searchParams.get(AUTH_DIALOG_QUERY_PARAM) !== "1") {
-      return;
-    }
-
-    const frameId = window.requestAnimationFrame(() =>
-      openAuthDialog({
-        error: parseAuthDialogErrorCode(searchParams.get(AUTH_ERROR_QUERY_PARAM)),
-        mode: parseAuthDialogMode(searchParams.get(AUTH_MODE_QUERY_PARAM)),
-        redirectTo: searchParams.get(AUTH_REDIRECT_QUERY_PARAM),
-      }),
-    );
-
-    const nextParams = new URLSearchParams(searchParams.toString());
-    AUTH_DIALOG_QUERY_KEYS.forEach((key) => nextParams.delete(key));
-
-    const query = nextParams.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-
-    return () => {
-      window.cancelAnimationFrame(frameId);
-    };
-  }, [openAuthDialog, pathname, router, searchParams]);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -210,6 +184,9 @@ export function AuthDialogProvider({ children }: { children: ReactNode }) {
   return (
     <AuthDialogContext.Provider value={contextValue}>
       {children}
+      <Suspense fallback={null}>
+        <AuthDialogQuerySync openAuthDialog={openAuthDialog} />
+      </Suspense>
       {dialogState.isOpen ? (
         <AccountAuthDialog
           key={dialogState.version}
@@ -221,6 +198,42 @@ export function AuthDialogProvider({ children }: { children: ReactNode }) {
       ) : null}
     </AuthDialogContext.Provider>
   );
+}
+
+function AuthDialogQuerySync({
+  openAuthDialog,
+}: {
+  openAuthDialog: (options?: OpenAuthDialogOptions) => void;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get(AUTH_DIALOG_QUERY_PARAM) !== "1") {
+      return;
+    }
+
+    const frameId = window.requestAnimationFrame(() =>
+      openAuthDialog({
+        error: parseAuthDialogErrorCode(searchParams.get(AUTH_ERROR_QUERY_PARAM)),
+        mode: parseAuthDialogMode(searchParams.get(AUTH_MODE_QUERY_PARAM)),
+        redirectTo: searchParams.get(AUTH_REDIRECT_QUERY_PARAM),
+      }),
+    );
+
+    const nextParams = new URLSearchParams(searchParams.toString());
+    AUTH_DIALOG_QUERY_KEYS.forEach((key) => nextParams.delete(key));
+
+    const query = nextParams.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [openAuthDialog, pathname, router, searchParams]);
+
+  return null;
 }
 
 export function useAuthDialog() {

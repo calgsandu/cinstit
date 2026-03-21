@@ -6,6 +6,7 @@ type LogStatus = "success" | "error";
 type GuardLogMeta = Record<string, unknown>;
 
 type GuardLogFn = (action: string, status: LogStatus, meta?: GuardLogMeta) => void;
+type GuardAuthorizeFn = (input: MutationInput) => Promise<unknown> | unknown;
 
 type IdempotentEntry = {
   expiresAt: number;
@@ -21,6 +22,7 @@ type GuardConfig = {
   globalWindowMs?: number;
   globalMax?: number;
   log?: GuardLogFn;
+  authorize?: GuardAuthorizeFn;
 };
 
 type MutationInput = {
@@ -216,6 +218,7 @@ export const createAdminMutationGuard = (config: GuardConfig) => {
   const enforce = async ({ action, payload, rateLimitKey }: MutationInput) => {
     await enforceSameOrigin(action);
     enforcePayloadSize(action, payload);
+    await config.authorize?.({ action, payload, rateLimitKey });
     await enforceRateLimit(action, rateLimitKey);
   };
 

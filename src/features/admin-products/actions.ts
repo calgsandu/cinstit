@@ -27,6 +27,11 @@ import {
 import { assertProductCatalogCompliance } from "@/features/admin-products/server/product-compliance";
 import { parseOrThrow } from "@/lib/validations/admin-actions";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
+import {
+  getApprovedImageUrlValidationMessage,
+  isApprovedImageUrl,
+} from "@/lib/security/media-sources";
+import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 import { z } from "zod";
 
 const productsPath = "/dashboard/produse/vizualizare";
@@ -37,6 +42,7 @@ const MAX_VARIANT_IMAGES = 20;
 const MAX_VARIANT_ATTRIBUTES = 50;
 const mutationGuard = createAdminMutationGuard({
   scope: "admin-products",
+  authorize: assertAuthenticatedAdminUser,
   maxPayloadBytes: 2 * 1024 * 1024,
   perClientMax: 30,
   globalMax: 160,
@@ -54,7 +60,8 @@ const imageUrlSchema = z
   .string()
   .trim()
   .url("URL-ul imaginii este invalid.")
-  .max(2048, "URL-ul imaginii este prea lung.");
+  .max(2048, "URL-ul imaginii este prea lung.")
+  .refine(isApprovedImageUrl, getApprovedImageUrlValidationMessage());
 const positiveNumber = z.coerce.number().int().positive("ID invalid.");
 const slugString = z
   .string()
@@ -134,7 +141,13 @@ const saveWizardSchema = z.object({
       slug: slugString,
       subcategoryId: positiveNumber,
       brandName: z.string().trim().max(255).optional(),
-      brandLogoUrl: z.string().trim().url().max(2048).optional(),
+      brandLogoUrl: z
+        .string()
+        .trim()
+        .url()
+        .max(2048)
+        .refine(isApprovedImageUrl, getApprovedImageUrlValidationMessage())
+        .optional(),
     })
     .optional(),
   variants: z
@@ -313,7 +326,13 @@ const deleteVariantSchema = z.object({
 const brandSchema = z.object({
   name: nonEmptyString.max(255, "Numele brandului este prea lung."),
   slug: slugString,
-  logoUrl: z.string().trim().url().max(2048).optional(),
+  logoUrl: z
+    .string()
+    .trim()
+    .url()
+    .max(2048)
+    .refine(isApprovedImageUrl, getApprovedImageUrlValidationMessage())
+    .optional(),
 });
 const updateBrandSchema = brandSchema.extend({
   brandId: positiveNumber,

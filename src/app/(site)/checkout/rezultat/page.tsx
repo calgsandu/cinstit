@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { CheckoutResultClient } from "@/features/commerce";
+import CheckoutResultView from "@/features/commerce/components/CheckoutResultView";
 import { getCheckoutResultData } from "@/features/commerce/server";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
+
+export const dynamic = "force-dynamic";
 
 type CheckoutResultPageProps = {
   searchParams: Promise<{
@@ -49,7 +51,7 @@ export default async function CheckoutResultPage({
       </section>
 
       <section className="site-container py-10 md:py-14">
-        <CheckoutResultClient data={data} stateHint={params.state} />
+        <CheckoutResultView data={data} stateHint={params.state} />
       </section>
     </main>
   );

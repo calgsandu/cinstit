@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { CartPageClient } from "@/features/commerce";
+import CartPageContent from "@/features/commerce/components/CartPageContent";
 import { getWishlistSnapshot } from "@/features/commerce/server";
 import { getRecommendedProductsForVariantIds } from "@/features/catalog/server";
 import { getCartSnapshot } from "@/features/commerce/server";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
+
+export const dynamic = "force-dynamic";
 
 export default async function CartPage() {
   const userId = await getExistingEffectiveUserId();
@@ -18,10 +20,6 @@ export default async function CartPage() {
     ),
     limit: 8,
   });
-  const cartRenderKey = `${userId ?? "anonymous"}:${snapshot.totalQuantity}:${snapshot.subtotal}:${snapshot.items
-    .map((item) => `${item.variantId}-${item.quantity}`)
-    .join(",")}`;
-
   return (
     <div className="relative min-h-screen overflow-hidden bg-cinstit-secondary">
       <div className="pointer-events-none absolute left-[4%] top-[18rem] h-14 w-14 rounded-full border-[8px] border-cinstit-main/20" />
@@ -42,11 +40,7 @@ export default async function CartPage() {
       </div>
 
       <div className="site-container py-10 md:py-14">
-        <CartPageClient
-          key={cartRenderKey}
-          initialSnapshot={snapshot}
-          recommendations={recommendations}
-        />
+        <CartPageContent snapshot={snapshot} recommendations={recommendations} />
       </div>
     </div>
   );

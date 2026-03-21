@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { AccountDashboardClient, getAccountData } from "@/features/account";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 
+export const dynamic = "force-dynamic";
+
 export default async function AccountPage() {
   const userId = await getAuthenticatedUserId();
   if (!userId) {

@@ -21,11 +21,13 @@ import {
   parseOrThrow,
 } from "@/lib/validations/admin-actions";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
+import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 
 const attributesPath = "/dashboard/atribute";
 const categoriesPath = "/dashboard/categorii";
 const mutationGuard = createAdminMutationGuard({
   scope: "admin-attributes",
+  authorize: assertAuthenticatedAdminUser,
   maxPayloadBytes: 512 * 1024,
   perClientMax: 30,
   globalMax: 140,

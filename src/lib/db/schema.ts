@@ -55,6 +55,10 @@ export const tipValoareAtribut = pgEnum("tip_valoare_atribut", [
   "number",
   "boolean",
 ]);
+export const tipMutatiePublica = pgEnum("tip_mutatie_publica", [
+  "rate_limit",
+  "idempotency",
+]);
 
 export const abonatiNewsletter = pgTable(
   "abonati_newsletter",
@@ -89,6 +93,47 @@ export const emailuriBunVenitCont = pgTable(
     }),
   },
   (table) => [uniqueIndex("emailuri_bun_venit_cont_user_id_unique").on(table.userId)],
+);
+
+export const jurnalMutatiiPublice = pgTable(
+  "jurnal_mutatii_publice",
+  {
+    id: serial().primaryKey().notNull(),
+    scope: varchar({ length: 100 }).notNull(),
+    action: varchar({ length: 120 }).notNull(),
+    entryType: tipMutatiePublica("entry_type").notNull(),
+    clientKeyHash: varchar("client_key_hash", { length: 64 }).notNull(),
+    rateLimitKey: varchar("rate_limit_key", { length: 120 }).notNull().default("global"),
+    fingerprint: varchar({ length: 64 }),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+    expiresAt: timestamp("expires_at", {
+      withTimezone: true,
+      mode: "string",
+    }).notNull(),
+  },
+  (table) => [
+    index("jurnal_mutatii_publice_expires_at_idx").on(table.expiresAt),
+    index("jurnal_mutatii_publice_rate_limit_client_idx").on(
+      table.entryType,
+      table.scope,
+      table.action,
+      table.clientKeyHash,
+      table.createdAt,
+    ),
+    index("jurnal_mutatii_publice_rate_limit_global_idx").on(
+      table.entryType,
+      table.scope,
+      table.action,
+      table.rateLimitKey,
+      table.createdAt,
+    ),
+    uniqueIndex("jurnal_mutatii_publice_fingerprint_unique")
+      .on(table.scope, table.action, table.fingerprint)
+      .where(sql`${table.entryType} = 'idempotency' and ${table.fingerprint} is not null`),
+  ],
 );
 
 export const itemeCos = pgTable(

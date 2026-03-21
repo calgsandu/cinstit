@@ -47,6 +47,8 @@ MAIB_PROJECT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 MAIB_PROJECT_SECRET=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 MAIB_SIGNATURE_KEY=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 PAYMENT_RESULT_TOKEN_SECRET=un-secret-lung-pentru-linkurile-de-rezultat
+GUEST_CART_TOKEN_SECRET=un-secret-lung-pentru-cookie-urile-guest
+NEON_AUTH_COOKIE_SECRET=un-secret-lung-pentru-cookie-urile-neon
 
 # opțional, dacă vrei să securizezi endpoint-ul de reconciliere
 MAIB_RECONCILE_SECRET=un-secret-lung
@@ -93,7 +95,13 @@ COMPANY_SUPPORT_HOURS=Luni - Vineri, 09:00 - 18:00
 RESEND_API_KEY=re_xxxxxxxxxxxxx
 PAYMENT_CONFIRMATION_FROM_EMAIL=plati@cinstit.md
 PAYMENT_CONFIRMATION_REPLY_TO=support@cinstit.md
+
+# upload-uri și imagini aprobate
+CLOUDINARY_CLOUD_NAME=cloud-ul-tau
 ```
+
+Imaginile externe randate prin `next/image` sunt acceptate doar de pe origin-ul definit prin
+`APP_URL` și din Cloudinary-ul configurat prin `CLOUDINARY_CLOUD_NAME`.
 
 ### Endpoint-uri locale
 
@@ -121,6 +129,18 @@ token-ul opac inclus în redirect-ul MAIB.
 
 - Dashboard operațional plăți: `/dashboard/plati`
 - Runbook operațional: `docs/maib-operations-runbook.md`
+
+### Security checks
+
+Rulează verificările locale relevante înainte de deploy:
+
+```bash
+pnpm test:security
+pnpm audit:deps
+```
+
+CI-ul din `.github/workflows/security-checks.yml` rulează aceleași controale pe push, PR și
+săptămânal.
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 

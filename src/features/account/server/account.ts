@@ -20,6 +20,7 @@ type UsersTableRef = {
 const USERS_TABLE_CACHE_TTL_MS = 5 * 60 * 1000;
 let usersTableCache: { value: UsersTableRef | null; expiresAt: number } | null = null;
 const usersColumnsCache = new Map<string, { value: Set<string>; expiresAt: number }>();
+const NON_SPEND_ORDER_STATUSES = new Set(["anulata", "in_retur"]);
 
 const quoteIdentifier = (value: string) => `"${value.replaceAll('"', '""')}"`;
 
@@ -283,7 +284,13 @@ export const getAccountData = async (userId: string): Promise<AccountData | null
     };
   });
 
-  const totalSpent = orders.reduce((sum, order) => sum + Number(order.total ?? 0), 0);
+  const totalSpent = orders.reduce(
+    (sum, order) =>
+      NON_SPEND_ORDER_STATUSES.has(order.status)
+        ? sum
+        : sum + Number(order.total ?? 0),
+    0,
+  );
 
   return {
     user: {

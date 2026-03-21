@@ -10,8 +10,23 @@ import {
   addWishlistItem,
   removeWishlistItem,
 } from "@/features/commerce/server/wishlist";
+import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
+
+const productMutationGuard = createPublicMutationGuard({
+  scope: "product-mutations",
+  maxPayloadBytes: 8 * 1024,
+  perClientMax: 40,
+  globalMax: 300,
+});
+
+const quickCheckoutMutationGuard = createPublicMutationGuard({
+  scope: "quick-checkout",
+  maxPayloadBytes: 16 * 1024,
+  perClientMax: 4,
+  globalMax: 80,
+});
 
 const normalizeVariantId = (variantId: number) => {
   const normalized = Number(variantId);
@@ -21,12 +36,33 @@ const normalizeVariantId = (variantId: number) => {
   return normalized;
 };
 
+const getIdempotencyKeyFromPayload = (payload: unknown) => {
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+
+  const candidate =
+    "idempotencyKey" in payload && typeof payload.idempotencyKey === "string"
+      ? payload.idempotencyKey.trim()
+      : "";
+
+  return candidate || null;
+};
+
 export const addToCartAction = async (variantId: number, quantity = 1) => {
   const normalizedVariantId = normalizeVariantId(variantId);
   const normalizedQty = Math.max(1, Math.trunc(Number(quantity) || 1));
-  const userId = await getEffectiveUserId();
-
-  const snapshot = await addCartItem(userId, normalizedVariantId, normalizedQty);
+  const snapshot = await productMutationGuard.run(
+    {
+      action: "addToCartAction",
+      payload: { variantId: normalizedVariantId, quantity: normalizedQty },
+      rateLimitKey: `cart:${normalizedVariantId}`,
+    },
+    async () => {
+      const userId = await getEffectiveUserId();
+      return addCartItem(userId, normalizedVariantId, normalizedQty);
+    },
+  );
   revalidatePath("/cart");
 
   return {
@@ -37,9 +73,17 @@ export const addToCartAction = async (variantId: number, quantity = 1) => {
 
 export const addToWishlistAction = async (variantId: number) => {
   const normalizedVariantId = normalizeVariantId(variantId);
-  const userId = await getEffectiveUserId();
-
-  const snapshot = await addWishlistItem(userId, normalizedVariantId);
+  const snapshot = await productMutationGuard.run(
+    {
+      action: "addToWishlistAction",
+      payload: { variantId: normalizedVariantId },
+      rateLimitKey: `wishlist:${normalizedVariantId}`,
+    },
+    async () => {
+      const userId = await getEffectiveUserId();
+      return addWishlistItem(userId, normalizedVariantId);
+    },
+  );
   revalidatePath("/wishlist");
 
   return {
@@ -53,11 +97,19 @@ export const toggleWishlistAction = async (
   isWishlisted: boolean,
 ) => {
   const normalizedVariantId = normalizeVariantId(variantId);
-  const userId = await getEffectiveUserId();
-
-  const snapshot = isWishlisted
-    ? await removeWishlistItem(userId, normalizedVariantId)
-    : await addWishlistItem(userId, normalizedVariantId);
+  const snapshot = await productMutationGuard.run(
+    {
+      action: "toggleWishlistAction",
+      payload: { variantId: normalizedVariantId, isWishlisted },
+      rateLimitKey: `wishlist:${normalizedVariantId}`,
+    },
+    async () => {
+      const userId = await getEffectiveUserId();
+      return isWishlisted
+        ? removeWishlistItem(userId, normalizedVariantId)
+        : addWishlistItem(userId, normalizedVariantId);
+    },
+  );
 
   revalidatePath("/wishlist");
   revalidatePath("/");
@@ -81,14 +133,42 @@ export const getQuickCheckoutDialogDataAction = async () => {
 };
 
 export const startQuickCheckoutAction = async (payload: unknown) => {
-  const [checkoutOwnerId, authUserId] = await Promise.all([
-    getEffectiveUserId(),
-    getAuthenticatedUserId(),
-  ]);
+  try {
+    const result = await quickCheckoutMutationGuard.run(
+      {
+        action: "startQuickCheckoutAction",
+        payload,
+        rateLimitKey: "quick-checkout",
+        idempotencyKey: getIdempotencyKeyFromPayload(payload),
+      },
+      async () => {
+        const [checkoutOwnerId, authUserId] = await Promise.all([
+          getEffectiveUserId(),
+          getAuthenticatedUserId(),
+        ]);
 
-  return startQuickCheckoutPayment({
-    checkoutOwnerId,
-    authUserId,
-    payload,
-  });
+        return startQuickCheckoutPayment({
+          checkoutOwnerId,
+          authUserId,
+          payload,
+        });
+      },
+    );
+
+    return {
+      ok: true as const,
+      ...result,
+    };
+  } catch (error) {
+    console.error({
+      scope: "quick-checkout",
+      event: "quick_checkout_failed",
+      message: error instanceof Error ? error.message : String(error),
+    });
+
+    return {
+      ok: false as const,
+      message: "Nu am putut plasa comanda instant. Verifica datele si incearca din nou.",
+    };
+  }
 };

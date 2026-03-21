@@ -23,6 +23,10 @@ import type {
 import type { HomeTopProduct } from "@/features/catalog/components/ProductCard";
 import { generateSlug } from "@/lib/utils/slug";
 import { buildPaginationMeta, ensurePaginatedWindow } from "@/lib/pagination";
+import {
+  getApprovedImageUrlValidationMessage,
+  isApprovedImageUrl,
+} from "@/lib/security/media-sources";
 import { parseOrThrow } from "@/lib/utils/normalizers";
 
 export type AddProductWizardData = {
@@ -165,6 +169,7 @@ const brandLogoUrlSchema = z
   .trim()
   .url("URL-ul logo-ului este invalid.")
   .max(2048, "URL-ul logo-ului este prea lung.")
+  .refine(isApprovedImageUrl, getApprovedImageUrlValidationMessage())
   .optional();
 const altSchema = nonEmptyStringSchema.max(255);
 const currencySchema = nonEmptyStringSchema.max(10);
@@ -180,7 +185,8 @@ const imageUrlSchema = z
   .string()
   .trim()
   .url("URL-ul imaginii este invalid.")
-  .max(2048, "URL-ul imaginii este prea lung.");
+  .max(2048, "URL-ul imaginii este prea lung.")
+  .refine(isApprovedImageUrl, getApprovedImageUrlValidationMessage());
 const MAX_WIZARD_VARIANTS = 50;
 const MAX_VARIANT_PRICES = 5;
 const MAX_VARIANT_IMAGES = 20;

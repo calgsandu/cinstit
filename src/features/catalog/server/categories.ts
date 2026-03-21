@@ -13,6 +13,10 @@ import {
 } from "@/lib/db/schema";
 import type { Attribute, Category } from "@/features/catalog/types";
 import { buildPaginationMeta, ensurePaginatedWindow } from "@/lib/pagination";
+import {
+  getApprovedImageUrlValidationMessage,
+  isApprovedImageUrl,
+} from "@/lib/security/media-sources";
 import { parseOrThrow } from "@/lib/utils/normalizers";
 
 export type CategoriesPageData = {
@@ -64,11 +68,17 @@ const requiredCategorySlugSchema = z
   .min(1)
   .max(255)
   .regex(slugPattern);
-const optionalTextSchema = z
+const optionalImageUrlSchema = z
   .string()
   .trim()
+  .url("URL-ul imaginii este invalid.")
+  .max(2048, "URL-ul imaginii este prea lung.")
   .optional()
-  .transform((value) => (value && value.length > 0 ? value : undefined));
+  .transform((value) => (value && value.length > 0 ? value : undefined))
+  .refine(
+    (value) => !value || isApprovedImageUrl(value),
+    getApprovedImageUrlValidationMessage(),
+  );
 const optionalCategoryIconSchema = z
   .string()
   .trim()
@@ -98,7 +108,7 @@ const categoryPayloadSchema = z.object({
   name: requiredCategoryNameSchema,
   slug: requiredCategorySlugSchema,
   icon: optionalCategoryIconSchema,
-  image: optionalTextSchema,
+  image: optionalImageUrlSchema,
   metaTitle: optionalMetaTitleSchema,
   metaDescription: optionalMetaDescriptionSchema,
 });

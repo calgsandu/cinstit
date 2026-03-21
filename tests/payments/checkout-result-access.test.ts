@@ -6,25 +6,26 @@ import {
 } from "../../src/lib/payments/checkout-result-access";
 
 const withPaymentResultSecret = (secret: string, run: () => void) => {
+  const env = process.env as Record<string, string | undefined>;
   const previousExplicit = process.env.PAYMENT_RESULT_TOKEN_SECRET;
   const previousAuth = process.env.AUTH_SESSION_SECRET;
 
-  process.env.PAYMENT_RESULT_TOKEN_SECRET = secret;
-  process.env.AUTH_SESSION_SECRET = "";
+  env.PAYMENT_RESULT_TOKEN_SECRET = secret;
+  env.AUTH_SESSION_SECRET = "";
 
   try {
     run();
   } finally {
     if (previousExplicit === undefined) {
-      delete process.env.PAYMENT_RESULT_TOKEN_SECRET;
+      delete env.PAYMENT_RESULT_TOKEN_SECRET;
     } else {
-      process.env.PAYMENT_RESULT_TOKEN_SECRET = previousExplicit;
+      env.PAYMENT_RESULT_TOKEN_SECRET = previousExplicit;
     }
 
     if (previousAuth === undefined) {
-      delete process.env.AUTH_SESSION_SECRET;
+      delete env.AUTH_SESSION_SECRET;
     } else {
-      process.env.AUTH_SESSION_SECRET = previousAuth;
+      env.AUTH_SESSION_SECRET = previousAuth;
     }
   }
 };
@@ -83,4 +84,45 @@ test("checkout result access tokens reject malformed or tampered values", () => 
       false,
     );
   });
+});
+
+test("checkout result access requires a dedicated payment secret outside development", () => {
+  const env = process.env as Record<string, string | undefined>;
+  const previousExplicit = process.env.PAYMENT_RESULT_TOKEN_SECRET;
+  const previousAuth = process.env.AUTH_SESSION_SECRET;
+  const previousNodeEnv = process.env.NODE_ENV;
+
+  delete env.PAYMENT_RESULT_TOKEN_SECRET;
+  env.AUTH_SESSION_SECRET = "fallback-should-not-be-used";
+  env.NODE_ENV = "test";
+
+  try {
+    assert.throws(
+      () =>
+        createCheckoutResultAccessToken({
+          paymentId: 9,
+          orderPublicId: "8f7ff7cf-5f84-4d35-aa15-f7e84c904c6e",
+          paymentCreatedAt: "2026-03-09T10:17:00.000Z",
+        }),
+      /PAYMENT_RESULT_TOKEN_SECRET/,
+    );
+  } finally {
+    if (previousExplicit === undefined) {
+      delete env.PAYMENT_RESULT_TOKEN_SECRET;
+    } else {
+      env.PAYMENT_RESULT_TOKEN_SECRET = previousExplicit;
+    }
+
+    if (previousAuth === undefined) {
+      delete env.AUTH_SESSION_SECRET;
+    } else {
+      env.AUTH_SESSION_SECRET = previousAuth;
+    }
+
+    if (previousNodeEnv === undefined) {
+      delete env.NODE_ENV;
+    } else {
+      env.NODE_ENV = previousNodeEnv;
+    }
+  }
 });

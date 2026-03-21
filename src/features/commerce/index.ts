@@ -1,7 +1,7 @@
-export { default as CartPageClient } from "./components/CartPageClient";
-export { default as CheckoutPageClient } from "./components/CheckoutPageClient";
-export { default as CheckoutResultClient } from "./components/CheckoutResultClient";
-export { default as WishlistPageClient } from "./components/WishlistPageClient";
+export { default as CartPageContent } from "./components/CartPageContent";
+export { default as CheckoutPageContent } from "./components/CheckoutPageContent";
+export { default as CheckoutResultView } from "./components/CheckoutResultView";
+export { default as WishlistPageContent } from "./components/WishlistPageContent";
 export { default as WishlistPageLoadingSkeleton } from "./components/WishlistPageLoadingSkeleton";
 
 export * from "./actions/auth";

@@ -15,12 +15,13 @@ import {
   parseOrThrow,
 } from "@/lib/validations/admin-actions";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
-import { requireAuthenticatedAdminUser } from "@/lib/server/admin-auth";
+import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 
 const campaignsPath = "/dashboard/campanii";
 const homepagePath = "/";
 const mutationGuard = createAdminMutationGuard({
   scope: "admin-hero-campaigns",
+  authorize: assertAuthenticatedAdminUser,
   maxPayloadBytes: 512 * 1024,
   perClientMax: 25,
   globalMax: 120,
@@ -48,7 +49,6 @@ export const saveHeroCampaignAction = async (payload: {
   sortOrder: number;
   isEnabled: boolean;
 }) => {
-  await requireAuthenticatedAdminUser();
   const input = parseOrThrow(heroCampaignSaveSchema, payload);
   const action = input.id ? "updateHeroCampaign" : "createHeroCampaign";
 
@@ -72,7 +72,7 @@ export const saveHeroCampaignAction = async (payload: {
             isEnabled: input.isEnabled,
           });
         } else {
-          const adminUser = await requireAuthenticatedAdminUser();
+          const adminUser = await assertAuthenticatedAdminUser();
           await createHeroCampaign({
             name: input.name,
             href: input.href,
@@ -104,7 +104,6 @@ export const toggleHeroCampaignAction = async (payload: {
   id: string;
   isEnabled: boolean;
 }) => {
-  await requireAuthenticatedAdminUser();
   const input = parseOrThrow(heroCampaignToggleSchema, payload);
   return mutationGuard.runIdempotent(
     {
@@ -129,7 +128,6 @@ export const toggleHeroCampaignAction = async (payload: {
 };
 
 export const deleteHeroCampaignAction = async (rawId: string) => {
-  await requireAuthenticatedAdminUser();
   const id = parseOrThrow(idActionSchema, rawId);
   return mutationGuard.runIdempotent(
     {

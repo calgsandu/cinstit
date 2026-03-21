@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { isLucideCategoryIconValue } from "@/lib/icons/category-icons";
+import {
+  getApprovedImageUrlValidationMessage,
+  isApprovedImageUrl,
+} from "@/lib/security/media-sources";
 export { parseOrThrow } from "@/lib/utils/normalizers";
 
 const slugSchema = z
@@ -45,13 +49,18 @@ const optionalUrlSchema = z
   .trim()
   .max(2048, "URL-ul este prea lung.")
   .optional()
-  .transform((value) => (value && value.length > 0 ? value : undefined));
+  .transform((value) => (value && value.length > 0 ? value : undefined))
+  .refine(
+    (value) => !value || isApprovedImageUrl(value),
+    getApprovedImageUrlValidationMessage(),
+  );
 
 const imageUrlSchema = z
   .string()
   .trim()
   .url("URL-ul imaginii este invalid.")
   .max(2048, "URL-ul imaginii este prea lung.")
+  .refine(isApprovedImageUrl, getApprovedImageUrlValidationMessage())
   .optional()
   .transform((value) => (value && value.length > 0 ? value : undefined));
 

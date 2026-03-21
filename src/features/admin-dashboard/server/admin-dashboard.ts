@@ -51,6 +51,7 @@ type TopProductRow = {
 
 const DAY_LABELS_RO = ["Dum", "Lun", "Mar", "Mie", "Joi", "Vin", "Sam"] as const;
 const PIE_COLORS = ["#feba17", "#e88c30", "#d23f3a", "#4e1f00", "#74512d"] as const;
+const NON_REVENUE_ORDER_STATUSES = ["anulata", "in_retur"] as const;
 
 const toNumber = (value: string | number | null | undefined) => {
   if (typeof value === "number") return value;
@@ -106,10 +107,11 @@ const getAdminDashboardDataUncached = async (): Promise<AdminDashboardData> => {
         from comenzi
         where created_at >= $1::timestamptz
           and total is not null
+          and status <> all($2::status_comanda[])
         group by 1
         order by 1 asc
       `,
-      [toIso(sevenDayStart)],
+      [toIso(sevenDayStart), NON_REVENUE_ORDER_STATUSES],
     ),
     pool.query<NumberRow>(
       `
@@ -117,8 +119,9 @@ const getAdminDashboardDataUncached = async (): Promise<AdminDashboardData> => {
         from comenzi
         where created_at >= $1::timestamptz
           and total is not null
+          and status <> all($2::status_comanda[])
       `,
-      [toIso(sevenDayStart)],
+      [toIso(sevenDayStart), NON_REVENUE_ORDER_STATUSES],
     ),
     pool.query<NumberRow>(
       `
@@ -127,8 +130,9 @@ const getAdminDashboardDataUncached = async (): Promise<AdminDashboardData> => {
         where created_at >= $1::timestamptz
           and created_at < $2::timestamptz
           and total is not null
+          and status <> all($3::status_comanda[])
       `,
-      [toIso(prevSevenDayStart), toIso(sevenDayStart)],
+      [toIso(prevSevenDayStart), toIso(sevenDayStart), NON_REVENUE_ORDER_STATUSES],
     ),
     pool.query<NumberRow>(
       `
@@ -228,11 +232,12 @@ const getAdminDashboardDataUncached = async (): Promise<AdminDashboardData> => {
         left join variante_produse vp on vp.id = ic.varianta_produs_id
         left join produse p on p.id = vp.produs_id
         where c.created_at >= $1::timestamptz
+          and c.status <> all($2::status_comanda[])
         group by p.nume, vp.nume
         order by sum(ic.cantitate) desc
         limit 5
       `,
-      [toIso(thirtyDaysAgo)],
+      [toIso(thirtyDaysAgo), NON_REVENUE_ORDER_STATUSES],
     ),
   ]);
 

@@ -134,6 +134,12 @@ export default function QuickOrderDialog({
           consent,
         });
 
+        if (!result.ok) {
+          setError(result.message);
+          setIdempotencyKey(globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-instant`);
+          return;
+        }
+
         window.location.assign(result.redirectUrl);
       } catch (submissionError) {
         setError(

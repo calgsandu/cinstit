@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import {
   deleteAccountAddress,
@@ -8,6 +9,13 @@ import {
   setDefaultAccountAddress,
   updateAccountProfile,
 } from "@/features/account/server/account";
+
+const accountMutationGuard = createPublicMutationGuard({
+  scope: "account-actions",
+  maxPayloadBytes: 16 * 1024,
+  perClientMax: 20,
+  globalMax: 200,
+});
 
 const ensureAuthenticatedUserId = async () => {
   const userId = await getAuthenticatedUserId();
@@ -22,16 +30,51 @@ const revalidateAccountPath = () => {
   revalidatePath("/account");
 };
 
+const toSafeAccountMessage = (error: unknown, fallback: string) => {
+  if (!(error instanceof Error)) {
+    return fallback;
+  }
+
+  const message = error.message.trim();
+  if (!message) {
+    return fallback;
+  }
+
+  if (message === "Trebuie sa fii autentificat.") {
+    return message;
+  }
+
+  if (message.startsWith("Failed query:")) {
+    console.error({
+      scope: "account-actions",
+      event: "database_error",
+      message,
+    });
+    return fallback;
+  }
+
+  return message;
+};
+
 export const updateAccountProfileAction = async (payload: { name: string }) => {
   try {
-    const userId = await ensureAuthenticatedUserId();
-    await updateAccountProfile(userId, payload);
+    await accountMutationGuard.run(
+      {
+        action: "updateAccountProfileAction",
+        payload,
+        rateLimitKey: "profile",
+      },
+      async () => {
+        const userId = await ensureAuthenticatedUserId();
+        await updateAccountProfile(userId, payload);
+      },
+    );
     revalidateAccountPath();
     return { success: true, message: "Profilul a fost actualizat." };
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Nu am putut actualiza profilul.",
+      message: toSafeAccountMessage(error, "Nu am putut actualiza profilul."),
     };
   }
 };
@@ -49,45 +92,69 @@ export const saveAccountAddressAction = async (payload: {
   esteDefault?: boolean;
 }) => {
   try {
-    const userId = await ensureAuthenticatedUserId();
-    await saveAccountAddress(userId, payload);
+    await accountMutationGuard.run(
+      {
+        action: "saveAccountAddressAction",
+        payload,
+        rateLimitKey: "address-save",
+      },
+      async () => {
+        const userId = await ensureAuthenticatedUserId();
+        await saveAccountAddress(userId, payload);
+      },
+    );
     revalidateAccountPath();
     return { success: true, message: "Adresa a fost salvata." };
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Nu am putut salva adresa.",
+      message: toSafeAccountMessage(error, "Nu am putut salva adresa."),
     };
   }
 };
 
 export const deleteAccountAddressAction = async (payload: { addressId: number }) => {
   try {
-    const userId = await ensureAuthenticatedUserId();
-    await deleteAccountAddress(userId, payload);
+    await accountMutationGuard.run(
+      {
+        action: "deleteAccountAddressAction",
+        payload,
+        rateLimitKey: "address-delete",
+      },
+      async () => {
+        const userId = await ensureAuthenticatedUserId();
+        await deleteAccountAddress(userId, payload);
+      },
+    );
     revalidateAccountPath();
     return { success: true, message: "Adresa a fost stearsa." };
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Nu am putut sterge adresa.",
+      message: toSafeAccountMessage(error, "Nu am putut sterge adresa."),
     };
   }
 };
 
 export const setDefaultAccountAddressAction = async (payload: { addressId: number }) => {
   try {
-    const userId = await ensureAuthenticatedUserId();
-    await setDefaultAccountAddress(userId, payload);
+    await accountMutationGuard.run(
+      {
+        action: "setDefaultAccountAddressAction",
+        payload,
+        rateLimitKey: "address-default",
+      },
+      async () => {
+        const userId = await ensureAuthenticatedUserId();
+        await setDefaultAccountAddress(userId, payload);
+      },
+    );
     revalidateAccountPath();
     return { success: true, message: "Adresa implicita a fost actualizata." };
   } catch (error) {
     return {
       success: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Nu am putut actualiza adresa implicita.",
+      message: toSafeAccountMessage(error, "Nu am putut actualiza adresa implicita."),
     };
   }
 };

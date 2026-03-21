@@ -9,11 +9,12 @@ import {
 } from "@/lib/payments/maib-operations";
 import { getAdminPaymentOperationsData } from "@/features/admin-payments/server/admin-payment-operations";
 import { runPendingPaymentsReconciliation } from "@/features/commerce/server";
-import { requireAuthenticatedAdminUser } from "@/lib/server/admin-auth";
+import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 
 const paymentsOpsPath = "/dashboard/plati";
 const mutationGuard = createAdminMutationGuard({
   scope: "admin-payments-ops",
+  authorize: assertAuthenticatedAdminUser,
   maxPayloadBytes: 64 * 1024,
   perClientMax: 10,
   globalMax: 40,
@@ -26,8 +27,6 @@ const revalidatePaymentOps = () => {
 };
 
 export const runMaibReconciliationAction = async () => {
-  await requireAuthenticatedAdminUser();
-
   return mutationGuard.runIdempotent(
     {
       action: "runMaibReconciliationAction",
@@ -47,8 +46,6 @@ export const runMaibReconciliationAction = async () => {
 };
 
 export const runMaibOpsCheckAction = async (notify = false) => {
-  await requireAuthenticatedAdminUser();
-
   return mutationGuard.runIdempotent(
     {
       action: "runMaibOpsCheckAction",

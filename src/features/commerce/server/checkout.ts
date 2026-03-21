@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
@@ -126,6 +126,14 @@ const RETENTION_REDACTED_EVENT_PAYLOAD = JSON.stringify({
 const MAIB_MAX_ITEMS = 50;
 const MAIB_MAX_ITEM_NAME_LENGTH = 128;
 const MAIB_MAX_EMAIL_LENGTH = 40;
+const checkoutCustomerEmailSchema = z
+  .string()
+  .trim()
+  .email("Adresa de email nu este valida.")
+  .max(
+    MAIB_MAX_EMAIL_LENGTH,
+    `Adresa de email trebuie sa aiba cel mult ${MAIB_MAX_EMAIL_LENGTH} caractere.`,
+  );
 
 const checkoutInputSchema = z
   .object({
@@ -133,7 +141,15 @@ const checkoutInputSchema = z
     paymentMethod: z.enum(["card", "cash_on_delivery"]).default("card"),
     addressMode: z.enum(["saved", "manual"]).default("manual"),
     savedAddressId: z.number().int().positive().optional(),
-    email: z.string().trim().optional().default(""),
+    email: z
+      .string()
+      .trim()
+      .max(
+        MAIB_MAX_EMAIL_LENGTH,
+        `Adresa de email trebuie sa aiba cel mult ${MAIB_MAX_EMAIL_LENGTH} caractere.`,
+      )
+      .optional()
+      .default(""),
     phone: z.string().trim().min(5, "Telefonul este obligatoriu.").max(20),
     clientName: z
       .string()
@@ -152,6 +168,14 @@ const checkoutInputSchema = z
     }),
   })
   .superRefine((value, ctx) => {
+    if (value.email && !checkoutCustomerEmailSchema.safeParse(value.email).success) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["email"],
+        message: "Adresa de email nu este valida.",
+      });
+    }
+
     if (value.addressMode === "saved" && !value.savedAddressId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -251,13 +275,22 @@ const sanitizeStoredMaibPayUrl = (value?: string | null) => {
   return isAllowedMaibPayUrl({ payUrl: normalized }) ? normalized : null;
 };
 
-const normalizeEmailForMaib = (value?: string | null) => {
-  const normalized = normalizeNullable(value);
-  if (!normalized || normalized.length > MAIB_MAX_EMAIL_LENGTH) {
-    return null;
+const resolveCheckoutCustomerEmail = (
+  guestEmail?: string | null,
+  authEmail?: string | null,
+) => {
+  const candidate = normalizeNullable(guestEmail) ?? normalizeNullable(authEmail);
+
+  if (!candidate) {
+    throw new Error("Emailul este obligatoriu pentru checkout.");
   }
 
-  return normalized;
+  const parsed = checkoutCustomerEmailSchema.safeParse(candidate);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message || "Adresa de email nu este valida.");
+  }
+
+  return parsed.data;
 };
 
 const toMaibItemName = (name: string, variantId: number) => {
@@ -990,6 +1023,7 @@ const markPaymentAsCancelledTx = async (tx: DbTransaction, args: {
   orderId: number;
   orderPublicId: string;
   checkoutOwnerId: string | null;
+  restoreCart?: boolean;
   nextStatus: "esuat" | "expirata";
   gatewayStatus: string;
   gatewayStatusCode?: string | null;
@@ -1025,7 +1059,7 @@ const markPaymentAsCancelledTx = async (tx: DbTransaction, args: {
   if (!failedPaymentStatuses.includes(currentStatus)) {
     await releaseReservedStockTx(tx, args.orderId, args.orderPublicId, orderItems);
 
-    if (args.checkoutOwnerId) {
+    if (args.restoreCart !== false && args.checkoutOwnerId) {
       await restoreCartFromOrderTx(tx, args.checkoutOwnerId, orderItems);
     }
   }
@@ -1047,6 +1081,117 @@ const markPaymentAsCancelledTx = async (tx: DbTransaction, args: {
       lastSyncedAt: args.source === "sync" ? sql`now()` : plati.lastSyncedAt,
     })
     .where(eq(plati.id, args.paymentId));
+};
+
+type PendingCreatedPayment = {
+  orderId: number;
+  orderPublicId: string;
+  paymentId: number;
+  clientIp: string;
+  amount: number;
+  customerEmail: string;
+  checkoutItems: CheckoutCartItem[];
+  callbackUrl: string;
+  okUrl: string;
+  failUrl: string;
+  clientName: string;
+  phone: string;
+  checkoutOwnerId: string;
+  clearCartOnSuccess: boolean;
+  restoreCartOnFailure: boolean;
+};
+
+const cancelFailedPaymentInitialization = async (
+  created: PendingCreatedPayment,
+  error: unknown,
+) => {
+  await db.transaction(async (tx) => {
+    await markPaymentAsCancelledTx(tx, {
+      paymentId: created.paymentId,
+      orderId: created.orderId,
+      orderPublicId: created.orderPublicId,
+      checkoutOwnerId: created.restoreCartOnFailure ? created.checkoutOwnerId : null,
+      restoreCart: created.restoreCartOnFailure,
+      nextStatus: "esuat",
+      gatewayStatus: "FAILED",
+      gatewayStatusCode: error instanceof MaibApiError ? error.maibErrorCode ?? null : null,
+      gatewayStatusMessage:
+        error instanceof Error
+          ? error.message
+          : "Inițierea plății nu a putut fi confirmată.",
+      source: "local",
+    });
+
+    await tx
+      .update(plati)
+      .set({
+        status: "esuat",
+        gatewayStatus: "FAILED",
+        gatewayStatusCode: error instanceof MaibApiError ? error.maibErrorCode ?? null : null,
+        gatewayStatusMessage:
+          error instanceof Error
+            ? error.message
+            : "Inițierea plății nu a putut fi confirmată.",
+        raspunsRaw: serializeMaibPayloadForStorage(
+          error instanceof MaibApiError
+            ? error.details ?? { message: error.message }
+            : { message: String(error) },
+        ),
+        processedAt: sql`now()`,
+      })
+      .where(eq(plati.id, created.paymentId));
+  });
+};
+
+const initiateCheckoutPayment = async (created: PendingCreatedPayment) => {
+  try {
+    const paymentInit = await createMaibDirectPayment({
+      clientIp: created.clientIp,
+      amount: created.amount,
+      currency: "MDL",
+      language: "ro",
+      description: `Comanda ${created.orderPublicId}`,
+      clientName: created.clientName,
+      email: created.customerEmail,
+      phone: created.phone,
+      orderId: created.orderPublicId,
+      delivery: 0,
+      items: buildMaibCheckoutItems(created.checkoutItems),
+      callbackUrl: created.callbackUrl,
+      okUrl: created.okUrl,
+      failUrl: created.failUrl,
+    });
+    assertAllowedMaibPayUrl(paymentInit.payUrl);
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(plati)
+        .set({
+          providerPayId: paymentInit.payId,
+          providerOrderId: paymentInit.orderId ?? created.orderPublicId,
+          status: "in_asteptare",
+          payUrl: paymentInit.payUrl,
+          raspunsRaw: serializeMaibPayloadForStorage(paymentInit),
+        })
+        .where(eq(plati.id, created.paymentId));
+
+      if (created.clearCartOnSuccess) {
+        await clearCartTx(tx, created.checkoutOwnerId);
+      }
+    });
+
+    return {
+      mode: "redirect" as const,
+      redirectUrl: paymentInit.payUrl,
+      payUrl: paymentInit.payUrl,
+      paymentId: created.paymentId,
+      orderPublicId: created.orderPublicId,
+      reused: false,
+    };
+  } catch (error) {
+    await cancelFailedPaymentInitialization(created, error);
+    throw error;
+  }
 };
 
 type ProcessGatewayUpdateInput = {
@@ -2326,12 +2471,20 @@ const switchPaymentToCashOnDeliveryTx = async (args: {
     .where(eq(plati.id, args.paymentId));
 };
 
-const createCheckoutAttempt = async (args: {
+type ExistingCheckoutAttemptResolution = {
+  mode: "redirect";
+  redirectUrl: string;
+  payUrl?: string | null;
+  paymentId: number;
+  orderPublicId: string | null;
+  reused: boolean;
+  notifyCashOnDelivery?: boolean;
+};
+
+const resolveExistingCheckoutAttempt = async (args: {
   checkoutOwnerId: string;
-  authUserId: string | null;
-  input: z.infer<typeof checkoutInputSchema>;
-  clientIp: string;
-}) => {
+  input: Pick<z.infer<typeof checkoutInputSchema>, "idempotencyKey" | "paymentMethod">;
+}): Promise<ExistingCheckoutAttemptResolution | null> => {
   const existingByIdempotency = await db
     .select({
       paymentId: plati.id,
@@ -2374,7 +2527,7 @@ const createCheckoutAttempt = async (args: {
     }
 
     if (
-      existingPayment?.method === "cash_on_delivery" &&
+      existingPayment.method === "cash_on_delivery" &&
       existingPayment.orderPublicId
     ) {
       return {
@@ -2415,10 +2568,180 @@ const createCheckoutAttempt = async (args: {
       reused: true,
     };
   }
+
   if (args.input.paymentMethod === "card" && activePayment) {
     throw new Error(
       "Plata anterioară este încă în reconciliere cu MAIB. Verifică pagina de rezultat înainte să pornești o comandă nouă.",
     );
+  }
+
+  return null;
+};
+
+const resolveLockedExistingCheckoutAttemptTx = async (args: {
+  tx: DbTransaction;
+  checkoutOwnerId: string;
+  input: Pick<z.infer<typeof checkoutInputSchema>, "idempotencyKey" | "paymentMethod">;
+  appBaseUrl: string;
+  clearCartOnCashOnDeliverySwitch?: boolean;
+}): Promise<ExistingCheckoutAttemptResolution | null> => {
+  const [lockedExistingPayment] = await args.tx
+    .select({
+      paymentId: plati.id,
+      orderId: comenzi.id,
+      orderPublicId: comenzi.publicId,
+      provider: plati.provider,
+      method: plati.metoda,
+      payUrl: plati.payUrl,
+      status: plati.status,
+      expiresAt: plati.expiresAt,
+      paymentCreatedAt: plati.createdAt,
+    })
+    .from(plati)
+    .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
+    .where(eq(plati.idempotencyKey, args.input.idempotencyKey))
+    .limit(1);
+
+  const lockedExistingPayUrl = sanitizeStoredMaibPayUrl(lockedExistingPayment?.payUrl);
+  if (
+    args.input.paymentMethod === "card" &&
+    lockedExistingPayUrl &&
+    !isExpired(lockedExistingPayment?.expiresAt)
+  ) {
+    return {
+      mode: "redirect" as const,
+      redirectUrl: lockedExistingPayUrl,
+      payUrl: lockedExistingPayUrl,
+      paymentId: lockedExistingPayment.paymentId,
+      orderPublicId: lockedExistingPayment.orderPublicId,
+      reused: true,
+    };
+  }
+
+  if (
+    lockedExistingPayment?.method === "cash_on_delivery" &&
+    lockedExistingPayment.orderPublicId
+  ) {
+    return {
+      mode: "redirect" as const,
+      redirectUrl: buildCheckoutResultUrl({
+        appBaseUrl: args.appBaseUrl,
+        orderPublicId: lockedExistingPayment.orderPublicId,
+        paymentId: lockedExistingPayment.paymentId,
+        paymentCreatedAt: lockedExistingPayment.paymentCreatedAt,
+        state: "pending",
+      }),
+      paymentId: lockedExistingPayment.paymentId,
+      orderPublicId: lockedExistingPayment.orderPublicId,
+      reused: true,
+      notifyCashOnDelivery: true,
+    };
+  }
+
+  if (
+    args.input.paymentMethod === "cash_on_delivery" &&
+    lockedExistingPayment?.orderPublicId
+  ) {
+    await switchPaymentToCashOnDeliveryTx({
+      tx: args.tx,
+      paymentId: lockedExistingPayment.paymentId,
+    });
+    if (args.clearCartOnCashOnDeliverySwitch) {
+      await clearCartTx(args.tx, args.checkoutOwnerId);
+    }
+    return {
+      mode: "redirect" as const,
+      redirectUrl: buildCheckoutResultUrl({
+        appBaseUrl: args.appBaseUrl,
+        orderPublicId: lockedExistingPayment.orderPublicId,
+        paymentId: lockedExistingPayment.paymentId,
+        paymentCreatedAt: lockedExistingPayment.paymentCreatedAt,
+        state: "pending",
+      }),
+      paymentId: lockedExistingPayment.paymentId,
+      orderPublicId: lockedExistingPayment.orderPublicId,
+      reused: true,
+      notifyCashOnDelivery: true,
+    };
+  }
+
+  if (lockedExistingPayment) {
+    throw new Error(
+      "Cererea curentă de checkout a fost deja procesată. Reîncarcă pagina pentru o încercare nouă.",
+    );
+  }
+
+  const lockedActivePayment = await loadActivePaymentSummaryTx(
+    args.tx,
+    args.checkoutOwnerId,
+  );
+  if (
+    args.input.paymentMethod === "card" &&
+    lockedActivePayment?.payUrl &&
+    !isExpired(lockedActivePayment.expiresAt)
+  ) {
+    return {
+      mode: "redirect" as const,
+      redirectUrl: lockedActivePayment.payUrl,
+      payUrl: lockedActivePayment.payUrl,
+      paymentId: lockedActivePayment.paymentId,
+      orderPublicId: lockedActivePayment.orderPublicId,
+      reused: true,
+    };
+  }
+
+  if (
+    args.input.paymentMethod === "cash_on_delivery" &&
+    lockedActivePayment?.orderPublicId
+  ) {
+    await switchPaymentToCashOnDeliveryTx({
+      tx: args.tx,
+      paymentId: lockedActivePayment.paymentId,
+    });
+    if (args.clearCartOnCashOnDeliverySwitch) {
+      await clearCartTx(args.tx, args.checkoutOwnerId);
+    }
+    return {
+      mode: "redirect" as const,
+      redirectUrl: buildCheckoutResultUrl({
+        appBaseUrl: args.appBaseUrl,
+        orderPublicId: lockedActivePayment.orderPublicId,
+        paymentId: lockedActivePayment.paymentId,
+        paymentCreatedAt: lockedActivePayment.createdAt,
+        state: "pending",
+      }),
+      paymentId: lockedActivePayment.paymentId,
+      orderPublicId: lockedActivePayment.orderPublicId,
+      reused: true,
+      notifyCashOnDelivery: true,
+    };
+  }
+
+  if (lockedActivePayment) {
+    throw new Error(
+      "Plata anterioară este încă în reconciliere cu MAIB. Verifică pagina de rezultat înainte să pornești o comandă nouă.",
+    );
+  }
+
+  return null;
+};
+
+const createCheckoutAttempt = async (args: {
+  checkoutOwnerId: string;
+  authUserId: string | null;
+  input: z.infer<typeof checkoutInputSchema>;
+  clientIp: string;
+}) => {
+  const reusableAttempt = await resolveExistingCheckoutAttempt({
+    checkoutOwnerId: args.checkoutOwnerId,
+    input: args.input,
+  });
+  if (reusableAttempt) {
+    if (reusableAttempt.notifyCashOnDelivery) {
+      await sendCashOnDeliveryNotificationsIfNeeded(reusableAttempt.paymentId);
+    }
+
+    return reusableAttempt;
   }
 
   const cartSnapshot = await getCartSnapshot(args.checkoutOwnerId);
@@ -2432,11 +2755,10 @@ const createCheckoutAttempt = async (args: {
   }
 
   const authUser = args.authUserId ? await getNeonUserById(args.authUserId) : null;
-  const normalizedGuestEmail = normalizeNullable(args.input.email);
-  const customerEmail = normalizedGuestEmail || authUser?.email?.trim() || null;
-  if (!customerEmail) {
-    throw new Error("Emailul este obligatoriu pentru checkout.");
-  }
+  const customerEmail = resolveCheckoutCustomerEmail(
+    args.input.email,
+    authUser?.email ?? null,
+  );
 
   const appBaseUrl = await resolveAppBaseUrl();
   const callbackUrl = `${appBaseUrl}/api/payments/maib/callback`;
@@ -2450,129 +2772,15 @@ const createCheckoutAttempt = async (args: {
       sql`select pg_advisory_xact_lock(hashtext(${args.checkoutOwnerId}))`,
     );
 
-    const [lockedExistingPayment] = await tx
-      .select({
-        paymentId: plati.id,
-        orderId: comenzi.id,
-        orderPublicId: comenzi.publicId,
-        provider: plati.provider,
-        method: plati.metoda,
-        payUrl: plati.payUrl,
-        status: plati.status,
-        expiresAt: plati.expiresAt,
-        paymentCreatedAt: plati.createdAt,
-      })
-      .from(plati)
-      .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
-      .where(eq(plati.idempotencyKey, args.input.idempotencyKey))
-      .limit(1);
-
-    const lockedExistingPayUrl = sanitizeStoredMaibPayUrl(lockedExistingPayment?.payUrl);
-    if (
-      args.input.paymentMethod === "card" &&
-      lockedExistingPayUrl &&
-      !isExpired(lockedExistingPayment?.expiresAt)
-    ) {
-      return {
-        mode: "redirect" as const,
-        redirectUrl: lockedExistingPayUrl,
-        payUrl: lockedExistingPayUrl,
-        paymentId: lockedExistingPayment.paymentId,
-        orderPublicId: lockedExistingPayment.orderPublicId,
-      };
-    }
-
-    if (
-      lockedExistingPayment?.method === "cash_on_delivery" &&
-      lockedExistingPayment.orderPublicId
-    ) {
-      return {
-        mode: "redirect" as const,
-        redirectUrl: buildCheckoutResultUrl({
-          appBaseUrl,
-          orderPublicId: lockedExistingPayment.orderPublicId,
-          paymentId: lockedExistingPayment.paymentId,
-          paymentCreatedAt: lockedExistingPayment.paymentCreatedAt,
-          state: "pending",
-        }),
-        paymentId: lockedExistingPayment.paymentId,
-        orderPublicId: lockedExistingPayment.orderPublicId,
-        notifyCashOnDelivery: true,
-      };
-    }
-
-    if (
-      args.input.paymentMethod === "cash_on_delivery" &&
-      lockedExistingPayment?.orderPublicId
-    ) {
-      await switchPaymentToCashOnDeliveryTx({
-        tx,
-        paymentId: lockedExistingPayment.paymentId,
-      });
-      await clearCartTx(tx, args.checkoutOwnerId);
-      return {
-        mode: "redirect" as const,
-        redirectUrl: buildCheckoutResultUrl({
-          appBaseUrl,
-          orderPublicId: lockedExistingPayment.orderPublicId,
-          paymentId: lockedExistingPayment.paymentId,
-          paymentCreatedAt: lockedExistingPayment.paymentCreatedAt,
-          state: "pending",
-        }),
-        paymentId: lockedExistingPayment.paymentId,
-        orderPublicId: lockedExistingPayment.orderPublicId,
-      };
-    }
-
-    if (lockedExistingPayment) {
-      throw new Error(
-        "Cererea curentă de checkout a fost deja procesată. Reîncarcă pagina pentru o încercare nouă.",
-      );
-    }
-
-    const lockedActivePayment = await loadActivePaymentSummaryTx(tx, args.checkoutOwnerId);
-    if (
-      args.input.paymentMethod === "card" &&
-      lockedActivePayment?.payUrl &&
-      !isExpired(lockedActivePayment.expiresAt)
-    ) {
-      return {
-        mode: "redirect" as const,
-        redirectUrl: lockedActivePayment.payUrl,
-        payUrl: lockedActivePayment.payUrl,
-        paymentId: lockedActivePayment.paymentId,
-        orderPublicId: lockedActivePayment.orderPublicId,
-      };
-    }
-
-    if (
-      args.input.paymentMethod === "cash_on_delivery" &&
-      lockedActivePayment?.orderPublicId
-    ) {
-      await switchPaymentToCashOnDeliveryTx({
-        tx,
-        paymentId: lockedActivePayment.paymentId,
-      });
-      await clearCartTx(tx, args.checkoutOwnerId);
-      return {
-        mode: "redirect" as const,
-        redirectUrl: buildCheckoutResultUrl({
-          appBaseUrl,
-          orderPublicId: lockedActivePayment.orderPublicId,
-          paymentId: lockedActivePayment.paymentId,
-          paymentCreatedAt: lockedActivePayment.createdAt,
-          state: "pending",
-        }),
-        paymentId: lockedActivePayment.paymentId,
-        orderPublicId: lockedActivePayment.orderPublicId,
-        notifyCashOnDelivery: true,
-      };
-    }
-
-    if (lockedActivePayment) {
-      throw new Error(
-        "Plata anterioară este încă în reconciliere cu MAIB. Verifică pagina de rezultat înainte să pornești o comandă nouă.",
-      );
+    const lockedReusableAttempt = await resolveLockedExistingCheckoutAttemptTx({
+      tx,
+      checkoutOwnerId: args.checkoutOwnerId,
+      input: args.input,
+      appBaseUrl,
+      clearCartOnCashOnDeliverySwitch: true,
+    });
+    if (lockedReusableAttempt) {
+      return lockedReusableAttempt;
     }
 
     const checkoutItems = await loadCartItemsForCheckoutTx(tx, args.checkoutOwnerId);
@@ -2703,12 +2911,18 @@ const createCheckoutAttempt = async (args: {
       orderId: order.id,
       orderPublicId: order.publicId ?? orderPublicId,
       paymentId: payment.id,
+      clientIp: args.clientIp,
       amount: total,
       customerEmail,
       checkoutItems,
       callbackUrl,
       okUrl: resultUrl,
       failUrl,
+      clientName: args.input.clientName,
+      phone: args.input.phone,
+      checkoutOwnerId: args.checkoutOwnerId,
+      clearCartOnSuccess: true,
+      restoreCartOnFailure: true,
     };
   });
 
@@ -2720,107 +2934,14 @@ const createCheckoutAttempt = async (args: {
     return {
       mode: "redirect" as const,
       redirectUrl: created.redirectUrl,
-      payUrl: created.payUrl,
+      payUrl: "payUrl" in created ? created.payUrl : undefined,
       paymentId: created.paymentId,
       orderPublicId: created.orderPublicId,
-      reused: true,
+      reused: "reused" in created ? created.reused : false,
     };
   }
 
-  try {
-    const paymentInit = await createMaibDirectPayment({
-      clientIp: args.clientIp,
-      amount: created.amount,
-      currency: "MDL",
-      language: "ro",
-      description: `Comanda ${created.orderPublicId}`,
-      clientName: args.input.clientName,
-      email: normalizeEmailForMaib(created.customerEmail),
-      phone: args.input.phone,
-      orderId: created.orderPublicId,
-      delivery: 0,
-      items: buildMaibCheckoutItems(created.checkoutItems),
-      callbackUrl: created.callbackUrl,
-      okUrl: created.okUrl,
-      failUrl: created.failUrl,
-    });
-    assertAllowedMaibPayUrl(paymentInit.payUrl);
-
-    await db
-      .transaction(async (tx) => {
-        await tx
-          .update(plati)
-          .set({
-            providerPayId: paymentInit.payId,
-            providerOrderId: paymentInit.orderId ?? created.orderPublicId,
-            status: "in_asteptare",
-            payUrl: paymentInit.payUrl,
-            raspunsRaw: serializeMaibPayloadForStorage(paymentInit),
-          })
-          .where(eq(plati.id, created.paymentId));
-
-        await clearCartTx(tx, args.checkoutOwnerId);
-      });
-
-    return {
-      mode: "redirect" as const,
-      redirectUrl: paymentInit.payUrl,
-      payUrl: paymentInit.payUrl,
-      paymentId: created.paymentId,
-      orderPublicId: created.orderPublicId,
-      reused: false,
-    };
-  } catch (error) {
-    if (error instanceof MaibApiError && error.safeToReleaseReservation) {
-      await db.transaction(async (tx) => {
-        await markPaymentAsCancelledTx(tx, {
-          paymentId: created.paymentId,
-          orderId: created.orderId,
-          orderPublicId: created.orderPublicId,
-          checkoutOwnerId: args.checkoutOwnerId,
-          nextStatus: "esuat",
-          gatewayStatus: "FAILED",
-          gatewayStatusCode: error.maibErrorCode ?? null,
-          gatewayStatusMessage: error.message,
-          source: "local",
-        });
-
-        await tx
-          .update(plati)
-          .set({
-            status: "esuat",
-            gatewayStatus: "FAILED",
-            gatewayStatusCode: error.maibErrorCode ?? null,
-            gatewayStatusMessage: error.message,
-            raspunsRaw: serializeMaibPayloadForStorage(
-              error.details ?? { message: error.message },
-            ),
-            processedAt: sql`now()`,
-          })
-          .where(eq(plati.id, created.paymentId));
-      });
-
-    } else {
-      await db
-        .update(plati)
-        .set({
-          status: "suspecta",
-          gatewayStatus: "PENDING",
-          gatewayStatusMessage:
-            error instanceof Error
-              ? error.message
-              : "Inițierea plății nu a putut fi confirmată.",
-          raspunsRaw: serializeMaibPayloadForStorage(
-            error instanceof MaibApiError
-              ? error.details ?? { message: error.message }
-              : { message: String(error) },
-          ),
-        })
-        .where(eq(plati.id, created.paymentId));
-    }
-
-    throw error;
-  }
+  return initiateCheckoutPayment(created);
 };
 
 export const getCheckoutPageData = async (
@@ -2908,12 +3029,23 @@ export const startQuickCheckoutPayment = async (args: {
     throw new Error("Nu am putut determina un IPv4 valid pentru checkout.");
   }
 
-  const authUser = args.authUserId ? await getNeonUserById(args.authUserId) : null;
-  const normalizedGuestEmail = normalizeNullable(input.email);
-  const customerEmail = normalizedGuestEmail || authUser?.email?.trim() || null;
-  if (!customerEmail) {
-    throw new Error("Emailul este obligatoriu pentru checkout.");
+  const reusableAttempt = await resolveExistingCheckoutAttempt({
+    checkoutOwnerId: args.checkoutOwnerId,
+    input,
+  });
+  if (reusableAttempt) {
+    if (reusableAttempt.notifyCashOnDelivery) {
+      await sendCashOnDeliveryNotificationsIfNeeded(reusableAttempt.paymentId);
+    }
+
+    return reusableAttempt;
   }
+
+  const authUser = args.authUserId ? await getNeonUserById(args.authUserId) : null;
+  const customerEmail = resolveCheckoutCustomerEmail(
+    input.email,
+    authUser?.email ?? null,
+  );
 
   const appBaseUrl = await resolveAppBaseUrl();
   const callbackUrl = `${appBaseUrl}/api/payments/maib/callback`;
@@ -2924,6 +3056,17 @@ export const startQuickCheckoutPayment = async (args: {
 
   const created = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${args.checkoutOwnerId}))`);
+
+    const lockedReusableAttempt = await resolveLockedExistingCheckoutAttemptTx({
+      tx,
+      checkoutOwnerId: args.checkoutOwnerId,
+      input,
+      appBaseUrl,
+      clearCartOnCashOnDeliverySwitch: false,
+    });
+    if (lockedReusableAttempt) {
+      return lockedReusableAttempt;
+    }
 
     const item = await loadQuickCheckoutItemTx(tx, input.variantId, input.quantity);
     if (!item) {
@@ -3042,8 +3185,10 @@ export const startQuickCheckoutPayment = async (args: {
 
     return {
       mode: "created" as const,
+      orderId: order.id,
       orderPublicId: order.publicId ?? orderPublicId,
       paymentId: payment.id,
+      clientIp,
       amount: total,
       customerEmail,
       checkoutItems: [item],
@@ -3052,6 +3197,9 @@ export const startQuickCheckoutPayment = async (args: {
       failUrl,
       clientName: input.clientName,
       phone: input.phone,
+      checkoutOwnerId: args.checkoutOwnerId,
+      clearCartOnSuccess: false,
+      restoreCartOnFailure: false,
     };
   });
 
@@ -3063,49 +3211,14 @@ export const startQuickCheckoutPayment = async (args: {
     return {
       mode: "redirect" as const,
       redirectUrl: created.redirectUrl,
+      payUrl: "payUrl" in created ? created.payUrl : undefined,
       paymentId: created.paymentId,
       orderPublicId: created.orderPublicId,
-      reused: false,
+      reused: "reused" in created ? created.reused : false,
     };
   }
 
-  const paymentInit = await createMaibDirectPayment({
-    clientIp,
-    amount: created.amount,
-    currency: "MDL",
-    language: "ro",
-    description: `Comanda ${created.orderPublicId}`,
-    clientName: created.clientName,
-    email: normalizeEmailForMaib(created.customerEmail),
-    phone: created.phone,
-    orderId: created.orderPublicId,
-    delivery: 0,
-    items: buildMaibCheckoutItems(created.checkoutItems),
-    callbackUrl: created.callbackUrl,
-    okUrl: created.okUrl,
-    failUrl: created.failUrl,
-  });
-  assertAllowedMaibPayUrl(paymentInit.payUrl);
-
-  await db
-    .update(plati)
-    .set({
-      providerPayId: paymentInit.payId,
-      providerOrderId: paymentInit.orderId ?? created.orderPublicId,
-      status: "in_asteptare",
-      payUrl: paymentInit.payUrl,
-      raspunsRaw: serializeMaibPayloadForStorage(paymentInit),
-    })
-    .where(eq(plati.id, created.paymentId));
-
-  return {
-    mode: "redirect" as const,
-    redirectUrl: paymentInit.payUrl,
-    payUrl: paymentInit.payUrl,
-    paymentId: created.paymentId,
-    orderPublicId: created.orderPublicId,
-    reused: false,
-  };
+  return initiateCheckoutPayment(created);
 };
 
 export const handleMaibCallback = async (args: {
@@ -3364,6 +3477,147 @@ export const runPendingPaymentsReconciliation = async (limit = 20) => {
 
   await purgeStoredPaymentArtifacts();
   return results;
+};
+
+export const runStaleCheckoutPaymentRemediation = async (args?: {
+  staleMinutes?: number;
+  duplicateWindowHours?: number;
+  limit?: number;
+}) => {
+  const staleMinutes = Math.max(5, args?.staleMinutes ?? 30);
+  const duplicateWindowHours = Math.max(1, args?.duplicateWindowHours ?? 24);
+  const limit = Math.max(1, Math.min(args?.limit ?? 200, 500));
+  const staleBefore = new Date(Date.now() - staleMinutes * 60 * 1000).toISOString();
+  const duplicateSince = new Date(
+    Date.now() - duplicateWindowHours * 60 * 60 * 1000,
+  ).toISOString();
+
+  const staleRows = await db
+    .select({
+      paymentId: plati.id,
+      orderId: comenzi.id,
+      orderPublicId: comenzi.publicId,
+      checkoutOwnerId: comenzi.checkoutOwnerId,
+      paymentStatus: plati.status,
+      createdAt: plati.createdAt,
+      paymentMethod: plati.metoda,
+    })
+    .from(plati)
+    .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
+    .where(
+      and(
+        inArray(plati.status, ["initiata", "suspecta"]),
+        isNull(plati.providerPayId),
+        lt(plati.createdAt, staleBefore),
+      ),
+    )
+    .orderBy(desc(plati.createdAt))
+    .limit(limit);
+
+  const remediated: Array<{
+    paymentId: number;
+    orderId: number;
+    orderPublicId: string | null;
+    previousStatus: string;
+    outcome: "cancelled";
+  }> = [];
+
+  for (const row of staleRows) {
+    await db.transaction(async (tx) => {
+      await markPaymentAsCancelledTx(tx, {
+        paymentId: row.paymentId,
+        orderId: row.orderId,
+        orderPublicId: row.orderPublicId ?? `order-${row.orderId}`,
+        checkoutOwnerId: row.checkoutOwnerId,
+        restoreCart: row.paymentMethod !== "cash_on_delivery",
+        nextStatus: "expirata",
+        gatewayStatus: "LOCAL_REMEDIATION_TIMEOUT",
+        gatewayStatusCode: null,
+        gatewayStatusMessage:
+          "Plata a fost anulata prin remedierea locală a sesiunilor fără providerPayId.",
+        source: "local",
+      });
+
+      await tx
+        .update(plati)
+        .set({
+          status: "expirata",
+          gatewayStatus: "LOCAL_REMEDIATION_TIMEOUT",
+          gatewayStatusMessage:
+            "Plata a fost anulata prin remedierea locală a sesiunilor fără providerPayId.",
+          processedAt: sql`now()`,
+          raspunsRaw: serializeMaibPayloadForStorage({
+            stage: "stale_payment_remediated",
+            staleMinutes,
+          }),
+        })
+        .where(eq(plati.id, row.paymentId));
+    });
+
+    remediated.push({
+      paymentId: row.paymentId,
+      orderId: row.orderId,
+      orderPublicId: row.orderPublicId,
+      previousStatus: row.paymentStatus,
+      outcome: "cancelled",
+    });
+  }
+
+  const duplicateCashOnDeliveryRows = await db
+    .select({
+      checkoutOwnerId: comenzi.checkoutOwnerId,
+      orderPublicId: comenzi.publicId,
+      paymentId: plati.id,
+      createdAt: plati.createdAt,
+      total: plati.valoare,
+    })
+    .from(plati)
+    .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
+    .where(
+      and(
+        eq(plati.metoda, "cash_on_delivery"),
+        eq(comenzi.esteGuest, true),
+        gt(plati.createdAt, duplicateSince),
+      ),
+    )
+    .orderBy(desc(plati.createdAt))
+    .limit(limit);
+
+  const groupedDuplicates = new Map<
+    string,
+    Array<{
+      orderPublicId: string | null;
+      paymentId: number;
+      createdAt: string | null;
+      total: string | null;
+    }>
+  >();
+
+  for (const row of duplicateCashOnDeliveryRows) {
+    const checkoutOwnerId = row.checkoutOwnerId ?? "missing_checkout_owner";
+    const bucket = groupedDuplicates.get(checkoutOwnerId) ?? [];
+    bucket.push({
+      orderPublicId: row.orderPublicId,
+      paymentId: row.paymentId,
+      createdAt: row.createdAt,
+      total: row.total,
+    });
+    groupedDuplicates.set(checkoutOwnerId, bucket);
+  }
+
+  const duplicateCashOnDeliveryOwners = [...groupedDuplicates.entries()]
+    .filter(([, rows]) => rows.length > 1)
+    .map(([checkoutOwnerId, rows]) => ({
+      checkoutOwnerId,
+      rows,
+    }));
+
+  return {
+    staleMinutes,
+    duplicateWindowHours,
+    remediated,
+    duplicateCashOnDeliveryOwners,
+  };
 };
 
 export const getCheckoutResultData = async (args: {

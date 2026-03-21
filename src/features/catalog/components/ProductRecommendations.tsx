@@ -1,9 +1,6 @@
-"use client";
-
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
-import ProductCard, {
-  type HomeTopProduct,
-} from "@/features/catalog/components/ProductCard";
+import type { HomeTopProduct } from "@/features/catalog/components/ProductCard";
+import ProductCarousel from "@/features/catalog/components/ProductCarousel";
 
 type ProductRecommendationsProps = {
   products: HomeTopProduct[];
@@ -12,7 +9,7 @@ type ProductRecommendationsProps = {
 export default function ProductRecommendations({
   products,
 }: ProductRecommendationsProps) {
-  const visibleProducts = products.slice(0, 4);
+  const visibleProducts = products.slice(0, 8);
 
   if (visibleProducts.length === 0) return null;
 
@@ -39,16 +36,9 @@ export default function ProductRecommendations({
             </p>
           </Reveal>
 
-          <div className="grid gap-6 min-[500px]:grid-cols-2 min-[800px]:grid-cols-3 2xl:grid-cols-4">
-            {visibleProducts.map((product, index) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                priority={index < 4}
-                animationIndex={index}
-              />
-            ))}
-          </div>
+          <Reveal delay={0.08}>
+            <ProductCarousel topproducts={visibleProducts} />
+          </Reveal>
         </div>
       </MotionProvider>
     </section>

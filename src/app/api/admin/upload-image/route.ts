@@ -6,6 +6,10 @@ import {
   cloudinaryUploadUrl,
 } from "@/lib/server/cloudinary";
 import { parseOrThrow } from "@/lib/utils/normalizers";
+import {
+  assertAuthenticatedAdminUser,
+  isAdminAuthorizationError,
+} from "@/lib/server/admin-auth";
 
 export const runtime = "nodejs";
 
@@ -16,6 +20,18 @@ const UPLOAD_WINDOW_MS = 5 * 60 * 1000;
 const CLOUDINARY_TIMEOUT_MS = 15_000;
 const FOLDER_PREFIX = "e-cinstit/";
 const FOLDER_PATTERN = /^[a-z0-9/_-]+$/;
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+const ALLOWED_IMAGE_EXTENSIONS_BY_MIME: Record<string, string[]> = {
+  "image/jpeg": [".jpg", ".jpeg"],
+  "image/png": [".png"],
+  "image/webp": [".webp"],
+  "image/gif": [".gif"],
+};
 const uploadRequestsByIp = new Map<string, number[]>();
 const uploadInputSchema = z.object({
   folder: z.string().trim().max(120).optional(),
@@ -78,6 +94,68 @@ const isRateLimited = (ip: string, now: number) => {
   return false;
 };
 
+const sniffUploadedImageMimeType = (bytes: Uint8Array) => {
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+
+  if (
+    bytes.length >= 6 &&
+    bytes[0] === 0x47 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x38 &&
+    (bytes[4] === 0x37 || bytes[4] === 0x39) &&
+    bytes[5] === 0x61
+  ) {
+    return "image/gif";
+  }
+
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+
+  const textPrefix = new TextDecoder("utf8")
+    .decode(bytes.slice(0, Math.min(bytes.length, 256)))
+    .trim()
+    .toLowerCase();
+  if (textPrefix.startsWith("<svg") || textPrefix.startsWith("<?xml")) {
+    return "image/svg+xml";
+  }
+
+  return null;
+};
+
+const hasAllowedImageExtension = (filename: string, mimeType: string) => {
+  const normalizedName = filename.trim().toLowerCase();
+  const allowedExtensions = ALLOWED_IMAGE_EXTENSIONS_BY_MIME[mimeType] ?? [];
+  return allowedExtensions.some((extension) => normalizedName.endsWith(extension));
+};
+
 export async function POST(request: Request) {
   try {
     if (!isTrustedOrigin(request)) {
@@ -94,6 +172,8 @@ export async function POST(request: Request) {
         { status: 413 },
       );
     }
+
+    await assertAuthenticatedAdminUser();
 
     const ip = getClientIp(request);
     const now = Date.now();
@@ -118,12 +198,31 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Fisierul este obligatoriu." }, { status: 400 });
     }
 
-    if (!file.type.startsWith("image/")) {
-      return NextResponse.json({ error: "Sunt acceptate doar imagini." }, { status: 400 });
+    if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
+      return NextResponse.json(
+        { error: "Sunt acceptate doar imagini raster JPG, PNG, WebP sau GIF." },
+        { status: 400 },
+      );
     }
 
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json({ error: "Imaginea depaseste limita de 10MB." }, { status: 400 });
+    }
+
+    const fileBytes = new Uint8Array(await file.arrayBuffer());
+    const sniffedMimeType = sniffUploadedImageMimeType(fileBytes);
+    if (!sniffedMimeType || sniffedMimeType !== file.type) {
+      return NextResponse.json(
+        { error: "Fisierul incarcat nu corespunde unui format imagine permis." },
+        { status: 400 },
+      );
+    }
+
+    if (!hasAllowedImageExtension(file.name, sniffedMimeType)) {
+      return NextResponse.json(
+        { error: "Extensia fisierului nu corespunde tipului detectat al imaginii." },
+        { status: 400 },
+      );
     }
 
     const { folder } = parseOrThrow(uploadInputSchema, {
@@ -210,6 +309,17 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Upload-ul a expirat. Incearca din nou." },
         { status: 504 },
+      );
+    }
+    if (isAdminAuthorizationError(error)) {
+      console.warn({
+        scope: "admin-upload-image",
+        status: "unauthorized",
+        at: new Date().toISOString(),
+      });
+      return NextResponse.json(
+        { error: error.message },
+        { status: 403 },
       );
     }
     console.error({

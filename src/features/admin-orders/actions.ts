@@ -11,10 +11,12 @@ import {
 import type { AdminOrder } from "@/features/orders";
 import { parseOrThrow } from "@/lib/utils/normalizers";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
+import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 
 const ordersPath = "/dashboard/comenzi";
 const mutationGuard = createAdminMutationGuard({
   scope: "admin-orders",
+  authorize: assertAuthenticatedAdminUser,
   maxPayloadBytes: 256 * 1024,
   perClientMax: 25,
   globalMax: 120,

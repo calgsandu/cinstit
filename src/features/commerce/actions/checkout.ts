@@ -1,16 +1,29 @@
 "use server";
 
-import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
+import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
 import { startCheckoutPayment } from "@/features/commerce/server/checkout";
 
-const checkoutMutationGuard = createAdminMutationGuard({
+const checkoutMutationGuard = createPublicMutationGuard({
   scope: "checkout-start",
   maxPayloadBytes: 16 * 1024,
   perClientMax: 6,
   globalMax: 120,
 });
+
+const getIdempotencyKeyFromPayload = (payload: unknown) => {
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+
+  const candidate =
+    "idempotencyKey" in payload && typeof payload.idempotencyKey === "string"
+      ? payload.idempotencyKey.trim()
+      : "";
+
+  return candidate || null;
+};
 
 const describeDatabaseError = (error: Error) => {
   const cause =
@@ -80,22 +93,26 @@ const toSafeCheckoutErrorMessage = (error: unknown) => {
 
 export const startCheckoutAction = async (payload: unknown) => {
   try {
-    await checkoutMutationGuard.enforce({
-      action: "startCheckoutAction",
-      payload,
-      rateLimitKey: "checkout",
-    });
+    const result = await checkoutMutationGuard.run(
+      {
+        action: "startCheckoutAction",
+        payload,
+        rateLimitKey: "checkout",
+        idempotencyKey: getIdempotencyKeyFromPayload(payload),
+      },
+      async () => {
+        const [checkoutOwnerId, authUserId] = await Promise.all([
+          getEffectiveUserId(),
+          getAuthenticatedUserId(),
+        ]);
 
-    const [checkoutOwnerId, authUserId] = await Promise.all([
-      getEffectiveUserId(),
-      getAuthenticatedUserId(),
-    ]);
-
-    const result = await startCheckoutPayment({
-      checkoutOwnerId,
-      authUserId,
-      payload,
-    });
+        return startCheckoutPayment({
+          checkoutOwnerId,
+          authUserId,
+          payload,
+        });
+      },
+    );
 
     return {
       ok: true as const,
