@@ -2,7 +2,10 @@ import { createHash } from "node:crypto";
 import { dirname } from "path";
 import { fileURLToPath } from "url";
 import type { NextConfig } from "next";
-import { getApprovedImageRemotePatterns } from "./src/lib/security/media-sources";
+import {
+  getApprovedImageOrigins,
+  getApprovedImageRemotePatterns,
+} from "./src/lib/security/media-sources";
 import { getOrganizationJsonLd } from "./src/lib/site/organization-json-ld";
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
@@ -10,6 +13,28 @@ const isProduction = process.env.NODE_ENV === "production";
 const organizationJsonLdHash = createHash("sha256")
   .update(getOrganizationJsonLd())
   .digest("base64");
+const approvedImageOrigins = getApprovedImageOrigins().map((origin) => origin.origin);
+const cloudinaryOrigin = process.env.CLOUDINARY_CLOUD_NAME?.trim()
+  ? "https://res.cloudinary.com"
+  : null;
+const imageSrcList = [
+  "'self'",
+  "data:",
+  "blob:",
+  ...approvedImageOrigins,
+  ...(cloudinaryOrigin ? [cloudinaryOrigin] : []),
+];
+const connectSrcList = [
+  "'self'",
+  ...approvedImageOrigins,
+  ...(isProduction ? [] : ["http://localhost:3000", "http://127.0.0.1:3000", "ws://localhost:3000", "ws://127.0.0.1:3000"]),
+];
+const frameSrcList = [
+  "'self'",
+  "https://maib.ecommerce.md",
+  "https://euplatesc.maibmerchants.md",
+  "https://maibmerchants.md",
+];
 
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -17,12 +42,14 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
   "object-src 'none'",
   "form-action 'self'",
-  `script-src 'self' 'sha256-${organizationJsonLdHash}'${isProduction ? "" : " 'unsafe-eval'"}`,
+  isProduction
+    ? `script-src 'self' 'sha256-${organizationJsonLdHash}'`
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  `connect-src 'self' https:${isProduction ? "" : " http: ws: wss:"}`,
-  "font-src 'self' data: https:",
-  "frame-src 'self' https://maib.ecommerce.md https://*.maibmerchants.md",
+  `img-src ${imageSrcList.join(" ")}`,
+  `connect-src ${connectSrcList.join(" ")}`,
+  "font-src 'self' data:",
+  `frame-src ${frameSrcList.join(" ")}`,
   ...(isProduction ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getNeonUserById } from "@/lib/server/neon-auth-users";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
+import { ensureUserSecurityState } from "@/lib/server/user-security";
 
 const ADMIN_AUTHORIZATION_ERROR_MESSAGE = "Autentificare de administrator necesara.";
 
@@ -17,12 +18,20 @@ export const getAuthenticatedAdminUser = async () => {
     return null;
   }
 
-  const user = await getNeonUserById(userId);
-  if (!user || user.banned || user.role !== "admin") {
+  const [user, securityState] = await Promise.all([
+    getNeonUserById(userId),
+    ensureUserSecurityState(userId, "admin-auth-bootstrap"),
+  ]);
+
+  if (!user || securityState.banned || securityState.role !== "admin") {
     return null;
   }
 
-  return user;
+  return {
+    ...user,
+    role: securityState.role,
+    banned: securityState.banned,
+  };
 };
 
 export const assertAuthenticatedAdminUser = async () => {

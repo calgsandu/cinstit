@@ -32,6 +32,7 @@ export const normalizePaymentStatus = (
     value === "procesare" ||
     value === "autorizata" ||
     value === "reusita" ||
+    value === "anulata" ||
     value === "esuat" ||
     value === "expirata" ||
     value === "rambursata" ||

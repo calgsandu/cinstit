@@ -49,6 +49,19 @@ const getIdempotencyKeyFromPayload = (payload: unknown) => {
   return candidate || null;
 };
 
+const getNormalizedPayloadEmail = (payload: unknown) => {
+  if (!payload || typeof payload !== "object") {
+    return "no-email";
+  }
+
+  const candidate =
+    "email" in payload && typeof payload.email === "string"
+      ? payload.email.trim().toLowerCase()
+      : "";
+
+  return candidate || "no-email";
+};
+
 export const addToCartAction = async (variantId: number, quantity = 1) => {
   const normalizedVariantId = normalizeVariantId(variantId);
   const normalizedQty = Math.max(1, Math.trunc(Number(quantity) || 1));
@@ -134,18 +147,16 @@ export const getQuickCheckoutDialogDataAction = async () => {
 
 export const startQuickCheckoutAction = async (payload: unknown) => {
   try {
+    const checkoutOwnerId = await getEffectiveUserId();
     const result = await quickCheckoutMutationGuard.run(
       {
         action: "startQuickCheckoutAction",
         payload,
-        rateLimitKey: "quick-checkout",
+        rateLimitKey: `quick-checkout:${checkoutOwnerId}:${getNormalizedPayloadEmail(payload)}`,
         idempotencyKey: getIdempotencyKeyFromPayload(payload),
       },
       async () => {
-        const [checkoutOwnerId, authUserId] = await Promise.all([
-          getEffectiveUserId(),
-          getAuthenticatedUserId(),
-        ]);
+        const authUserId = await getAuthenticatedUserId();
 
         return startQuickCheckoutPayment({
           checkoutOwnerId,

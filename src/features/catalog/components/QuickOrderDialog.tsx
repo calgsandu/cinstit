@@ -8,6 +8,7 @@ import {
   getQuickCheckoutDialogDataAction,
   startQuickCheckoutAction,
 } from "@/features/commerce/actions/product";
+import { GuestCodVerificationPanel } from "@/features/commerce/components/GuestCodVerificationPanel";
 
 type QuickOrderDialogProps = {
   open: boolean;
@@ -40,6 +41,7 @@ export default function QuickOrderDialog({
   const [tara, setTara] = useState("MD");
   const [saveAddress, setSaveAddress] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"card" | "cash_on_delivery">("card");
+  const [guestCodVerificationToken, setGuestCodVerificationToken] = useState("");
   const [consent, setConsent] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +49,12 @@ export default function QuickOrderDialog({
 
   const selectedAddress =
     data?.addresses.find((address) => address.id === savedAddressId) ?? null;
+  const guestCodDisabled = Boolean(data?.isGuest && !data.guestCashOnDeliveryEnabled);
+  const guestCodVerificationRequired = Boolean(
+    data?.isGuest &&
+      paymentMethod === "cash_on_delivery" &&
+      data.guestCashOnDeliveryEnabled,
+  );
 
   const applySavedAddress = (
     address: NonNullable<QuickDialogData>["addresses"][number] | null,
@@ -131,6 +139,7 @@ export default function QuickOrderDialog({
           codPostal,
           tara,
           saveAddress,
+          guestCodVerificationToken,
           consent,
         });
 
@@ -337,17 +346,36 @@ export default function QuickOrderDialog({
               </button>
               <button
                 type="button"
-                onClick={() => setPaymentMethod("cash_on_delivery")}
+                onClick={() => {
+                  if (!guestCodDisabled) {
+                    setPaymentMethod("cash_on_delivery");
+                  }
+                }}
                 className={`flex items-center gap-3 rounded-[1rem] border px-4 py-4 text-left ${
                   paymentMethod === "cash_on_delivery"
                     ? "border-cinstit-brown/20 bg-white"
                     : "border-cinstit-brown/10 bg-white/65"
                 }`}
+                disabled={guestCodDisabled}
               >
                 <Banknote className="h-5 w-5 text-cinstit-brown" />
-                <span className="font-semibold text-cinstit-brown">Plata la livrare</span>
+                <span className="font-semibold text-cinstit-brown">
+                  {guestCodDisabled ? "COD indisponibil guest" : "Plata la livrare"}
+                </span>
               </button>
             </div>
+
+            {data ? (
+              <GuestCodVerificationPanel
+                checkoutOwnerId={data.checkoutOwnerId}
+                email={email}
+                paymentMethod={paymentMethod}
+                isGuest={data.isGuest}
+                guestCashOnDeliveryEnabled={data.guestCashOnDeliveryEnabled}
+                verificationToken={guestCodVerificationToken}
+                onVerificationTokenChange={setGuestCodVerificationToken}
+              />
+            ) : null}
 
             {data?.isAuthenticated ? (
               <label className="flex items-start gap-3 rounded-[1rem] border border-cinstit-brown/10 bg-white/65 px-4 py-4 text-sm text-cinstit-browndeschis/82">
@@ -381,7 +409,11 @@ export default function QuickOrderDialog({
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={isPending || loadingData}
+                disabled={
+                  isPending ||
+                  loadingData ||
+                  (guestCodVerificationRequired && !guestCodVerificationToken)
+                }
                 className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-cinstit-brown px-5 py-3 text-base font-bold text-cinstit-secondary disabled:opacity-60"
               >
                 {isPending ? "Procesăm..." : "Plasează comanda instant"}

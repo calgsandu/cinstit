@@ -12,6 +12,7 @@ import {
   numeric,
   text,
   boolean,
+  jsonb,
   pgEnum,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -42,6 +43,7 @@ export const statusPlata = pgEnum("status_plata", [
   "procesare",
   "autorizata",
   "reusita",
+  "anulata",
   "esuat",
   "expirata",
   "rambursata",
@@ -133,6 +135,135 @@ export const jurnalMutatiiPublice = pgTable(
     uniqueIndex("jurnal_mutatii_publice_fingerprint_unique")
       .on(table.scope, table.action, table.fingerprint)
       .where(sql`${table.entryType} = 'idempotency' and ${table.fingerprint} is not null`),
+  ],
+);
+
+export const jurnalMutatiiAdmine = pgTable(
+  "jurnal_mutatii_admine",
+  {
+    id: serial().primaryKey().notNull(),
+    scope: varchar({ length: 100 }).notNull(),
+    action: varchar({ length: 120 }).notNull(),
+    entryType: tipMutatiePublica("entry_type").notNull(),
+    clientKeyHash: varchar("client_key_hash", { length: 64 }).notNull(),
+    rateLimitKey: varchar("rate_limit_key", { length: 120 }).notNull().default("global"),
+    fingerprint: varchar({ length: 64 }),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+    expiresAt: timestamp("expires_at", {
+      withTimezone: true,
+      mode: "string",
+    }).notNull(),
+  },
+  (table) => [
+    index("jurnal_mutatii_admine_expires_at_idx").on(table.expiresAt),
+    index("jurnal_mutatii_admine_rate_limit_client_idx").on(
+      table.entryType,
+      table.scope,
+      table.action,
+      table.clientKeyHash,
+      table.createdAt,
+    ),
+    index("jurnal_mutatii_admine_rate_limit_global_idx").on(
+      table.entryType,
+      table.scope,
+      table.action,
+      table.rateLimitKey,
+      table.createdAt,
+    ),
+    uniqueIndex("jurnal_mutatii_admine_fingerprint_unique")
+      .on(table.scope, table.action, table.fingerprint)
+      .where(sql`${table.entryType} = 'idempotency' and ${table.fingerprint} is not null`),
+  ],
+);
+
+export const userSecurityState = pgTable(
+  "user_security_state",
+  {
+    userId: text("user_id").primaryKey().notNull(),
+    role: varchar({ length: 20 }).notNull().default("user"),
+    banned: boolean().notNull().default(false),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+    updatedAt: timestamp("updated_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+    updatedBy: text("updated_by"),
+  },
+  (table) => [
+    check(
+      "user_security_state_role_check",
+      sql`${table.role} in ('admin', 'user')`,
+    ),
+    index("user_security_state_role_idx").on(table.role),
+    index("user_security_state_banned_idx").on(table.banned),
+  ],
+);
+
+export const adminAuditLog = pgTable(
+  "admin_audit_log",
+  {
+    id: serial().primaryKey().notNull(),
+    actorUserId: text("actor_user_id"),
+    action: varchar({ length: 120 }).notNull(),
+    targetType: varchar("target_type", { length: 80 }).notNull(),
+    targetId: varchar("target_id", { length: 255 }),
+    beforeJson: jsonb("before_json"),
+    afterJson: jsonb("after_json"),
+    ipHash: varchar("ip_hash", { length: 64 }),
+    userAgent: varchar("user_agent", { length: 512 }),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+  },
+  (table) => [
+    index("admin_audit_log_actor_user_id_idx").on(table.actorUserId, table.createdAt),
+    index("admin_audit_log_action_idx").on(table.action, table.createdAt),
+    index("admin_audit_log_target_idx").on(table.targetType, table.targetId, table.createdAt),
+  ],
+);
+
+export const guestCodVerifications = pgTable(
+  "guest_cod_verifications",
+  {
+    id: serial().primaryKey().notNull(),
+    checkoutOwnerId: text("checkout_owner_id").notNull(),
+    email: varchar({ length: 255 }).notNull(),
+    codeHash: varchar("code_hash", { length: 128 }).notNull(),
+    attempts: integer().notNull().default(0),
+    sendCount: integer("send_count").notNull().default(1),
+    expiresAt: timestamp("expires_at", {
+      withTimezone: true,
+      mode: "string",
+    }).notNull(),
+    verifiedAt: timestamp("verified_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+    consumedAt: timestamp("consumed_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+  },
+  (table) => [
+    check("guest_cod_verifications_attempts_nonnegative", sql`${table.attempts} >= 0`),
+    check("guest_cod_verifications_send_count_positive", sql`${table.sendCount} > 0`),
+    index("guest_cod_verifications_email_created_at_idx").on(table.email, table.createdAt),
+    index("guest_cod_verifications_checkout_owner_created_at_idx").on(
+      table.checkoutOwnerId,
+      table.createdAt,
+    ),
+    index("guest_cod_verifications_expires_at_idx").on(table.expiresAt),
   ],
 );
 

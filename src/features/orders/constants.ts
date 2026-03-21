@@ -21,6 +21,7 @@ export const paymentStatusMap: Record<
   procesare: { label: "Procesare", color: "bg-sky-50 text-sky-900" },
   autorizata: { label: "Autorizata", color: "bg-indigo-50 text-indigo-900" },
   reusita: { label: "Reusita", color: "bg-green-50 text-green-800" },
+  anulata: { label: "Anulata", color: "bg-slate-100 text-slate-900" },
   esuat: { label: "Esuat", color: "bg-red-50 text-red-800" },
   expirata: { label: "Expirata", color: "bg-orange-50 text-orange-900" },
   rambursata: { label: "Rambursata", color: "bg-emerald-50 text-emerald-900" },

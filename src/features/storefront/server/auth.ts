@@ -5,6 +5,7 @@ import {
   getExistingCartUserId,
 } from "@/lib/server/cart-session";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
+import { ensureUserSecurityState } from "@/lib/server/user-security";
 
 type FinalizeAuthenticatedSessionResult =
   | {
@@ -28,6 +29,11 @@ export const finalizeAuthenticatedSession = async (
       error: "Sesiunea nu a fost creata.",
     };
   }
+
+  await ensureUserSecurityState(
+    authenticatedUserId,
+    "finalize-authenticated-session",
+  );
 
   const guestUserId = await getExistingCartUserId();
   if (guestUserId) {

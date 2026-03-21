@@ -56,12 +56,165 @@ export const getAuthDialogErrorMessage = (
 ) => {
   switch (errorCode) {
     case "google":
-      return "Autentificarea cu Google a esuat.";
+      return "Autentificarea cu Google nu a fost finalizata. Incearca din nou sau foloseste email si parola.";
     case "session":
-      return "Sesiunea nu a putut fi finalizata. Incearca din nou.";
+      return "Sesiunea nu a putut fi finalizata. Reia autentificarea daca problema continua.";
     default:
       return null;
   }
+};
+
+const extractErrorMessage = (error: unknown): string | null => {
+  if (!error) {
+    return null;
+  }
+
+  if (typeof error === "string") {
+    const trimmed = error.trim();
+    if (!trimmed) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      if (typeof parsed.message === "string" && parsed.message.trim()) {
+        return parsed.message.trim();
+      }
+    } catch {
+      return trimmed;
+    }
+
+    return trimmed;
+  }
+
+  if (error instanceof Error) {
+    return extractErrorMessage(error.message);
+  }
+
+  if (typeof error === "object") {
+    const maybeObject = error as Record<string, unknown>;
+
+    if (typeof maybeObject.message === "string" && maybeObject.message.trim()) {
+      return maybeObject.message.trim();
+    }
+
+    if (typeof maybeObject.error === "string" && maybeObject.error.trim()) {
+      return maybeObject.error.trim();
+    }
+  }
+
+  return null;
+};
+
+const includesAny = (value: string, patterns: string[]) =>
+  patterns.some((pattern) => value.includes(pattern));
+
+export const getFriendlyAuthErrorMessage = (
+  error: unknown,
+  mode: AuthDialogMode | "google",
+) => {
+  const rawMessage = extractErrorMessage(error);
+  const normalized = rawMessage?.toLowerCase() ?? "";
+
+  if (
+    includesAny(normalized, [
+      "too many requests",
+      "rate limit",
+      "too many attempts",
+      "try again later",
+    ])
+  ) {
+    return "Ai incercat prea des intr-un timp scurt. Asteapta putin si incearca din nou.";
+  }
+
+  if (
+    includesAny(normalized, [
+      "failed to fetch",
+      "network",
+      "networkerror",
+      "fetch failed",
+      "load failed",
+      "connection",
+    ])
+  ) {
+    return "Conexiunea a esuat. Verifica reteaua si incearca din nou.";
+  }
+
+  if (mode === "sign-up") {
+    if (
+      includesAny(normalized, [
+        "user already exists",
+        "already exists",
+        "email already",
+        "already registered",
+        "already taken",
+        "duplicate",
+      ])
+    ) {
+      return "Exista deja un cont cu acest email. Intra in cont sau foloseste recuperarea parolei daca este necesar.";
+    }
+
+    if (includesAny(normalized, ["invalid email", "email is invalid"])) {
+      return "Adresa de email nu este valida.";
+    }
+
+    if (
+      includesAny(normalized, [
+        "password",
+        "minimum length",
+        "at least 8",
+        "too short",
+        "weak password",
+      ])
+    ) {
+      return "Parola nu respecta cerintele minime. Foloseste cel putin 8 caractere.";
+    }
+
+    return rawMessage?.trim() || "Contul nu a putut fi creat acum. Incearca din nou.";
+  }
+
+  if (mode === "sign-in") {
+    if (
+      includesAny(normalized, [
+        "invalid credentials",
+        "invalid email or password",
+        "wrong password",
+        "incorrect password",
+        "user not found",
+        "invalid login",
+        "bad credentials",
+      ])
+    ) {
+      return "Emailul sau parola nu sunt corecte.";
+    }
+
+    if (includesAny(normalized, ["banned", "suspended", "blocked", "disabled"])) {
+      return "Acest cont este restrictionat. Contacteaza suportul pentru asistenta.";
+    }
+
+    if (includesAny(normalized, ["email not verified", "verify your email"])) {
+      return "Adresa de email nu este verificata inca.";
+    }
+
+    return rawMessage?.trim() || "Autentificarea a esuat. Verifica datele si incearca din nou.";
+  }
+
+  if (
+    includesAny(normalized, [
+      "popup closed",
+      "closed by the user",
+      "cancelled",
+      "canceled",
+      "aborted",
+    ])
+  ) {
+    return "Autentificarea cu Google a fost inchisa inainte de finalizare.";
+  }
+
+  return (
+    rawMessage?.trim() ||
+    "Autentificarea cu Google nu a putut fi finalizata. Incearca din nou."
+  );
 };
 
 export const buildAuthCallbackPath = (redirectTo?: string | null) => {

@@ -5,6 +5,8 @@ import { z } from "zod";
 import { setAdminUserBanned } from "@/features/admin-users/server/admin-users";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
+import { recordAdminAuditLog } from "@/lib/server/admin-audit";
+import { getUserSecurityState } from "@/lib/server/user-security";
 
 const usersPath = "/dashboard/utilizatori";
 const mutationGuard = createAdminMutationGuard({
@@ -34,7 +36,27 @@ export const toggleUserBanAction = async (payload: {
     },
     async () => {
       try {
-        const result = await setAdminUserBanned(input);
+        const adminUser = await assertAuthenticatedAdminUser();
+        const before = await getUserSecurityState(input.userId);
+        const result = await setAdminUserBanned({
+          ...input,
+          updatedBy: adminUser.id,
+        });
+
+        await recordAdminAuditLog({
+          actorUserId: adminUser.id,
+          action: input.banned ? "user_banned" : "user_unbanned",
+          targetType: "user",
+          targetId: input.userId,
+          before: {
+            role: before.role,
+            banned: before.banned,
+          },
+          after: {
+            role: before.role,
+            banned: result.banned,
+          },
+        });
 
         revalidatePath(usersPath);
         revalidatePath(`${usersPath}/${encodeURIComponent(input.userId)}`);

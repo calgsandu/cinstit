@@ -12,6 +12,7 @@ export type PaymentStatus =
   | "procesare"
   | "autorizata"
   | "reusita"
+  | "anulata"
   | "esuat"
   | "expirata"
   | "rambursata"

@@ -1,5 +1,6 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import {
   createBrand,
@@ -32,6 +33,9 @@ import {
   isApprovedImageUrl,
 } from "@/lib/security/media-sources";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
+import { recordAdminAuditLog } from "@/lib/server/admin-audit";
+import { db } from "@/lib/db";
+import { produse } from "@/lib/db/schema";
 import { z } from "zod";
 
 const productsPath = "/dashboard/produse/vizualizare";
@@ -74,6 +78,28 @@ const validDateTimeString = z
   .trim()
   .min(1, "Data este obligatorie.")
   .refine((value) => !Number.isNaN(new Date(value).getTime()), "Data invalida.");
+
+const getProductAuditSnapshot = async (productId: number) => {
+  const [row] = await db
+    .select({
+      id: produse.id,
+      name: produse.nume,
+      slug: produse.slug,
+      deletedAt: produse.deletedAt,
+    })
+    .from(produse)
+    .where(eq(produse.id, productId))
+    .limit(1);
+
+  return row
+    ? {
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        deletedAt: row.deletedAt,
+      }
+    : null;
+};
 
 const wizardAttributeItemSchema = z
   .object({
@@ -468,7 +494,18 @@ export const softDeleteProductAction = async (payload: unknown) => {
     rateLimitKey: String(input.productId),
   });
   try {
+    const adminUser = await assertAuthenticatedAdminUser();
+    const before = await getProductAuditSnapshot(input.productId);
     await softDeleteProduct(input.productId);
+    const after = await getProductAuditSnapshot(input.productId);
+    await recordAdminAuditLog({
+      actorUserId: adminUser.id,
+      action: "product_soft_deleted",
+      targetType: "product",
+      targetId: input.productId,
+      before,
+      after,
+    });
     revalidateProducts();
     logAction("softDeleteProduct", "success", { productId: input.productId });
     return { ok: true as const, productId: input.productId };
@@ -620,7 +657,18 @@ export const restoreProductAction = async (payload: unknown) => {
     rateLimitKey: String(input.productId),
   });
   try {
+    const adminUser = await assertAuthenticatedAdminUser();
+    const before = await getProductAuditSnapshot(input.productId);
     await restoreProduct(input.productId);
+    const after = await getProductAuditSnapshot(input.productId);
+    await recordAdminAuditLog({
+      actorUserId: adminUser.id,
+      action: "product_restored",
+      targetType: "product",
+      targetId: input.productId,
+      before,
+      after,
+    });
     revalidateProducts();
     logAction("restoreProduct", "success", { productId: input.productId });
     return { ok: true as const, productId: input.productId };
@@ -641,7 +689,17 @@ export const hardDeleteProductAction = async (payload: unknown) => {
     rateLimitKey: String(input.productId),
   });
   try {
+    const adminUser = await assertAuthenticatedAdminUser();
+    const before = await getProductAuditSnapshot(input.productId);
     await hardDeleteProduct(input.productId);
+    await recordAdminAuditLog({
+      actorUserId: adminUser.id,
+      action: "product_hard_deleted",
+      targetType: "product",
+      targetId: input.productId,
+      before,
+      after: null,
+    });
     revalidateProducts();
     logAction("hardDeleteProduct", "success", { productId: input.productId });
     return { ok: true as const, productId: input.productId };
@@ -732,7 +790,35 @@ export const adjustVariantStockAction = async (payload: unknown) => {
     rateLimitKey: String(input.variantId),
   });
   try {
+    const adminUser = await assertAuthenticatedAdminUser();
+    const before = await getVariantDetailsById(input.variantId);
     await adjustVariantStock(input);
+    const after = await getVariantDetailsById(input.variantId);
+    await recordAdminAuditLog({
+      actorUserId: adminUser.id,
+      action: "variant_stock_adjusted",
+      targetType: "variant",
+      targetId: input.variantId,
+      before: before
+        ? {
+            productId: before.varianta.produs.id,
+            sku: before.varianta.sku,
+            currentStock: before.stoc.curent,
+          }
+        : null,
+      after: after
+        ? {
+            productId: after.varianta.produs.id,
+            sku: after.varianta.sku,
+            currentStock: after.stoc.curent,
+            delta: input.delta,
+            note: input.nota ?? null,
+          }
+        : {
+            delta: input.delta,
+            note: input.nota ?? null,
+          },
+    });
     logAction("adjustVariantStock", "success", { variantId: input.variantId });
     return fetchVariantOrThrow(input.variantId);
   } catch (error) {

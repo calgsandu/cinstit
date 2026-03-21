@@ -187,6 +187,7 @@ export type InternalPaymentStatus =
   | "procesare"
   | "autorizata"
   | "reusita"
+  | "anulata"
   | "esuat"
   | "expirata"
   | "rambursata"

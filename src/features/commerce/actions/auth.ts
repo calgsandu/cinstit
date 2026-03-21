@@ -8,6 +8,7 @@ import {
   clearCartUserId,
   getExistingCartUserId,
 } from "@/lib/server/cart-session";
+import { ensureUserSecurityState } from "@/lib/server/user-security";
 
 const guestCommerceMutationGuard = createPublicMutationGuard({
   scope: "guest-commerce-merge",
@@ -28,7 +29,13 @@ export const mergeGuestCommerceAction = async () => {
         getExistingCartUserId(),
       ]);
 
-      if (!authUserId || !guestUserId) {
+      if (!authUserId) {
+        return { merged: false };
+      }
+
+      await ensureUserSecurityState(authUserId, "post-auth-guest-merge");
+
+      if (!guestUserId) {
         return { merged: false };
       }
 

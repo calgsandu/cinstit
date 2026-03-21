@@ -7,12 +7,16 @@ import { subscribeToNewsletterAction } from "@/features/storefront/actions/newsl
 function Newsletter() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [messageStatus, setMessageStatus] = useState<"success" | "info" | null>(
+    null,
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage(null);
+    setMessageStatus(null);
     setErrorMessage(null);
 
     startTransition(async () => {
@@ -24,6 +28,7 @@ function Newsletter() {
       }
 
       setMessage(result.message);
+      setMessageStatus(result.status);
       setEmail("");
     });
   };
@@ -171,7 +176,13 @@ function Newsletter() {
               </label>
 
               {message ? (
-                <div className="rounded-[1.1rem] border border-emerald-700/15 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+                <div
+                  className={`rounded-[1.1rem] px-4 py-3 text-sm font-medium ${
+                    messageStatus === "info"
+                      ? "border border-cinstit-brown/12 bg-white/72 text-cinstit-brown"
+                      : "border border-emerald-700/15 bg-emerald-50 text-emerald-900"
+                  }`}
+                >
                   {message}
                 </div>
               ) : null}

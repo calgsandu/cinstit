@@ -3,6 +3,11 @@ import { headers as nextHeaders } from "next/headers";
 import { and, eq, gt, lte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { jurnalMutatiiPublice } from "@/lib/db/schema";
+import {
+  getClientKeyHash,
+  hashValue,
+  normalizeHost,
+} from "@/lib/security/client-request";
 
 type LogStatus = "success" | "error";
 type GuardLogMeta = Record<string, unknown>;
@@ -45,9 +50,6 @@ export class PublicMutationError extends Error {
   }
 }
 
-const normalizeHost = (value: string | null) =>
-  value?.split(",")[0]?.trim().toLowerCase() ?? "";
-
 const stringifyForHash = (value: unknown) => {
   if (value === undefined) {
     return "undefined";
@@ -55,17 +57,6 @@ const stringifyForHash = (value: unknown) => {
 
   const serialized = JSON.stringify(value);
   return serialized === undefined ? "undefined" : serialized;
-};
-
-const hashValue = (value: string) =>
-  createHash("sha256").update(value).digest("hex");
-
-const extractClientKeyHash = (requestHeaders: Headers) => {
-  const forwardedFor = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const realIp = requestHeaders.get("x-real-ip")?.trim() ?? "unknown";
-  const ip = forwardedFor !== "unknown" ? forwardedFor : realIp;
-  const userAgent = requestHeaders.get("user-agent")?.trim() ?? "unknown";
-  return hashValue(`${ip}:${userAgent}`);
 };
 
 const enforceSameOrigin = (requestHeaders: Headers, action: string, log: GuardLogFn) => {
@@ -159,7 +150,8 @@ const performGuards = async (
 
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
-  const clientKeyHash = extractClientKeyHash(requestHeaders);
+  const clientKeyHash = getClientKeyHash(requestHeaders);
+  const storedClientKeyHash = clientKeyHash ?? hashValue("missing-trusted-client-ip");
   const rateLimitKey = input.rateLimitKey ?? "global";
   const perClientWindowMs = config.perClientWindowMs ?? DEFAULT_PER_CLIENT_WINDOW_MS;
   const perClientMax = config.perClientMax ?? DEFAULT_PER_CLIENT_MAX;
@@ -182,7 +174,7 @@ const performGuards = async (
           scope: config.scope,
           action: input.action,
           entryType: "idempotency",
-          clientKeyHash,
+          clientKeyHash: storedClientKeyHash,
           rateLimitKey,
           fingerprint,
           expiresAt: new Date(now + idempotencyWindowMs).toISOString(),
@@ -214,7 +206,7 @@ const performGuards = async (
             eq(jurnalMutatiiPublice.entryType, "rate_limit"),
             eq(jurnalMutatiiPublice.scope, config.scope),
             eq(jurnalMutatiiPublice.action, input.action),
-            eq(jurnalMutatiiPublice.clientKeyHash, clientKeyHash),
+            eq(jurnalMutatiiPublice.clientKeyHash, storedClientKeyHash),
             eq(jurnalMutatiiPublice.rateLimitKey, rateLimitKey),
             gt(jurnalMutatiiPublice.createdAt, perClientWindowStart),
           ),
@@ -233,16 +225,18 @@ const performGuards = async (
         ),
     ]);
 
-    const perClientCount = Number(perClientCountRows[0]?.count ?? 0);
-    if (perClientCount >= perClientMax) {
-      log(input.action, "error", {
-        reason: "per_client_rate_limited",
-        rateLimitKey,
-      });
-      throw new PublicMutationError(
-        "Prea multe operatiuni intr-un interval scurt. Incearca din nou.",
-        429,
-      );
+    if (clientKeyHash) {
+      const perClientCount = Number(perClientCountRows[0]?.count ?? 0);
+      if (perClientCount >= perClientMax) {
+        log(input.action, "error", {
+          reason: "per_client_rate_limited",
+          rateLimitKey,
+        });
+        throw new PublicMutationError(
+          "Prea multe operatiuni intr-un interval scurt. Incearca din nou.",
+          429,
+        );
+      }
     }
 
     const globalCount = Number(globalCountRows[0]?.count ?? 0);
@@ -261,7 +255,7 @@ const performGuards = async (
       scope: config.scope,
       action: input.action,
       entryType: "rate_limit",
-      clientKeyHash,
+      clientKeyHash: storedClientKeyHash,
       rateLimitKey,
       expiresAt: new Date(now + Math.max(perClientWindowMs, globalWindowMs)).toISOString(),
     });

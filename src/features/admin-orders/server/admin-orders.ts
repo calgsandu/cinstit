@@ -35,6 +35,7 @@ import {
 import { logMaibOperationalEvent } from "@/lib/payments/maib-operations";
 import { sendRefundConfirmationEmail } from "@/lib/notifications/refund-confirmation";
 import { getNeonUserById } from "@/lib/server/neon-auth-users";
+import { cancelOrderReservationForAdmin } from "@/features/commerce/server/checkout";
 import { deriveRefundLifecycleUpdate } from "./refund-lifecycle";
 
 type PaginatedOrderData = {
@@ -1013,6 +1014,13 @@ export const updateAdminOrderStatus = async ({
   status: OrderStatus;
 }) => {
   const input = parseOrThrow(updateOrderStatusInputSchema, { orderId, status });
+  if (input.status === "anulata") {
+    await cancelOrderReservationForAdmin({
+      orderId: input.orderId,
+    });
+    return;
+  }
+
   const [updated] = await db
     .update(comenzi)
     .set({ status: input.status })

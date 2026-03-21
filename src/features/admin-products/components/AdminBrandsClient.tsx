@@ -14,7 +14,7 @@ import {
   adminPrimaryButtonClass,
 } from "@/components/admin/admin-ui";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
-import { uploadImageFile } from "@/lib/client/upload-image";
+import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
 import { cn } from "@/lib/utils";
 import { generateSlug } from "@/lib/utils/slug";
 import type { AdminBrand } from "@/features/admin-products/types";
@@ -390,14 +390,44 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                 <label className="mb-2 block text-sm text-cinstit-brown font-anton">
                   URL logo
                 </label>
-                <input
-                  value={form.logoUrl}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, logoUrl: event.target.value }))
-                  }
-                  className={adminInputClass}
-                  placeholder="https://res.cloudinary.com/..."
-                />
+                <div className="flex gap-2">
+                  <input
+                    value={form.logoUrl}
+                    onChange={(event) =>
+                      setForm((prev) => ({ ...prev, logoUrl: event.target.value }))
+                    }
+                    className={cn(adminInputClass, "flex-1")}
+                    placeholder="Lipeste URL-ul si importa-l in Cloudinary"
+                  />
+                  <button
+                    type="button"
+                    disabled={isUploading || !form.logoUrl.trim()}
+                    className={cn(adminGhostButtonClass, "shrink-0 font-anton")}
+                    onClick={() => {
+                      setUploadError(null);
+                      setIsUploading(true);
+
+                      void (async () => {
+                        try {
+                          const { url } = await importImageFromUrl(form.logoUrl, {
+                            folder: "e-cinstit/brands",
+                          });
+                          setForm((prev) => ({ ...prev, logoUrl: url }));
+                        } catch (error) {
+                          setUploadError(
+                            error instanceof Error
+                              ? error.message
+                              : "Nu s-a putut importa logo-ul din URL.",
+                          );
+                        } finally {
+                          setIsUploading(false);
+                        }
+                      })();
+                    }}
+                  >
+                    Importa URL
+                  </button>
+                </div>
               </div>
 
               {form.logoUrl ? (

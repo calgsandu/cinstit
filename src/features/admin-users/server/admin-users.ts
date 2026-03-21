@@ -32,6 +32,7 @@ import {
   toIso,
 } from "@/lib/utils/normalizers";
 import { ADMIN_PAGE_SIZE, buildPaginationMeta } from "@/lib/pagination";
+import { setUserSecurityBanState } from "@/lib/server/user-security";
 
 type PaginatedUsersData = {
   users: AdminUser[];
@@ -245,16 +246,8 @@ const queryUsersTable = async (
     : has("raw_json")
       ? "nullif(u.raw_json->>'name', '')"
       : "null";
-  const roleExpr = has("role")
-    ? "nullif(lower(u.role::text), '')"
-    : has("raw_json")
-      ? "nullif(lower(u.raw_json->>'role'), '')"
-      : "'user'";
-  const bannedExpr = has("banned")
-    ? "coalesce(u.banned::boolean, false)"
-    : has("raw_json")
-      ? "coalesce((u.raw_json->>'banned')::boolean, false)"
-      : "false";
+  const roleExpr = "coalesce(nullif(lower(uss.role::text), ''), 'user')";
+  const bannedExpr = "coalesce(uss.banned, false)";
   const emailVerifiedExpr = has("email_verified")
     ? "coalesce(u.email_verified::boolean, false)"
     : has("raw_json")
@@ -305,6 +298,7 @@ const queryUsersTable = async (
     const countQuery = `
       select count(*)::int as total
       from ${quoteIdentifier(schemaName)}.${quoteIdentifier(baseTableName)} as u
+      left join public.user_security_state as uss on uss.user_id = u.id::text
       ${whereClause}
     `;
     const countResult = await pool.query<{ total: number }>(countQuery, params);
@@ -340,6 +334,7 @@ const queryUsersTable = async (
       ${updatedAtExpr} as updated_at,
       ${lastLoginExpr} as last_login
     from ${quoteIdentifier(schemaName)}.${quoteIdentifier(baseTableName)} as u
+    left join public.user_security_state as uss on uss.user_id = u.id::text
     ${whereClause}
     ${orderByClause}
     ${limitClause}
@@ -814,64 +809,24 @@ export const getAdminUserDetailsData = async (userId: string) => {
 export const setAdminUserBanned = async (payload: {
   userId: string;
   banned: boolean;
+  updatedBy?: string | null;
 }) => {
   const input = parseOrThrow(setBannedInputSchema, payload);
   const normalizedUserId = input.userId;
 
-  const usersTable = await resolveUsersTable();
-  if (!usersTable) {
-    throw new Error("Nu am gasit tabelul de utilizatori Neon.");
-  }
-
-  const columns = await getUsersTableColumns(
-    usersTable.schemaName,
-    usersTable.tableName,
-  );
-  const hasColumn = (columnName: string) => columns.has(columnName);
-
-  if (!hasColumn("id")) {
-    throw new Error("Tabelul de utilizatori nu contine coloana id.");
-  }
-
-  const setClauses: string[] = [];
-  let bannedSelectExpr = "false";
-
-  if (hasColumn("banned")) {
-    setClauses.push("banned = $1::boolean");
-    bannedSelectExpr = "coalesce(banned::boolean, false)";
-  } else if (hasColumn("raw_json")) {
-    setClauses.push(
-      "raw_json = jsonb_set(coalesce(raw_json, '{}'::jsonb), '{banned}', to_jsonb($1::boolean), true)",
-    );
-    bannedSelectExpr = "coalesce((raw_json->>'banned')::boolean, false)";
-  } else {
-    throw new Error(
-      "Nu pot actualiza statusul de blocare: lipseste coloana banned/raw_json.",
-    );
-  }
-
-  if (hasColumn("updated_at")) {
-    setClauses.push("updated_at = now()");
-  }
-
-  const deletedFilter = hasColumn("deleted_at") ? "and deleted_at is null" : "";
-
-  const queryText = `
-    update ${quoteIdentifier(usersTable.schemaName)}.${quoteIdentifier(usersTable.tableName)}
-    set ${setClauses.join(", ")}
-    where id::text = $2
-      ${deletedFilter}
-    returning id::text as id, ${bannedSelectExpr} as banned
-  `;
-
-  const result = await pool.query<{ id: string; banned: boolean }>(queryText, [
-    input.banned,
-    normalizedUserId,
-  ]);
-
-  if (result.rowCount === 0) {
+  const existingUser = await getUserByIdRow(normalizedUserId);
+  if (!existingUser) {
     throw new Error("Utilizatorul nu a fost gasit.");
   }
 
-  return result.rows[0];
+  const updated = await setUserSecurityBanState({
+    userId: normalizedUserId,
+    banned: input.banned,
+    updatedBy: payload.updatedBy,
+  });
+
+  return {
+    id: updated.userId,
+    banned: updated.banned,
+  };
 };

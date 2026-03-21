@@ -125,14 +125,10 @@ const queryOne = async (
       : "null";
   const roleExpr = roleColumn
     ? `nullif(lower(${roleColumn}::text), '')`
-    : has("raw_json")
-      ? "nullif(lower(u.raw_json->>'role'), '')"
-      : "'user'";
+    : "'user'";
   const bannedExpr = bannedColumn
     ? `coalesce(${bannedColumn}::boolean, false)`
-    : has("raw_json")
-      ? "coalesce((u.raw_json->>'banned')::boolean, false)"
-      : "false";
+    : "false";
   const emailVerifiedExpr = emailVerifiedColumn
     ? `coalesce(${emailVerifiedColumn}::boolean, false)`
     : has("raw_json")

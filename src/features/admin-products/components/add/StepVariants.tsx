@@ -26,7 +26,7 @@ import {
   adminSecondaryButtonClass,
 } from "@/components/admin/admin-ui";
 import { useAddProductWizard } from "@/features/admin-products/components/add/AddProductWizardContext";
-import { uploadImageFile } from "@/lib/client/upload-image";
+import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
 import { generateVariantImageAlt } from "@/features/admin-products/utils";
 import { generateSlug } from "@/features/admin-products/utils";
 import type { VariantAttribute } from "@/features/admin-products/types";
@@ -660,6 +660,50 @@ export function StepVariants() {
                           className="w-full px-3 py-2 border-2 border-cinstit-brown/30 rounded-lg bg-white text-cinstit-brown text-sm placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
                         />
                         <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={
+                              uploadingImageKey === `${variant.id}:${image.id}` ||
+                              !image.url.trim()
+                            }
+                            className="px-3 py-1.5 border border-cinstit-brown/30 rounded-lg text-xs font-semibold text-cinstit-brown hover:bg-cinstit-highlight transition-colors disabled:opacity-60"
+                            onClick={() => {
+                              const uploadKey = `${variant.id}:${image.id}`;
+                              setUploadError(null);
+                              setUploadingImageKey(uploadKey);
+
+                              void (async () => {
+                                try {
+                                  const { url } = await importImageFromUrl(image.url, {
+                                    folder: "e-cinstit/products/variants",
+                                  });
+                                  const imageIndex =
+                                    variant.images.findIndex(
+                                      (variantImage) => variantImage.id === image.id,
+                                    ) + 1;
+                                  actions.updateImage(variant.id, image.id, {
+                                    url,
+                                    alt: image.alt.trim()
+                                      ? image.alt
+                                      : generateVariantImageAlt(
+                                          variant.slug || variant.name,
+                                          imageIndex > 0 ? imageIndex : 1,
+                                        ),
+                                  });
+                                } catch (error) {
+                                  setUploadError(
+                                    error instanceof Error
+                                      ? error.message
+                                      : "Nu s-a putut importa imaginea din URL.",
+                                  );
+                                } finally {
+                                  setUploadingImageKey(null);
+                                }
+                              })();
+                            }}
+                          >
+                            Importa URL
+                          </button>
                           <label className="px-3 py-1.5 border border-cinstit-brown/30 rounded-lg text-xs font-semibold text-cinstit-brown cursor-pointer hover:bg-cinstit-highlight transition-colors">
                             Incarca fisier
                             <input

@@ -1,16 +1,24 @@
 import { createHash } from "node:crypto";
-import { headers } from "next/headers";
+import { headers as nextHeaders } from "next/headers";
+import { and, eq, gt, lte, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { jurnalMutatiiAdmine } from "@/lib/db/schema";
+import {
+  getClientKeyHash,
+  hashValue,
+  normalizeHost,
+} from "@/lib/security/client-request";
 
 type LogStatus = "success" | "error";
-
 type GuardLogMeta = Record<string, unknown>;
-
 type GuardLogFn = (action: string, status: LogStatus, meta?: GuardLogMeta) => void;
 type GuardAuthorizeFn = (input: MutationInput) => Promise<unknown> | unknown;
 
-type IdempotentEntry = {
-  expiresAt: number;
-  result: unknown;
+type MutationInput = {
+  action: string;
+  payload?: unknown;
+  rateLimitKey?: string;
+  idempotencyKey?: string | null;
 };
 
 type GuardConfig = {
@@ -25,12 +33,6 @@ type GuardConfig = {
   authorize?: GuardAuthorizeFn;
 };
 
-type MutationInput = {
-  action: string;
-  payload?: unknown;
-  rateLimitKey?: string;
-};
-
 const DEFAULT_MAX_PAYLOAD_BYTES = 512 * 1024;
 const DEFAULT_IDEMPOTENCY_WINDOW_MS = 60_000;
 const DEFAULT_PER_CLIENT_WINDOW_MS = 60_000;
@@ -38,30 +40,206 @@ const DEFAULT_PER_CLIENT_MAX = 30;
 const DEFAULT_GLOBAL_WINDOW_MS = 60_000;
 const DEFAULT_GLOBAL_MAX = 120;
 
-const normalizeHost = (value: string | null) => {
-  if (!value) {
-    return "";
-  }
-  return value.split(",")[0]?.trim().toLowerCase() ?? "";
-};
-
-const trimWindow = (timestamps: number[], windowStart: number) =>
-  timestamps.filter((timestamp) => timestamp > windowStart);
-
 const stringifyForHash = (value: unknown) => {
   if (value === undefined) {
     return "undefined";
   }
+
   const serialized = JSON.stringify(value);
   return serialized === undefined ? "undefined" : serialized;
 };
 
-export const createAdminMutationGuard = (config: GuardConfig) => {
-  const recentResults = new Map<string, IdempotentEntry>();
-  const submissionsInFlight = new Set<string>();
-  const perClientActionRequests = new Map<string, number[]>();
-  const globalActionRequests = new Map<string, number[]>();
+const getFingerprint = (action: string, payload: unknown) =>
+  `${action}:${createHash("sha256").update(stringifyForHash(payload)).digest("hex")}`;
 
+const enforceSameOrigin = (requestHeaders: Headers, action: string, log: GuardLogFn) => {
+  const origin = requestHeaders.get("origin");
+  const host = normalizeHost(
+    requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"),
+  );
+
+  if (!origin) {
+    if (process.env.NODE_ENV === "production") {
+      log(action, "error", {
+        reason: "missing_origin",
+      });
+      throw new Error("Cerere invalida. Originea nu a putut fi verificata.");
+    }
+    return;
+  }
+
+  let originHost = "";
+  try {
+    originHost = normalizeHost(new URL(origin).host);
+  } catch {
+    log(action, "error", {
+      reason: "invalid_origin_header",
+      origin,
+    });
+    throw new Error("Cerere invalida. Antet de origine invalid.");
+  }
+
+  if (!originHost || !host || originHost !== host) {
+    log(action, "error", {
+      reason: "origin_mismatch",
+      originHost,
+      host,
+    });
+    throw new Error("Cerere invalida dintr-o origine nepermisa.");
+  }
+};
+
+const enforcePayloadSize = (payload: unknown, config: GuardConfig, action: string, log: GuardLogFn) => {
+  const maxPayloadBytes = config.maxPayloadBytes ?? DEFAULT_MAX_PAYLOAD_BYTES;
+  let payloadBytes = 0;
+
+  try {
+    payloadBytes = Buffer.byteLength(stringifyForHash(payload), "utf8");
+  } catch {
+    throw new Error("Payload invalid.");
+  }
+
+  if (payloadBytes > maxPayloadBytes) {
+    log(action, "error", {
+      reason: "payload_too_large",
+      maxPayloadBytes,
+      payloadBytes,
+    });
+    throw new Error("Datele trimise sunt prea mari. Redu continutul si incearca din nou.");
+  }
+};
+
+const releaseIdempotencyEntry = async (scope: string, action: string, fingerprint: string) => {
+  await db
+    .delete(jurnalMutatiiAdmine)
+    .where(
+      and(
+        eq(jurnalMutatiiAdmine.scope, scope),
+        eq(jurnalMutatiiAdmine.action, action),
+        eq(jurnalMutatiiAdmine.entryType, "idempotency"),
+        eq(jurnalMutatiiAdmine.fingerprint, fingerprint),
+      ),
+    );
+};
+
+const performGuards = async (
+  config: GuardConfig,
+  input: MutationInput,
+  requestHeaders: Headers,
+  log: GuardLogFn,
+) => {
+  enforceSameOrigin(requestHeaders, input.action, log);
+  enforcePayloadSize(input.payload, config, input.action, log);
+  await config.authorize?.(input);
+
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const clientKeyHash = getClientKeyHash(requestHeaders);
+  const storedClientKeyHash = clientKeyHash ?? hashValue("missing-trusted-client-ip");
+  const rateLimitKey = input.rateLimitKey ?? "global";
+  const perClientWindowMs = config.perClientWindowMs ?? DEFAULT_PER_CLIENT_WINDOW_MS;
+  const perClientMax = config.perClientMax ?? DEFAULT_PER_CLIENT_MAX;
+  const globalWindowMs = config.globalWindowMs ?? DEFAULT_GLOBAL_WINDOW_MS;
+  const globalMax = config.globalMax ?? DEFAULT_GLOBAL_MAX;
+  const idempotencyWindowMs = config.idempotencyWindowMs ?? DEFAULT_IDEMPOTENCY_WINDOW_MS;
+  const fingerprint = input.idempotencyKey
+    ? hashValue(`${input.action}:${input.idempotencyKey}`)
+    : null;
+
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(jurnalMutatiiAdmine)
+      .where(lte(jurnalMutatiiAdmine.expiresAt, nowIso));
+
+    if (fingerprint) {
+      const inserted = await tx
+        .insert(jurnalMutatiiAdmine)
+        .values({
+          scope: config.scope,
+          action: input.action,
+          entryType: "idempotency",
+          clientKeyHash: storedClientKeyHash,
+          rateLimitKey,
+          fingerprint,
+          expiresAt: new Date(now + idempotencyWindowMs).toISOString(),
+        })
+        .onConflictDoNothing()
+        .returning({ id: jurnalMutatiiAdmine.id });
+
+      if (inserted.length === 0) {
+        log(input.action, "error", {
+          reason: "duplicate_request",
+          rateLimitKey,
+        });
+        throw new Error("Cererea este deja in procesare sau a fost deja trimisa recent. Incearca din nou in cateva momente.");
+      }
+    }
+
+    const perClientWindowStart = new Date(now - perClientWindowMs).toISOString();
+    const globalWindowStart = new Date(now - globalWindowMs).toISOString();
+
+    const [perClientCountRows, globalCountRows] = await Promise.all([
+      tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(jurnalMutatiiAdmine)
+        .where(
+          and(
+            eq(jurnalMutatiiAdmine.entryType, "rate_limit"),
+            eq(jurnalMutatiiAdmine.scope, config.scope),
+            eq(jurnalMutatiiAdmine.action, input.action),
+            eq(jurnalMutatiiAdmine.clientKeyHash, storedClientKeyHash),
+            eq(jurnalMutatiiAdmine.rateLimitKey, rateLimitKey),
+            gt(jurnalMutatiiAdmine.createdAt, perClientWindowStart),
+          ),
+        ),
+      tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(jurnalMutatiiAdmine)
+        .where(
+          and(
+            eq(jurnalMutatiiAdmine.entryType, "rate_limit"),
+            eq(jurnalMutatiiAdmine.scope, config.scope),
+            eq(jurnalMutatiiAdmine.action, input.action),
+            eq(jurnalMutatiiAdmine.rateLimitKey, rateLimitKey),
+            gt(jurnalMutatiiAdmine.createdAt, globalWindowStart),
+          ),
+        ),
+    ]);
+
+    if (clientKeyHash) {
+      const perClientCount = Number(perClientCountRows[0]?.count ?? 0);
+      if (perClientCount >= perClientMax) {
+        log(input.action, "error", {
+          reason: "per_client_rate_limited",
+          rateLimitKey,
+        });
+        throw new Error("Prea multe operatiuni intr-un interval scurt. Incearca din nou.");
+      }
+    }
+
+    const globalCount = Number(globalCountRows[0]?.count ?? 0);
+    if (globalCount >= globalMax) {
+      log(input.action, "error", {
+        reason: "global_rate_limited",
+        rateLimitKey,
+      });
+      throw new Error("Operatiunea este limitata temporar. Incearca din nou in cateva momente.");
+    }
+
+    await tx.insert(jurnalMutatiiAdmine).values({
+      scope: config.scope,
+      action: input.action,
+      entryType: "rate_limit",
+      clientKeyHash: storedClientKeyHash,
+      rateLimitKey,
+      expiresAt: new Date(now + Math.max(perClientWindowMs, globalWindowMs)).toISOString(),
+    });
+  });
+
+  return { fingerprint };
+};
+
+export const createAdminMutationGuard = (config: GuardConfig) => {
   const log: GuardLogFn =
     config.log ??
     ((action, status, meta) => {
@@ -72,6 +250,7 @@ export const createAdminMutationGuard = (config: GuardConfig) => {
         at: new Date().toISOString(),
         ...meta,
       };
+
       if (status === "error") {
         console.error(payload);
       } else {
@@ -79,183 +258,52 @@ export const createAdminMutationGuard = (config: GuardConfig) => {
       }
     });
 
-  const getFingerprint = (action: string, payload: unknown) =>
-    `${action}:${createHash("sha256").update(stringifyForHash(payload)).digest("hex")}`;
+  const enforceWithHeaders = async (input: MutationInput, requestHeaders: Headers) =>
+    performGuards(config, input, requestHeaders, log);
 
-  const getClientKey = async () => {
-    const requestHeaders = await headers();
-    const forwardedFor = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    const realIp = requestHeaders.get("x-real-ip")?.trim() ?? "unknown";
-    const ip = forwardedFor !== "unknown" ? forwardedFor : realIp;
-    const userAgent = requestHeaders.get("user-agent")?.trim() ?? "unknown";
-    return `${ip}:${userAgent}`;
+  const enforce = async (input: MutationInput) => {
+    const requestHeaders = await nextHeaders();
+    await enforceWithHeaders(input, requestHeaders);
   };
 
-  const enforceSameOrigin = async (action: string) => {
-    const requestHeaders = await headers();
-    const origin = requestHeaders.get("origin");
-    const host = normalizeHost(requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"));
-
-    if (!origin) {
-      if (process.env.NODE_ENV === "production") {
-        log("originCheck", "error", {
-          action,
-          reason: "missing_origin",
-        });
-        throw new Error("Cerere invalida. Originea nu a putut fi verificata.");
-      }
-      return;
-    }
-
-    let originHost = "";
-    try {
-      originHost = normalizeHost(new URL(origin).host);
-    } catch {
-      log("originCheck", "error", {
-        action,
-        reason: "invalid_origin_header",
-        origin,
-      });
-      throw new Error("Cerere invalida. Antet de origine invalid.");
-    }
-
-    if (!originHost || !host || originHost !== host) {
-      log("originCheck", "error", {
-        action,
-        reason: "origin_mismatch",
-        originHost,
-        host,
-      });
-      throw new Error("Cerere invalida dintr-o origine nepermisa.");
-    }
-  };
-
-  const enforcePayloadSize = (action: string, payload: unknown) => {
-    const maxPayloadBytes = config.maxPayloadBytes ?? DEFAULT_MAX_PAYLOAD_BYTES;
-    let payloadBytes = 0;
-
-    try {
-      payloadBytes = Buffer.byteLength(stringifyForHash(payload), "utf8");
-    } catch {
-      throw new Error("Payload invalid.");
-    }
-
-    if (payloadBytes > maxPayloadBytes) {
-      log("payloadLimit", "error", {
-        action,
-        maxPayloadBytes,
-        payloadBytes,
-      });
-      throw new Error("Datele trimise sunt prea mari. Redu continutul si incearca din nou.");
-    }
-  };
-
-  const enforceRateLimit = async (action: string, rateLimitKey?: string) => {
-    const now = Date.now();
-    const perClientWindowMs = config.perClientWindowMs ?? DEFAULT_PER_CLIENT_WINDOW_MS;
-    const perClientMax = config.perClientMax ?? DEFAULT_PER_CLIENT_MAX;
-    const globalWindowMs = config.globalWindowMs ?? DEFAULT_GLOBAL_WINDOW_MS;
-    const globalMax = config.globalMax ?? DEFAULT_GLOBAL_MAX;
-
-    const clientKey = await getClientKey();
-    const scopedKey = `${action}:${rateLimitKey ?? "global"}`;
-
-    const perClientMapKey = `${clientKey}:${scopedKey}`;
-    const perClientWindowStart = now - perClientWindowMs;
-    const perClientHistory = trimWindow(
-      perClientActionRequests.get(perClientMapKey) ?? [],
-      perClientWindowStart,
+  const runWithHeaders = async <T,>(
+    input: MutationInput,
+    requestHeaders: Headers,
+    task: () => Promise<T>,
+  ) => {
+    const guardState = await enforceWithHeaders(
+      {
+        ...input,
+        idempotencyKey:
+          input.idempotencyKey ?? getFingerprint(input.action, input.payload),
+      },
+      requestHeaders,
     );
 
-    if (perClientHistory.length >= perClientMax) {
-      log("rateLimit", "error", {
-        action,
-        type: "per_client",
-        rateLimitKey: rateLimitKey ?? "global",
-      });
-      throw new Error("Prea multe operatiuni intr-un interval scurt. Incearca din nou.");
-    }
-
-    perClientHistory.push(now);
-    perClientActionRequests.set(perClientMapKey, perClientHistory);
-
-    const globalWindowStart = now - globalWindowMs;
-    const globalHistory = trimWindow(globalActionRequests.get(scopedKey) ?? [], globalWindowStart);
-
-    if (globalHistory.length >= globalMax) {
-      log("rateLimit", "error", {
-        action,
-        type: "global",
-        rateLimitKey: rateLimitKey ?? "global",
-      });
-      throw new Error("Operatiunea este limitata temporar. Incearca din nou in cateva momente.");
-    }
-
-    globalHistory.push(now);
-    globalActionRequests.set(scopedKey, globalHistory);
-
-    for (const [key, value] of perClientActionRequests.entries()) {
-      if (!value.some((timestamp) => timestamp > perClientWindowStart)) {
-        perClientActionRequests.delete(key);
-      }
-    }
-    for (const [key, value] of globalActionRequests.entries()) {
-      if (!value.some((timestamp) => timestamp > globalWindowStart)) {
-        globalActionRequests.delete(key);
-      }
-    }
-  };
-
-  const cleanupIdempotency = () => {
-    const now = Date.now();
-    for (const [key, entry] of recentResults.entries()) {
-      if (entry.expiresAt <= now) {
-        recentResults.delete(key);
-      }
-    }
-  };
-
-  const enforce = async ({ action, payload, rateLimitKey }: MutationInput) => {
-    await enforceSameOrigin(action);
-    enforcePayloadSize(action, payload);
-    await config.authorize?.({ action, payload, rateLimitKey });
-    await enforceRateLimit(action, rateLimitKey);
-  };
-
-  const runIdempotent = async <T,>(
-    { action, payload, rateLimitKey }: MutationInput,
-    task: () => Promise<T>,
-  ): Promise<T> => {
-    await enforce({ action, payload, rateLimitKey });
-
-    cleanupIdempotency();
-    const fingerprint = getFingerprint(action, payload);
-    const now = Date.now();
-    const cached = recentResults.get(fingerprint);
-    if (cached && cached.expiresAt > now) {
-      return cached.result as T;
-    }
-
-    if (submissionsInFlight.has(fingerprint)) {
-      throw new Error("Cererea este deja in procesare. Incearca din nou.");
-    }
-
-    submissionsInFlight.add(fingerprint);
     try {
       const result = await task();
-      recentResults.set(fingerprint, {
-        expiresAt: now + (config.idempotencyWindowMs ?? DEFAULT_IDEMPOTENCY_WINDOW_MS),
-        result,
+      log(input.action, "success", {
+        rateLimitKey: input.rateLimitKey ?? "global",
       });
       return result;
-    } finally {
-      submissionsInFlight.delete(fingerprint);
+    } catch (error) {
+      if (guardState.fingerprint) {
+        await releaseIdempotencyEntry(config.scope, input.action, guardState.fingerprint);
+      }
+      throw error;
     }
+  };
+
+  const runIdempotent = async <T,>(input: MutationInput, task: () => Promise<T>) => {
+    const requestHeaders = await nextHeaders();
+    return runWithHeaders(input, requestHeaders, task);
   };
 
   return {
     log,
     enforce,
+    enforceWithHeaders,
     runIdempotent,
+    runWithHeaders,
   };
 };

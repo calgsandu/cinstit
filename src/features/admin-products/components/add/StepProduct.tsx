@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { uploadImageFile } from "@/lib/client/upload-image";
+import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
 import { useAddProductWizard } from "@/features/admin-products/components/add/AddProductWizardContext";
 import { generateSlug } from "@/features/admin-products/utils";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
@@ -89,9 +89,37 @@ function BrandSelectWithCreate({
               <input
                 value={newBrandLogoUrl}
                 onChange={(e) => onNewBrandLogoUrlChange(e.target.value)}
-                placeholder="Logo Cloudinary URL"
+                placeholder="Lipeste URL-ul logo-ului si importa-l"
                 className="w-full px-3 py-2 rounded-xl border-2 border-cinstit-brown/20 focus:outline-none focus:border-cinstit-brown text-cinstit-brown"
               />
+              <button
+                type="button"
+                className="w-full px-4 py-2 rounded-xl border border-cinstit-brown/30 text-cinstit-brown font-semibold text-sm hover:bg-cinstit-highlight transition-colors disabled:opacity-60"
+                disabled={isUploadingLogo || !newBrandLogoUrl.trim()}
+                onClick={() => {
+                  setUploadError(null);
+                  setIsUploadingLogo(true);
+
+                  void (async () => {
+                    try {
+                      const { url } = await importImageFromUrl(newBrandLogoUrl, {
+                        folder: "e-cinstit/brands",
+                      });
+                      onNewBrandLogoUrlChange(url);
+                    } catch (error) {
+                      setUploadError(
+                        error instanceof Error
+                          ? error.message
+                          : "Nu s-a putut importa logo-ul din URL.",
+                      );
+                    } finally {
+                      setIsUploadingLogo(false);
+                    }
+                  })();
+                }}
+              >
+                Importa logo din URL
+              </button>
               <input
                 type="file"
                 accept="image/*"
@@ -153,7 +181,7 @@ function BrandSelectWithCreate({
               </button>
             </div>
             <p className="text-xs text-cinstit-brown/60 mt-2">
-              Daca exista deja, va fi selectat automat. Pentru logo, lipeste URL-ul din Cloudinary.
+              Daca exista deja, va fi selectat automat. URL-urile externe trebuie importate mai intai in Cloudinary.
             </p>
           </div>
 

@@ -7,6 +7,7 @@ import { ArrowRight, Lock, Mail, UserRound, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import {
   DEFAULT_AUTH_REDIRECT,
+  getFriendlyAuthErrorMessage,
   getAuthDialogErrorMessage,
   POST_AUTH_REDIRECT_KEY,
   POST_AUTH_SYNC_KEY,
@@ -215,13 +216,7 @@ export default function AccountAuthDialog({
       });
     } catch (error) {
       clearPostAuthSyncPending();
-      setErrorMessage(
-        error instanceof Error && error.message.trim()
-          ? error.message
-          : mode === "sign-in"
-            ? "Autentificarea a esuat."
-            : "Crearea contului a esuat.",
-      );
+      setErrorMessage(getFriendlyAuthErrorMessage(error, mode));
     } finally {
       setPending(null);
     }
@@ -241,11 +236,7 @@ export default function AccountAuthDialog({
       });
     } catch (error) {
       clearPostAuthSyncPending();
-      setErrorMessage(
-        error instanceof Error && error.message.trim()
-          ? error.message
-          : "Autentificarea cu Google a esuat.",
-      );
+      setErrorMessage(getFriendlyAuthErrorMessage(error, "google"));
       setPending(null);
     }
   };

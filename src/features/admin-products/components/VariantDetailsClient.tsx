@@ -59,7 +59,7 @@ import {
   getActivePrice,
 } from "@/features/admin-products/utils";
 import { usePendingActionGuard } from "@/features/admin-products/components/usePendingActionGuard";
-import { uploadImageFile } from "@/lib/client/upload-image";
+import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
 import { useAttributeOptionState } from "@/lib/hooks/useAttributeOptionState";
 import Image from "next/image";
 import { toast } from "react-toastify";
@@ -1659,6 +1659,12 @@ function ImageModal({
                   folder: "e-cinstit/products/variants",
                 });
                 resolvedUrl = uploaded.url;
+              } else if (form.source === "url") {
+                setUploading(true);
+                const imported = await importImageFromUrl(resolvedUrl, {
+                  folder: "e-cinstit/products/variants",
+                });
+                resolvedUrl = imported.url;
               }
 
               onSubmit({

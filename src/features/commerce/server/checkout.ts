@@ -55,7 +55,14 @@ import {
   sendOrderPlacedCustomerEmail,
 } from "@/lib/notifications/order-placement";
 import { getCartSnapshot, type CartSnapshot } from "@/features/commerce/server/cart";
+import {
+  consumeGuestCodVerificationTx,
+  isGuestCashOnDeliveryEnabled,
+  prepareGuestCodVerificationForCheckout,
+  type PreparedGuestCodVerification,
+} from "@/features/commerce/server/guest-cod-verification";
 import { getNeonUserById } from "@/lib/server/neon-auth-users";
+import { getTrustedClientIp } from "@/lib/security/client-request";
 import { companyProfile } from "@/lib/site/compliance";
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -118,6 +125,11 @@ const activePaymentStatuses: InternalPaymentStatus[] = [
 ];
 
 const failedPaymentStatuses: InternalPaymentStatus[] = ["esuat", "expirata"];
+const cancelledPaymentStatuses: InternalPaymentStatus[] = ["anulata"];
+const terminalUnpaidPaymentStatuses: InternalPaymentStatus[] = [
+  ...failedPaymentStatuses,
+  ...cancelledPaymentStatuses,
+];
 const completedPaymentStatuses: InternalPaymentStatus[] = ["reusita", "rambursata"];
 const RETENTION_REDACTED_EVENT_PAYLOAD = JSON.stringify({
   redacted: true,
@@ -139,6 +151,7 @@ const checkoutInputSchema = z
   .object({
     idempotencyKey: z.string().trim().min(8).max(64),
     paymentMethod: z.enum(["card", "cash_on_delivery"]).default("card"),
+    guestCodVerificationToken: z.string().trim().max(1024).optional(),
     addressMode: z.enum(["saved", "manual"]).default("manual"),
     savedAddressId: z.number().int().positive().optional(),
     email: z
@@ -292,6 +305,15 @@ const resolveCheckoutCustomerEmail = (
 
   return parsed.data;
 };
+
+const isGuestCashOnDeliveryRequest = (args: {
+  checkoutOwnerId: string;
+  authUserId: string | null;
+  paymentMethod: "card" | "cash_on_delivery";
+}) =>
+  !args.authUserId &&
+  isGuestUserId(args.checkoutOwnerId) &&
+  args.paymentMethod === "cash_on_delivery";
 
 const toMaibItemName = (name: string, variantId: number) => {
   const normalized = name.trim().slice(0, MAIB_MAX_ITEM_NAME_LENGTH);
@@ -1018,28 +1040,104 @@ const lockGatewayPaymentRowsTx = async (tx: DbTransaction, args: {
   return row ?? null;
 };
 
-const markPaymentAsCancelledTx = async (tx: DbTransaction, args: {
-  paymentId: number;
+const loadLockedOrderSummaryTx = async (tx: DbTransaction, orderId: number) => {
+  const [order] = await tx
+    .select({
+      orderId: comenzi.id,
+      orderPublicId: comenzi.publicId,
+      checkoutOwnerId: comenzi.checkoutOwnerId,
+      orderStatus: comenzi.status,
+    })
+    .from(comenzi)
+    .where(eq(comenzi.id, orderId))
+    .limit(1);
+
+  if (!order) {
+    return null;
+  }
+
+  await tx.execute(
+    sql`select ${comenzi.id} from ${comenzi} where ${comenzi.id} = ${orderId} for update`,
+  );
+
+  return order;
+};
+
+const loadLatestOrderPaymentTx = async (tx: DbTransaction, orderId: number) => {
+  const [payment] = await tx
+    .select({
+      paymentId: plati.id,
+    })
+    .from(plati)
+    .where(eq(plati.comandaId, orderId))
+    .orderBy(desc(plati.createdAt), desc(plati.id))
+    .limit(1);
+
+  return payment ?? null;
+};
+
+const cancelOrderAndPaymentTx = async (tx: DbTransaction, args: {
   orderId: number;
-  orderPublicId: string;
-  checkoutOwnerId: string | null;
+  paymentId?: number | null;
   restoreCart?: boolean;
-  nextStatus: "esuat" | "expirata";
+  nextStatus: "anulata" | "esuat" | "expirata";
   gatewayStatus: string;
   gatewayStatusCode?: string | null;
   gatewayStatusMessage?: string | null;
-  source?: "callback" | "sync" | "local";
+  source?: "callback" | "sync" | "local" | "admin";
+  rejectCompletedPayment?: boolean;
 }) => {
+  const lockedOrder = await loadLockedOrderSummaryTx(tx, args.orderId);
+  if (!lockedOrder) {
+    throw new Error("Comanda nu a mai fost gasita.");
+  }
+
+  const latestPayment = args.paymentId
+    ? { paymentId: args.paymentId }
+    : await loadLatestOrderPaymentTx(tx, args.orderId);
+
+  if (!latestPayment) {
+    const orderItems = await loadOrderItemsForProcessingTx(tx, args.orderId);
+
+    if (lockedOrder.orderStatus !== "anulata") {
+      await releaseReservedStockTx(
+        tx,
+        args.orderId,
+        lockedOrder.orderPublicId ?? String(args.orderId),
+        orderItems,
+      );
+      await tx
+        .update(comenzi)
+        .set({ status: "anulata" })
+        .where(eq(comenzi.id, args.orderId));
+    }
+
+    return {
+      orderId: args.orderId,
+      paymentId: null,
+      orderPublicId: lockedOrder.orderPublicId,
+      orderStatus: "anulata" as const,
+      paymentStatus: null,
+      stockReleased: lockedOrder.orderStatus !== "anulata",
+    };
+  }
+
   const lockedPayment = await lockGatewayPaymentRowsTx(tx, {
-    paymentId: args.paymentId,
+    paymentId: latestPayment.paymentId,
     orderId: args.orderId,
   });
   if (!lockedPayment) {
-    throw new Error("Plata nu a mai fost găsită.");
+    throw new Error("Plata nu a mai fost gasita.");
   }
 
   const currentStatus = lockedPayment.paymentStatus as InternalPaymentStatus;
   if (completedPaymentStatuses.includes(currentStatus)) {
+    if (args.rejectCompletedPayment) {
+      throw new Error(
+        "Comanda are deja o plata finalizata. Proceseaza refund-ul inainte de anulare.",
+      );
+    }
+
     await tx
       .update(plati)
       .set({
@@ -1050,17 +1148,31 @@ const markPaymentAsCancelledTx = async (tx: DbTransaction, args: {
           args.source === "callback" ? sql`now()` : plati.lastCallbackAt,
         lastSyncedAt: args.source === "sync" ? sql`now()` : plati.lastSyncedAt,
       })
-      .where(eq(plati.id, args.paymentId));
-    return;
+      .where(eq(plati.id, latestPayment.paymentId));
+
+    return {
+      orderId: args.orderId,
+      paymentId: latestPayment.paymentId,
+      orderPublicId: lockedPayment.orderPublicId,
+      orderStatus: lockedPayment.orderStatus,
+      paymentStatus: currentStatus,
+      stockReleased: false,
+    };
   }
 
   const orderItems = await loadOrderItemsForProcessingTx(tx, args.orderId);
+  const shouldReleaseStock = !terminalUnpaidPaymentStatuses.includes(currentStatus);
 
-  if (!failedPaymentStatuses.includes(currentStatus)) {
-    await releaseReservedStockTx(tx, args.orderId, args.orderPublicId, orderItems);
+  if (shouldReleaseStock) {
+    await releaseReservedStockTx(
+      tx,
+      args.orderId,
+      lockedPayment.orderPublicId ?? String(args.orderId),
+      orderItems,
+    );
 
-    if (args.restoreCart !== false && args.checkoutOwnerId) {
-      await restoreCartFromOrderTx(tx, args.checkoutOwnerId, orderItems);
+    if (args.restoreCart !== false && lockedPayment.checkoutOwnerId) {
+      await restoreCartFromOrderTx(tx, lockedPayment.checkoutOwnerId, orderItems);
     }
   }
 
@@ -1080,8 +1192,54 @@ const markPaymentAsCancelledTx = async (tx: DbTransaction, args: {
       lastCallbackAt: args.source === "callback" ? sql`now()` : plati.lastCallbackAt,
       lastSyncedAt: args.source === "sync" ? sql`now()` : plati.lastSyncedAt,
     })
-    .where(eq(plati.id, args.paymentId));
+    .where(eq(plati.id, latestPayment.paymentId));
+
+  return {
+    orderId: args.orderId,
+    paymentId: latestPayment.paymentId,
+    orderPublicId: lockedPayment.orderPublicId,
+    orderStatus: "anulata" as const,
+    paymentStatus: args.nextStatus,
+    stockReleased: shouldReleaseStock,
+  };
 };
+
+const markPaymentAsCancelledTx = async (tx: DbTransaction, args: {
+  paymentId: number;
+  orderId: number;
+  orderPublicId: string;
+  checkoutOwnerId: string | null;
+  restoreCart?: boolean;
+  nextStatus: "esuat" | "expirata";
+  gatewayStatus: string;
+  gatewayStatusCode?: string | null;
+  gatewayStatusMessage?: string | null;
+  source?: "callback" | "sync" | "local";
+}) => {
+  await cancelOrderAndPaymentTx(tx, {
+    orderId: args.orderId,
+    paymentId: args.paymentId,
+    restoreCart: args.restoreCart,
+    nextStatus: args.nextStatus,
+    gatewayStatus: args.gatewayStatus,
+    gatewayStatusCode: args.gatewayStatusCode ?? null,
+    gatewayStatusMessage: args.gatewayStatusMessage ?? null,
+    source: args.source,
+  });
+};
+
+export const cancelOrderReservationForAdmin = async (args: { orderId: number }) =>
+  db.transaction(async (tx) =>
+    cancelOrderAndPaymentTx(tx, {
+      orderId: args.orderId,
+      nextStatus: "anulata",
+      gatewayStatus: "cancelled_by_admin",
+      gatewayStatusMessage: "Comanda a fost anulata din administrare.",
+      source: "admin",
+      restoreCart: false,
+      rejectCompletedPayment: true,
+    }),
+  );
 
 type PendingCreatedPayment = {
   orderId: number;
@@ -2584,6 +2742,8 @@ const resolveLockedExistingCheckoutAttemptTx = async (args: {
   input: Pick<z.infer<typeof checkoutInputSchema>, "idempotencyKey" | "paymentMethod">;
   appBaseUrl: string;
   clearCartOnCashOnDeliverySwitch?: boolean;
+  guestCodVerification?: PreparedGuestCodVerification | null;
+  trustedClientIp?: string | null;
 }): Promise<ExistingCheckoutAttemptResolution | null> => {
   const [lockedExistingPayment] = await args.tx
     .select({
@@ -2642,6 +2802,12 @@ const resolveLockedExistingCheckoutAttemptTx = async (args: {
     args.input.paymentMethod === "cash_on_delivery" &&
     lockedExistingPayment?.orderPublicId
   ) {
+    if (args.guestCodVerification) {
+      await consumeGuestCodVerificationTx(args.tx, {
+        verification: args.guestCodVerification,
+        trustedClientIp: args.trustedClientIp ?? null,
+      });
+    }
     await switchPaymentToCashOnDeliveryTx({
       tx: args.tx,
       paymentId: lockedExistingPayment.paymentId,
@@ -2694,6 +2860,12 @@ const resolveLockedExistingCheckoutAttemptTx = async (args: {
     args.input.paymentMethod === "cash_on_delivery" &&
     lockedActivePayment?.orderPublicId
   ) {
+    if (args.guestCodVerification) {
+      await consumeGuestCodVerificationTx(args.tx, {
+        verification: args.guestCodVerification,
+        trustedClientIp: args.trustedClientIp ?? null,
+      });
+    }
     await switchPaymentToCashOnDeliveryTx({
       tx: args.tx,
       paymentId: lockedActivePayment.paymentId,
@@ -2731,6 +2903,7 @@ const createCheckoutAttempt = async (args: {
   authUserId: string | null;
   input: z.infer<typeof checkoutInputSchema>;
   clientIp: string;
+  guestCodVerification?: PreparedGuestCodVerification | null;
 }) => {
   const reusableAttempt = await resolveExistingCheckoutAttempt({
     checkoutOwnerId: args.checkoutOwnerId,
@@ -2778,6 +2951,8 @@ const createCheckoutAttempt = async (args: {
       input: args.input,
       appBaseUrl,
       clearCartOnCashOnDeliverySwitch: true,
+      guestCodVerification: args.guestCodVerification,
+      trustedClientIp: args.clientIp,
     });
     if (lockedReusableAttempt) {
       return lockedReusableAttempt;
@@ -2796,6 +2971,12 @@ const createCheckoutAttempt = async (args: {
     const total = Number(
       checkoutItems.reduce((sum, item) => sum + item.lineTotal, 0).toFixed(2),
     );
+    if (args.input.paymentMethod === "cash_on_delivery" && args.guestCodVerification) {
+      await consumeGuestCodVerificationTx(tx, {
+        verification: args.guestCodVerification,
+        trustedClientIp: args.clientIp,
+      });
+    }
     const orderPublicId = randomUUID();
     const snapshotAddressId = await createSnapshotAddressTx(tx, {
       authUserId: args.authUserId,
@@ -2959,6 +3140,7 @@ export const getCheckoutPageData = async (
     cart,
     addresses,
     activePayment,
+    checkoutOwnerId,
     customer: authUser
       ? {
           name: authUser.name,
@@ -2968,6 +3150,7 @@ export const getCheckoutPageData = async (
     defaultIdempotencyKey: buildPaymentIdempotencyKey(),
     isAuthenticated: Boolean(authUserId),
     isGuest: isGuestUserId(checkoutOwnerId),
+    guestCashOnDeliveryEnabled: isGuestCashOnDeliveryEnabled(),
   };
 };
 
@@ -2979,8 +3162,10 @@ export const getQuickCheckoutDialogData = async (
   return {
     addresses: data.addresses,
     customer: data.customer,
+    checkoutOwnerId: data.checkoutOwnerId,
     isAuthenticated: data.isAuthenticated,
     isGuest: data.isGuest,
+    guestCashOnDeliveryEnabled: data.guestCashOnDeliveryEnabled,
     defaultIdempotencyKey: buildPaymentIdempotencyKey(),
   };
 };
@@ -2992,22 +3177,38 @@ export const startCheckoutPayment = async (args: {
 }) => {
   const input = checkoutInputSchema.parse(args.payload);
   const requestHeaders = await headers();
+  const trustedClientIp = getTrustedClientIp(requestHeaders);
   const clientIp =
-    extractBestEffortIpv4([
-      requestHeaders.get("x-forwarded-for"),
-      requestHeaders.get("x-real-ip"),
-      requestHeaders.get("cf-connecting-ip"),
-    ]) ?? (process.env.NODE_ENV === "production" ? null : "127.0.0.1");
+    extractBestEffortIpv4([trustedClientIp]) ??
+    (process.env.NODE_ENV === "production" ? null : "127.0.0.1");
 
   if (!clientIp) {
     throw new Error("Nu am putut determina un IPv4 valid pentru checkout-ul MAIB.");
   }
+
+  const authUser = args.authUserId ? await getNeonUserById(args.authUserId) : null;
+  const customerEmail = resolveCheckoutCustomerEmail(
+    input.email,
+    authUser?.email ?? null,
+  );
+  const guestCodVerification = isGuestCashOnDeliveryRequest({
+    checkoutOwnerId: args.checkoutOwnerId,
+    authUserId: args.authUserId,
+    paymentMethod: input.paymentMethod,
+  })
+    ? await prepareGuestCodVerificationForCheckout({
+        token: input.guestCodVerificationToken,
+        checkoutOwnerId: args.checkoutOwnerId,
+        email: customerEmail,
+      })
+    : null;
 
   return createCheckoutAttempt({
     checkoutOwnerId: args.checkoutOwnerId,
     authUserId: args.authUserId,
     input,
     clientIp,
+    guestCodVerification,
   });
 };
 
@@ -3018,12 +3219,10 @@ export const startQuickCheckoutPayment = async (args: {
 }) => {
   const input = quickCheckoutInputSchema.parse(args.payload);
   const requestHeaders = await headers();
+  const trustedClientIp = getTrustedClientIp(requestHeaders);
   const clientIp =
-    extractBestEffortIpv4([
-      requestHeaders.get("x-forwarded-for"),
-      requestHeaders.get("x-real-ip"),
-      requestHeaders.get("cf-connecting-ip"),
-    ]) ?? (process.env.NODE_ENV === "production" ? null : "127.0.0.1");
+    extractBestEffortIpv4([trustedClientIp]) ??
+    (process.env.NODE_ENV === "production" ? null : "127.0.0.1");
 
   if (!clientIp) {
     throw new Error("Nu am putut determina un IPv4 valid pentru checkout.");
@@ -3046,6 +3245,17 @@ export const startQuickCheckoutPayment = async (args: {
     input.email,
     authUser?.email ?? null,
   );
+  const guestCodVerification = isGuestCashOnDeliveryRequest({
+    checkoutOwnerId: args.checkoutOwnerId,
+    authUserId: args.authUserId,
+    paymentMethod: input.paymentMethod,
+  })
+    ? await prepareGuestCodVerificationForCheckout({
+        token: input.guestCodVerificationToken,
+        checkoutOwnerId: args.checkoutOwnerId,
+        email: customerEmail,
+      })
+    : null;
 
   const appBaseUrl = await resolveAppBaseUrl();
   const callbackUrl = `${appBaseUrl}/api/payments/maib/callback`;
@@ -3063,6 +3273,8 @@ export const startQuickCheckoutPayment = async (args: {
       input,
       appBaseUrl,
       clearCartOnCashOnDeliverySwitch: false,
+      guestCodVerification,
+      trustedClientIp: clientIp,
     });
     if (lockedReusableAttempt) {
       return lockedReusableAttempt;
@@ -3074,6 +3286,12 @@ export const startQuickCheckoutPayment = async (args: {
     }
 
     const total = Number(item.lineTotal.toFixed(2));
+    if (input.paymentMethod === "cash_on_delivery" && guestCodVerification) {
+      await consumeGuestCodVerificationTx(tx, {
+        verification: guestCodVerification,
+        trustedClientIp: clientIp,
+      });
+    }
     const orderPublicId = randomUUID();
     const snapshotAddressId = await createSnapshotAddressTx(tx, {
       authUserId: args.authUserId,

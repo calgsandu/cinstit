@@ -12,6 +12,7 @@ import type { AdminOrder } from "@/features/orders";
 import { parseOrThrow } from "@/lib/utils/normalizers";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
+import { recordAdminAuditLog } from "@/lib/server/admin-audit";
 
 const ordersPath = "/dashboard/comenzi";
 const mutationGuard = createAdminMutationGuard({
@@ -119,6 +120,8 @@ export const updateOrderStatusAction = async (payload: {
     },
     async () => {
       try {
+        const adminUser = await assertAuthenticatedAdminUser();
+        const beforeOrder = await getOrderOrThrow(input.orderId);
         await updateAdminOrderStatus({
           orderId: input.orderId,
           status: input.status,
@@ -127,6 +130,18 @@ export const updateOrderStatusAction = async (payload: {
         revalidateOrders(input.orderId);
 
         const order = await getOrderOrThrow(input.orderId);
+        await recordAdminAuditLog({
+          actorUserId: adminUser.id,
+          action: "order_status_updated",
+          targetType: "order",
+          targetId: input.orderId,
+          before: {
+            status: beforeOrder.status,
+          },
+          after: {
+            status: order.status,
+          },
+        });
         logAction("updateOrderStatus", "success", {
           orderId: input.orderId,
           status: input.status,
@@ -162,6 +177,8 @@ export const updateOrderDeliveryAction = async (payload: {
     },
     async () => {
       try {
+        const adminUser = await assertAuthenticatedAdminUser();
+        const beforeOrder = await getOrderOrThrow(input.orderId);
         await upsertAdminOrderDelivery({
           orderId: input.orderId,
           metoda: input.metoda,
@@ -175,6 +192,32 @@ export const updateOrderDeliveryAction = async (payload: {
         revalidateOrders(input.orderId);
 
         const order = await getOrderOrThrow(input.orderId);
+        await recordAdminAuditLog({
+          actorUserId: adminUser.id,
+          action: "order_delivery_updated",
+          targetType: "order",
+          targetId: input.orderId,
+          before: beforeOrder.livrare
+            ? {
+                metoda: beforeOrder.livrare.metoda ?? null,
+                curier: beforeOrder.livrare.curier ?? null,
+                telefon: beforeOrder.livrare.telefon ?? null,
+                trackingCode: beforeOrder.livrare.trackingCode ?? null,
+                cost: beforeOrder.livrare.cost ?? null,
+                status: beforeOrder.livrare.status ?? null,
+              }
+            : null,
+          after: order.livrare
+            ? {
+                metoda: order.livrare.metoda ?? null,
+                curier: order.livrare.curier ?? null,
+                telefon: order.livrare.telefon ?? null,
+                trackingCode: order.livrare.trackingCode ?? null,
+                cost: order.livrare.cost ?? null,
+                status: order.livrare.status ?? null,
+              }
+            : null,
+        });
         logAction("updateOrderDelivery", "success", {
           orderId: input.orderId,
           status: input.status,
@@ -205,6 +248,8 @@ export const refundOrderPaymentAction = async (payload: {
     },
     async () => {
       try {
+        const adminUser = await assertAuthenticatedAdminUser();
+        const beforeOrder = await getOrderOrThrow(input.orderId);
         const result = await refundAdminOrderPayment({
           orderId: input.orderId,
           amount: input.amount,
@@ -213,6 +258,28 @@ export const refundOrderPaymentAction = async (payload: {
         revalidateOrders(input.orderId);
 
         const order = await getOrderOrThrow(input.orderId);
+        await recordAdminAuditLog({
+          actorUserId: adminUser.id,
+          action: "order_payment_refunded",
+          targetType: "order",
+          targetId: input.orderId,
+          before: {
+            paymentStatuses: beforeOrder.plati.map((payment) => ({
+              id: payment.id,
+              status: payment.status ?? null,
+              refundAmount: payment.refundAmount ?? null,
+            })),
+          },
+          after: {
+            paymentId: result.paymentId,
+            refundedAmount: result.refundedAmount,
+            paymentStatuses: order.plati.map((payment) => ({
+              id: payment.id,
+              status: payment.status ?? null,
+              refundAmount: payment.refundAmount ?? null,
+            })),
+          },
+        });
         logAction("refundOrderPayment", "success", {
           orderId: input.orderId,
           paymentId: result.paymentId,

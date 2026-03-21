@@ -4,11 +4,27 @@ import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
 import { startCheckoutPayment } from "@/features/commerce/server/checkout";
+import {
+  requestGuestCodVerification,
+  verifyGuestCodVerification,
+} from "@/features/commerce/server/guest-cod-verification";
 
 const checkoutMutationGuard = createPublicMutationGuard({
   scope: "checkout-start",
   maxPayloadBytes: 16 * 1024,
   perClientMax: 6,
+  globalMax: 120,
+});
+const guestCodRequestGuard = createPublicMutationGuard({
+  scope: "guest-cod-request",
+  maxPayloadBytes: 4 * 1024,
+  perClientMax: 5,
+  globalMax: 80,
+});
+const guestCodVerifyGuard = createPublicMutationGuard({
+  scope: "guest-cod-verify",
+  maxPayloadBytes: 4 * 1024,
+  perClientMax: 8,
   globalMax: 120,
 });
 
@@ -23,6 +39,19 @@ const getIdempotencyKeyFromPayload = (payload: unknown) => {
       : "";
 
   return candidate || null;
+};
+
+const getNormalizedPayloadEmail = (payload: unknown) => {
+  if (!payload || typeof payload !== "object") {
+    return "no-email";
+  }
+
+  const candidate =
+    "email" in payload && typeof payload.email === "string"
+      ? payload.email.trim().toLowerCase()
+      : "";
+
+  return candidate || "no-email";
 };
 
 const describeDatabaseError = (error: Error) => {
@@ -93,18 +122,16 @@ const toSafeCheckoutErrorMessage = (error: unknown) => {
 
 export const startCheckoutAction = async (payload: unknown) => {
   try {
+    const checkoutOwnerId = await getEffectiveUserId();
     const result = await checkoutMutationGuard.run(
       {
         action: "startCheckoutAction",
         payload,
-        rateLimitKey: "checkout",
+        rateLimitKey: `checkout:${checkoutOwnerId}:${getNormalizedPayloadEmail(payload)}`,
         idempotencyKey: getIdempotencyKeyFromPayload(payload),
       },
       async () => {
-        const [checkoutOwnerId, authUserId] = await Promise.all([
-          getEffectiveUserId(),
-          getAuthenticatedUserId(),
-        ]);
+        const authUserId = await getAuthenticatedUserId();
 
         return startCheckoutPayment({
           checkoutOwnerId,
@@ -129,6 +156,108 @@ export const startCheckoutAction = async (payload: unknown) => {
     return {
       ok: false as const,
       message: toSafeCheckoutErrorMessage(error),
+    };
+  }
+};
+
+const getValidatedCheckoutOwnerId = async (checkoutOwnerId: string) => {
+  const effectiveUserId = await getEffectiveUserId();
+  const normalizedRequestedOwner = checkoutOwnerId.trim();
+
+  if (!normalizedRequestedOwner || normalizedRequestedOwner !== effectiveUserId) {
+    throw new Error("Sesiunea de checkout nu corespunde identitatii curente.");
+  }
+
+  return effectiveUserId;
+};
+
+export const requestGuestCodVerificationAction = async (payload: {
+  email: string;
+  checkoutOwnerId: string;
+}) => {
+  try {
+    return await guestCodRequestGuard.run(
+      {
+        action: "requestGuestCodVerificationAction",
+        payload,
+        rateLimitKey: payload.email.trim().toLowerCase(),
+      },
+      async () => {
+        const [authUserId, checkoutOwnerId] = await Promise.all([
+          getAuthenticatedUserId(),
+          getValidatedCheckoutOwnerId(payload.checkoutOwnerId),
+        ]);
+
+        if (authUserId) {
+          throw new Error("Verificarea COD este necesara doar pentru clienti guest.");
+        }
+
+        const result = await requestGuestCodVerification({
+          email: payload.email,
+          checkoutOwnerId,
+        });
+
+        return {
+          ok: true as const,
+          ...result,
+        };
+      },
+    );
+  } catch (error) {
+    return {
+      ok: false as const,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Nu am putut trimite codul pentru plata la livrare.",
+    };
+  }
+};
+
+export const verifyGuestCodVerificationAction = async (payload: {
+  verificationId: number;
+  code: string;
+  checkoutOwnerId: string;
+}) => {
+  try {
+    return await guestCodVerifyGuard.run(
+      {
+        action: "verifyGuestCodVerificationAction",
+        payload: {
+          verificationId: payload.verificationId,
+          checkoutOwnerId: payload.checkoutOwnerId,
+        },
+        rateLimitKey: `${payload.checkoutOwnerId}:${payload.verificationId}`,
+      },
+      async () => {
+        const [authUserId, checkoutOwnerId] = await Promise.all([
+          getAuthenticatedUserId(),
+          getValidatedCheckoutOwnerId(payload.checkoutOwnerId),
+        ]);
+
+        if (authUserId) {
+          throw new Error("Verificarea COD este necesara doar pentru clienti guest.");
+        }
+
+        const result = await verifyGuestCodVerification({
+          verificationId: payload.verificationId,
+          code: payload.code,
+          checkoutOwnerId,
+        });
+
+        return {
+          ok: true as const,
+          ...result,
+        };
+      },
+    );
+  } catch (error) {
+    return {
+      ok: false as const,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Nu am putut confirma codul pentru plata la livrare.",
     };
   }
 };
