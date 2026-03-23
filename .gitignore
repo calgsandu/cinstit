@@ -25,6 +25,12 @@
 .DS_Store
 *.pem
 
+# temp / local files
+.tmp-*
+
+# audit reports (contin scoring intern / vulnerabilitati)
+AUDIT_REPORT.md
+
 # debug
 npm-debug.log*
 yarn-debug.log*

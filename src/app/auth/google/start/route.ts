@@ -5,7 +5,7 @@ import {
   buildAuthDialogHomePath,
   sanitizeRedirectTo,
 } from "@/features/storefront/lib/auth-dialog";
-import { normalizeDevNeonSetCookie } from "@/lib/server/neon-auth-dev-cookies";
+import { normalizeDevNeonSetCookie, normalizeProdNeonSetCookie } from "@/lib/server/neon-auth-dev-cookies";
 
 /**
  * Initiates Google OAuth by calling Neon Auth's /sign-in/social directly
@@ -109,7 +109,7 @@ export async function GET(request: NextRequest) {
   for (const c of setCookies) {
     response.headers.append(
       "Set-Cookie",
-      IS_PRODUCTION ? c : normalizeDevNeonSetCookie(c),
+      IS_PRODUCTION ? normalizeProdNeonSetCookie(c) : normalizeDevNeonSetCookie(c),
     );
   }
 
