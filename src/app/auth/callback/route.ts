@@ -15,8 +15,11 @@ import { normalizeDevNeonSetCookie, normalizeProdNeonSetCookie } from "@/lib/ser
  * (together with the challenge cookie) for a session token by calling
  * Neon's /get-session endpoint directly.
  *
- * This avoids relying on `auth.middleware()` which requires `__Secure-`
- * prefixed cookies that don't work on HTTP localhost.
+ * Safari ITP workaround: Safari does not send first-party cookies on
+ * navigations that arrive through a cross-site redirect chain (Google →
+ * Neon → our callback).  When we detect the challenge cookie is missing,
+ * we return a tiny HTML page that meta-refreshes to the same URL.  The
+ * second request is a same-site navigation, so Safari sends the cookie.
  */
 
 const IS_DEV = process.env.NODE_ENV !== "production";
@@ -54,6 +57,14 @@ function neonCookiesForUpstream(cookieHeader: string): string {
 }
 
 /**
+ * Check if the request carries any neon-auth cookies.
+ */
+function hasNeonCookies(request: NextRequest): boolean {
+  const cookieHeader = request.headers.get("cookie") ?? "";
+  return neonCookiesForUpstream(cookieHeader).length > 0;
+}
+
+/**
  * Exchange the OAuth verifier + challenge cookie for a session token
  * by calling Neon's /get-session endpoint directly.
  */
@@ -66,25 +77,15 @@ async function exchangeVerifier(
   const cookieHeader = request.headers.get("cookie") ?? "";
   const neonCookies = neonCookiesForUpstream(cookieHeader);
 
-  // Build the upstream URL exactly like the library does:
-  // /get-session?neon_auth_session_verifier=XXX (plus any other params)
   const upstreamUrl = new URL(`${NEON_AUTH_URL}/get-session`);
   upstreamUrl.searchParams.set("neon_auth_session_verifier", verifier);
 
   try {
-    const origin = new URL(request.url).origin;
-    console.log("[auth-callback] exchangeVerifier:", {
-      upstreamUrl: upstreamUrl.toString(),
-      origin,
-      hasCookies: neonCookies.length > 0,
-      cookieNames: neonCookies.split("; ").map(c => c.split("=")[0]).filter(Boolean),
-    });
-
     const res = await fetch(upstreamUrl.toString(), {
       method: "GET",
       headers: {
         Cookie: neonCookies,
-        Origin: origin,
+        Origin: new URL(request.url).origin,
         "x-neon-auth-middleware": "true",
       },
       cache: "no-store",
@@ -112,6 +113,20 @@ function extractUserId(data: unknown): string | null {
   return user?.id?.trim() || null;
 }
 
+/**
+ * Return a minimal HTML page that immediately navigates to the given path.
+ * This turns a cross-site redirect into a same-site navigation so that
+ * Safari sends first-party cookies on the follow-up request.
+ */
+function safariCookieBounce(path: string): NextResponse {
+  const safe = path.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+  const html = `<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0;url=${safe}"><title>Redirecting…</title></head><body></body></html>`;
+  return new NextResponse(html, {
+    status: 200,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
+
 export async function GET(request: NextRequest) {
   const redirectTo = sanitizeRedirectTo(
     request.nextUrl.searchParams.get(AUTH_REDIRECT_QUERY_PARAM),
@@ -119,12 +134,18 @@ export async function GET(request: NextRequest) {
 
   const verifier = request.nextUrl.searchParams.get("neon_auth_session_verifier");
 
-  // ── Verifier exchange (first visit from Google/Neon redirect) ──
+  // ── Verifier exchange ──
   if (verifier) {
-    console.log("[auth-callback] Got verifier, attempting exchange...");
+    // Safari ITP fix: if the challenge cookie is missing (cross-site redirect
+    // stripped it), bounce through an HTML page so the next request is same-site.
+    if (!hasNeonCookies(request) && !request.nextUrl.searchParams.has("_sc")) {
+      const bounceUrl = new URL(request.url);
+      bounceUrl.searchParams.set("_sc", "1");
+      return safariCookieBounce(bounceUrl.pathname + bounceUrl.search);
+    }
+
     const neonRes = await exchangeVerifier(request, verifier);
     if (!neonRes) {
-      console.error("[auth-callback] exchangeVerifier returned null");
       return sessionError(request, redirectTo);
     }
 
@@ -133,10 +154,8 @@ export async function GET(request: NextRequest) {
     const userId = extractUserId(sessionData);
 
     if (!userId) {
-      console.error("[auth-callback] No userId in session data:", JSON.stringify(sessionData).slice(0, 500));
       return sessionError(request, redirectTo);
     }
-    console.log("[auth-callback] Success! userId:", userId);
 
     // Finalize: merge guest cart, revalidate paths, etc.
     await finalizeAuthenticatedSession(userId);
