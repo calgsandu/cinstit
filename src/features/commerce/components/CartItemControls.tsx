@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import {
@@ -20,15 +20,29 @@ export default function CartItemControls({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [optimisticQty, setOptimisticQty] = useOptimistic(quantity);
 
-  const runAction = (action: () => Promise<unknown>, fallbackMessage: string) => {
+  const updateQuantity = (newQty: number) => {
     startTransition(async () => {
+      setOptimisticQty(newQty);
       try {
-        await action();
+        await setCartItemQuantityAction(variantId, newQty);
         setError(null);
         router.refresh();
       } catch {
-        setError(fallbackMessage);
+        setError("Nu am putut actualiza cantitatea.");
+      }
+    });
+  };
+
+  const removeItem = () => {
+    startTransition(async () => {
+      try {
+        await removeCartItemAction(variantId);
+        setError(null);
+        router.refresh();
+      } catch {
+        setError("Nu am putut sterge produsul din cos.");
       }
     });
   };
@@ -39,28 +53,18 @@ export default function CartItemControls({
         <div className="inline-flex items-center gap-3 rounded-full border border-cinstit-brown/10 bg-cinstit-secondary/75 px-2 py-1">
           <button
             type="button"
-            onClick={() =>
-              runAction(
-                () => setCartItemQuantityAction(variantId, quantity - 1),
-                "Nu am putut actualiza cantitatea.",
-              )
-            }
-            disabled={isPending}
+            onClick={() => updateQuantity(optimisticQty - 1)}
+            disabled={isPending || optimisticQty <= 1}
             className="inline-flex h-10 w-10 items-center justify-center rounded-full text-cinstit-brown transition hover:bg-white disabled:opacity-60"
           >
             <Minus className="h-4 w-4" />
           </button>
           <span className="min-w-[2.5rem] text-center text-base font-bold text-cinstit-brown">
-            {quantity}
+            {optimisticQty}
           </span>
           <button
             type="button"
-            onClick={() =>
-              runAction(
-                () => setCartItemQuantityAction(variantId, quantity + 1),
-                "Nu am putut actualiza cantitatea.",
-              )
-            }
+            onClick={() => updateQuantity(optimisticQty + 1)}
             disabled={isPending}
             className="inline-flex h-10 w-10 items-center justify-center rounded-full text-cinstit-brown transition hover:bg-white disabled:opacity-60"
           >
@@ -70,12 +74,7 @@ export default function CartItemControls({
 
         <button
           type="button"
-          onClick={() =>
-            runAction(
-              () => removeCartItemAction(variantId),
-              "Nu am putut sterge produsul din cos.",
-            )
-          }
+          onClick={removeItem}
           disabled={isPending}
           className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-red transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25 disabled:opacity-60 sm:text-base"
         >

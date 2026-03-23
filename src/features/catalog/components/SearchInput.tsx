@@ -171,7 +171,7 @@ const SearchInput = () => {
               style={{
                 top: `${position.top}px`,
               }}
-              onMouseDown={closeOverlay}
+              onClick={closeOverlay}
             />
 
             <div

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   adminFloatingSurfaceClass,
@@ -95,6 +95,15 @@ export function AdminDropdown({
   const [query, setQuery] = useState("");
   const [isSearchDirty, setIsSearchDirty] = useState(false);
   const [menuPosition, setMenuPosition] = useState<DropdownMenuPosition | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 640px)");
+    setIsMobile(mql.matches);
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mql.addEventListener("change", handler);
+    return () => mql.removeEventListener("change", handler);
+  }, []);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -145,6 +154,14 @@ export function AdminDropdown({
     setActiveIndex(getInitialActiveIndex(flatOptions));
     setOpen(true);
   };
+
+  // Lock body scroll on mobile when dropdown is open
+  useEffect(() => {
+    if (!open || !isMobile) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [open, isMobile]);
 
   useEffect(() => {
     if (!open) return;
@@ -424,84 +441,164 @@ export function AdminDropdown({
         </button>
       )}
 
-      {open && !disabled && typeof document !== "undefined" && menuPosition
+      {open && !disabled && typeof document !== "undefined" && (isMobile || menuPosition)
         ? createPortal(
-        <div
-          ref={menuRef}
-          id={listboxId}
-          role="listbox"
-          aria-labelledby={controlId}
-          className={cn(
-            adminFloatingSurfaceClass,
-            "fixed z-[100] max-h-64 overflow-y-auto rounded-[1.2rem] bg-white/98 p-1.5",
-            menuClassName,
-          )}
-          style={{
-            left: menuPosition.left,
-            width: menuPosition.width,
-            maxHeight: menuPosition.maxHeight,
-            top: menuPosition.top,
-            bottom: menuPosition.bottom,
-          }}
-        >
+        isMobile ? (
           <>
+            <div
+              className="fixed inset-0 z-[99] bg-black/30"
+              onClick={closeMenu}
+            />
+            <div
+              ref={menuRef}
+              id={listboxId}
+              role="listbox"
+              aria-labelledby={controlId}
+              className={cn(
+                "fixed inset-x-0 bottom-0 z-[100] max-h-[70vh] overflow-y-auto rounded-t-[1.5rem] bg-white p-2 pb-[env(safe-area-inset-bottom,0.5rem)] shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.2)]",
+                menuClassName,
+              )}
+            >
+              <div className="mb-2 flex items-center justify-between px-3 pt-1">
+                <span className="text-sm font-bold text-cinstit-brown/60">
+                  {placeholder}
+                </span>
+                <button
+                  type="button"
+                  onClick={closeMenu}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-cinstit-brown/60 hover:bg-cinstit-brown/8"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {filteredOptions.length === 0 ? (
+                <div className="px-4 py-6 text-sm font-medium text-cinstit-brown/60">
+                  Nu exista rezultate pentru cautarea curenta.
+                </div>
+              ) : (
+                (() => {
+                  let optionIndex = -1;
+                  return groups.map((group, groupIndex) => (
+                    <div key={group.name ?? `group-${groupIndex}`}>
+                      {group.name ? (
+                        <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-cinstit-brown/58">
+                          {group.name}
+                        </p>
+                      ) : null}
+                      {group.items.map((option) => {
+                        optionIndex += 1;
+                        const currentIndex = optionIndex;
+                        const isSelected = option.value === value;
+                        return (
+                          <button
+                            id={`${controlId}-option-${currentIndex}`}
+                            ref={(node) => {
+                              optionRefs.current[currentIndex] = node;
+                            }}
+                            role="option"
+                            aria-selected={isSelected}
+                            key={`${group.name ?? "default"}:${option.value || "__empty"}`}
+                            type="button"
+                            disabled={option.disabled}
+                            onClick={() => selectOptionAtIndex(currentIndex)}
+                            className={cn(
+                              "w-full rounded-[1rem] px-4 py-3 text-left font-medium text-cinstit-brown transition-colors",
+                              isSelected
+                                ? "bg-cinstit-main/72"
+                                : "bg-transparent hover:bg-cinstit-highlight/38",
+                              option.disabled && "opacity-50 cursor-not-allowed hover:bg-transparent",
+                            )}
+                          >
+                            <span className="block">{option.label}</span>
+                            {option.description ? (
+                              <span className="block text-xs text-cinstit-brown/60">
+                                {option.description}
+                              </span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ));
+                })()
+              )}
+            </div>
+          </>
+        ) : (
+          <div
+            ref={menuRef}
+            id={listboxId}
+            role="listbox"
+            aria-labelledby={controlId}
+            className={cn(
+              adminFloatingSurfaceClass,
+              "fixed z-[100] max-h-64 overflow-y-auto rounded-[1.2rem] bg-white/98 p-1.5",
+              menuClassName,
+            )}
+            style={{
+              left: menuPosition!.left,
+              width: menuPosition!.width,
+              maxHeight: menuPosition!.maxHeight,
+              top: menuPosition!.top,
+              bottom: menuPosition!.bottom,
+            }}
+          >
             {filteredOptions.length === 0 ? (
               <div className="px-4 py-6 text-sm font-medium text-cinstit-brown/60">
                 Nu exista rezultate pentru cautarea curenta.
               </div>
             ) : (
               (() => {
-            let optionIndex = -1;
-            return groups.map((group, groupIndex) => (
-              <div key={group.name ?? `group-${groupIndex}`}>
-                {group.name ? (
-                  <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-cinstit-brown/58">
-                    {group.name}
-                  </p>
-                ) : null}
-                {group.items.map((option) => {
-                  optionIndex += 1;
-                  const currentIndex = optionIndex;
-                  const isSelected = option.value === value;
-                  const isActive = currentIndex === resolvedActiveIndex;
-                  return (
-                    <button
-                      id={`${controlId}-option-${currentIndex}`}
-                      ref={(node) => {
-                        optionRefs.current[currentIndex] = node;
-                      }}
-                      role="option"
-                      aria-selected={isSelected}
-                      key={`${group.name ?? "default"}:${option.value || "__empty"}`}
-                      type="button"
-                      disabled={option.disabled}
-                      onMouseEnter={() => setActiveIndex(currentIndex)}
-                      onClick={() => selectOptionAtIndex(currentIndex)}
-                      className={cn(
-                        "w-full rounded-[1rem] px-4 py-2.5 text-left font-medium text-cinstit-brown transition-colors",
-                        isSelected
-                          ? "bg-cinstit-main/72"
-                          : cn(adminInsetSurfaceClass, "border-transparent bg-transparent hover:bg-cinstit-highlight/38"),
-                        isActive && !isSelected && "bg-cinstit-highlight/28",
-                        option.disabled && "opacity-50 cursor-not-allowed hover:bg-transparent",
-                      )}
-                    >
-                      <span className="block">{option.label}</span>
-                      {option.description ? (
-                        <span className="block text-xs text-cinstit-brown/60">
-                          {option.description}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ));
+                let optionIndex = -1;
+                return groups.map((group, groupIndex) => (
+                  <div key={group.name ?? `group-${groupIndex}`}>
+                    {group.name ? (
+                      <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-cinstit-brown/58">
+                        {group.name}
+                      </p>
+                    ) : null}
+                    {group.items.map((option) => {
+                      optionIndex += 1;
+                      const currentIndex = optionIndex;
+                      const isSelected = option.value === value;
+                      const isActive = currentIndex === resolvedActiveIndex;
+                      return (
+                        <button
+                          id={`${controlId}-option-${currentIndex}`}
+                          ref={(node) => {
+                            optionRefs.current[currentIndex] = node;
+                          }}
+                          role="option"
+                          aria-selected={isSelected}
+                          key={`${group.name ?? "default"}:${option.value || "__empty"}`}
+                          type="button"
+                          disabled={option.disabled}
+                          onMouseEnter={() => setActiveIndex(currentIndex)}
+                          onClick={() => selectOptionAtIndex(currentIndex)}
+                          className={cn(
+                            "w-full rounded-[1rem] px-4 py-2.5 text-left font-medium text-cinstit-brown transition-colors",
+                            isSelected
+                              ? "bg-cinstit-main/72"
+                              : cn(adminInsetSurfaceClass, "border-transparent bg-transparent hover:bg-cinstit-highlight/38"),
+                            isActive && !isSelected && "bg-cinstit-highlight/28",
+                            option.disabled && "opacity-50 cursor-not-allowed hover:bg-transparent",
+                          )}
+                        >
+                          <span className="block">{option.label}</span>
+                          {option.description ? (
+                            <span className="block text-xs text-cinstit-brown/60">
+                              {option.description}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ));
               })()
             )}
-          </>
-        </div>
-        ,
+          </div>
+        ),
         document.body,
       )
         : null}
