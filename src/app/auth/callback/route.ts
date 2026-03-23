@@ -72,22 +72,33 @@ async function exchangeVerifier(
   upstreamUrl.searchParams.set("neon_auth_session_verifier", verifier);
 
   try {
+    const origin = new URL(request.url).origin;
+    console.log("[auth-callback] exchangeVerifier:", {
+      upstreamUrl: upstreamUrl.toString(),
+      origin,
+      hasCookies: neonCookies.length > 0,
+      cookieNames: neonCookies.split("; ").map(c => c.split("=")[0]).filter(Boolean),
+    });
+
     const res = await fetch(upstreamUrl.toString(), {
       method: "GET",
       headers: {
         Cookie: neonCookies,
-        Origin: new URL(request.url).origin,
+        Origin: origin,
         "x-neon-auth-middleware": "true",
       },
       cache: "no-store",
     });
 
     if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.error("[auth-callback] Neon returned non-OK:", res.status, body.slice(0, 500));
       return null;
     }
 
     return res;
-  } catch {
+  } catch (err) {
+    console.error("[auth-callback] fetch error:", err);
     return null;
   }
 }
@@ -110,8 +121,10 @@ export async function GET(request: NextRequest) {
 
   // ── Verifier exchange (first visit from Google/Neon redirect) ──
   if (verifier) {
+    console.log("[auth-callback] Got verifier, attempting exchange...");
     const neonRes = await exchangeVerifier(request, verifier);
     if (!neonRes) {
+      console.error("[auth-callback] exchangeVerifier returned null");
       return sessionError(request, redirectTo);
     }
 
@@ -120,8 +133,10 @@ export async function GET(request: NextRequest) {
     const userId = extractUserId(sessionData);
 
     if (!userId) {
+      console.error("[auth-callback] No userId in session data:", JSON.stringify(sessionData).slice(0, 500));
       return sessionError(request, redirectTo);
     }
+    console.log("[auth-callback] Success! userId:", userId);
 
     // Finalize: merge guest cart, revalidate paths, etc.
     await finalizeAuthenticatedSession(userId);
