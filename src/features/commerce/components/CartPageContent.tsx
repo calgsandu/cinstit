@@ -53,7 +53,7 @@ export default function CartPageContent({
                     delay={Math.min(index * 0.045, 0.24)}
                     className={`rounded-[1.75rem] border p-4 sm:p-5 ${!item.inStock ? "border-red-200/60 bg-red-50/40" : "border-cinstit-brown/8 bg-white/45"}`}
                   >
-                    <div className="grid gap-4 md:grid-cols-[8.5rem_minmax(0,1fr)] xl:grid-cols-[9.5rem_minmax(0,1fr)_10rem] xl:gap-5">
+                    <Link href={`/product/${item.slug}`} className="grid gap-4 md:grid-cols-[8.5rem_minmax(0,1fr)] xl:grid-cols-[9.5rem_minmax(0,1fr)_10rem] xl:gap-5">
                       <div className="relative rounded-[1.35rem] bg-cinstit-secondary/75 p-3 sm:p-4">
                         {!item.inStock && (
                           <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[1.35rem] bg-white/60">
@@ -76,11 +76,9 @@ export default function CartPageContent({
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-start justify-between gap-3 xl:hidden">
                           <div className="min-w-0 flex-1">
-                            <Link href={`/product/${item.slug}`}>
-                              <h3 className="mb-2 line-clamp-2 text-lg font-bold leading-snug text-cinstit-brown transition-colors hover:text-cinstit-browndeschis sm:text-xl">
-                                {item.title}
-                              </h3>
-                            </Link>
+                            <h3 className="mb-2 line-clamp-2 text-lg font-bold leading-snug text-cinstit-brown sm:text-xl">
+                              {item.title}
+                            </h3>
                             {!item.inStock && (
                               <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-red-600">
                                 <AlertTriangle size={14} />
@@ -101,20 +99,13 @@ export default function CartPageContent({
                         </div>
 
                         <div className="hidden xl:block">
-                          <Link href={`/product/${item.slug}`}>
-                            <h3 className="mb-2 line-clamp-2 text-xl font-bold leading-snug text-cinstit-brown transition-colors hover:text-cinstit-browndeschis">
-                              {item.title}
-                            </h3>
-                          </Link>
+                          <h3 className="mb-2 line-clamp-2 text-xl font-bold leading-snug text-cinstit-brown">
+                            {item.title}
+                          </h3>
                           <p className="text-[2rem] font-extrabold text-cinstit-brown">
                             {formatPrice(item.price)} LEI
                           </p>
                         </div>
-
-                        <CartItemControls
-                          variantId={item.variantId}
-                          quantity={item.quantity}
-                        />
                       </div>
 
                       <div className="hidden xl:flex xl:flex-col xl:items-end xl:justify-between">
@@ -125,7 +116,12 @@ export default function CartPageContent({
                           </p>
                         </div>
                       </div>
-                    </div>
+                    </Link>
+
+                    <CartItemControls
+                      variantId={item.variantId}
+                      quantity={item.quantity}
+                    />
                   </Reveal>
                 ))}
               </div>

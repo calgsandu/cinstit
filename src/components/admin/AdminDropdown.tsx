@@ -455,7 +455,7 @@ export function AdminDropdown({
               role="listbox"
               aria-labelledby={controlId}
               className={cn(
-                "fixed inset-x-0 bottom-0 z-[100] max-h-[70vh] overflow-y-auto rounded-t-[1.5rem] bg-white p-2 pb-[env(safe-area-inset-bottom,0.5rem)] shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.2)]",
+                "fixed inset-x-0 top-0 z-[100] max-h-[70vh] overflow-y-auto rounded-b-[1.5rem] bg-white p-2 pt-[env(safe-area-inset-top,0.5rem)] shadow-[0_8px_30px_-12px_rgba(0,0,0,0.2)]",
                 menuClassName,
               )}
             >

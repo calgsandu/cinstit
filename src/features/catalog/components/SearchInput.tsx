@@ -148,13 +148,12 @@ const SearchInput = () => {
     if (!shouldShowLayer) return;
 
     const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
+      const target = event.target as HTMLElement | null;
       if (!target) return;
 
-      const clickedInsideInput = containerRef.current?.contains(target);
-      const clickedInsideLayer = layerRef.current?.contains(target);
-
-      if (clickedInsideInput || clickedInsideLayer) return;
+      if (containerRef.current?.contains(target)) return;
+      if (layerRef.current?.contains(target)) return;
+      if (target.closest?.("[data-search-layer]")) return;
       closeOverlay();
     };
 
@@ -176,6 +175,7 @@ const SearchInput = () => {
 
             <div
               ref={layerRef}
+              data-search-layer
               className="fixed inset-x-0 z-[56] lg:inset-x-auto"
               style={{
                 top: `${position.top}px`,
