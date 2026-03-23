@@ -42,7 +42,6 @@ export const getAuthenticatedUserId = async (): Promise<string | null> => {
     const token = extractSessionToken(cookieHeader);
 
     if (!token) {
-      console.log("[auth-session] no session token found in cookies");
       return null;
     }
 
@@ -57,7 +56,6 @@ export const getAuthenticatedUserId = async (): Promise<string | null> => {
     });
 
     if (!res.ok) {
-      console.log("[auth-session] Neon /get-session failed:", res.status);
       return null;
     }
 
