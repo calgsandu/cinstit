@@ -5,7 +5,7 @@ import {
   buildAuthDialogHomePath,
   sanitizeRedirectTo,
 } from "@/features/storefront/lib/auth-dialog";
-import { normalizeDevNeonSetCookie, normalizeProdNeonSetCookie } from "@/lib/server/neon-auth-dev-cookies";
+import { normalizeDevNeonSetCookie } from "@/lib/server/neon-auth-dev-cookies";
 
 /**
  * OAuth callback handler.
@@ -136,7 +136,7 @@ export async function GET(request: NextRequest) {
     for (const c of setCookies) {
       response.headers.append(
         "Set-Cookie",
-        IS_DEV ? normalizeDevNeonSetCookie(c) : normalizeProdNeonSetCookie(c),
+        IS_DEV ? normalizeDevNeonSetCookie(c) : c,
       );
     }
 
