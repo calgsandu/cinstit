@@ -163,8 +163,7 @@ const getMaxActiveOrdersPerEmail = () =>
 const getMaxOrdersPerDayPerEmail = () =>
   parsePositiveEnvInt(process.env.GUEST_COD_MAX_PER_DAY_PER_EMAIL, MAX_GUEST_COD_ORDERS_PER_DAY_PER_EMAIL);
 
-export const isGuestCashOnDeliveryEnabled = () =>
-  process.env.ENABLE_GUEST_COD?.trim().toLowerCase() === "true";
+export const isGuestCashOnDeliveryEnabled = () => true;
 
 const assertGuestCashOnDeliveryEnabled = () => {
   if (!isGuestCashOnDeliveryEnabled()) {

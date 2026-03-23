@@ -6,7 +6,14 @@ import { getCheckoutPageData } from "@/features/commerce/server";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
 
+import type { Metadata } from "next";
+
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Finalizare comandă | Cinstit",
+  robots: { index: false, follow: false },
+};
 
 export default async function CheckoutPage() {
   const [checkoutOwnerId, authUserId] = await Promise.all([

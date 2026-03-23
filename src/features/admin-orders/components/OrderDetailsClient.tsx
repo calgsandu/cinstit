@@ -145,7 +145,7 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
     latestPayment &&
       latestPayment.provider === "maib" &&
       latestPayment.providerPayId &&
-      latestPayment.status === "reusita",
+      (latestPayment.status === "reusita" || latestPayment.status === "partial_rambursata"),
   );
 
   const handleStatusSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -779,7 +779,9 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                     </form>
                   ) : null}
 
-                  {!refundEligible && latestPayment.status === "rambursata" ? (
+                  {!refundEligible &&
+                  (latestPayment.status === "rambursata" ||
+                    latestPayment.status === "partial_rambursata") ? (
                     <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
                       Plata a fost deja rambursata si nu mai poate fi refundata din nou.
                     </p>

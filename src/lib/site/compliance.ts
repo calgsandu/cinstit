@@ -8,19 +8,19 @@ export const companyProfile = {
   merchantName: readValue(process.env.MERCHANT_NAME, "Cinstit"),
   legalName: readValue(
     process.env.COMPANY_LEGAL_NAME,
-    "Cinstit - denumirea juridica trebuie configurata",
+    "CINSTIT GRUP S.R.L.",
   ),
-  idno: readValue(process.env.COMPANY_IDNO, "IDNO de configurat"),
+  idno: readValue(process.env.COMPANY_IDNO, "1025600015330"),
   legalAddress: readValue(
     process.env.COMPANY_LEGAL_ADDRESS,
-    "Adresa juridica trebuie configurata",
+    "Bd. Moscova 14, ap. 15, mun. Chișinău",
   ),
   supportAddress: readValue(
     process.env.COMPANY_SUPPORT_ADDRESS,
-    "Strada Ciocana nr. 123, Chisinau, Moldova",
+    "Bd. Moscova 14, ap. 15, mun. Chișinău",
   ),
-  supportPhone: readValue(process.env.COMPANY_PHONE, "+373 60 68 38 88"),
-  supportEmail: readValue(process.env.COMPANY_EMAIL, "contact@ecinstit.md"),
+  supportPhone: readValue(process.env.COMPANY_PHONE, "+373 60 071 032"),
+  supportEmail: readValue(process.env.COMPANY_EMAIL, "cinstitmoldova@gmail.com"),
   supportHours: readValue(process.env.COMPANY_SUPPORT_HOURS, "Luni - Vineri, 09:00 - 18:00"),
   websiteUrl: readValue(process.env.APP_URL, "https://cinstit.md"),
 } as const;

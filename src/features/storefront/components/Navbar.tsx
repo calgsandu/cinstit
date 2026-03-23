@@ -6,7 +6,6 @@ import { SearchInput } from "@/features/catalog";
 import { getCategoriesPageData } from "@/features/catalog/server";
 import { getCartSnapshot, getWishlistSnapshot } from "@/features/commerce/server";
 import MobileElements, { AccountButton } from "./MobileElements";
-import { NavbarProvider } from "@/features/storefront/context/NavbarContext";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 
@@ -28,7 +27,6 @@ async function Navbar() {
   const cartCount = cartSnapshot.totalQuantity;
 
   return (
-    <NavbarProvider>
       <nav className="sticky top-0 z-50 border-b border-cinstit-brown/12 bg-[#f2ecd8]/96 shadow-[0_14px_30px_-22px_rgba(78,31,0,0.38)] backdrop-blur-sm">
         <div className="site-container py-4">
           <div className="flex items-center lg:hidden">
@@ -100,7 +98,6 @@ async function Navbar() {
           </div>
         </div>
       </nav>
-    </NavbarProvider>
   );
 }
 

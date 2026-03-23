@@ -5,60 +5,76 @@ import {
   buildAuthDialogHomePath,
   sanitizeRedirectTo,
 } from "@/features/storefront/lib/auth-dialog";
+import { normalizeDevNeonSetCookie } from "@/lib/server/neon-auth-dev-cookies";
 
-const redirectToGoogleError = (request: NextRequest, redirectTo: string) =>
+/**
+ * Initiates Google OAuth by calling Neon Auth's /sign-in/social directly
+ * (not through the internal /api/auth proxy).
+ *
+ * This guarantees that Set-Cookie headers (the challenge cookie) are
+ * preserved and forwarded to the browser.
+ */
+
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
+const NEON_AUTH_URL = (
+  process.env.NEON_AUTH_BASE_URL || process.env.NEON_AUTH_URL
+)?.trim();
+const SECURE_PFX = "__Secure-neon-auth.";
+const DEV_PFX = "neon-auth.";
+
+const errorRedirect = (request: NextRequest, redirectTo: string) =>
   NextResponse.redirect(
     new URL(
-      buildAuthDialogHomePath({
-        error: "google",
-        mode: "sign-in",
-        redirectTo,
-      }),
+      buildAuthDialogHomePath({ error: "google", mode: "sign-in", redirectTo }),
       request.url,
     ),
   );
 
-const appendSetCookieHeaders = (
-  source: Headers,
-  target: Headers,
-) => {
-  const getSetCookie =
-    "getSetCookie" in source && typeof source.getSetCookie === "function"
-      ? source.getSetCookie.bind(source)
-      : null;
-
-  for (const cookie of getSetCookie?.() ?? []) {
-    target.append("Set-Cookie", cookie);
+/** Map neon-auth.* browser cookies → __Secure-neon-auth.* for Neon backend. */
+function neonCookiesFromRequest(request: NextRequest): string {
+  const raw = request.headers.get("cookie") ?? "";
+  const parts: string[] = [];
+  for (const seg of raw.split(/;\s*/)) {
+    const eq = seg.indexOf("=");
+    if (eq < 0) continue;
+    const name = seg.slice(0, eq).trim();
+    if (name.startsWith(SECURE_PFX)) {
+      parts.push(seg);
+    } else if (!IS_PRODUCTION && name.startsWith(DEV_PFX)) {
+      parts.push(`${SECURE_PFX}${name.slice(DEV_PFX.length)}=${seg.slice(eq + 1)}`);
+    }
   }
-};
+  return parts.join("; ");
+}
 
 export async function GET(request: NextRequest) {
+  if (!NEON_AUTH_URL) return errorRedirect(request, "/account");
+
   const redirectTo = sanitizeRedirectTo(
     request.nextUrl.searchParams.get(AUTH_REDIRECT_QUERY_PARAM),
   );
+  const origin = new URL(request.url).origin;
   const callbackUrl = new URL(buildAuthCallbackPath(redirectTo), request.url);
-  const errorCallbackUrl = new URL(
-    buildAuthDialogHomePath({
-      error: "google",
-      mode: "sign-in",
-      redirectTo,
-    }),
+  const errorUrl = new URL(
+    buildAuthDialogHomePath({ error: "google", mode: "sign-in", redirectTo }),
     request.url,
   );
 
-  let signInResponse: Response;
-
+  // Call Neon Auth directly (not through the /api/auth proxy).
+  let neonRes: Response;
   try {
-    signInResponse = await fetch(new URL("/api/auth/sign-in/social", request.url), {
+    neonRes = await fetch(`${NEON_AUTH_URL}/sign-in/social`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        cookie: request.headers.get("cookie") ?? "",
+        Origin: origin,
+        Cookie: neonCookiesFromRequest(request),
+        "x-neon-auth-middleware": "true",
       },
       body: JSON.stringify({
         provider: "google",
         callbackURL: callbackUrl.toString(),
-        errorCallbackURL: errorCallbackUrl.toString(),
+        errorCallbackURL: errorUrl.toString(),
         newUserCallbackURL: callbackUrl.toString(),
         requestSignUp: true,
       }),
@@ -66,22 +82,36 @@ export async function GET(request: NextRequest) {
       redirect: "manual",
     });
   } catch {
-    return redirectToGoogleError(request, redirectTo);
+    return errorRedirect(request, redirectTo);
   }
 
-  if (!signInResponse.ok) {
-    return redirectToGoogleError(request, redirectTo);
+  const setCookies =
+    typeof neonRes.headers.getSetCookie === "function"
+      ? neonRes.headers.getSetCookie()
+      : [];
+
+  if (!neonRes.ok) {
+    return errorRedirect(request, redirectTo);
   }
 
-  const data = (await signInResponse.json().catch(() => null)) as
-    | { url?: string; redirect?: boolean }
-    | null;
+  const body = (await neonRes.json().catch(() => null)) as {
+    url?: string;
+    redirect?: boolean;
+  } | null;
 
-  if (!data?.url || data.redirect !== true) {
-    return redirectToGoogleError(request, redirectTo);
+  if (!body?.url || body.redirect !== true) {
+    return errorRedirect(request, redirectTo);
   }
 
-  const response = NextResponse.redirect(data.url);
-  appendSetCookieHeaders(signInResponse.headers, response.headers);
+  // Redirect to Google, forwarding Set-Cookie headers (challenge cookie).
+  const response = NextResponse.redirect(body.url);
+
+  for (const c of setCookies) {
+    response.headers.append(
+      "Set-Cookie",
+      IS_PRODUCTION ? c : normalizeDevNeonSetCookie(c),
+    );
+  }
+
   return response;
 }

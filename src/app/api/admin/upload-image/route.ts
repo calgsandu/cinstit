@@ -439,7 +439,7 @@ const importRemoteImageFromUrl = async (
   }
 
   const { bytes, mimeType, filename } = await fetchRemoteImage(sourceUrl);
-  const file = new Blob([bytes], { type: mimeType });
+  const file = new Blob([bytes.buffer as ArrayBuffer], { type: mimeType });
   return uploadToCloudinary(file, filename, folder);
 };
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RefreshCw, Truck } from "lucide-react";
 import type { ProductView } from "@/features/catalog/product-types";
 import ProductPurchaseActions from "@/features/catalog/components/ProductPurchaseActions";
 
@@ -33,22 +34,32 @@ export default function ProductDetails({
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:gap-2.5 lg:gap-2.5 xl:gap-3">
-        <div className="rounded-2xl border border-cinstit-brown/8 bg-white/40 px-3 py-3 sm:px-4 md:px-3 md:py-2.5 lg:px-3.5 lg:py-2.5 xl:px-4 xl:py-3">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/80 sm:text-xs sm:tracking-[0.18em]">
-            Disponibilitate
-          </p>
-          <p className="mt-2 text-sm font-semibold text-cinstit-brown sm:text-base md:text-[0.95rem] lg:text-[0.95rem] xl:text-base">
-            {product.inStock ? `${product.stockCount} in stoc` : "Stoc epuizat"}
-          </p>
+        <div className="flex items-start gap-3 rounded-2xl border border-cinstit-brown/8 bg-white/40 px-3 py-3 sm:px-4 md:px-3 md:py-2.5 lg:px-3.5 lg:py-3 xl:px-4 xl:py-3">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cinstit-main/30">
+            <Truck className="h-4 w-4 text-cinstit-brown" />
+          </span>
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/80 sm:text-xs sm:tracking-[0.18em]">
+              Livrare
+            </p>
+            <p className="mt-1.5 text-sm font-semibold text-cinstit-brown sm:text-base md:text-[0.95rem] lg:text-[0.95rem] xl:text-base">
+              Rapida si sigura
+            </p>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-cinstit-brown/8 bg-white/40 px-3 py-3 sm:px-4 md:px-3 md:py-2.5 lg:px-3.5 lg:py-2.5 xl:px-4 xl:py-3">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/80 sm:text-xs sm:tracking-[0.18em]">
-            Livrare
-          </p>
-          <p className="mt-2 text-sm font-semibold text-cinstit-brown sm:text-base md:text-[0.95rem] lg:text-[0.95rem] xl:text-base">
-            Rapida si sigura
-          </p>
+        <div className="flex items-start gap-3 rounded-2xl border border-cinstit-brown/8 bg-white/40 px-3 py-3 sm:px-4 md:px-3 md:py-2.5 lg:px-3.5 lg:py-3 xl:px-4 xl:py-3">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cinstit-main/30">
+            <RefreshCw className="h-4 w-4 text-cinstit-brown" />
+          </span>
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/80 sm:text-xs sm:tracking-[0.18em]">
+              Returnare
+            </p>
+            <p className="mt-1.5 text-sm font-semibold text-cinstit-brown sm:text-base md:text-[0.95rem] lg:text-[0.95rem] xl:text-base">
+              14 zile termen legal
+            </p>
+          </div>
         </div>
       </div>
 

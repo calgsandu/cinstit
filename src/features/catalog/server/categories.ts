@@ -1,5 +1,6 @@
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { isLucideCategoryIconValue } from "@/lib/icons/category-icons";
 import {
@@ -147,7 +148,7 @@ const normalizeOptional = (value?: string | null) => {
   return trimmed ? trimmed : null;
 };
 
-export const getCategoriesPageData = async (): Promise<CategoriesPageData> => {
+const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
   const [categoryRows, subcategoryRows, attributeRows, valueRows, links, productCounts] =
     await Promise.all([
       db.select().from(categorii),
@@ -245,6 +246,12 @@ export const getCategoriesPageData = async (): Promise<CategoriesPageData> => {
 
   return { categories, attributes };
 };
+
+export const getCategoriesPageData = unstable_cache(
+  getCategoriesPageDataUncached,
+  ["catalog:categories-page-data"],
+  { revalidate: 300, tags: ["catalog-categories" as string] },
+);
 
 export const getCategoriesPageDataPaginated = async ({
   page = 1,

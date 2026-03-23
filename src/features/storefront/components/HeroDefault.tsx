@@ -1,7 +1,5 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, LayoutGrid, Star } from "lucide-react";
-import HeroImageFallback from "./HeroImageFallback";
 import HeroImageScene from "./HeroImageScene";
 
 export default function HeroDefault() {
@@ -176,9 +174,7 @@ export default function HeroDefault() {
           </div>
 
           <div className="relative min-h-[300px] sm:min-h-[360px] md:mx-auto md:w-full md:max-w-[40rem] md:min-h-[420px] lg:mx-0 lg:min-h-[570px] lg:max-w-none xl:min-h-[620px]">
-            <Suspense fallback={<HeroImageFallback />}>
-              <HeroImageScene />
-            </Suspense>
+            <HeroImageScene />
           </div>
         </div>
       </div>

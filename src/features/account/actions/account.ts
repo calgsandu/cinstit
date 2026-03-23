@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
+import { auth } from "@/lib/server/neon-auth";
 import {
+  deleteAccount,
   deleteAccountAddress,
   saveAccountAddress,
   setDefaultAccountAddress,
@@ -132,6 +134,42 @@ export const deleteAccountAddressAction = async (payload: { addressId: number })
     return {
       success: false,
       message: toSafeAccountMessage(error, "Nu am putut sterge adresa."),
+    };
+  }
+};
+
+export const deleteAccountAction = async () => {
+  try {
+    await accountMutationGuard.run(
+      {
+        action: "deleteAccountAction",
+        payload: {},
+        rateLimitKey: "account-delete",
+      },
+      async () => {
+        const userId = await ensureAuthenticatedUserId();
+        await deleteAccount(userId);
+
+        // Invalidate the server-side session so the browser can no longer
+        // operate with the deleted account's credentials.
+        try {
+          await auth.signOut();
+        } catch {
+          // Best-effort — the account data is already anonymized.
+        }
+      },
+    );
+
+    revalidatePath("/");
+    revalidatePath("/account");
+    revalidatePath("/cart");
+    revalidatePath("/wishlist");
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      message: toSafeAccountMessage(error, "Nu am putut sterge contul."),
     };
   }
 };

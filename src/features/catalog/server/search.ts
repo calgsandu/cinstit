@@ -10,6 +10,7 @@ import {
   subcategorii,
   varianteProduse,
 } from "@/lib/db/schema";
+import { getPriceSnapshot } from "@/lib/utils/price";
 
 export type SearchSuggestion = {
   id: string;
@@ -35,72 +36,6 @@ const normalizeText = (value: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
     .trim();
-
-const parseNumeric = (value: string | number) => {
-  if (typeof value === "number") return value;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
-
-const getPriceSnapshot = (
-  variantPrices: {
-    tip: "standard" | "reducere" | "promo";
-    valoare: string | number;
-    validDin: string | null;
-    validPana: string | null;
-    createdAt: string | null;
-  }[],
-) => {
-  const now = Date.now();
-  const priority: Record<string, number> = {
-    standard: 1,
-    reducere: 2,
-    promo: 3,
-  };
-
-  const activePrices = variantPrices.filter((item) => {
-    const start = new Date(item.validDin ?? 0).getTime();
-    const end = item.validPana ? new Date(item.validPana).getTime() : Infinity;
-    return start <= now && now <= end;
-  });
-
-  const sortedActive = activePrices.sort((left, right) => {
-    const byPriority = (priority[right.tip] ?? 0) - (priority[left.tip] ?? 0);
-    if (byPriority !== 0) return byPriority;
-    const byValidFrom =
-      new Date(right.validDin ?? 0).getTime() -
-      new Date(left.validDin ?? 0).getTime();
-    if (byValidFrom !== 0) return byValidFrom;
-    return (
-      new Date(right.createdAt ?? right.validDin ?? 0).getTime() -
-      new Date(left.createdAt ?? left.validDin ?? 0).getTime()
-    );
-  });
-
-  const sortedAllByDate = [...variantPrices].sort((left, right) => {
-    const byValidFrom =
-      new Date(right.validDin ?? 0).getTime() -
-      new Date(left.validDin ?? 0).getTime();
-    if (byValidFrom !== 0) return byValidFrom;
-    return (
-      new Date(right.createdAt ?? right.validDin ?? 0).getTime() -
-      new Date(left.createdAt ?? left.validDin ?? 0).getTime()
-    );
-  });
-
-  const current = sortedActive[0];
-  const standard = sortedAllByDate.find((item) => item.tip === "standard");
-  const currentValue = current ? parseNumeric(current.valoare) : 0;
-  const standardValue = standard ? parseNumeric(standard.valoare) : undefined;
-  const isDiscounted = Boolean(current && current.tip !== "standard");
-
-  return {
-    price: currentValue,
-    oldPrice:
-      isDiscounted && typeof standardValue === "number" ? standardValue : undefined,
-    isDiscounted,
-  };
-};
 
 const levenshteinDistance = (left: string, right: string) => {
   if (left === right) return 0;
@@ -271,13 +206,13 @@ export async function searchProductSuggestions(
       .from(preturi)
       .where(inArray(preturi.variantaProdusId, variantIds)),
     db
-      .select({
+      .selectDistinctOn([administrareStock.variantaProdusId], {
         variantId: administrareStock.variantaProdusId,
         stock: administrareStock.stocActual,
-        createdAt: administrareStock.createdAt,
       })
       .from(administrareStock)
-      .where(inArray(administrareStock.variantaProdusId, variantIds)),
+      .where(inArray(administrareStock.variantaProdusId, variantIds))
+      .orderBy(administrareStock.variantaProdusId, desc(administrareStock.createdAt)),
   ]);
 
   const imageByVariant = new Map<number, string>();
@@ -295,17 +230,9 @@ export async function searchProductSuggestions(
   });
 
   const latestStockByVariant = new Map<number, number>();
-  stockRows
-    .sort(
-      (left, right) =>
-        new Date(right.createdAt ?? 0).getTime() -
-        new Date(left.createdAt ?? 0).getTime(),
-    )
-    .forEach((item) => {
-      if (!latestStockByVariant.has(item.variantId)) {
-        latestStockByVariant.set(item.variantId, item.stock);
-      }
-    });
+  stockRows.forEach((item) => {
+    latestStockByVariant.set(item.variantId, item.stock);
+  });
 
   return candidateRows
     .filter((item) => (latestStockByVariant.get(item.id) ?? 0) > 0)

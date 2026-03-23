@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
   CategoriesSectionFallback,
@@ -5,6 +6,16 @@ import {
 } from "@/features/catalog";
 import { Categories, ProductsTop } from "@/features/catalog/server";
 import { Hero, HomeTrustStrip, Newsletter } from "@/features/storefront";
+
+export const revalidate = 300;
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    url: "/",
+    type: "website",
+  },
+};
 
 export default async function Home() {
   return (

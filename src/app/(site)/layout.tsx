@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import {
   AccountWelcomeBeacon,
@@ -5,10 +7,11 @@ import {
   Footer,
   Navbar,
 } from "@/features/storefront";
+import { NavbarProvider } from "@/features/storefront/context/NavbarContext";
+import NavbarSkeleton from "@/features/storefront/components/NavbarSkeleton";
 import { getOrganizationJsonLd } from "@/lib/site/organization-json-ld";
 import { companyProfile } from "@/lib/site/compliance";
-
-export const dynamic = "force-dynamic";
+import { CookieConsentBanner } from "@/components/site/CookieConsentBanner";
 
 export const metadata: Metadata = {
   title: {
@@ -40,7 +43,7 @@ export const metadata: Metadata = {
     siteName: companyProfile.siteName,
     images: [
       {
-        url: '/og-image.jpg', 
+        url: '/og-image.png',
         width: 1200,
         height: 630,
         alt: 'Cinstit - Magazinul tău online de încredere',
@@ -62,26 +65,33 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const organizationJsonLd = getOrganizationJsonLd();
   return (
     <>
       <script
         type="application/ld+json"
+        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: organizationJsonLd }}
       />
       <div>
-        <AuthDialogProvider>
-          <Navbar />
-          {children}
-          <Footer />
-        </AuthDialogProvider>
+        <NavbarProvider>
+          <AuthDialogProvider>
+            <Suspense fallback={<NavbarSkeleton />}>
+              <Navbar />
+            </Suspense>
+            {children}
+            <Footer />
+          </AuthDialogProvider>
+        </NavbarProvider>
       </div>
       <AccountWelcomeBeacon />
+      <CookieConsentBanner />
     </>
   );
 }

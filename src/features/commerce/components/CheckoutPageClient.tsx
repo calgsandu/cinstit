@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   ArrowRight,
   Check,
@@ -67,11 +67,6 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
   const [error, setError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(data.defaultIdempotencyKey);
   const [isPending, startTransition] = useTransition();
-
-  const selectedAddress = useMemo(
-    () => data.addresses.find((address) => address.id === savedAddressId) ?? null,
-    [data.addresses, savedAddressId],
-  );
 
   const displayTotal = data.cart.items.length
     ? data.cart.subtotal
@@ -384,18 +379,6 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
                   className="w-full rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-3 text-cinstit-brown outline-none transition focus:border-cinstit-brown/30"
                 />
               </label>
-            </div>
-          ) : selectedAddress ? (
-            <div className="mt-6 rounded-[1.35rem] border border-cinstit-brown/10 bg-cinstit-secondary/50 px-4 py-4 text-sm leading-6 text-cinstit-browndeschis/82">
-              {[
-                selectedAddress.strada,
-                selectedAddress.oras,
-                selectedAddress.regiune,
-                selectedAddress.codPostal,
-                selectedAddress.tara,
-              ]
-                .filter(Boolean)
-                .join(", ")}
             </div>
           ) : null}
 

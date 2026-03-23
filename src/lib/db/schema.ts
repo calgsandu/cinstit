@@ -47,6 +47,7 @@ export const statusPlata = pgEnum("status_plata", [
   "esuat",
   "expirata",
   "rambursata",
+  "partial_rambursata",
   "suspecta",
 ]);
 export const tipPret = pgEnum("tip_pret", ["standard", "reducere", "promo"]);

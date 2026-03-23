@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Banknote, CreditCard, LoaderCircle } from "lucide-react";
+import { Banknote, Check, CreditCard, LoaderCircle } from "lucide-react";
 import { createPortal } from "react-dom";
 import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 import {
   getQuickCheckoutDialogDataAction,
   startQuickCheckoutAction,
 } from "@/features/commerce/actions/product";
-import { GuestCodVerificationPanel } from "@/features/commerce/components/GuestCodVerificationPanel";
 
 type QuickOrderDialogProps = {
   open: boolean;
@@ -41,7 +40,6 @@ export default function QuickOrderDialog({
   const [tara, setTara] = useState("MD");
   const [saveAddress, setSaveAddress] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"card" | "cash_on_delivery">("card");
-  const [guestCodVerificationToken, setGuestCodVerificationToken] = useState("");
   const [consent, setConsent] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -49,12 +47,6 @@ export default function QuickOrderDialog({
 
   const selectedAddress =
     data?.addresses.find((address) => address.id === savedAddressId) ?? null;
-  const guestCodDisabled = Boolean(data?.isGuest && !data.guestCashOnDeliveryEnabled);
-  const guestCodVerificationRequired = Boolean(
-    data?.isGuest &&
-      paymentMethod === "cash_on_delivery" &&
-      data.guestCashOnDeliveryEnabled,
-  );
 
   const applySavedAddress = (
     address: NonNullable<QuickDialogData>["addresses"][number] | null,
@@ -139,7 +131,6 @@ export default function QuickOrderDialog({
           codPostal,
           tara,
           saveAddress,
-          guestCodVerificationToken,
           consent,
         });
 
@@ -335,47 +326,40 @@ export default function QuickOrderDialog({
               <button
                 type="button"
                 onClick={() => setPaymentMethod("card")}
-                className={`flex items-center gap-3 rounded-[1rem] border px-4 py-4 text-left ${
+                className={`relative flex items-center gap-3 rounded-[1rem] border px-4 py-4 text-left transition-all ${
                   paymentMethod === "card"
-                    ? "border-cinstit-brown/20 bg-white"
-                    : "border-cinstit-brown/10 bg-white/65"
+                    ? "border-cinstit-brown bg-cinstit-brown shadow-[0_14px_28px_-18px_rgba(78,31,0,0.55)]"
+                    : "border-cinstit-brown/12 bg-white/65 hover:border-cinstit-brown/25 hover:bg-white"
                 }`}
               >
-                <CreditCard className="h-5 w-5 text-cinstit-brown" />
-                <span className="font-semibold text-cinstit-brown">Card</span>
+                <CreditCard className={`h-5 w-5 shrink-0 ${paymentMethod === "card" ? "text-cinstit-secondary" : "text-cinstit-brown"}`} />
+                <span className={`font-semibold ${paymentMethod === "card" ? "text-cinstit-secondary" : "text-cinstit-brown"}`}>Card</span>
+                {paymentMethod === "card" && (
+                  <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-cinstit-secondary/20">
+                    <Check className="h-3 w-3 text-cinstit-secondary" />
+                  </span>
+                )}
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (!guestCodDisabled) {
-                    setPaymentMethod("cash_on_delivery");
-                  }
-                }}
-                className={`flex items-center gap-3 rounded-[1rem] border px-4 py-4 text-left ${
+                onClick={() => setPaymentMethod("cash_on_delivery")}
+                className={`relative flex items-center gap-3 rounded-[1rem] border px-4 py-4 text-left transition-all ${
                   paymentMethod === "cash_on_delivery"
-                    ? "border-cinstit-brown/20 bg-white"
-                    : "border-cinstit-brown/10 bg-white/65"
+                    ? "border-cinstit-brown bg-cinstit-brown shadow-[0_14px_28px_-18px_rgba(78,31,0,0.55)]"
+                    : "border-cinstit-brown/12 bg-white/65 hover:border-cinstit-brown/25 hover:bg-white"
                 }`}
-                disabled={guestCodDisabled}
               >
-                <Banknote className="h-5 w-5 text-cinstit-brown" />
-                <span className="font-semibold text-cinstit-brown">
-                  {guestCodDisabled ? "COD indisponibil guest" : "Plata la livrare"}
+                <Banknote className={`h-5 w-5 shrink-0 ${paymentMethod === "cash_on_delivery" ? "text-cinstit-secondary" : "text-cinstit-brown"}`} />
+                <span className={`font-semibold ${paymentMethod === "cash_on_delivery" ? "text-cinstit-secondary" : "text-cinstit-brown"}`}>
+                  Plata la livrare
                 </span>
+                {paymentMethod === "cash_on_delivery" && (
+                  <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-cinstit-secondary/20">
+                    <Check className="h-3 w-3 text-cinstit-secondary" />
+                  </span>
+                )}
               </button>
             </div>
-
-            {data ? (
-              <GuestCodVerificationPanel
-                checkoutOwnerId={data.checkoutOwnerId}
-                email={email}
-                paymentMethod={paymentMethod}
-                isGuest={data.isGuest}
-                guestCashOnDeliveryEnabled={data.guestCashOnDeliveryEnabled}
-                verificationToken={guestCodVerificationToken}
-                onVerificationTokenChange={setGuestCodVerificationToken}
-              />
-            ) : null}
 
             {data?.isAuthenticated ? (
               <label className="flex items-start gap-3 rounded-[1rem] border border-cinstit-brown/10 bg-white/65 px-4 py-4 text-sm text-cinstit-browndeschis/82">
@@ -409,11 +393,7 @@ export default function QuickOrderDialog({
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={
-                  isPending ||
-                  loadingData ||
-                  (guestCodVerificationRequired && !guestCodVerificationToken)
-                }
+                disabled={isPending || loadingData}
                 className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-cinstit-brown px-5 py-3 text-base font-bold text-cinstit-secondary disabled:opacity-60"
               >
                 {isPending ? "Procesăm..." : "Plasează comanda instant"}

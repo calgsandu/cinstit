@@ -1,18 +1,187 @@
-import type { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { buildAuthDialogHomePath } from "@/features/storefront/lib/auth-dialog";
-import { auth } from "@/lib/server/neon-auth";
 
-const getRedirectTarget = (request: NextRequest) =>
-  `${request.nextUrl.pathname}${request.nextUrl.search}`;
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
+const NEON_AUTH_URL = (
+  process.env.NEON_AUTH_BASE_URL || process.env.NEON_AUTH_URL
+)?.trim();
+const SECURE_PFX = "__Secure-neon-auth.";
+const DEV_PFX = "neon-auth.";
+
+const PROTECTED_PREFIXES = ["/account", "/dashboard"];
+
+// ---------------------------------------------------------------------------
+// Cookie helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * In dev the browser stores `neon-auth.*` cookies.  The Neon library only
+ * looks for `__Secure-neon-auth.*`.  Inject the __Secure- aliases so the
+ * library can find them.
+ */
+function withSecureAliases(request: NextRequest): NextRequest {
+  if (IS_PRODUCTION) return request;
+  const raw = request.headers.get("cookie") ?? "";
+  if (!raw.includes(DEV_PFX)) return request;
+
+  const additions: string[] = [];
+  for (const part of raw.split(/;\s*/)) {
+    const eq = part.indexOf("=");
+    if (eq < 0) continue;
+    const name = part.slice(0, eq).trim();
+    if (name.startsWith(DEV_PFX) && !name.startsWith(SECURE_PFX)) {
+      additions.push(
+        `${SECURE_PFX}${name.slice(DEV_PFX.length)}=${part.slice(eq + 1)}`,
+      );
+    }
+  }
+  if (!additions.length) return request;
+
+  const h = new Headers(request.headers);
+  h.set("cookie", `${raw}; ${additions.join("; ")}`);
+  return new NextRequest(request.url, { headers: h });
+}
+
+/** Extract a raw session token value from a cookie header string. */
+function extractSessionToken(cookieHeader: string): string | null {
+  for (const part of cookieHeader.split(/;\s*/)) {
+    const eq = part.indexOf("=");
+    if (eq < 0) continue;
+    const name = part.slice(0, eq).trim();
+    if (
+      name === `${SECURE_PFX}session_token` ||
+      name === `${DEV_PFX}session_token`
+    ) {
+      return part.slice(eq + 1).trim() || null;
+    }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Session validation (direct Neon call — no library dependency)
+// ---------------------------------------------------------------------------
+
+async function isSessionValid(cookieHeader: string): Promise<boolean> {
+  const token = extractSessionToken(cookieHeader);
+  if (!token || !NEON_AUTH_URL) return false;
+  try {
+    const res = await fetch(`${NEON_AUTH_URL}/get-session`, {
+      headers: {
+        Cookie: `${SECURE_PFX}session_token=${token}`,
+        "x-neon-auth-proxy": "next",
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { user?: { id?: string } } | null;
+    return Boolean(data?.user?.id);
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// CSP
+// ---------------------------------------------------------------------------
+
+function buildCSP(nonce: string): string {
+  const cloudinaryOrigin = process.env.CLOUDINARY_CLOUD_NAME?.trim()
+    ? "https://res.cloudinary.com"
+    : null;
+
+  const imgSrc = ["'self'", "data:", "blob:", ...(cloudinaryOrigin ? [cloudinaryOrigin] : [])].join(" ");
+
+  const connectSrc = [
+    "'self'",
+    ...(IS_PRODUCTION
+      ? []
+      : ["http://localhost:3000", "http://127.0.0.1:3000", "ws://localhost:3000", "ws://127.0.0.1:3000"]),
+  ].join(" ");
+
+  const frameSrc = [
+    "'self'",
+    "https://maib.ecommerce.md",
+    "https://euplatesc.maibmerchants.md",
+    "https://maibmerchants.md",
+  ].join(" ");
+
+  const scriptSrc = IS_PRODUCTION
+    ? `'self' 'nonce-${nonce}'`
+    : `'self' 'unsafe-inline' 'unsafe-eval'`;
+
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "form-action 'self'",
+    `script-src ${scriptSrc}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src ${imgSrc}`,
+    `connect-src ${connectSrc}`,
+    "font-src 'self' data:",
+    `frame-src ${frameSrc}`,
+    ...(IS_PRODUCTION ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function isProtected(pathname: string): boolean {
+  return PROTECTED_PREFIXES.some((p) => pathname.startsWith(p));
+}
+
+const redirectTarget = (r: NextRequest) =>
+  `${r.nextUrl.pathname}${r.nextUrl.search}`;
+
+// ---------------------------------------------------------------------------
+// Middleware
+// ---------------------------------------------------------------------------
 
 export default async function middleware(request: NextRequest) {
-  const loginUrl = buildAuthDialogHomePath({
-    mode: "sign-in",
-    redirectTo: getRedirectTarget(request),
-  });
-  return auth.middleware({ loginUrl })(request);
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const csp = buildCSP(nonce);
+
+  // Inject __Secure- cookie aliases for dev
+  const patched = withSecureAliases(request);
+
+  // Request headers forwarded to server components / route handlers
+  const reqHeaders = new Headers(patched.headers);
+  reqHeaders.set("x-nonce", nonce);
+
+  // ------------------------------------------------------------------
+  // Protected routes — validate session directly with Neon.
+  // ------------------------------------------------------------------
+  if (isProtected(patched.nextUrl.pathname)) {
+    const cookieHeader = patched.headers.get("cookie") ?? "";
+    const valid = await isSessionValid(cookieHeader);
+
+    if (!valid) {
+      const loginUrl = buildAuthDialogHomePath({
+        mode: "sign-in",
+        redirectTo: redirectTarget(request),
+      });
+      const res = NextResponse.redirect(new URL(loginUrl, request.url));
+      res.headers.set("Content-Security-Policy", csp);
+      return res;
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Default: forward request with nonce + CSP
+  // ------------------------------------------------------------------
+  const res = NextResponse.next({ request: { headers: reqHeaders } });
+  res.headers.set("Content-Security-Policy", csp);
+  return res;
 }
 
 export const config = {
-  matcher: ["/account/:path*", "/dashboard/:path*", "/auth/callback"],
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico).*)"],
 };

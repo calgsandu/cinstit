@@ -1,4 +1,6 @@
+import { cache } from "react";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import type { Metadata } from "next";
 import {
   CategoryPageClient,
   type CategoryAttributeDefinition,
@@ -22,7 +24,12 @@ import {
   varianteProduse,
   varianteProduseAtribute,
 } from "@/lib/db/schema";
+import { companyProfile } from "@/lib/site/compliance";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
+import { safeJsonLd } from "@/lib/utils/normalizers";
+import { getPriceSnapshot } from "@/lib/utils/price";
+
+export const revalidate = 300;
 
 type PageProps = {
   params: Promise<{
@@ -33,71 +40,47 @@ type PageProps = {
   }>;
 };
 
-const parseNumeric = (value: string | number | null | undefined) => {
-  if (typeof value === "number") return value;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
+const getCategoryMeta = cache(async (slug: string) => {
+  const [row] = await db
+    .select({
+      name: categorii.nume,
+      metaTitle: categorii.metaTitle,
+      metaDescription: categorii.metaDescription,
+    })
+    .from(categorii)
+    .where(and(eq(categorii.slug, slug), isNull(categorii.deletedAt)))
+    .limit(1);
+  return row ?? null;
+});
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const meta = await getCategoryMeta(slug);
+  if (!meta) return {};
+
+  const title = meta.metaTitle || `${meta.name} | Cinstit`;
+  const description =
+    meta.metaDescription ||
+    `Descoperă produse din categoria ${meta.name} la Cinstit. Prețuri corecte și livrare rapidă în Moldova.`;
+
+  return {
+    title,
+    description,
+    alternates: { canonical: `/category/${slug}` },
+    openGraph: {
+      title,
+      description,
+      url: `/category/${slug}`,
+      type: "website",
+    },
+  };
+}
 
 const parseMaybeNumeric = (value?: string | null) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : undefined;
 };
 
-const getPriceSnapshot = (
-  variantPrices: {
-    tip: "standard" | "reducere" | "promo";
-    valoare: string | number;
-    validDin: string | null;
-    validPana: string | null;
-    createdAt: string | null;
-  }[],
-) => {
-  const now = Date.now();
-  const priority: Record<string, number> = {
-    standard: 1,
-    reducere: 2,
-    promo: 3,
-  };
-
-  const activePrices = variantPrices.filter((item) => {
-    const start = new Date(item.validDin ?? 0).getTime();
-    const end = item.validPana ? new Date(item.validPana).getTime() : Infinity;
-    return start <= now && now <= end;
-  });
-
-  const sortedActive = [...activePrices].sort((left, right) => {
-    const byPriority = (priority[right.tip] ?? 0) - (priority[left.tip] ?? 0);
-    if (byPriority !== 0) return byPriority;
-    const byStart = new Date(right.validDin ?? 0).getTime() - new Date(left.validDin ?? 0).getTime();
-    if (byStart !== 0) return byStart;
-    return (
-      new Date(right.createdAt ?? right.validDin ?? 0).getTime() -
-      new Date(left.createdAt ?? left.validDin ?? 0).getTime()
-    );
-  });
-
-  const sortedAllByDate = [...variantPrices].sort((left, right) => {
-    const byStart = new Date(right.validDin ?? 0).getTime() - new Date(left.validDin ?? 0).getTime();
-    if (byStart !== 0) return byStart;
-    return (
-      new Date(right.createdAt ?? right.validDin ?? 0).getTime() -
-      new Date(left.createdAt ?? left.validDin ?? 0).getTime()
-    );
-  });
-
-  const current = sortedActive[0];
-  const standard = sortedAllByDate.find((price) => price.tip === "standard");
-  const price = current ? parseNumeric(current.valoare) : 0;
-  const standardPrice = standard ? parseNumeric(standard.valoare) : undefined;
-  const isDiscounted = Boolean(current && current.tip !== "standard");
-
-  return {
-    price,
-    oldPrice: isDiscounted && typeof standardPrice === "number" ? standardPrice : undefined,
-    isDiscounted,
-  };
-};
 
 const getCategoryPageData = async (slug: string): Promise<CategoryPageInitialData | null> => {
   const [category] = await db
@@ -196,13 +179,13 @@ const getCategoryPageData = async (slug: string): Promise<CategoryPageInitialDat
       : Promise.resolve([]),
     variantIds.length
       ? db
-          .select({
+          .selectDistinctOn([administrareStock.variantaProdusId], {
             variantId: administrareStock.variantaProdusId,
             stock: administrareStock.stocActual,
-            createdAt: administrareStock.createdAt,
           })
           .from(administrareStock)
           .where(inArray(administrareStock.variantaProdusId, variantIds))
+          .orderBy(administrareStock.variantaProdusId, desc(administrareStock.createdAt))
       : Promise.resolve([]),
     variantIds.length
       ? db
@@ -280,16 +263,9 @@ const getCategoryPageData = async (slug: string): Promise<CategoryPageInitialDat
   });
 
   const latestStockByVariant = new Map<number, number>();
-  [...stockRows]
-    .sort(
-      (left, right) =>
-        new Date(right.createdAt ?? 0).getTime() - new Date(left.createdAt ?? 0).getTime(),
-    )
-    .forEach((row) => {
-      if (!latestStockByVariant.has(row.variantId)) {
-        latestStockByVariant.set(row.variantId, row.stock);
-      }
-    });
+  stockRows.forEach((row) => {
+    latestStockByVariant.set(row.variantId, row.stock);
+  });
 
   const attributesByVariant = new Map<
     number,
@@ -316,6 +292,7 @@ const getCategoryPageData = async (slug: string): Promise<CategoryPageInitialDat
       image: mainImageByVariant.get(row.id) ?? "/logoresized.png",
       isNew: Boolean(row.isNew),
       isDiscounted: priceSnapshot.isDiscounted,
+      inStock: (latestStockByVariant.get(row.id) ?? 0) > 0,
       slug: row.slug,
       isTop: Boolean(row.isTop),
       createdAt: row.createdAt ?? undefined,
@@ -465,18 +442,35 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
     : { items: [] };
   const wishlistedVariantIds = new Set(wishlistSnapshot.items.map((item) => item.variantId));
 
+  const breadcrumbJsonLd = safeJsonLd({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Acasă", item: companyProfile.websiteUrl },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: data.category.label,
+        item: `${companyProfile.websiteUrl}/category/${slug}`,
+      },
+    ],
+  });
+
   return (
-    <CategoryPageClient
-      data={{
-        ...data,
-        products: data.products.map((product) => ({
-          ...product,
-          isWishlisted: wishlistedVariantIds.has(Number(product.id)),
-        })),
-        fixedSubcategorySlug: hasSelectedSubcategory
-          ? selectedSubcategorySlug
-          : undefined,
-      }}
-    />
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} />
+      <CategoryPageClient
+        data={{
+          ...data,
+          products: data.products.map((product) => ({
+            ...product,
+            isWishlisted: wishlistedVariantIds.has(Number(product.id)),
+          })),
+          fixedSubcategorySlug: hasSelectedSubcategory
+            ? selectedSubcategorySlug
+            : undefined,
+        }}
+      />
+    </>
   );
 }

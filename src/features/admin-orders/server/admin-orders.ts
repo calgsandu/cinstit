@@ -110,24 +110,32 @@ const normalizeNullable = (value?: unknown) => {
 const buildRefundEventKey = (
   paymentId: number,
   refundAmount: number,
+  cumulativeRefundAmount: number,
   outcome: "completed" | "reversed" = "completed",
-) => `maib_refund:${paymentId}:${Math.round(refundAmount * 100)}:${outcome}`;
+) =>
+  `maib_refund:${paymentId}:${Math.round(refundAmount * 100)}:${Math.round(cumulativeRefundAmount * 100)}:${outcome}`;
 
 const persistSuccessfulRefund = async (args: {
   orderId: number;
   paymentId: number;
   providerPayId: string;
   refundAmount: number;
+  cumulativeRefundAmount: number;
+  totalPaymentAmount: number;
   payload: string;
   nextOrderStatus: OrderStatus | null;
   nextDeliveryStatus: DeliveryStatus | null;
 }) => {
+  const isFullyRefunded =
+    Math.abs(args.cumulativeRefundAmount - args.totalPaymentAmount) < 0.01;
+  const newStatus = isFullyRefunded ? "rambursata" : "partial_rambursata";
+
   await db.transaction(async (tx) => {
     await tx
       .update(plati)
       .set({
-        status: "rambursata",
-        refundAmount: args.refundAmount.toFixed(2),
+        status: newStatus,
+        refundAmount: args.cumulativeRefundAmount.toFixed(2),
         refundedAt: sql`now()`,
       })
       .where(eq(plati.id, args.paymentId));
@@ -152,11 +160,16 @@ const persistSuccessfulRefund = async (args: {
         plataId: args.paymentId,
         provider: "maib",
         eventType: "refund",
-        eventKey: buildRefundEventKey(args.paymentId, args.refundAmount, "completed"),
+        eventKey: buildRefundEventKey(
+          args.paymentId,
+          args.refundAmount,
+          args.cumulativeRefundAmount,
+          "completed",
+        ),
         providerPayId: args.providerPayId,
         signatureValida: true,
         payload: args.payload,
-        processingNote: "refund_completed",
+        processingNote: isFullyRefunded ? "refund_completed" : "partial_refund_completed",
         processedAt: sql`now()`,
       })
       .onConflictDoNothing();
@@ -1108,6 +1121,7 @@ export const refundAdminOrderPayment = async ({
       providerPayId: plati.providerPayId,
       paymentStatus: plati.status,
       paymentAmount: plati.valoare,
+      existingRefundAmount: plati.refundAmount,
       orderStatus: comenzi.status,
       deliveryStatus: livrari.status,
     })
@@ -1126,11 +1140,15 @@ export const refundAdminOrderPayment = async ({
     throw new Error("Refund-ul este disponibil doar pentru platile MAIB.");
   }
 
+  const alreadyRefunded = parseNumeric(payment.existingRefundAmount);
+  const totalPaymentAmount = parseNumeric(payment.paymentAmount);
+
   const eligibility = assessMaibRefundEligibility({
     providerPayId: payment.providerPayId,
     paymentStatus: normalizePaymentStatus(payment.paymentStatus),
-    paymentAmount: parseNumeric(payment.paymentAmount),
+    paymentAmount: totalPaymentAmount,
     requestedAmount: input.amount,
+    alreadyRefundedAmount: alreadyRefunded,
   });
 
   if (!eligibility.eligible) {
@@ -1150,8 +1168,9 @@ export const refundAdminOrderPayment = async ({
     }
   }
 
-  const isFullRefund =
-    Math.abs(eligibility.refundAmount - parseNumeric(payment.paymentAmount)) < 0.001;
+  const cumulativeRefundAmount =
+    Math.round((alreadyRefunded + eligibility.refundAmount) * 100) / 100;
+  const isFullRefund = Math.abs(cumulativeRefundAmount - totalPaymentAmount) < 0.001;
   const refundLifecycle = deriveRefundLifecycleUpdate({
     isFullRefund,
     currentOrderStatus: normalizeOrderStatus(payment.orderStatus),
@@ -1161,6 +1180,8 @@ export const refundAdminOrderPayment = async ({
     payId: payment.providerPayId!,
     refundAmount: isFullRefund ? undefined : eligibility.refundAmount,
   });
+  const actualCumulative =
+    Math.round((alreadyRefunded + refund.refundAmount) * 100) / 100;
   const refundPayload = serializeMaibPayloadForStorage({
     type: "refund",
     request: {
@@ -1177,7 +1198,12 @@ export const refundAdminOrderPayment = async ({
         plataId: payment.paymentId,
         provider: "maib",
         eventType: "refund",
-        eventKey: buildRefundEventKey(payment.paymentId, refund.refundAmount, "reversed"),
+        eventKey: buildRefundEventKey(
+          payment.paymentId,
+          refund.refundAmount,
+          actualCumulative,
+          "reversed",
+        ),
         providerPayId: refund.payId,
         signatureValida: true,
         payload: refundPayload,
@@ -1198,6 +1224,8 @@ export const refundAdminOrderPayment = async ({
       paymentId: payment.paymentId,
       providerPayId: refund.payId,
       refundAmount: refund.refundAmount,
+      cumulativeRefundAmount: actualCumulative,
+      totalPaymentAmount,
       payload: refundPayload,
       nextOrderStatus: refundLifecycle.nextOrderStatus,
       nextDeliveryStatus: refundLifecycle.nextDeliveryStatus,
@@ -1223,8 +1251,8 @@ export const refundAdminOrderPayment = async ({
       );
     }
 
-    const refundedAmount = Number(paymentInfo.refundAmount ?? 0);
-    if (refundedAmount + 0.001 < refund.refundAmount) {
+    const reportedRefundedAmount = Number(paymentInfo.refundAmount ?? 0);
+    if (reportedRefundedAmount + 0.001 < refund.refundAmount) {
       throw new Error(
         "MAIB a confirmat refund-ul, dar aplicația nu a putut confirma încă suma rambursată. Rulează reconcilierea înainte de altă operațiune financiară.",
       );
@@ -1235,6 +1263,8 @@ export const refundAdminOrderPayment = async ({
       paymentId: payment.paymentId,
       providerPayId: refund.payId,
       refundAmount: refund.refundAmount,
+      cumulativeRefundAmount: actualCumulative,
+      totalPaymentAmount,
       payload: refundPayload,
       nextOrderStatus: refundLifecycle.nextOrderStatus,
       nextDeliveryStatus: refundLifecycle.nextDeliveryStatus,

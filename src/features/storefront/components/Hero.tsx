@@ -1,18 +1,25 @@
+import { Suspense } from "react";
 import { getActiveHeroCampaigns } from "@/features/admin-campaigns/server";
 import HeroCampaignCarousel from "./HeroCampaignCarousel";
 import HeroDefault from "./HeroDefault";
 
-export default async function Hero() {
+async function HeroCampaigns() {
   const campaigns = await getActiveHeroCampaigns();
 
   if (campaigns.length === 0) {
-    return <HeroDefault />;
+    return null;
   }
 
+  return <HeroCampaignCarousel campaigns={campaigns} variant="secondary" />;
+}
+
+export default function Hero() {
   return (
     <>
       <HeroDefault />
-      <HeroCampaignCarousel campaigns={campaigns} variant="secondary" />
+      <Suspense fallback={null}>
+        <HeroCampaigns />
+      </Suspense>
     </>
   );
 }

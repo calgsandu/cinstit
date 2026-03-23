@@ -214,23 +214,17 @@ function AuthDialogQuerySync({
       return;
     }
 
-    const frameId = window.requestAnimationFrame(() =>
-      openAuthDialog({
-        error: parseAuthDialogErrorCode(searchParams.get(AUTH_ERROR_QUERY_PARAM)),
-        mode: parseAuthDialogMode(searchParams.get(AUTH_MODE_QUERY_PARAM)),
-        redirectTo: searchParams.get(AUTH_REDIRECT_QUERY_PARAM),
-      }),
-    );
+    openAuthDialog({
+      error: parseAuthDialogErrorCode(searchParams.get(AUTH_ERROR_QUERY_PARAM)),
+      mode: parseAuthDialogMode(searchParams.get(AUTH_MODE_QUERY_PARAM)),
+      redirectTo: searchParams.get(AUTH_REDIRECT_QUERY_PARAM),
+    });
 
     const nextParams = new URLSearchParams(searchParams.toString());
     AUTH_DIALOG_QUERY_KEYS.forEach((key) => nextParams.delete(key));
 
     const query = nextParams.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-
-    return () => {
-      window.cancelAnimationFrame(frameId);
-    };
   }, [openAuthDialog, pathname, router, searchParams]);
 
   return null;

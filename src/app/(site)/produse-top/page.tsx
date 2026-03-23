@@ -1,4 +1,19 @@
+import type { Metadata } from "next";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+
+export const revalidate = 300;
+
+export const metadata: Metadata = {
+  title: "Produse Top | Cinstit",
+  description: "Cele mai populare produse din magazinul Cinstit. Descoperă selecția noastră de top cu prețuri corecte și livrare rapidă în Moldova.",
+  alternates: { canonical: "/produse-top" },
+  openGraph: {
+    title: "Produse Top | Cinstit",
+    description: "Cele mai populare produse din magazinul Cinstit.",
+    url: "/produse-top",
+    type: "website",
+  },
+};
 import {
   CategoryPageClient,
   type CategoryAttributeDefinition,

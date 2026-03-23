@@ -25,6 +25,7 @@ export const paymentStatusMap: Record<
   esuat: { label: "Esuat", color: "bg-red-50 text-red-800" },
   expirata: { label: "Expirata", color: "bg-orange-50 text-orange-900" },
   rambursata: { label: "Rambursata", color: "bg-emerald-50 text-emerald-900" },
+  partial_rambursata: { label: "Partial rambursata", color: "bg-teal-50 text-teal-900" },
   suspecta: { label: "Suspecta", color: "bg-amber-100 text-amber-950" },
 };
 

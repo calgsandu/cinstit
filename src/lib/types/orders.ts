@@ -16,6 +16,7 @@ export type PaymentStatus =
   | "esuat"
   | "expirata"
   | "rambursata"
+  | "partial_rambursata"
   | "suspecta";
 
 export type DeliveryStatus = "pregatire" | "expediata" | "livrata" | "retur";

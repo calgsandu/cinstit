@@ -501,6 +501,89 @@ export const deleteAccountAddress = async (
   });
 };
 
+export const deleteAccount = async (userId: string) => {
+  const normalizedUserId = userId.trim();
+  if (!normalizedUserId) {
+    throw new Error("Trebuie sa fii autentificat.");
+  }
+
+  // 1. Anonymize PII in historical order delivery address snapshots.
+  //    Orders are retained for legal/tax compliance (5 years) but PII is
+  //    scrubbed so the right to erasure is satisfied.
+  const userOrders = await db
+    .select({ id: comenzi.id, adresaId: comenzi.adresaId })
+    .from(comenzi)
+    .where(eq(comenzi.userId, normalizedUserId));
+
+  if (userOrders.length > 0) {
+    const snapshotAddressIds = userOrders.map((o) => o.adresaId);
+
+    // Anonymize delivery address snapshots (name, phone)
+    await db
+      .update(adrese)
+      .set({
+        numeDestinatar: "[sters]",
+        telefon: null,
+      })
+      .where(inArray(adrese.id, snapshotAddressIds));
+
+    // Anonymize PII on orders themselves (email, phone, userId).
+    // The guest_consistency CHECK requires (este_guest=true AND emailVizitator IS NOT NULL)
+    // when userId is nullified, so we mark the order as guest with a placeholder email.
+    const orderIds = userOrders.map((o) => o.id);
+    await db
+      .update(comenzi)
+      .set({
+        esteGuest: true,
+        emailVizitator: `deleted_${normalizedUserId.slice(0, 8)}@deleted.invalid`,
+        telefon: null,
+        userId: null,
+        checkoutOwnerId: null,
+      })
+      .where(inArray(comenzi.id, orderIds));
+  }
+
+  // 2. Delete all user addresses from our database
+  await db
+    .delete(adrese)
+    .where(and(eq(adrese.userId, normalizedUserId), eq(adrese.tip, "user")));
+
+  // 3. Anonymize the user record in the auth users table (GDPR right to erasure)
+  const usersTable = await resolveUsersTable();
+  if (usersTable) {
+    const columns = await getUsersTableColumns(usersTable.schemaName, usersTable.tableName);
+    const has = (col: string) => columns.has(col);
+
+    const setClauses: string[] = [];
+
+    if (has("deleted_at")) {
+      setClauses.push("deleted_at = now()");
+    }
+    if (has("name")) {
+      setClauses.push("name = null");
+    }
+    if (has("email")) {
+      setClauses.push(`email = 'deleted_' || lower(id::text) || '@deleted.invalid'`);
+    } else if (has("raw_json")) {
+      setClauses.push(`raw_json = (coalesce(raw_json, '{}'::jsonb) - 'name' - 'email')`);
+    }
+    if (has("updated_at")) {
+      setClauses.push("updated_at = now()");
+    }
+
+    if (setClauses.length > 0) {
+      await pool.query(
+        `
+          update ${quoteIdentifier(usersTable.schemaName)}.${quoteIdentifier(usersTable.tableName)}
+          set ${setClauses.join(", ")}
+          where lower(id::text) = lower($1)
+        `,
+        [normalizedUserId],
+      );
+    }
+  }
+};
+
 export const setDefaultAccountAddress = async (
   userId: string,
   payload: { addressId: number },

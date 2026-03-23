@@ -1,4 +1,6 @@
+import { cache } from "react";
 import { and, desc, eq, isNull } from "drizzle-orm";
+import type { Metadata } from "next";
 import {
   ProductContent,
   ProductNotFound,
@@ -22,7 +24,12 @@ import {
   varianteProduse,
   varianteProduseAtribute,
 } from "@/lib/db/schema";
+import { companyProfile } from "@/lib/site/compliance";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
+import { safeJsonLd } from "@/lib/utils/normalizers";
+import { getPriceSnapshot } from "@/lib/utils/price";
+
+export const revalidate = 300;
 
 type PageProps = {
   params: Promise<{
@@ -30,11 +37,72 @@ type PageProps = {
   }>;
 };
 
-const parseNumeric = (value: string | number) => {
-  if (typeof value === "number") return value;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
+const getVariantMeta = cache(async (slug: string) => {
+  const [row] = await db
+    .select({
+      variantId: varianteProduse.id,
+      variantSlug: varianteProduse.slug,
+      variantName: varianteProduse.nume,
+      productName: produse.nume,
+      productDescription: produse.descriere,
+      metaTitle: produse.metaTitle,
+      metaDescription: produse.metaDescription,
+      categorySlug: categorii.slug,
+      categoryName: categorii.nume,
+      subcategorySlug: subcategorii.slug,
+      subcategoryName: subcategorii.nume,
+      brandName: branduri.nume,
+    })
+    .from(varianteProduse)
+    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(branduri, eq(branduri.id, produse.brandId))
+    .where(
+      and(
+        eq(varianteProduse.slug, slug),
+        isNull(varianteProduse.deletedAt),
+        isNull(produse.deletedAt),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+});
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const meta = await getVariantMeta(slug);
+  if (!meta) return {};
+
+  const displayName = meta.variantName || meta.productName;
+  const title = meta.metaTitle || displayName;
+  const description =
+    meta.metaDescription ||
+    (meta.productDescription ? meta.productDescription.slice(0, 160) : null) ||
+    `Cumpără ${displayName} la Cinstit. Livrare rapidă în Moldova.`;
+
+  const [firstImage] = await db
+    .select({ url: imaginiProduse.url })
+    .from(imaginiProduse)
+    .where(eq(imaginiProduse.variantaProdusId, meta.variantId))
+    .orderBy(desc(imaginiProduse.estePrincipala), desc(imaginiProduse.createdAt))
+    .limit(1);
+
+  return {
+    title,
+    description,
+    alternates: { canonical: `/product/${slug}` },
+    openGraph: {
+      title,
+      description,
+      url: `/product/${slug}`,
+      type: "website",
+      ...(firstImage?.url
+        ? { images: [{ url: firstImage.url, alt: displayName }] }
+        : {}),
+    },
+  };
+}
 
 const normalizeHexColor = (value?: string | null) => {
   const input = value?.trim();
@@ -53,91 +121,11 @@ type VariantSelectorRow = {
   value: string;
 };
 
-const getPriceSnapshot = (
-  prices: {
-    tip: "standard" | "reducere" | "promo";
-    valoare: string | number;
-    validDin: string | null;
-    validPana?: string | null;
-    createdAt?: string | null;
-  }[],
-) => {
-  const now = Date.now();
-  const priority: Record<string, number> = {
-    standard: 1,
-    reducere: 2,
-    promo: 3,
-  };
-
-  const activePrices = prices.filter((price) => {
-    const start = new Date(price.validDin ?? 0).getTime();
-    const end = price.validPana ? new Date(price.validPana).getTime() : Infinity;
-    return start <= now && now <= end;
-  });
-
-  const sortedActive = [...activePrices].sort((left, right) => {
-    const byPriority = (priority[right.tip] ?? 0) - (priority[left.tip] ?? 0);
-    if (byPriority !== 0) return byPriority;
-    const byStart =
-      new Date(right.validDin ?? 0).getTime() -
-      new Date(left.validDin ?? 0).getTime();
-    if (byStart !== 0) return byStart;
-    return (
-      new Date(right.createdAt ?? right.validDin ?? 0).getTime() -
-      new Date(left.createdAt ?? left.validDin ?? 0).getTime()
-    );
-  });
-
-  const sortedAllByDate = [...prices].sort((left, right) => {
-    const byStart =
-      new Date(right.validDin ?? 0).getTime() -
-      new Date(left.validDin ?? 0).getTime();
-    if (byStart !== 0) return byStart;
-    return (
-      new Date(right.createdAt ?? right.validDin ?? 0).getTime() -
-      new Date(left.createdAt ?? left.validDin ?? 0).getTime()
-    );
-  });
-
-  const current = sortedActive[0];
-  const standard = sortedAllByDate.find((price) => price.tip === "standard");
-  const price = current ? parseNumeric(current.valoare) : 0;
-  const standardPrice = standard ? parseNumeric(standard.valoare) : undefined;
-  const isDiscounted = Boolean(current && current.tip !== "standard");
-
-  return {
-    price,
-    oldPrice: isDiscounted && typeof standardPrice === "number" ? standardPrice : undefined,
-    isDiscounted,
-  };
-};
 
 export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
 
-  const [variantMeta] = await db
-    .select({
-      variantId: varianteProduse.id,
-      variantSlug: varianteProduse.slug,
-      productName: produse.nume,
-      productDescription: produse.descriere,
-      categorySlug: categorii.slug,
-      subcategorySlug: subcategorii.slug,
-      brandName: branduri.nume,
-    })
-    .from(varianteProduse)
-    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
-    .leftJoin(branduri, eq(branduri.id, produse.brandId))
-    .where(
-      and(
-        eq(varianteProduse.slug, slug),
-        isNull(varianteProduse.deletedAt),
-        isNull(produse.deletedAt),
-      ),
-    )
-    .limit(1);
+  const variantMeta = await getVariantMeta(slug);
 
   if (!variantMeta) {
     return <ProductNotFound />;
@@ -426,6 +414,55 @@ export default async function ProductPage({ params }: PageProps) {
           <ProductRecommendations products={relatedProducts} />
         </div>
       </div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: safeJsonLd({
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: product.title,
+            description: product.description,
+            image: product.images,
+            ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+            offers: {
+              "@type": "Offer",
+              price: product.price,
+              priceCurrency: "MDL",
+              availability: product.inStock
+                ? "https://schema.org/InStock"
+                : "https://schema.org/OutOfStock",
+              url: `${companyProfile.websiteUrl}/product/${product.slug}`,
+            },
+          }),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: safeJsonLd({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Acasă", item: companyProfile.websiteUrl },
+              ...(variantMeta.categorySlug && variantMeta.categoryName
+                ? [
+                    {
+                      "@type": "ListItem",
+                      position: 2,
+                      name: variantMeta.categoryName,
+                      item: `${companyProfile.websiteUrl}/category/${variantMeta.categorySlug}`,
+                    },
+                  ]
+                : []),
+              {
+                "@type": "ListItem",
+                position: variantMeta.categorySlug ? 3 : 2,
+                name: product.title,
+              },
+            ],
+          }),
+        }}
+      />
     </main>
   );
 }

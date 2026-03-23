@@ -6,7 +6,14 @@ import { getRecommendedProductsForVariantIds } from "@/features/catalog/server";
 import { getCartSnapshot } from "@/features/commerce/server";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
+import type { Metadata } from "next";
+
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Coș de cumpărături | Cinstit",
+  robots: { index: false, follow: false },
+};
 
 export default async function CartPage() {
   const userId = await getExistingEffectiveUserId();

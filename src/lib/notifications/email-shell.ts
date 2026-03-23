@@ -2,7 +2,7 @@ import { companyProfile } from "../site/compliance";
 
 const emailLogoUrl =
   process.env.EMAIL_LOGO_URL?.trim() ||
-  `${companyProfile.websiteUrl.replace(/\/$/, "")}/abcd.png`;
+  `${companyProfile.websiteUrl.replace(/\/$/, "")}/logo.png`;
 
 export const toAbsoluteAssetUrl = (value: string) => {
   if (/^https?:\/\//i.test(value)) {

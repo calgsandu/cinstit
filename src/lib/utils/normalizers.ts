@@ -36,6 +36,7 @@ export const normalizePaymentStatus = (
     value === "esuat" ||
     value === "expirata" ||
     value === "rambursata" ||
+    value === "partial_rambursata" ||
     value === "suspecta"
   ) {
     return value;
@@ -55,3 +56,14 @@ export const parseOrThrow = <T>(
   const firstIssue = parsed.error.issues[0];
   throw new Error(firstIssue?.message ?? "Date invalide.");
 };
+
+/**
+ * Safely serializes data for use in <script type="application/ld+json">.
+ * Escapes <, >, and & to prevent XSS via dangerouslySetInnerHTML if product
+ * data contains "</script>" or similar HTML injection strings.
+ */
+export const safeJsonLd = (data: unknown): string =>
+  JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");

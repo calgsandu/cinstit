@@ -134,6 +134,13 @@
       "when": 1774089960000,
       "tag": "0018_security_foundations",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1742650000000,
+      "tag": "0019_partial_refund_status",
+      "breakpoints": true
     }
   ]
 }

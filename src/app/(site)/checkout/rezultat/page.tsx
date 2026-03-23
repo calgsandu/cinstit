@@ -4,7 +4,14 @@ import CheckoutResultView from "@/features/commerce/components/CheckoutResultVie
 import { getCheckoutResultData } from "@/features/commerce/server";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
+import type { Metadata } from "next";
+
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Rezultat comandă | Cinstit",
+  robots: { index: false, follow: false },
+};
 
 type CheckoutResultPageProps = {
   searchParams: Promise<{

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   ArrowRight,
   Check,
@@ -11,7 +11,6 @@ import {
   MapPin,
 } from "lucide-react";
 import { startCheckoutAction } from "@/features/commerce/actions/checkout";
-import { GuestCodVerificationPanel } from "@/features/commerce/components/GuestCodVerificationPanel";
 import { PaymentAcceptanceStrip } from "@/components/site/PaymentAcceptanceStrip";
 import type { CheckoutPageData } from "@/features/commerce/server/checkout";
 
@@ -37,21 +36,10 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
   const [tara, setTara] = useState(defaultAddress?.tara ?? "MD");
   const [saveAddress, setSaveAddress] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"card" | "cash_on_delivery">("card");
-  const [guestCodVerificationToken, setGuestCodVerificationToken] = useState("");
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(data.defaultIdempotencyKey);
   const [isPending, startTransition] = useTransition();
-  const guestCodDisabled = data.isGuest && !data.guestCashOnDeliveryEnabled;
-  const guestCodVerificationRequired =
-    data.isGuest &&
-    paymentMethod === "cash_on_delivery" &&
-    data.guestCashOnDeliveryEnabled;
-
-  const selectedAddress = useMemo(
-    () => data.addresses.find((address) => address.id === savedAddressId) ?? null,
-    [data.addresses, savedAddressId],
-  );
 
   const handleSubmit = () => {
     startTransition(async () => {
@@ -70,7 +58,6 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
         codPostal,
         tara,
         saveAddress,
-        guestCodVerificationToken,
         consent,
       });
 
@@ -273,18 +260,6 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
             />
           </label>
         </div>
-      ) : selectedAddress ? (
-        <div className="mt-6 rounded-[1.35rem] border border-cinstit-brown/10 bg-cinstit-secondary/50 px-4 py-4 text-sm leading-6 text-cinstit-browndeschis/82">
-          {[
-            selectedAddress.strada,
-            selectedAddress.oras,
-            selectedAddress.regiune,
-            selectedAddress.codPostal,
-            selectedAddress.tara,
-          ]
-            .filter(Boolean)
-            .join(", ")}
-        </div>
       ) : null}
 
       {data.isAuthenticated && addressMode === "manual" ? (
@@ -354,12 +329,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
               type="radio"
               name="paymentMethod"
               checked={paymentMethod === "cash_on_delivery"}
-              onChange={() => {
-                if (!guestCodDisabled) {
-                  setPaymentMethod("cash_on_delivery");
-                }
-              }}
-              disabled={guestCodDisabled}
+              onChange={() => setPaymentMethod("cash_on_delivery")}
               className="mt-1 h-4 w-4 border-cinstit-brown/25 text-cinstit-brown"
             />
             <Banknote className="mt-0.5 h-5 w-5 text-cinstit-brown/65" />
@@ -368,22 +338,10 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
                 Plata la livrare
               </h4>
               <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
-                {guestCodDisabled
-                  ? "Disponibila doar dupa activarea controlului de verificare pentru clienti guest."
-                  : "Comanda se plaseaza imediat, iar plata se face cand primesti coletul."}
+                Comanda se plaseaza imediat, iar plata se face cand primesti coletul.
               </p>
             </div>
           </label>
-
-          <GuestCodVerificationPanel
-            checkoutOwnerId={data.checkoutOwnerId}
-            email={email}
-            paymentMethod={paymentMethod}
-            isGuest={data.isGuest}
-            guestCashOnDeliveryEnabled={data.guestCashOnDeliveryEnabled}
-            verificationToken={guestCodVerificationToken}
-            onVerificationTokenChange={setGuestCodVerificationToken}
-          />
 
           <label className="flex items-start gap-3 rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-4 py-4 text-sm leading-6 text-cinstit-browndeschis/82">
             <input
@@ -434,8 +392,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
           onClick={handleSubmit}
           disabled={
             isPending ||
-            (!data.cart.items.length && !data.activePayment?.payUrl) ||
-            (guestCodVerificationRequired && !guestCodVerificationToken)
+            (!data.cart.items.length && !data.activePayment?.payUrl)
           }
           className="inline-flex min-h-[3.6rem] flex-1 items-center justify-center gap-2 rounded-full bg-cinstit-brown px-6 py-4 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis disabled:opacity-60"
         >

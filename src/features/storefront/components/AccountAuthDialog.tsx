@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Lock, Mail, UserRound, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import {
+  buildAuthCallbackPath,
+  buildAuthDialogHomePath,
   DEFAULT_AUTH_REDIRECT,
   getFriendlyAuthErrorMessage,
   getAuthDialogErrorMessage,
@@ -229,10 +231,19 @@ export default function AccountAuthDialog({
     try {
       markPostAuthSyncPending();
 
+      const callbackPath = buildAuthCallbackPath(sanitizedRedirectTo);
+      const errorPath = buildAuthDialogHomePath({
+        error: "google",
+        mode: "sign-in",
+        redirectTo: sanitizedRedirectTo,
+      });
+
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: window.location.origin,
-        fetchOptions: { throw: true },
+        callbackURL: callbackPath,
+        errorCallbackURL: errorPath,
+        newUserCallbackURL: callbackPath,
+        requestSignUp: true,
       });
     } catch (error) {
       clearPostAuthSyncPending();

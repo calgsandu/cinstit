@@ -1,6 +1,7 @@
 import { getCategoriesPageData } from "@/features/catalog/server";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import CategoryCard from "./CategoryCard";
+import OpenCategoriesSidebarButton from "./OpenCategoriesSidebarButton";
 
 async function Categories() {
   const { categories } = await getCategoriesPageData();
@@ -163,8 +164,8 @@ async function Categories() {
             </p>
           </Reveal>
 
-          <Reveal delay={0.08} className="inline-flex items-center justify-center rounded-full border border-cinstit-brown/15 bg-white px-5 py-3 text-sm font-semibold text-cinstit-brown shadow-[0_14px_30px_-24px_rgba(78,31,0,0.5)]">
-            {featuredCategories.length} categorii disponibile
+          <Reveal delay={0.08}>
+            <OpenCategoriesSidebarButton />
           </Reveal>
         </div>
 

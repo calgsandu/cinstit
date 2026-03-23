@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ShoppingCart } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CreditCard, ShoppingCart } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { ProductRecommendations, type HomeTopProduct } from "@/features/catalog";
 import type { CartSnapshot } from "@/features/commerce/server/cart";
@@ -51,16 +51,23 @@ export default function CartPageContent({
                   <Reveal
                     key={item.variantId}
                     delay={Math.min(index * 0.045, 0.24)}
-                    className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-4 sm:p-5"
+                    className={`rounded-[1.75rem] border p-4 sm:p-5 ${!item.inStock ? "border-red-200/60 bg-red-50/40" : "border-cinstit-brown/8 bg-white/45"}`}
                   >
                     <div className="grid gap-4 md:grid-cols-[8.5rem_minmax(0,1fr)] xl:grid-cols-[9.5rem_minmax(0,1fr)_10rem] xl:gap-5">
-                      <div className="rounded-[1.35rem] bg-cinstit-secondary/75 p-3 sm:p-4">
+                      <div className="relative rounded-[1.35rem] bg-cinstit-secondary/75 p-3 sm:p-4">
+                        {!item.inStock && (
+                          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[1.35rem] bg-white/60">
+                            <span className="rounded-full bg-red-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-red-600">
+                              Epuizat
+                            </span>
+                          </div>
+                        )}
                         <div className="relative mx-auto h-28 w-28 sm:h-32 sm:w-32">
                           <Image
                             src={item.image}
                             alt={item.title}
                             fill
-                            className="object-contain"
+                            className={`object-contain ${!item.inStock ? "opacity-50 grayscale" : ""}`}
                             sizes="(max-width: 640px) 112px, 128px"
                           />
                         </div>
@@ -74,6 +81,12 @@ export default function CartPageContent({
                                 {item.title}
                               </h3>
                             </Link>
+                            {!item.inStock && (
+                              <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-red-600">
+                                <AlertTriangle size={14} />
+                                Produsul nu mai este in stoc
+                              </p>
+                            )}
                             <p className="text-2xl font-extrabold text-cinstit-brown sm:text-[2rem]">
                               {formatPrice(item.price)} LEI
                             </p>
@@ -151,15 +164,17 @@ export default function CartPageContent({
 
                   <Link
                     href="/checkout"
-                    className="mt-6 inline-flex min-h-[3.5rem] w-full items-center justify-center rounded-full bg-cinstit-brown px-5 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
+                    className="mt-6 inline-flex min-h-[3.5rem] w-full items-center justify-center gap-2.5 rounded-full bg-cinstit-brown px-5 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
                   >
+                    <CreditCard className="h-5 w-5 shrink-0" />
                     Finalizeaza Comanda
                   </Link>
 
                   <Link
                     href="/#categorii"
-                    className="mt-4 inline-flex min-h-[3.25rem] w-full items-center justify-center rounded-full border border-cinstit-brown/10 bg-white px-5 py-3 text-base font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
+                    className="mt-4 inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-5 py-3 text-base font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
                   >
+                    <ArrowLeft className="h-4 w-4 shrink-0" />
                     Continua cumparaturile
                   </Link>
                 </div>

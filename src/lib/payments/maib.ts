@@ -191,6 +191,7 @@ export type InternalPaymentStatus =
   | "esuat"
   | "expirata"
   | "rambursata"
+  | "partial_rambursata"
   | "suspecta";
 
 export class MaibApiError extends Error {
@@ -438,6 +439,7 @@ export const assessMaibRefundEligibility = (args: {
   paymentStatus?: InternalPaymentStatus | null;
   paymentAmount: number;
   requestedAmount?: number | null;
+  alreadyRefundedAmount?: number | null;
 }) => {
   if (!args.providerPayId) {
     return {
@@ -455,7 +457,7 @@ export const assessMaibRefundEligibility = (args: {
     };
   }
 
-  if (args.paymentStatus !== "reusita") {
+  if (args.paymentStatus !== "reusita" && args.paymentStatus !== "partial_rambursata") {
     return {
       eligible: false as const,
       reason: "payment_not_captured" as const,
@@ -472,9 +474,22 @@ export const assessMaibRefundEligibility = (args: {
     };
   }
 
+  const alreadyRefunded =
+    Math.max(0, Math.round(Number(args.alreadyRefundedAmount ?? 0) * 100) / 100);
+  const remainingAmount =
+    Math.round((normalizedPaymentAmount - alreadyRefunded) * 100) / 100;
+
+  if (remainingAmount <= 0.001) {
+    return {
+      eligible: false as const,
+      reason: "already_refunded" as const,
+      refundAmount: null,
+    };
+  }
+
   const normalizedRefundAmount =
     args.requestedAmount === undefined || args.requestedAmount === null
-      ? normalizedPaymentAmount
+      ? remainingAmount
       : Number(args.requestedAmount);
 
   if (!Number.isFinite(normalizedRefundAmount) || normalizedRefundAmount <= 0) {
@@ -486,7 +501,7 @@ export const assessMaibRefundEligibility = (args: {
   }
 
   const roundedRefundAmount = Math.round(normalizedRefundAmount * 100) / 100;
-  if (roundedRefundAmount - normalizedPaymentAmount > 0.001) {
+  if (roundedRefundAmount - remainingAmount > 0.001) {
     return {
       eligible: false as const,
       reason: "refund_amount_exceeds_payment" as const,

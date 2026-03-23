@@ -1,18 +1,40 @@
 import { redirect } from "next/navigation";
 import { AccountDashboardClient, getAccountData } from "@/features/account";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
+import { getAuthenticatedAdminUser } from "@/lib/server/admin-auth";
+import { buildAuthDialogHomePath } from "@/features/storefront/lib/auth-dialog";
+
+import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Contul meu | Cinstit",
+  robots: { index: false, follow: false },
+};
 
 export default async function AccountPage() {
   const userId = await getAuthenticatedUserId();
   if (!userId) {
-    redirect("/");
+    redirect(
+      buildAuthDialogHomePath({
+        mode: "sign-in",
+        redirectTo: "/account",
+      }),
+    );
   }
 
-  const account = await getAccountData(userId);
+  const [account, adminUser] = await Promise.all([
+    getAccountData(userId),
+    getAuthenticatedAdminUser(),
+  ]);
   if (!account) {
-    redirect("/");
+    redirect(
+      buildAuthDialogHomePath({
+        mode: "sign-in",
+        redirectTo: "/account",
+      }),
+    );
   }
 
   return (
@@ -35,7 +57,7 @@ export default async function AccountPage() {
       </section>
 
       <section className="site-container py-10 md:py-14">
-        <AccountDashboardClient account={account} />
+        <AccountDashboardClient account={account} isAdmin={Boolean(adminUser)} />
       </section>
     </main>
   );

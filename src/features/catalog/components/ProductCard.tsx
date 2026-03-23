@@ -20,6 +20,7 @@ export type HomeTopProduct = {
   isDiscounted: boolean;
   slug: string;
   isWishlisted?: boolean;
+  inStock?: boolean;
 };
 
 type ProductCardProps = {
@@ -36,6 +37,7 @@ export default function ProductCard({
   animationIndex = 0,
 }: ProductCardProps) {
   const { title, price, oldPrice, image, isNew, isDiscounted, slug } = product;
+  const inStock = product.inStock !== false;
   const variantId = Number(product.id);
   const [isAddedToCart, setIsAddedToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
@@ -66,9 +68,14 @@ export default function ProductCard({
 
   return (
     <div className="group relative flex h-full min-w-[220px] w-full flex-col overflow-visible rounded-[1.5rem] border border-cinstit-brown/7 bg-white px-5 pb-5 pt-4 shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:border-cinstit-brown/12 hover:shadow-[0_30px_60px_-28px_rgba(78,31,0,0.36)]">
-      {isNew && (
+      {isNew && inStock && (
         <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-main px-3 py-1 text-xs font-bold tracking-[0.14em] text-cinstit-brown">
           NOU
+        </div>
+      )}
+      {!inStock && (
+        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-brown/18 px-3 py-1 text-xs font-bold tracking-[0.14em] text-cinstit-browndeschis">
+          Stoc epuizat
         </div>
       )}
 
@@ -79,7 +86,7 @@ export default function ProductCard({
               src={image}
               alt={title}
               fill
-              className="object-contain object-center transition-transform duration-500 group-hover:scale-[1.03]"
+              className={`object-contain object-center transition-transform duration-500 group-hover:scale-[1.03] ${!inStock ? "opacity-40 grayscale" : ""}`}
               sizes="(max-width: 768px) 80vw, (max-width: 1200px) 33vw, 25vw"
               priority={priority}
             />
@@ -112,11 +119,13 @@ export default function ProductCard({
       <div className="mt-auto flex items-center gap-2.5">
         <button
           onClick={handleAddToCart}
-          disabled={isPending}
-          className={`flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3.5 py-3 text-[1rem] font-bold text-white shadow-[0_18px_32px_-26px_rgba(78,31,0,0.7)] transition-colors disabled:opacity-60 ${
-            isAddedToCart
-              ? "bg-emerald-600 hover:bg-emerald-700"
-              : "bg-cinstit-brown hover:bg-cinstit-browndeschis"
+          disabled={isPending || !inStock}
+          className={`flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3.5 py-3 text-[1rem] font-bold transition-colors ${
+            !inStock
+              ? "cursor-not-allowed bg-cinstit-brown/15 text-cinstit-brown/40"
+              : isAddedToCart
+                ? "bg-emerald-600 text-white shadow-[0_18px_32px_-26px_rgba(78,31,0,0.7)] hover:bg-emerald-700"
+                : "bg-cinstit-brown text-white shadow-[0_18px_32px_-26px_rgba(78,31,0,0.7)] hover:bg-cinstit-browndeschis"
           }`}
         >
           <ShoppingCart size={18} className="shrink-0" />

@@ -1,9 +1,7 @@
 "use client";
 
-import { Suspense } from "react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import HeroImage from "./HeroImage";
-import HeroImageFallback from "./HeroImageFallback";
 
 export default function HeroImageScene() {
   return (
@@ -65,17 +63,15 @@ export default function HeroImageScene() {
       >
         <div className="relative">
           <div className="absolute inset-x-12 bottom-6 h-10 rounded-full bg-cinstit-brown/10 blur-2xl sm:inset-x-14 sm:bottom-8 sm:h-14 sm:bg-cinstit-brown/12" />
-          <Suspense fallback={<HeroImageFallback />}>
-            <HeroImage
-              src="/heroresized.png"
-              alt="Ilustratie principala Cinstit"
-              width={760}
-              height={620}
-              className="relative z-10 h-auto w-full object-contain"
-              priority
-              sizes="(max-width: 640px) 340px, (max-width: 768px) 420px, (max-width: 1024px) 544px, (max-width: 1280px) 540px, 760px"
-            />
-          </Suspense>
+          <HeroImage
+            src="/heroresized.png"
+            alt="Ilustratie principala Cinstit"
+            width={760}
+            height={620}
+            className="relative z-10 h-auto w-full object-contain"
+            priority
+            sizes="(max-width: 640px) 340px, (max-width: 768px) 420px, (max-width: 1024px) 544px, (max-width: 1280px) 540px, 760px"
+          />
         </div>
       </Reveal>
     </MotionProvider>

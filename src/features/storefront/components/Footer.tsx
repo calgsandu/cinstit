@@ -9,6 +9,7 @@ import {
   Phone,
   MapPin,
   Clock,
+  Building2,
 } from "lucide-react";
 
 function Footer() {
@@ -87,6 +88,13 @@ function Footer() {
                 <div className="flex items-center space-x-3 justify-center sm:justify-start">
                   <Clock size={16} className="text-cinstit-browndeschis/75" />
                   <span className="text-sm text-cinstit-browndeschis/80">{companyProfile.supportHours}</span>
+                </div>
+                <div className="flex items-start space-x-3 justify-center sm:justify-start pt-2 border-t border-cinstit-brown/8">
+                  <Building2 size={16} className="mt-0.5 text-cinstit-browndeschis/75 shrink-0" />
+                  <div className="text-sm text-cinstit-browndeschis/70 space-y-0.5">
+                    <p>{companyProfile.legalName}</p>
+                    <p>IDNO: {companyProfile.idno}</p>
+                  </div>
                 </div>
               </div>
             </div>

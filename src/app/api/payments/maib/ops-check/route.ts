@@ -11,14 +11,12 @@ import { getAdminPaymentOperationsData } from "@/features/admin-payments";
 export const dynamic = "force-dynamic";
 
 const getOperationsSecret = () =>
-  process.env.MAIB_OPERATIONS_SECRET?.trim() ??
-  process.env.MAIB_RECONCILE_SECRET?.trim() ??
-  null;
+  process.env.MAIB_OPERATIONS_SECRET?.trim() ?? null;
 
 const isAuthorized = (request: Request) => {
   const secret = getOperationsSecret();
   if (!secret) {
-    return process.env.NODE_ENV !== "production";
+    return false;
   }
 
   const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();

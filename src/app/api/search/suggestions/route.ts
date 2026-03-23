@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q")?.trim() ?? "";
     const rawLimit = Number(searchParams.get("limit") ?? "6");
-    const limit = Number.isFinite(rawLimit) ? rawLimit : 6;
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 20) : 6;
 
     if (query.length < 2) {
       return NextResponse.json({ items: [] });

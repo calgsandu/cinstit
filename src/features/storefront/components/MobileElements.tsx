@@ -6,7 +6,6 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
 import { useAuthDialog } from "@/features/storefront/context/AuthDialogContext";
 
 type MobileElementsProps = {
@@ -137,10 +136,6 @@ export const AccountButton = ({
 }) => {
   const router = useRouter();
   const { openAuthDialog } = useAuthDialog();
-  const { data: session, isPending } = authClient.useSession();
-  const isAuthenticated = isPending
-    ? authenticated
-    : Boolean(session?.user?.id);
 
   const buttonClassName =
     "flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-transparent bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] transition hover:bg-cinstit-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30";
@@ -149,7 +144,7 @@ export const AccountButton = ({
     "pointer-events-none absolute top-full z-10 mt-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover:opacity-100";
 
   const handleClick = () => {
-    if (!isPending && isAuthenticated) {
+    if (authenticated) {
       onNavigate?.();
       router.push("/account");
       return;
@@ -186,14 +181,10 @@ const MobileAccountLink = ({
   onNavigate: () => void;
 }) => {
   const { openAuthDialog } = useAuthDialog();
-  const { data: session, isPending } = authClient.useSession();
-  const isAuthenticated = isPending
-    ? authenticated
-    : Boolean(session?.user?.id);
 
   return (
     <>
-      {isAuthenticated ? (
+      {authenticated ? (
         <Link
           href="/account"
           onClick={onNavigate}

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import {
   createAttribute,
   createCategory,
@@ -41,6 +41,7 @@ const logAction = mutationGuard.log;
 
 const revalidateCategories = () => {
   revalidatePath(categoriesPath);
+  revalidateTag("catalog-categories", "max");
 };
 
 const getCategoriesSnapshot = async () => {

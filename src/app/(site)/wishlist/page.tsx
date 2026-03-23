@@ -5,7 +5,14 @@ import { getRecommendedProductsForVariantIds } from "@/features/catalog/server";
 import { getWishlistSnapshot } from "@/features/commerce/server";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
+import type { Metadata } from "next";
+
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Lista de dorințe | Cinstit",
+  robots: { index: false, follow: false },
+};
 
 export default async function WishlistPage() {
   const userId = await getExistingEffectiveUserId();

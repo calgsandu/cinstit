@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const isAuthorized = (request: Request) => {
   const secret = process.env.MAIB_RECONCILE_SECRET?.trim();
   if (!secret) {
-    return process.env.NODE_ENV !== "production";
+    return false;
   }
 
   const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();

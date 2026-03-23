@@ -13,7 +13,7 @@ const Logo = ({ className = "", imageClassName = "" }: LogoProps) => {
     >
       <Link href="/" className="relative block h-full w-full">
         <Image
-          src="/abcd.png"
+          src="/logo.png"
           alt="logo"
           fill
           sizes="(max-width: 640px) 55px, (max-width: 1024px) 66px, 76px"

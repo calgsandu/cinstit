@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import {
   Check,
   ClipboardList,
+  Download,
+  LayoutDashboard,
   LogOut,
   Mail,
   MapPin,
@@ -22,6 +24,7 @@ import {
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { authClient } from "@/lib/auth-client";
 import {
+  deleteAccountAction,
   deleteAccountAddressAction,
   saveAccountAddressAction,
   setDefaultAccountAddressAction,
@@ -89,7 +92,13 @@ const formatMoney = (value?: string | null, currency = "MDL") => {
   }).format(numeric);
 };
 
-export function AccountDashboardClient({ account }: { account: AccountData }) {
+export function AccountDashboardClient({
+  account,
+  isAdmin = false,
+}: {
+  account: AccountData;
+  isAdmin?: boolean;
+}) {
   const router = useRouter();
   const [displayName, setDisplayName] = useState(account.user.name ?? "");
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
@@ -98,6 +107,9 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
   const [profilePending, setProfilePending] = useState(false);
   const [addressPending, setAddressPending] = useState(false);
   const [signOutPending, setSignOutPending] = useState(false);
+  const [deletePending, setDeletePending] = useState(false);
+  const [deleteConfirmStep, setDeleteConfirmStep] = useState<"idle" | "confirm">("idle");
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
   const [editingAddressId, setEditingAddressId] = useState<number | "new" | null>(null);
   const [addressForm, setAddressForm] = useState<AddressFormState>(getInitialAddressState());
   const [activeSection, setActiveSection] = useState<AccountSection>("overview");
@@ -249,6 +261,30 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    setDeleteMessage(null);
+    setDeletePending(true);
+
+    try {
+      const result = await deleteAccountAction();
+      if (!result.success) {
+        setDeleteMessage(result.message ?? "Nu am putut sterge contul.");
+        setDeleteConfirmStep("idle");
+        return;
+      }
+      await authClient.signOut({ fetchOptions: { throw: false } });
+      startTransition(() => {
+        router.replace("/");
+        router.refresh();
+      });
+    } catch {
+      setDeleteMessage("A aparut o eroare. Incearca din nou.");
+      setDeleteConfirmStep("idle");
+    } finally {
+      setDeletePending(false);
+    }
+  };
+
   return (
     <MotionProvider>
       <section className="space-y-6">
@@ -284,6 +320,23 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                 );
               })}
             </div>
+
+            {isAdmin ? (
+              <div className="mt-4 border-t border-cinstit-brown/8 px-1 pt-4">
+                <Link
+                  href="/dashboard"
+                  className="flex w-full items-start gap-3 rounded-[1.3rem] border border-cinstit-brown/14 bg-white px-4 py-3 text-left text-cinstit-brown transition hover:border-cinstit-brown/24 hover:bg-cinstit-secondary"
+                >
+                  <LayoutDashboard className="mt-0.5 h-4 w-4 shrink-0 text-cinstit-brown/70" />
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold">Dashboard admin</div>
+                    <div className="mt-1 text-xs leading-5 text-cinstit-browndeschis/70">
+                      Acces rapid către panoul de administrare securizat.
+                    </div>
+                  </div>
+                </Link>
+              </div>
+            ) : null}
           </div>
         </Reveal>
 
@@ -291,16 +344,16 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
           {activeSection === "overview" ? (
             <div className="space-y-6">
                 <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)]">
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-[1.15rem] bg-cinstit-brown text-xl font-bold text-cinstit-secondary">
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[1.15rem] bg-cinstit-brown text-lg font-bold text-cinstit-secondary sm:text-xl">
                       {avatarLabel}
                     </div>
                     <div className="min-w-0">
                       <p className="section-kicker text-cinstit-browndeschis/72">Contul meu</p>
-                      <h1 className="truncate text-2xl font-semibold text-cinstit-brown sm:text-3xl">
+                      <h1 className="truncate text-xl font-semibold text-cinstit-brown sm:text-2xl md:text-3xl">
                         {displayName || "Cont Client"}
                       </h1>
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-cinstit-browndeschis/78">
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-cinstit-browndeschis/78 sm:gap-3 sm:text-sm">
                         <span className="inline-flex items-center gap-2">
                           <Mail className="h-4 w-4" />
                           {account.user.email || "-"}
@@ -738,30 +791,102 @@ export function AccountDashboardClient({ account }: { account: AccountData }) {
                     {profilePending ? "Se salveaza..." : "Salveaza"}
                   </button>
                 </form>
+
+                <div className="mt-6 border-t border-cinstit-brown/8 pt-5">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/60">
+                    Portabilitatea datelor
+                  </p>
+                  <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/76">
+                    Descarca toate datele tale personale (profil, adrese, comenzi) intr-un fisier
+                    JSON, conform dreptului la portabilitate prevazut de Legea nr. 133/2011.
+                  </p>
+                  <a
+                    href="/api/account/export-data"
+                    download
+                    className="mt-3 inline-flex min-h-[2.75rem] cursor-pointer items-center gap-2 rounded-full border border-cinstit-brown/15 bg-cinstit-secondary px-5 py-2.5 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary/80"
+                  >
+                    <Download className="h-4 w-4" />
+                    Exporta datele mele
+                  </a>
+                </div>
               </div>
 
-              <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)]">
-                <p className="section-kicker text-cinstit-browndeschis/72">Securitate</p>
-                <h2 className="mt-1 text-xl font-semibold text-cinstit-brown">Sesiune</h2>
-                <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/78">
-                  Închide sesiunea curentă pe acest dispozitiv dacă ai terminat lucrul.
-                </p>
+              <div className="space-y-4">
+                <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)]">
+                  <p className="section-kicker text-cinstit-browndeschis/72">Securitate</p>
+                  <h2 className="mt-1 text-xl font-semibold text-cinstit-brown">Sesiune</h2>
+                  <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/78">
+                    Închide sesiunea curentă pe acest dispozitiv dacă ai terminat lucrul.
+                  </p>
 
-                {sessionMessage ? (
-                  <div className="mt-4 rounded-[1rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                    {sessionMessage}
-                  </div>
-                ) : null}
+                  {sessionMessage ? (
+                    <div className="mt-4 rounded-[1rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                      {sessionMessage}
+                    </div>
+                  ) : null}
 
-                <button
-                  type="button"
-                  onClick={() => void handleSignOut()}
-                  disabled={signOutPending}
-                  className="mt-5 inline-flex min-h-[3rem] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-red-200 bg-white px-5 py-3 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-70"
-                >
-                  <LogOut className="h-4 w-4" />
-                  {signOutPending ? "Se inchide sesiunea..." : "Deconectare"}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSignOut()}
+                    disabled={signOutPending}
+                    className="mt-5 inline-flex min-h-[3rem] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-red-200 bg-white px-5 py-3 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-70"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    {signOutPending ? "Se inchide sesiunea..." : "Deconectare"}
+                  </button>
+                </div>
+
+                <div className="rounded-[2rem] border border-red-100 bg-red-50/50 p-6">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-red-400">
+                    Zona de pericol
+                  </p>
+                  <h2 className="mt-1 text-xl font-semibold text-red-700">Stergere cont</h2>
+                  <p className="mt-2 text-sm leading-6 text-red-700/75">
+                    Datele tale personale (adrese, profil) vor fi sterse irevocabil. Comenzile vor
+                    fi pastrate conform obligatiilor legale de arhivare financiara.
+                  </p>
+
+                  {deleteMessage ? (
+                    <div className="mt-4 rounded-[1rem] border border-red-200 bg-red-100 px-4 py-3 text-sm text-red-700">
+                      {deleteMessage}
+                    </div>
+                  ) : null}
+
+                  {deleteConfirmStep === "idle" ? (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmStep("confirm")}
+                      className="mt-5 inline-flex min-h-[3rem] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-red-300 bg-white px-5 py-3 text-sm font-bold text-red-700 transition hover:bg-red-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Sterge contul
+                    </button>
+                  ) : (
+                    <div className="mt-5 space-y-3">
+                      <p className="rounded-[1rem] border border-red-200 bg-red-100 px-4 py-3 text-sm font-semibold text-red-700">
+                        Esti sigur? Aceasta actiune este ireversibila.
+                      </p>
+                      <div className="flex gap-3">
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteAccount()}
+                          disabled={deletePending}
+                          className="flex-1 inline-flex min-h-[3rem] cursor-pointer items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-70"
+                        >
+                          {deletePending ? "Se sterge..." : "Da, sterge definitiv"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletePending}
+                          onClick={() => setDeleteConfirmStep("idle")}
+                          className="flex-1 inline-flex min-h-[3rem] cursor-pointer items-center justify-center rounded-full border border-cinstit-brown/15 bg-white px-5 py-3 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary disabled:opacity-70"
+                        >
+                          Anuleaza
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           ) : null}

@@ -1,4 +1,5 @@
 export { default as CartPageContent } from "./components/CartPageContent";
+export { default as CommercePageLoading } from "./components/CommercePageLoading";
 export { default as CheckoutPageContent } from "./components/CheckoutPageContent";
 export { default as CheckoutResultView } from "./components/CheckoutResultView";
 export { default as WishlistPageContent } from "./components/WishlistPageContent";

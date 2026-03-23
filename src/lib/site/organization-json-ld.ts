@@ -15,8 +15,15 @@ export const getOrganizationJsonLd = () =>
     contactPoint: {
       "@type": "ContactPoint",
       telephone: companyProfile.supportPhone,
+      email: companyProfile.supportEmail,
       contactType: "customer service",
       areaServed: "MD",
       availableLanguage: ["Romanian", "Russian"],
+    },
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: companyProfile.legalAddress,
+      addressLocality: "Chișinău",
+      addressCountry: "MD",
     },
   });

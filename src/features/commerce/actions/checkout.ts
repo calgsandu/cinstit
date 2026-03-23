@@ -1,5 +1,6 @@
 "use server";
 
+import { ZodError } from "zod";
 import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
@@ -83,9 +84,45 @@ const describeDatabaseError = (error: Error) => {
   return fragments.length > 0 ? fragments.join(" | ") : null;
 };
 
+const extractStructuredErrorMessage = (error: unknown) => {
+  if (error instanceof ZodError) {
+    return error.issues[0]?.message?.trim() || null;
+  }
+
+  if (!(error instanceof Error)) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(error.message) as
+      | Array<{ message?: unknown }>
+      | { message?: unknown };
+
+    if (Array.isArray(parsed)) {
+      for (const issue of parsed) {
+        if (typeof issue?.message === "string" && issue.message.trim()) {
+          return issue.message.trim();
+        }
+      }
+      return null;
+    }
+
+    return typeof parsed.message === "string" && parsed.message.trim()
+      ? parsed.message.trim()
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 const toSafeCheckoutErrorMessage = (error: unknown) => {
   if (!(error instanceof Error) || !error.message.trim()) {
     return "Nu am putut iniția checkout-ul MAIB.";
+  }
+
+  const structuredMessage = extractStructuredErrorMessage(error);
+  if (structuredMessage) {
+    return structuredMessage;
   }
 
   const message = error.message.trim();

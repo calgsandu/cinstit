@@ -37,7 +37,6 @@ import {
   getMaibCallbackIpPolicy,
   getMaibSignatureKey,
   hashMaibSignatureForStorage,
-  isAllowedMaibPayUrl,
   isAllowedMaibCallbackIp,
   isRetryableMaibEventProcessingNote,
   mapMaibStatusToInternalStatus,
@@ -48,12 +47,6 @@ import {
   type InternalPaymentStatus,
   type MaibGatewayUpdateNote,
 } from "@/lib/payments/maib";
-import { sendPaymentConfirmationEmail } from "@/lib/notifications/payment-confirmation";
-import { sendAdminOrderNotificationEmail } from "@/lib/notifications/admin-order-notification";
-import {
-  sendOrderPlacedAdminEmail,
-  sendOrderPlacedCustomerEmail,
-} from "@/lib/notifications/order-placement";
 import { getCartSnapshot, type CartSnapshot } from "@/features/commerce/server/cart";
 import {
   consumeGuestCodVerificationTx,
@@ -63,7 +56,18 @@ import {
 } from "@/features/commerce/server/guest-cod-verification";
 import { getNeonUserById } from "@/lib/server/neon-auth-users";
 import { getTrustedClientIp } from "@/lib/security/client-request";
-import { companyProfile } from "@/lib/site/compliance";
+import {
+  sendAdminOrderNotificationEmailIfNeeded,
+  sendCashOnDeliveryNotificationsIfNeeded,
+  sendPaymentConfirmationEmailIfNeeded,
+} from "./checkout-notifications";
+import {
+  loadOrderLines,
+  normalizeNullable,
+  parseNumeric,
+  sanitizeStoredMaibPayUrl,
+  type CheckoutOrderLine,
+} from "./checkout-shared";
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -109,14 +113,6 @@ type ActivePaymentSummary = {
   expiresAt: string | null;
 };
 
-type CheckoutOrderLine = {
-  name: string;
-  quantity: number;
-  unitPrice: number;
-  lineTotal: number;
-  imageUrl: string | null;
-};
-
 const activePaymentStatuses: InternalPaymentStatus[] = [
   "initiata",
   "in_asteptare",
@@ -130,7 +126,7 @@ const terminalUnpaidPaymentStatuses: InternalPaymentStatus[] = [
   ...failedPaymentStatuses,
   ...cancelledPaymentStatuses,
 ];
-const completedPaymentStatuses: InternalPaymentStatus[] = ["reusita", "rambursata"];
+const completedPaymentStatuses: InternalPaymentStatus[] = ["reusita", "rambursata", "partial_rambursata"];
 const RETENTION_REDACTED_EVENT_PAYLOAD = JSON.stringify({
   redacted: true,
   reason: "retention_expired",
@@ -223,12 +219,6 @@ const quickCheckoutInputSchema = checkoutInputSchema.extend({
 
 const isGuestUserId = (value: string) => value.startsWith("guest_");
 
-const parseNumeric = (value: string | number | null | undefined) => {
-  if (typeof value === "number") return value;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
-
 const toAmountMinor = (value: number) => Math.round(value * 100);
 
 const getActivePriceValue = (
@@ -269,25 +259,6 @@ const getActivePriceValue = (
 
   return activeRows[0] ? parseNumeric(activeRows[0].valoare) : 0;
 };
-
-const normalizeNullable = (value?: unknown) => {
-  if (typeof value !== "string") {
-    return null;
-  }
-
-  const trimmed = value.trim();
-  return trimmed ? trimmed : null;
-};
-
-const sanitizeStoredMaibPayUrl = (value?: string | null) => {
-  const normalized = normalizeNullable(value);
-  if (!normalized) {
-    return null;
-  }
-
-  return isAllowedMaibPayUrl({ payUrl: normalized }) ? normalized : null;
-};
-
 const resolveCheckoutCustomerEmail = (
   guestEmail?: string | null,
   authEmail?: string | null,
@@ -324,46 +295,6 @@ const isActivePaymentStatus = (
   status: InternalPaymentStatus | string | null | undefined,
 ): status is InternalPaymentStatus =>
   typeof status === "string" && activePaymentStatuses.includes(status as InternalPaymentStatus);
-
-const buildPaymentConfirmationEventKey = (paymentId: number) =>
-  `payment_confirmation_email:${paymentId}:paid`;
-
-const loadOrderLines = async (orderId: number): Promise<CheckoutOrderLine[]> => {
-  const rows = await db
-    .select({
-      id: itemeComanda.id,
-      name: itemeComanda.numeProdusSnapshot,
-      quantity: itemeComanda.cantitate,
-      unitPrice: itemeComanda.pretUnitar,
-      imageUrl: imaginiProduse.url,
-    })
-    .from(itemeComanda)
-    .leftJoin(
-      imaginiProduse,
-      eq(imaginiProduse.variantaProdusId, itemeComanda.variantaProdusId),
-    )
-    .where(eq(itemeComanda.comandaId, orderId))
-    .orderBy(desc(imaginiProduse.estePrincipala), desc(imaginiProduse.createdAt));
-
-  const seenOrderItems = new Set<number>();
-  return rows.map((row) => {
-    if (seenOrderItems.has(row.id)) {
-      return null;
-    }
-
-    seenOrderItems.add(row.id);
-    const unitPrice = parseNumeric(row.unitPrice);
-    const quantity = Number(row.quantity);
-
-    return {
-      name: row.name,
-      quantity,
-      unitPrice,
-      lineTotal: unitPrice * quantity,
-      imageUrl: row.imageUrl,
-    };
-  }).filter((row): row is CheckoutOrderLine => row !== null);
-};
 
 const resolveAppBaseUrl = async () => {
   const explicit =
@@ -1861,676 +1792,6 @@ const recordRejectedMaibEvent = async (args: {
     .onConflictDoNothing();
 };
 
-const claimPaymentConfirmationDispatch = async (args: {
-  paymentId: number;
-  providerPayId: string | null;
-  orderPublicId: string;
-}) => {
-  const eventKey = buildPaymentConfirmationEventKey(args.paymentId);
-  const [existing] = await db
-    .select({
-      id: evenimentePlata.id,
-      processingNote: evenimentePlata.processingNote,
-    })
-    .from(evenimentePlata)
-    .where(eq(evenimentePlata.eventKey, eventKey))
-    .limit(1);
-
-  if (!existing) {
-    const [inserted] = await db
-      .insert(evenimentePlata)
-      .values({
-        plataId: args.paymentId,
-        provider: "maib",
-        eventType: "notification",
-        eventKey,
-        providerPayId: args.providerPayId,
-        signatureValida: true,
-        payload: serializeMaibPayloadForStorage({
-          type: "payment_confirmation_email",
-          paymentId: args.paymentId,
-          orderPublicId: args.orderPublicId,
-        }),
-        processingNote: "payment_confirmation_email_processing",
-        processedAt: sql`now()`,
-      })
-      .onConflictDoNothing()
-      .returning({ id: evenimentePlata.id });
-
-    if (inserted) {
-      return {
-        eventId: inserted.id,
-      };
-    }
-  }
-
-  if (existing?.processingNote === "payment_confirmation_email_sent") {
-    return null;
-  }
-
-  if (existing?.processingNote === "payment_confirmation_email_processing") {
-    return null;
-  }
-
-  if (existing?.processingNote === "payment_confirmation_email_failed") {
-    const [updated] = await db
-      .update(evenimentePlata)
-      .set({
-        processingNote: "payment_confirmation_email_processing",
-        processedAt: sql`now()`,
-      })
-      .where(
-        and(
-          eq(evenimentePlata.id, existing.id),
-          eq(evenimentePlata.processingNote, "payment_confirmation_email_failed"),
-        ),
-      )
-      .returning({ id: evenimentePlata.id });
-
-    if (updated) {
-      return {
-        eventId: updated.id,
-      };
-    }
-  }
-
-  return null;
-};
-
-const claimAdminOrderNotificationDispatch = async (args: {
-  paymentId: number;
-  providerPayId: string | null;
-  orderPublicId: string;
-}) => {
-  const eventKey = `admin_order_notification_email:${args.paymentId}:paid`;
-
-  const [existing] = await db
-    .select({
-      id: evenimentePlata.id,
-      processingNote: evenimentePlata.processingNote,
-    })
-    .from(evenimentePlata)
-    .where(eq(evenimentePlata.eventKey, eventKey))
-    .limit(1);
-
-  if (!existing) {
-    const [inserted] = await db
-      .insert(evenimentePlata)
-      .values({
-        plataId: args.paymentId,
-        provider: "maib",
-        eventType: "admin_order_notification_email",
-        eventKey,
-        providerPayId: args.providerPayId,
-        signatureValida: true,
-        payload: serializeMaibPayloadForStorage({
-          type: "admin_order_notification_email",
-          paymentId: args.paymentId,
-          orderPublicId: args.orderPublicId,
-        }),
-        processingNote: "admin_order_notification_email_processing",
-        processedAt: sql`now()`,
-      })
-      .onConflictDoNothing()
-      .returning({ id: evenimentePlata.id });
-
-    if (inserted) {
-      return {
-        eventId: inserted.id,
-      };
-    }
-  }
-
-  if (existing?.processingNote === "admin_order_notification_email_sent") {
-    return null;
-  }
-
-  if (existing?.processingNote === "admin_order_notification_email_processing") {
-    return null;
-  }
-
-  if (existing?.processingNote === "admin_order_notification_email_failed") {
-    const [updated] = await db
-      .update(evenimentePlata)
-      .set({
-        processingNote: "admin_order_notification_email_processing",
-        processedAt: sql`now()`,
-      })
-      .where(
-        and(
-          eq(evenimentePlata.id, existing.id),
-          eq(evenimentePlata.processingNote, "admin_order_notification_email_failed"),
-        ),
-      )
-      .returning({ id: evenimentePlata.id });
-
-    if (updated) {
-      return {
-        eventId: updated.id,
-      };
-    }
-  }
-
-  return null;
-};
-
-const claimCashOnDeliveryCustomerDispatch = async (args: {
-  paymentId: number;
-  orderPublicId: string;
-}) => {
-  const eventKey = `cash_on_delivery_customer_email:${args.paymentId}:created`;
-  const [existing] = await db
-    .select({
-      id: evenimentePlata.id,
-      processingNote: evenimentePlata.processingNote,
-    })
-    .from(evenimentePlata)
-    .where(eq(evenimentePlata.eventKey, eventKey))
-    .limit(1);
-
-  if (!existing) {
-    const [inserted] = await db
-      .insert(evenimentePlata)
-      .values({
-        plataId: args.paymentId,
-        provider: "maib",
-        eventType: "notification",
-        eventKey,
-        signatureValida: true,
-        payload: serializeMaibPayloadForStorage({
-          type: "cash_on_delivery_customer_email",
-          paymentId: args.paymentId,
-          orderPublicId: args.orderPublicId,
-        }),
-        processingNote: "cash_on_delivery_customer_email_processing",
-        processedAt: sql`now()`,
-      })
-      .onConflictDoNothing()
-      .returning({ id: evenimentePlata.id });
-
-    if (inserted) {
-      return { eventId: inserted.id };
-    }
-  }
-
-  if (existing?.processingNote === "cash_on_delivery_customer_email_failed") {
-    const [updated] = await db
-      .update(evenimentePlata)
-      .set({
-        processingNote: "cash_on_delivery_customer_email_processing",
-        processedAt: sql`now()`,
-      })
-      .where(
-        and(
-          eq(evenimentePlata.id, existing.id),
-          eq(evenimentePlata.processingNote, "cash_on_delivery_customer_email_failed"),
-        ),
-      )
-      .returning({ id: evenimentePlata.id });
-
-    if (updated) {
-      return { eventId: updated.id };
-    }
-  }
-
-  return null;
-};
-
-const claimCashOnDeliveryAdminDispatch = async (args: {
-  paymentId: number;
-  orderPublicId: string;
-}) => {
-  const eventKey = `cash_on_delivery_admin_email:${args.paymentId}:created`;
-  const [existing] = await db
-    .select({
-      id: evenimentePlata.id,
-      processingNote: evenimentePlata.processingNote,
-    })
-    .from(evenimentePlata)
-    .where(eq(evenimentePlata.eventKey, eventKey))
-    .limit(1);
-
-  if (!existing) {
-    const [inserted] = await db
-      .insert(evenimentePlata)
-      .values({
-        plataId: args.paymentId,
-        provider: "maib",
-        eventType: "notification",
-        eventKey,
-        signatureValida: true,
-        payload: serializeMaibPayloadForStorage({
-          type: "cash_on_delivery_admin_email",
-          paymentId: args.paymentId,
-          orderPublicId: args.orderPublicId,
-        }),
-        processingNote: "cash_on_delivery_admin_email_processing",
-        processedAt: sql`now()`,
-      })
-      .onConflictDoNothing()
-      .returning({ id: evenimentePlata.id });
-
-    if (inserted) {
-      return { eventId: inserted.id };
-    }
-  }
-
-  if (existing?.processingNote === "cash_on_delivery_admin_email_failed") {
-    const [updated] = await db
-      .update(evenimentePlata)
-      .set({
-        processingNote: "cash_on_delivery_admin_email_processing",
-        processedAt: sql`now()`,
-      })
-      .where(
-        and(
-          eq(evenimentePlata.id, existing.id),
-          eq(evenimentePlata.processingNote, "cash_on_delivery_admin_email_failed"),
-        ),
-      )
-      .returning({ id: evenimentePlata.id });
-
-    if (updated) {
-      return { eventId: updated.id };
-    }
-  }
-
-  return null;
-};
-
-const sendPaymentConfirmationEmailIfNeeded = async (paymentId: number) => {
-  const [paymentRow] = await db
-    .select({
-      paymentId: plati.id,
-      orderId: comenzi.id,
-      orderPublicId: comenzi.publicId,
-      providerPayId: plati.providerPayId,
-      total: comenzi.total,
-      currency: plati.currency,
-      paidAt: plati.processedAt,
-      guestEmail: comenzi.emailVizitator,
-      userId: comenzi.userId,
-      phone: comenzi.telefon,
-      recipientName: adrese.numeDestinatar,
-      city: adrese.oras,
-      street: adrese.strada,
-      region: adrese.regiune,
-      postalCode: adrese.codPostal,
-      country: adrese.tara,
-    })
-    .from(plati)
-    .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
-    .innerJoin(adrese, eq(adrese.id, comenzi.adresaId))
-    .where(eq(plati.id, paymentId))
-    .limit(1);
-
-  if (!paymentRow?.orderPublicId) {
-    return;
-  }
-
-  const dispatch = await claimPaymentConfirmationDispatch({
-    paymentId: paymentRow.paymentId,
-    providerPayId: paymentRow.providerPayId,
-    orderPublicId: paymentRow.orderPublicId,
-  });
-
-  if (!dispatch) {
-    return;
-  }
-
-  try {
-    const [orderLines, authUser] = await Promise.all([
-      loadOrderLines(paymentRow.orderId),
-      paymentRow.userId ? getNeonUserById(paymentRow.userId) : Promise.resolve(null),
-    ]);
-
-    const recipientEmail =
-      normalizeNullable(paymentRow.guestEmail) ?? normalizeNullable(authUser?.email);
-    if (!recipientEmail) {
-      throw new Error("Nu exista email destinatar pentru confirmarea platii.");
-    }
-
-    const delivery = await sendPaymentConfirmationEmail({
-      to: recipientEmail,
-      orderPublicId: paymentRow.orderPublicId,
-      amount: parseNumeric(paymentRow.total),
-      currency: paymentRow.currency ?? "MDL",
-      paidAt: paymentRow.paidAt ?? new Date().toISOString(),
-      items: orderLines,
-      delivery: {
-        recipientName: paymentRow.recipientName,
-        phone: paymentRow.phone,
-        city: paymentRow.city,
-        street: paymentRow.street,
-        region: paymentRow.region,
-        postalCode: paymentRow.postalCode,
-        country: paymentRow.country,
-      },
-    });
-
-    if (!delivery.delivered) {
-      throw new Error("Serviciul de email transactional nu este configurat.");
-    }
-
-    await db
-      .update(evenimentePlata)
-      .set({
-        processingNote: "payment_confirmation_email_sent",
-        processedAt: sql`now()`,
-      })
-      .where(eq(evenimentePlata.id, dispatch.eventId));
-
-    logMaibOperationalEvent({
-      event: "payment_confirmation_email_sent",
-      meta: {
-        paymentId,
-        orderPublicId: paymentRow.orderPublicId,
-        merchantName: companyProfile.merchantName,
-      },
-    });
-  } catch (error) {
-    await db
-      .update(evenimentePlata)
-      .set({
-        processingNote: "payment_confirmation_email_failed",
-        processedAt: sql`now()`,
-      })
-      .where(eq(evenimentePlata.id, dispatch.eventId));
-
-    logMaibOperationalEvent({
-      event: "payment_confirmation_email_failed",
-      severity: "warn",
-      meta: {
-        paymentId,
-        orderPublicId: paymentRow.orderPublicId,
-        message: error instanceof Error ? error.message : "unknown_error",
-      },
-    });
-  }
-};
-
-const sendAdminOrderNotificationEmailIfNeeded = async (paymentId: number) => {
-  const [paymentRow] = await db
-    .select({
-      paymentId: plati.id,
-      orderId: comenzi.id,
-      orderPublicId: comenzi.publicId,
-      providerPayId: plati.providerPayId,
-      total: comenzi.total,
-      currency: plati.currency,
-      paidAt: plati.processedAt,
-      guestEmail: comenzi.emailVizitator,
-      userId: comenzi.userId,
-      phone: comenzi.telefon,
-      recipientName: adrese.numeDestinatar,
-      city: adrese.oras,
-      street: adrese.strada,
-      region: adrese.regiune,
-      postalCode: adrese.codPostal,
-      country: adrese.tara,
-    })
-    .from(plati)
-    .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
-    .innerJoin(adrese, eq(adrese.id, comenzi.adresaId))
-    .where(eq(plati.id, paymentId))
-    .limit(1);
-
-  if (!paymentRow?.orderPublicId) {
-    return;
-  }
-
-  const adminRecipients = (
-    process.env.ADMIN_ORDER_NOTIFICATION_EMAIL?.trim() || companyProfile.supportEmail
-  )
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-
-  if (adminRecipients.length === 0) {
-    return;
-  }
-
-  const dispatch = await claimAdminOrderNotificationDispatch({
-    paymentId: paymentRow.paymentId,
-    providerPayId: paymentRow.providerPayId,
-    orderPublicId: paymentRow.orderPublicId,
-  });
-
-  if (!dispatch) {
-    return;
-  }
-
-  try {
-    const [orderLines, authUser] = await Promise.all([
-      loadOrderLines(paymentRow.orderId),
-      paymentRow.userId ? getNeonUserById(paymentRow.userId) : Promise.resolve(null),
-    ]);
-
-    const customerEmail =
-      normalizeNullable(paymentRow.guestEmail) ?? normalizeNullable(authUser?.email);
-
-    const delivery = await sendAdminOrderNotificationEmail({
-      to: adminRecipients,
-      orderPublicId: paymentRow.orderPublicId,
-      amount: parseNumeric(paymentRow.total),
-      currency: paymentRow.currency ?? "MDL",
-      paidAt: paymentRow.paidAt ?? new Date().toISOString(),
-      customerEmail,
-      customerName: authUser?.name ?? paymentRow.recipientName,
-      customerPhone: paymentRow.phone,
-      items: orderLines,
-      delivery: {
-        recipientName: paymentRow.recipientName,
-        phone: paymentRow.phone,
-        city: paymentRow.city,
-        street: paymentRow.street,
-        region: paymentRow.region,
-        postalCode: paymentRow.postalCode,
-        country: paymentRow.country,
-      },
-    });
-
-    if (!delivery.delivered) {
-      throw new Error("Serviciul de email transactional nu este configurat.");
-    }
-
-    await db
-      .update(evenimentePlata)
-      .set({
-        processingNote: "admin_order_notification_email_sent",
-        processedAt: sql`now()`,
-      })
-      .where(eq(evenimentePlata.id, dispatch.eventId));
-
-    logMaibOperationalEvent({
-      event: "admin_order_notification_email_sent",
-      meta: {
-        paymentId,
-        orderPublicId: paymentRow.orderPublicId,
-        recipients: adminRecipients.join(","),
-      },
-    });
-  } catch (error) {
-    await db
-      .update(evenimentePlata)
-      .set({
-        processingNote: "admin_order_notification_email_failed",
-        processedAt: sql`now()`,
-      })
-      .where(eq(evenimentePlata.id, dispatch.eventId));
-
-    logMaibOperationalEvent({
-      event: "admin_order_notification_email_failed",
-      severity: "warn",
-      meta: {
-        paymentId,
-        orderPublicId: paymentRow.orderPublicId,
-        message: error instanceof Error ? error.message : "unknown_error",
-      },
-    });
-  }
-};
-
-const sendCashOnDeliveryNotificationsIfNeeded = async (paymentId: number) => {
-  const [paymentRow] = await db
-    .select({
-      paymentId: plati.id,
-      orderId: comenzi.id,
-      orderPublicId: comenzi.publicId,
-      total: comenzi.total,
-      currency: plati.currency,
-      createdAt: plati.createdAt,
-      guestEmail: comenzi.emailVizitator,
-      userId: comenzi.userId,
-      phone: comenzi.telefon,
-      recipientName: adrese.numeDestinatar,
-      city: adrese.oras,
-      street: adrese.strada,
-      region: adrese.regiune,
-      postalCode: adrese.codPostal,
-      country: adrese.tara,
-    })
-    .from(plati)
-    .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
-    .innerJoin(adrese, eq(adrese.id, comenzi.adresaId))
-    .where(eq(plati.id, paymentId))
-    .limit(1);
-
-  if (!paymentRow?.orderPublicId) {
-    return;
-  }
-
-  const [orderLines, authUser] = await Promise.all([
-    loadOrderLines(paymentRow.orderId),
-    paymentRow.userId ? getNeonUserById(paymentRow.userId) : Promise.resolve(null),
-  ]);
-
-  const recipientEmail =
-    normalizeNullable(paymentRow.guestEmail) ?? normalizeNullable(authUser?.email);
-  const customerPayload = {
-    orderPublicId: paymentRow.orderPublicId,
-    amount: parseNumeric(paymentRow.total),
-    currency: paymentRow.currency ?? "MDL",
-    createdAt: paymentRow.createdAt ?? new Date().toISOString(),
-    customerEmail: recipientEmail,
-    customerName: authUser?.name ?? paymentRow.recipientName,
-    customerPhone: paymentRow.phone,
-    items: orderLines,
-    delivery: {
-      recipientName: paymentRow.recipientName,
-      phone: paymentRow.phone,
-      city: paymentRow.city,
-      street: paymentRow.street,
-      region: paymentRow.region,
-      postalCode: paymentRow.postalCode,
-      country: paymentRow.country,
-    },
-  };
-
-  if (recipientEmail) {
-    const customerDispatch = await claimCashOnDeliveryCustomerDispatch({
-      paymentId: paymentRow.paymentId,
-      orderPublicId: paymentRow.orderPublicId,
-    });
-
-    if (customerDispatch) {
-      try {
-        const delivery = await sendOrderPlacedCustomerEmail({
-          ...customerPayload,
-          to: recipientEmail,
-        });
-
-        if (!delivery.delivered) {
-          throw new Error("Serviciul de email transactional nu este configurat.");
-        }
-
-        await db
-          .update(evenimentePlata)
-          .set({
-            processingNote: "cash_on_delivery_customer_email_sent",
-            processedAt: sql`now()`,
-          })
-          .where(eq(evenimentePlata.id, customerDispatch.eventId));
-      } catch (error) {
-        await db
-          .update(evenimentePlata)
-          .set({
-            processingNote: "cash_on_delivery_customer_email_failed",
-            processedAt: sql`now()`,
-          })
-          .where(eq(evenimentePlata.id, customerDispatch.eventId));
-
-        logMaibOperationalEvent({
-          event: "cash_on_delivery_customer_email_failed",
-          severity: "warn",
-          meta: {
-            paymentId,
-            orderPublicId: paymentRow.orderPublicId,
-            message: error instanceof Error ? error.message : "unknown_error",
-          },
-        });
-      }
-    }
-  }
-
-  const adminRecipients = (
-    process.env.ADMIN_ORDER_NOTIFICATION_EMAIL?.trim() || companyProfile.supportEmail
-  )
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-
-  if (adminRecipients.length === 0) {
-    return;
-  }
-
-  const adminDispatch = await claimCashOnDeliveryAdminDispatch({
-    paymentId: paymentRow.paymentId,
-    orderPublicId: paymentRow.orderPublicId,
-  });
-
-  if (!adminDispatch) {
-    return;
-  }
-
-  try {
-    const delivery = await sendOrderPlacedAdminEmail({
-      ...customerPayload,
-      to: adminRecipients,
-    });
-
-    if (!delivery.delivered) {
-      throw new Error("Serviciul de email transactional nu este configurat.");
-    }
-
-    await db
-      .update(evenimentePlata)
-      .set({
-        processingNote: "cash_on_delivery_admin_email_sent",
-        processedAt: sql`now()`,
-      })
-      .where(eq(evenimentePlata.id, adminDispatch.eventId));
-  } catch (error) {
-    await db
-      .update(evenimentePlata)
-      .set({
-        processingNote: "cash_on_delivery_admin_email_failed",
-        processedAt: sql`now()`,
-      })
-      .where(eq(evenimentePlata.id, adminDispatch.eventId));
-
-    logMaibOperationalEvent({
-      event: "cash_on_delivery_admin_email_failed",
-      severity: "warn",
-      meta: {
-        paymentId,
-        orderPublicId: paymentRow.orderPublicId,
-        message: error instanceof Error ? error.message : "unknown_error",
-      },
-    });
-  }
-};
-
 const logOperationalOutcome = (args: {
   source: "callback" | "sync" | "reconcile";
   outcome: {
@@ -3191,24 +2452,12 @@ export const startCheckoutPayment = async (args: {
     input.email,
     authUser?.email ?? null,
   );
-  const guestCodVerification = isGuestCashOnDeliveryRequest({
-    checkoutOwnerId: args.checkoutOwnerId,
-    authUserId: args.authUserId,
-    paymentMethod: input.paymentMethod,
-  })
-    ? await prepareGuestCodVerificationForCheckout({
-        token: input.guestCodVerificationToken,
-        checkoutOwnerId: args.checkoutOwnerId,
-        email: customerEmail,
-      })
-    : null;
-
   return createCheckoutAttempt({
     checkoutOwnerId: args.checkoutOwnerId,
     authUserId: args.authUserId,
     input,
     clientIp,
-    guestCodVerification,
+    guestCodVerification: null,
   });
 };
 
@@ -3245,17 +2494,7 @@ export const startQuickCheckoutPayment = async (args: {
     input.email,
     authUser?.email ?? null,
   );
-  const guestCodVerification = isGuestCashOnDeliveryRequest({
-    checkoutOwnerId: args.checkoutOwnerId,
-    authUserId: args.authUserId,
-    paymentMethod: input.paymentMethod,
-  })
-    ? await prepareGuestCodVerificationForCheckout({
-        token: input.guestCodVerificationToken,
-        checkoutOwnerId: args.checkoutOwnerId,
-        email: customerEmail,
-      })
-    : null;
+  const guestCodVerification = null;
 
   const appBaseUrl = await resolveAppBaseUrl();
   const callbackUrl = `${appBaseUrl}/api/payments/maib/callback`;
