@@ -102,7 +102,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             ],
         kicker: campaign ? "Campanie promotionala" : "Rezultate pentru cautare",
         title: campaign ? campaign.name : query.length >= 2 ? `Rezultate pentru "${query}"` : "Cautare produse",
-        titleClassName: query.length >= 2 ? "whitespace-nowrap" : "",
+        titleClassName: query.length >= 2 ? "break-words" : "",
         description:
           campaign
             ? "Descopera produsele din promotia selectata si filtreaza rapid selectia care apartine acestei campanii."

@@ -152,7 +152,6 @@ const SearchInput = () => {
       if (!target) return;
 
       if (containerRef.current?.contains(target)) return;
-      if (layerRef.current?.contains(target)) return;
       if (target.closest?.("[data-search-layer]")) return;
       closeOverlay();
     };
@@ -175,7 +174,6 @@ const SearchInput = () => {
 
             <div
               ref={layerRef}
-              data-search-layer
               className="fixed inset-x-0 z-[56] lg:inset-x-auto"
               style={{
                 top: `${position.top}px`,
@@ -184,7 +182,7 @@ const SearchInput = () => {
                 height: searchOpen ? `calc(100dvh - ${position.top}px)` : undefined,
               }}
             >
-              <div className="overflow-hidden border-t border-white/8 bg-[#f4efdf] shadow-[0_28px_70px_-24px_rgba(19,8,1,0.58)] lg:rounded-b-[1.35rem] lg:border-x lg:border-b lg:border-t-0">
+              <div data-search-layer className="overflow-hidden border-t border-white/8 bg-[#f4efdf] shadow-[0_28px_70px_-24px_rgba(19,8,1,0.58)] lg:rounded-b-[1.35rem] lg:border-x lg:border-b lg:border-t-0">
                 <div className="grid max-h-[calc(100dvh-8.5rem)] min-h-[26rem] lg:grid-cols-[15rem_minmax(0,1fr)]">
                   <aside
                     className={`border-[#d8cfbc] bg-[#ebe4d2] p-3 ${
