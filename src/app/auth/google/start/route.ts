@@ -5,7 +5,7 @@ import {
   buildAuthDialogHomePath,
   sanitizeRedirectTo,
 } from "@/features/storefront/lib/auth-dialog";
-import { normalizeDevNeonSetCookie, normalizeProdNeonSetCookie } from "@/lib/server/neon-auth-dev-cookies";
+import { normalizeDevNeonSetCookie } from "@/lib/server/neon-auth-dev-cookies";
 
 /**
  * Initiates Google OAuth by calling Neon Auth's /sign-in/social directly
@@ -15,7 +15,7 @@ import { normalizeDevNeonSetCookie, normalizeProdNeonSetCookie } from "@/lib/ser
  * preserved and forwarded to the browser.
  */
 
-const IS_PRODUCTION = process.env.NODE_ENV === "production";
+const IS_DEV = process.env.NODE_ENV !== "production";
 const NEON_AUTH_URL = (
   process.env.NEON_AUTH_BASE_URL || process.env.NEON_AUTH_URL
 )?.trim();
@@ -40,7 +40,7 @@ function neonCookiesFromRequest(request: NextRequest): string {
     const name = seg.slice(0, eq).trim();
     if (name.startsWith(SECURE_PFX)) {
       parts.push(seg);
-    } else if (!IS_PRODUCTION && name.startsWith(DEV_PFX)) {
+    } else if (IS_DEV && name.startsWith(DEV_PFX)) {
       parts.push(`${SECURE_PFX}${name.slice(DEV_PFX.length)}=${seg.slice(eq + 1)}`);
     }
   }
@@ -109,7 +109,7 @@ export async function GET(request: NextRequest) {
   for (const c of setCookies) {
     response.headers.append(
       "Set-Cookie",
-      IS_PRODUCTION ? normalizeProdNeonSetCookie(c) : normalizeDevNeonSetCookie(c),
+      IS_DEV ? normalizeDevNeonSetCookie(c) : c,
     );
   }
 
