@@ -1,8 +1,6 @@
 import {
   AlertTriangle,
-  BellRing,
   Clock3,
-  RefreshCcw,
   ShieldAlert,
 } from "lucide-react";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
@@ -81,7 +79,7 @@ export function PaymentOperationsDashboard({
           actions={<PaymentOperationsActionsClient />}
         />
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 grid-cols-2 xl:grid-cols-3">
           {summaryCards(data.summary).map((card) => (
             <div
               key={card.label}
@@ -240,30 +238,6 @@ export function PaymentOperationsDashboard({
           </section>
         </div>
 
-        <section className="mt-6 rounded-[2rem] border border-cinstit-brown/12 bg-cinstit-brown p-5 text-cinstit-secondary">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-secondary/70">
-                Runbook rapid
-              </p>
-              <p className="mt-2 max-w-[62ch] text-sm leading-6 text-cinstit-secondary/88">
-                Pentru procedurile complete folosește documentul operațional din repo, rulează
-                verificarea de alertă înainte de intervenții manuale și tratează această pagină
-                drept panoul principal pentru monitorizarea direct pay MAIB.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-sm text-cinstit-secondary/88">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2">
-                <BellRing className="h-4 w-4" />
-                <span>Alerte și webhook prin server action</span>
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2">
-                <RefreshCcw className="h-4 w-4" />
-                <span>Reconcile manual fără expunere de secret</span>
-              </span>
-            </div>
-          </div>
-        </section>
       </AdminPanel>
     </AdminGrid>
   );

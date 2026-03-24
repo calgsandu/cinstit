@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
-import { and, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
@@ -2974,6 +2974,7 @@ export const runStaleCheckoutPaymentRemediation = async (args?: {
       and(
         inArray(plati.status, ["initiata", "suspecta"]),
         isNull(plati.providerPayId),
+        ne(plati.metoda, "cash_on_delivery"), // Do not auto-cancel cash on delivery orders
         lt(plati.createdAt, staleBefore),
       ),
     )
