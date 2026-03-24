@@ -83,13 +83,13 @@ export default function CartPageClient({
           <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-5">
             <div className="max-w-[54rem] space-y-4">
               <p className="section-kicker text-cinstit-browndeschis/78">
-                Comanda in pregatire
+                Comandă în pregătire
               </p>
               <h1 className="font-anton text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
-                Cosul Meu
+                Coșul Meu
               </h1>
               <p className="max-w-[56ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
-                Verifica produsele selectate, ajusteaza cantitatile si continua spre
+                Verifică produsele selectate, ajustează cantitățile și continuă spre
                 finalizarea comenzii.
               </p>
             </div>
@@ -100,7 +100,7 @@ export default function CartPageClient({
               className="inline-flex min-h-[3.25rem] items-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 disabled:opacity-60"
             >
               <Trash2 className="h-5 w-5" />
-              <span>Goleste cosul</span>
+              <span>Golește coșul</span>
             </button>
           </Reveal>
 
@@ -126,10 +126,10 @@ export default function CartPageClient({
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-start justify-between gap-3 xl:hidden">
-                        <div className="min-w-0 flex-1">
+                      <div className="flex flex-col items-start justify-between gap-3 xl:hidden flex-1">
+                        <div className="min-w-0 flex-1 w-full">
                           <Link href={`/product/${item.slug}`}>
-                            <h3 className="mb-2 line-clamp-2 text-lg font-bold leading-snug text-cinstit-brown transition-colors hover:text-cinstit-browndeschis sm:text-xl">
+                            <h3 className="mb-2 line-clamp-3 text-lg font-bold leading-snug text-cinstit-brown transition-colors hover:text-cinstit-browndeschis sm:text-xl">
                               {item.title}
                             </h3>
                           </Link>
@@ -146,9 +146,9 @@ export default function CartPageClient({
                         </div>
                       </div>
 
-                      <div className="hidden xl:block">
+                      <div className="hidden xl:block flex-1">
                         <Link href={`/product/${item.slug}`}>
-                          <h3 className="mb-2 line-clamp-2 text-xl font-bold leading-snug text-cinstit-brown transition-colors hover:text-cinstit-browndeschis">
+                          <h3 className="mb-2 line-clamp-3 text-lg font-bold leading-snug text-cinstit-brown transition-colors hover:text-cinstit-browndeschis">
                             {item.title}
                           </h3>
                         </Link>
@@ -184,7 +184,7 @@ export default function CartPageClient({
                           className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-red transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25 disabled:opacity-60 sm:text-base"
                         >
                           <Trash2 className="h-4 w-4" />
-                          <span>Sterge</span>
+                          <span>Șterge</span>
                         </button>
                       </div>
                     </div>
@@ -238,14 +238,14 @@ export default function CartPageClient({
                   href="/checkout"
                   className="mt-6 inline-flex min-h-[3.5rem] w-full items-center justify-center rounded-full bg-cinstit-brown px-5 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
                 >
-                  Finalizeaza Comanda
+                  Finalizează Comandă
                 </Link>
 
                 <Link
                   href="/#categorii"
                   className="mt-4 inline-flex min-h-[3.25rem] w-full items-center justify-center rounded-full border border-cinstit-brown/10 bg-white px-5 py-3 text-base font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
                 >
-                  Continua cumparaturile
+                  Continuă cumpărăturile
                 </Link>
               </div>
             </Reveal>
@@ -260,15 +260,15 @@ export default function CartPageClient({
       ) : (
         <Reveal className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
           <ShoppingCart className="mx-auto mb-6 h-20 w-20 text-cinstit-browndeschis/75" />
-          <p className="mb-4 text-3xl font-bold text-cinstit-brown">Cosul tau este gol</p>
+          <p className="mb-4 text-3xl font-bold text-cinstit-brown">Coșul tău este gol</p>
           <p className="mb-8 text-lg text-cinstit-browndeschis">
-            Adauga produse in cos pentru a le cumpara.
+            Adaugă produse în coș pentru a le cumpăra.
           </p>
           <Link
             href="/#categorii"
             className="inline-flex min-h-[3.5rem] items-center rounded-full bg-cinstit-brown px-8 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
           >
-            Incepe cumparaturile
+            Începe cumpărăturile
           </Link>
         </Reveal>
       )}

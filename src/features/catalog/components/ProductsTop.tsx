@@ -340,11 +340,11 @@ export default async function ProductsTop() {
         <div className="mb-12 flex flex-col gap-6 md:mb-16 md:flex-row md:items-end md:justify-between">
           <Reveal className="max-w-2xl space-y-4 text-left">
             <p className="section-kicker">Selectie recomandata de Cinstit</p>
-            <h2 className="section-title">Produse top</h2>
+            <h2 className="section-title">Produse Top</h2>
             <p className="section-copy max-w-[38rem]">
-              Descopera articolele care definesc selectia noastra actuala, de la
-              electronica si electrocasnice pana la casa, gradina, auto, sport
-              si produse utile pentru ritmul de zi cu zi.
+              Descoperă articolele care definesc selecția noastră actuală, de la
+              electronică și electrocasnice până la casă, gradină, auto, sport
+              și produse utile pentru ritmul de zi cu zi.
             </p>
           </Reveal>
 

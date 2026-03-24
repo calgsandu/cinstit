@@ -124,19 +124,19 @@ export default function HeroDefault() {
               </p>
 
               <h1 className="section-title max-w-none leading-[0.98] tracking-[0.008em] text-cinstit-brown [text-wrap:balance] sm:max-w-none sm:leading-[0.96] md:max-w-none md:leading-[0.98] md:tracking-[0.01em] lg:max-w-[18ch] lg:leading-[1.01] lg:tracking-[0.012em] xl:max-w-[19ch]">
-                Internet-magazin pentru casa, familie si business.
+                Internet-magazin pentru casă, familie și business.
               </h1>
 
               <div className="max-w-none space-y-3 text-cinstit-brown/88 sm:max-w-[48ch] sm:space-y-4 md:max-w-none lg:max-w-[52ch]">
                 <p className="text-[1.04rem] leading-8 sm:text-[1.08rem] sm:leading-8">
-                  Cinstit aduna intr-un singur loc electronica, electrocasnice,
-                  casa si gradina, auto, sport, pet shop si alte categorii
-                  esentiale pentru fiecare zi.
+                  Cinstit adună într-un singur loc electronică, electrocasnice,
+                  casă și gradină, auto, sport, pet shop și alte categorii
+                  esențiale pentru fiecare zi.
                 </p>
                 <p className="text-[1.04rem] leading-8 sm:text-[1.08rem] sm:leading-8">
                   Suntem un brand nou din Republica Moldova, construit pentru
-                  cumparaturi simple, selectie clara si oferte relevante pentru
-                  familie, hobby si business.
+                  cumpărături simple, selecție clară și oferte relevante pentru
+                  familie, hobby și business.
                 </p>
               </div>
 
@@ -149,7 +149,7 @@ export default function HeroDefault() {
                     <LayoutGrid className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
                   </span>
                   <span className="min-w-0 flex-1 text-center leading-tight tracking-[-0.01em]">
-                    Exploreaza categoriile
+                    Explorează categoriile
                   </span>
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cinstit-secondary/12 transition-transform duration-300 group-hover:translate-x-0.5 sm:h-11 sm:w-11">
                     <ArrowRight className="h-3.5 w-3.5 sm:h-5 sm:w-5" />

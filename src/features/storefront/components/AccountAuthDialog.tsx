@@ -137,7 +137,7 @@ export default function AccountAuthDialog({
   const subtitle = useMemo(
     () =>
       mode === "sign-in"
-        ? "Intra in contul tau pentru favorite, comenzi si checkout mai rapid."
+        ? "Intra in contul tau pentru Favorite, comenzi si checkout mai rapid."
         : "Creeaza-ti contul si pastreaza totul intr-un singur loc.",
     [mode],
   );

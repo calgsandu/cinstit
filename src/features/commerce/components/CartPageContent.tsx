@@ -31,13 +31,13 @@ export default function CartPageContent({
             <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-5">
               <div className="max-w-[54rem] space-y-4">
                 <p className="section-kicker text-cinstit-browndeschis/78">
-                  Comanda in pregatire
+                  Comandă în pregătire
                 </p>
                 <h1 className="font-anton text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
-                  Cosul Meu
+                  Coșul Meu
                 </h1>
                 <p className="max-w-[56ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
-                  Verifica produsele selectate, ajusteaza cantitatile si continua spre
+                  Verifică produsele selectate, ajustează cantitățile și continuă spre
                   finalizarea comenzii.
                 </p>
               </div>
@@ -74,15 +74,15 @@ export default function CartPageContent({
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-start justify-between gap-3 xl:hidden">
-                          <div className="min-w-0 flex-1">
-                            <h3 className="mb-2 line-clamp-2 text-lg font-bold leading-snug text-cinstit-brown sm:text-xl">
+                        <div className="flex flex-col items-start justify-between gap-3 xl:hidden flex-1">
+                          <div className="min-w-0 flex-1 w-full">
+                            <h3 className="mb-2 line-clamp-3 text-lg font-bold leading-snug text-cinstit-brown sm:text-xl">
                               {item.title}
                             </h3>
                             {!item.inStock && (
                               <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-red-600">
                                 <AlertTriangle size={14} />
-                                Produsul nu mai este in stoc
+                                Produsul nu mai este în stoc
                               </p>
                             )}
                             <p className="text-2xl font-extrabold text-cinstit-brown sm:text-[2rem]">
@@ -187,16 +187,16 @@ export default function CartPageContent({
           <Reveal className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
             <ShoppingCart className="mx-auto mb-6 h-20 w-20 text-cinstit-browndeschis/75" />
             <p className="mb-4 text-3xl font-bold text-cinstit-brown">
-              Cosul tau este gol
+              Coșul tău este gol
             </p>
             <p className="mb-8 text-lg text-cinstit-browndeschis">
-              Adauga produse in cos pentru a continua spre checkout.
+              Adaugă produse în coș pentru a continua spre checkout.
             </p>
             <Link
               href="/#categorii"
               className="inline-flex min-h-[3.5rem] items-center rounded-full bg-cinstit-brown px-8 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
             >
-              Exploreaza produsele
+              Explorează produsele
             </Link>
           </Reveal>
         )}

@@ -41,40 +41,37 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-8">
         <div className="space-y-6">
           <Reveal>
-            <section className="relative overflow-hidden rounded-[2rem] border border-cinstit-brown/8 bg-[linear-gradient(140deg,rgba(255,255,255,0.86),rgba(248,244,225,0.94))] p-6 sm:p-8">
-              <div className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full bg-cinstit-main/16 blur-3xl" />
-
+            <section className="relative overflow-hidden rounded-[2rem] border border-cinstit-brown/8 bg-white p-6 sm:p-8">
               <div className="relative">
                 <p className="section-kicker text-cinstit-browndeschis/74">Checkout securizat</p>
                 <h1 className="mt-2 font-anton text-[clamp(2.3rem,5vw,4.8rem)] leading-[0.94] text-cinstit-brown">
-                  Finalizezi comanda în portalul de plată, nu introduci cardul la noi.
+                  Plata se face pe portalul securizat al băncii.
                 </h1>
                 <p className="mt-4 max-w-[58ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
-                  Cinstit inițiază plata, iar detaliile cardului sunt completate exclusiv în
-                  portalul de plată securizat. Confirmarea reală a plății se face server-side.
+                  Cardul tău nu trece prin aplicația noastră. Plata este confirmată direct de bancă.
                 </p>
               </div>
 
               <div className="mt-8 grid gap-3 md:grid-cols-3 xl:gap-4">
-                <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white/75 px-4 py-4">
+                <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white px-4 py-4">
                   <ShieldCheck className="h-5 w-5 text-cinstit-brown" />
-                  <p className="mt-3 font-semibold text-cinstit-brown">Semnătură verificată</p>
+                  <p className="mt-3 font-semibold text-cinstit-brown">Plată securizată</p>
                   <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
-                    Callback-ul MAIB este validat criptografic înainte de update în DB.
+                    Plata ta este protejată și verificată de bancă.
                   </p>
                 </div>
-                <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white/75 px-4 py-4">
+                <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white px-4 py-4">
                   <LockKeyhole className="h-5 w-5 text-cinstit-brown" />
-                  <p className="mt-3 font-semibold text-cinstit-brown">Date de card izolate</p>
+                  <p className="mt-3 font-semibold text-cinstit-brown">Cardul tău este în siguranță</p>
                   <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
-                    Cardul nu trece prin frontend-ul sau backend-ul aplicației.
+                    Noi nu avem acces la detaliile cardului tău.
                   </p>
                 </div>
-                <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white/75 px-4 py-4">
+                <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white px-4 py-4">
                   <Truck className="h-5 w-5 text-cinstit-brown" />
-                  <p className="mt-3 font-semibold text-cinstit-brown">Stoc rezervat controlat</p>
+                  <p className="mt-3 font-semibold text-cinstit-brown">Produsele sunt rezervate</p>
                   <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
-                    Produsele sunt rezervate pe durata checkout-ului și se eliberează la eșec.
+                    Produsele rămân pentru tine în timpul plății.
                   </p>
                 </div>
               </div>
@@ -83,7 +80,7 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
 
           {data.activePayment?.payUrl ? (
             <Reveal delay={0.06}>
-              <section className="rounded-[1.75rem] border border-amber-300/70 bg-[linear-gradient(135deg,rgba(254,186,23,0.14),rgba(255,255,255,0.95))] p-5 sm:p-6">
+              <section className="rounded-[1.75rem] border border-amber-300/70 bg-white p-5 sm:p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-2">
                     <p className="section-kicker text-cinstit-browndeschis/72">Sesiune activă</p>
@@ -204,7 +201,7 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
               </li>
               <li className="flex gap-3">
                 <CreditCard className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Secretele MAIB rămân strict în backend și nu ajung în UI sau loguri.</span>
+                <span>Secretele portalului de plată rămân strict în backend și nu ajung în UI sau loguri.</span>
               </li>
             </ul>
           </section>

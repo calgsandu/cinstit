@@ -39,8 +39,7 @@ function Footer() {
               </h3>
               <div className="space-y-3">
                 <p className="text-sm leading-7 text-cinstit-browndeschis/80 text-center sm:text-left">
-                  Un magazin online construit in Republica Moldova, cu selectie clara,
-                  design memorabil si produse alese pentru casa, familie si ritmul de zi cu zi.
+                 Un magazin online construit în Republica Moldova, cu selecție clară, design memorabil și produse alese pentru casă, familie și ritmul de zi cu zi.
                 </p>
                 <div className="flex space-x-4 pt-1 justify-center sm:justify-start">
                   {socialLinks.map((item) => {
@@ -64,7 +63,7 @@ function Footer() {
 
             <div>
               <h3 className="mb-4 text-lg font-semibold text-cinstit-brown text-center sm:text-left">
-                Contacte si identitate
+                Contacte și identitate
               </h3>
               <div className="space-y-4">
                 <div className="flex items-center space-x-3 justify-center sm:justify-start">
@@ -101,17 +100,17 @@ function Footer() {
 
             <div>
               <h3 className="mb-4 text-lg font-semibold text-cinstit-brown text-center sm:text-left">
-                Informatii utile
+                Informații utile
               </h3>
               <div className="space-y-3">
                 <Link href={complianceLinks.terms} className="block text-center text-sm text-cinstit-browndeschis/80 hover:text-cinstit-brown sm:text-left">
-                  Termeni si conditii
+                  Termeni și condiții
                 </Link>
                 <Link href={complianceLinks.privacy} className="block text-center text-sm text-cinstit-browndeschis/80 hover:text-cinstit-brown sm:text-left">
-                  Politica de confidentialitate
+                  Politica de confidențialitate
                 </Link>
                 <Link href={complianceLinks.shippingReturns} className="block text-center text-sm text-cinstit-browndeschis/80 hover:text-cinstit-brown sm:text-left">
-                  Livrare si retur
+                  Livrare și retur
                 </Link>
                 <Link href={complianceLinks.contact} className="block text-center text-sm text-cinstit-browndeschis/80 hover:text-cinstit-brown sm:text-left">
                   Contact
@@ -121,7 +120,7 @@ function Footer() {
 
             <div>
               <h3 className="mb-4 text-lg font-semibold text-cinstit-brown text-center sm:text-left">
-                Comanda si plata
+                Comanda și plata
               </h3>
               <div className="space-y-4">
                 <Link href="/account" className="block text-center text-sm text-cinstit-browndeschis/80 hover:text-cinstit-brown sm:text-left">
@@ -132,7 +131,7 @@ function Footer() {
                 </Link>
                 <div className="space-y-3 pt-2">
                   <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/72 text-center sm:text-left">
-                    Sisteme de plata afisate
+                    Sisteme de plată afișate
                   </p>
                   <PaymentAcceptanceStrip compact />
                 </div>
@@ -148,13 +147,13 @@ function Footer() {
           </p>
           <div className="flex space-x-6 text-sm">
             <Link href={complianceLinks.terms} className="text-cinstit-secondary/80 hover:text-white">
-              Termeni si conditii
+              Termeni și condiții
             </Link>
             <Link href={complianceLinks.privacy} className="text-cinstit-secondary/80 hover:text-white">
-              Confidentialitate
+              Politica de confidențialitate
             </Link>
             <Link href={complianceLinks.shippingReturns} className="text-cinstit-secondary/80 hover:text-white">
-              Livrare si retur
+              Livrare și retur
             </Link>
           </div>
         </div>

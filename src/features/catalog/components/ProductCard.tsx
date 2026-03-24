@@ -137,7 +137,7 @@ export default function ProductCard({
             type="button"
             onClick={() => setIsQuickOrderOpen(true)}
             className="flex h-12 w-12 items-center justify-center rounded-full border border-cinstit-brown/12 bg-cinstit-main/14 text-cinstit-brown transition-colors hover:bg-cinstit-main/24"
-            aria-label="Comanda instant"
+            aria-label="Comandă instant"
           >
             <Zap size={20} />
           </button>
@@ -155,12 +155,12 @@ export default function ProductCard({
                 ? "bg-red-50 text-red-600 hover:bg-red-100"
                 : "border border-cinstit-brown/10 bg-cinstit-secondary/72 text-cinstit-browndeschis hover:bg-red-50 hover:text-cinstit-red"
             }`}
-            aria-label={isWishlisted ? "Scoate din favorite" : "Adauga la favorite"}
+            aria-label={isWishlisted ? "Scoate din Favorite" : "Adaugă la Favorite"}
           >
             <Heart size={20} className={isWishlisted ? "fill-current" : ""} />
           </button>
           <span className="pointer-events-none absolute top-full left-1/2 z-20 mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover/wishlist:opacity-100">
-            {isWishlisted ? "În favorite" : "Adaugă la favorite"}
+            {isWishlisted ? "În Favorite" : "Adaugă la Favorite"}
           </span>
         </div>
       </div>

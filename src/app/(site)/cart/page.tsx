@@ -38,10 +38,10 @@ export default async function CartPage() {
         <div className="site-container relative py-8 sm:py-10 md:py-12">
           <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
             <Link href="/" className="transition-colors hover:text-cinstit-brown">
-              Acasa
+              Acasă
             </Link>
             <ChevronRight className="h-4 w-4 text-cinstit-brown/55" />
-            <span className="font-bold text-cinstit-brown">Cosul Meu</span>
+            <span className="font-bold text-cinstit-brown">Coșul Meu</span>
           </nav>
         </div>
       </div>

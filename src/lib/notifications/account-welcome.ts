@@ -43,7 +43,7 @@ export const buildAccountWelcomeEmail = (payload: AccountWelcomePayload) => ({
         <div style="font-size:16px;line-height:1.8;color:#74512d;">
           <div style="margin-bottom:10px;">Salvezi adrese de livrare si finalizezi checkout-ul mai rapid.</div>
           <div style="margin-bottom:10px;">Vezi istoricul comenzilor si statusul lor din cont.</div>
-          <div>Pastrezi produsele favorite si selectiile importante intr-un singur loc.</div>
+          <div>Pastrezi produsele Favorite si selectiile importante intr-un singur loc.</div>
         </div>
       </div>
       <div style="margin-top:24px;padding:24px;border-radius:26px;background:#fbf4e8;border:1px solid #eadcc8;">

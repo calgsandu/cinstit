@@ -64,28 +64,28 @@ const MobileElements = ({
                 className="fixed right-0 z-[60] w-[min(13.75rem,calc(100vw-0.25rem))] overflow-hidden rounded-bl-[1.75rem] border border-cinstit-brown/10 bg-cinstit-secondary/98 shadow-[0_20px_34px_-20px_rgba(78,31,0,0.35)] backdrop-blur-sm"
                 style={{ top: `${overlayTop}px` }}
               >
-                <div className="flex flex-col gap-1 p-3">
+                <div className="flex flex-col gap-0.5 p-2">
                   <Link href="/wishlist" onClick={closeHamburgerMenu}>
-                    <div className="flex cursor-pointer items-center gap-4 rounded-[1.15rem] p-3 text-cinstit-brown transition hover:bg-white/45">
+                    <div className="flex cursor-pointer items-center gap-3 rounded-[1.15rem] p-2.5 text-cinstit-brown transition hover:bg-white/45">
                       <div className="relative">
                         <Heart className="w-6 h-6" />
                         <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-cinstit-main text-[10px] font-bold text-cinstit-brown">
                           {wishlistCount}
                         </span>
                       </div>
-                      <span className="font-semibold">Lista Dorințe</span>
+                      <span className="font-semibold">Favorite</span>
                     </div>
                   </Link>
 
                   <Link href="/cart" onClick={closeHamburgerMenu}>
-                    <div className="flex cursor-pointer items-center gap-4 rounded-[1.15rem] p-3 text-cinstit-brown transition hover:bg-white/45">
+                    <div className="flex cursor-pointer items-center gap-3 rounded-[1.15rem] p-2.5 text-cinstit-brown transition hover:bg-white/45">
                       <div className="relative">
                         <ShoppingCart className="w-6 h-6" />
                         <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-cinstit-main text-[10px] font-bold text-cinstit-brown">
                           {cartCount}
                         </span>
                       </div>
-                      <span className="font-semibold">Coșul Meu</span>
+                      <span className="font-semibold">Coș</span>
                     </div>
                   </Link>
 
@@ -188,10 +188,10 @@ const MobileAccountLink = ({
         <Link
           href="/account"
           onClick={onNavigate}
-          className="flex items-center gap-4 rounded-[1.15rem] p-3 text-cinstit-brown transition hover:bg-white/45"
+          className="flex items-center gap-3 rounded-[1.15rem] p-2.5 text-cinstit-brown transition hover:bg-white/45"
         >
           <User className="w-6 h-6" />
-          <span className="font-semibold">Contul Meu</span>
+          <span className="font-semibold">Cont</span>
         </Link>
       ) : (
         <button
@@ -203,7 +203,7 @@ const MobileAccountLink = ({
               redirectTo: "/account",
             });
           }}
-          className="flex w-full items-center gap-4 rounded-[1.15rem] p-3 text-left text-cinstit-brown transition hover:bg-white/45"
+          className="flex w-full items-center gap-3 rounded-[1.15rem] p-2.5 text-left text-cinstit-brown transition hover:bg-white/45"
         >
           <User className="w-6 h-6" />
           <span className="font-semibold">Conectare</span>

@@ -64,7 +64,7 @@ export default function WishlistPageClient({
                 Favorite salvate
               </p>
               <h1 className="font-anton text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
-                Lista Dorinte
+                Lista Favorite
               </h1>
               <p className="max-w-[54ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
                 Pastreaza aici produsele pe care vrei sa le compari, sa le urmaresti
@@ -125,10 +125,10 @@ export default function WishlistPageClient({
         <Reveal className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
           <Heart className="mx-auto mb-6 h-20 w-20 text-cinstit-browndeschis/75" />
           <p className="mb-4 text-3xl font-bold text-cinstit-brown">
-            Lista ta de dorinte este goala
+            Lista ta de Favorite este goala
           </p>
           <p className="mb-8 text-lg text-cinstit-browndeschis">
-            Adauga produse la favorite pentru a le salva aici.
+            Adauga produse la Favorite pentru a le salva aici.
           </p>
           <Link
             href="/#categorii"

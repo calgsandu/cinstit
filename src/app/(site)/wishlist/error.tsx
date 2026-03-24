@@ -12,10 +12,10 @@ export default function WishlistError({
     <div className="site-container flex min-h-[60vh] flex-col items-center justify-center gap-6 py-20 text-center">
       <div className="space-y-2">
         <h1 className="font-anton text-3xl text-cinstit-brown">
-          Lista de dorinte nu a putut fi incarcata
+          Lista de Favorite nu a putut fi incarcata
         </h1>
         <p className="text-sm leading-7 text-cinstit-browndeschis/80">
-          A aparut o eroare la incarcarea listei de dorinte.
+          A aparut o eroare la incarcarea listei de Favorite.
         </p>
       </div>
       <div className="flex gap-3">

@@ -158,9 +158,7 @@ async function Categories() {
             <p className="section-kicker">Universul de categorii Cinstit</p>
             <h2 className="section-title">Categorii</h2>
             <p className="section-copy">
-              De la electronica, electrocasnice si casa & gradina pana la
-              constructii, pet shop, fashion, frumusete, hobby, copii, auto si
-              produse pentru business, gasesti rapid categoria potrivita.
+              De la electronică, electrocasnice și casă & grădină până la construcții, pet shop, fashion, frumusețe, hobby, copii, auto și produse pentru business, găsești rapid categoria potrivită.
             </p>
           </Reveal>
 

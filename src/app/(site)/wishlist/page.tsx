@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Lista de dorințe | Cinstit",
+  title: "Lista de Favorite | Cinstit",
   robots: { index: false, follow: false },
 };
 
@@ -36,7 +36,7 @@ export default async function WishlistPage() {
               Acasa
             </Link>
             <ChevronRight className="h-4 w-4 text-cinstit-brown/55" />
-            <span className="font-bold text-cinstit-brown">Lista Dorinte</span>
+            <span className="font-bold text-cinstit-brown">Lista Favorite</span>
           </nav>
         </div>
       </div>

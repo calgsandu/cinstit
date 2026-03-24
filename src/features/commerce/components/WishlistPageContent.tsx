@@ -31,11 +31,11 @@ export default function WishlistPageContent({
                   Favorite salvate
                 </p>
                 <h1 className="font-anton text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
-                  Lista Dorinte
+                  Lista Favorite
                 </h1>
                 <p className="max-w-[54ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
-                  Pastreaza aici produsele pe care vrei sa le compari, sa le urmaresti
-                  sau sa le comanzi mai tarziu.
+                  Păstrează aici produsele pe care vrei să le compari, să le urmărești
+                  sau să le comanzi mai târziu.
                 </p>
               </div>
 
@@ -83,16 +83,16 @@ export default function WishlistPageContent({
           <Reveal className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
             <Heart className="mx-auto mb-6 h-20 w-20 text-cinstit-browndeschis/75" />
             <p className="mb-4 text-3xl font-bold text-cinstit-brown">
-              Lista ta de dorinte este goala
+              Lista ta de Favorite este goală
             </p>
             <p className="mb-8 text-lg text-cinstit-browndeschis">
-              Adauga produse la favorite pentru a le salva aici.
+              Adaugă produse la Favorite pentru a le salva aici.
             </p>
             <Link
               href="/#categorii"
               className="inline-flex min-h-[3.5rem] items-center rounded-full bg-cinstit-brown px-8 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
             >
-              Exploreaza produsele
+              Explorează produsele
             </Link>
           </Reveal>
         )}
