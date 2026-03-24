@@ -6,6 +6,10 @@ import { serializeMaibPayloadForStorage } from "@/lib/payments/maib";
 import { sendPaymentConfirmationEmail } from "@/lib/notifications/payment-confirmation";
 import { sendAdminOrderNotificationEmail } from "@/lib/notifications/admin-order-notification";
 import {
+  sendPaymentCancelledCustomerEmail,
+  sendPaymentCancelledAdminEmail,
+} from "@/lib/notifications/payment-cancelled";
+import {
   sendOrderPlacedAdminEmail,
   sendOrderPlacedCustomerEmail,
 } from "@/lib/notifications/order-placement";
@@ -684,6 +688,250 @@ export const sendCashOnDeliveryNotificationsIfNeeded = async (
 
     logMaibOperationalEvent({
       event: "cash_on_delivery_admin_email_failed",
+      severity: "warn",
+      meta: {
+        paymentId,
+        orderPublicId: paymentRow.orderPublicId,
+        message: error instanceof Error ? error.message : "unknown_error",
+      },
+    });
+  }
+};
+
+// ─── Payment cancelled / failed notifications ──────────────────────────────
+
+const buildPaymentCancelledCustomerEventKey = (paymentId: number) =>
+  `payment_cancelled_customer_email:${paymentId}`;
+
+const buildPaymentCancelledAdminEventKey = (paymentId: number) =>
+  `payment_cancelled_admin_email:${paymentId}`;
+
+const claimPaymentCancelledDispatch = async (args: {
+  paymentId: number;
+  providerPayId: string | null;
+  orderPublicId: string;
+  eventKey: string;
+  emailType: string;
+}) => {
+  const [existing] = await db
+    .select({ id: evenimentePlata.id })
+    .from(evenimentePlata)
+    .where(eq(evenimentePlata.eventKey, args.eventKey))
+    .limit(1);
+
+  if (!existing) {
+    const [inserted] = await db
+      .insert(evenimentePlata)
+      .values({
+        plataId: args.paymentId,
+        provider: "maib",
+        eventType: "notification",
+        eventKey: args.eventKey,
+        providerPayId: args.providerPayId,
+        signatureValida: true,
+        payload: serializeMaibPayloadForStorage({
+          type: args.emailType,
+          paymentId: args.paymentId,
+          orderPublicId: args.orderPublicId,
+        }),
+        processingNote: `${args.emailType}_processing`,
+        processedAt: sql`now()`,
+      })
+      .onConflictDoNothing()
+      .returning({ id: evenimentePlata.id });
+
+    if (inserted) {
+      return { eventId: inserted.id };
+    }
+  } else if (existing) {
+    const [updated] = await db
+      .update(evenimentePlata)
+      .set({ processingNote: `${args.emailType}_processing`, processedAt: sql`now()` })
+      .where(
+        and(
+          eq(evenimentePlata.id, existing.id),
+          eq(evenimentePlata.eventKey, args.eventKey),
+        ),
+      )
+      .returning({ id: evenimentePlata.id });
+
+    if (updated) {
+      return { eventId: updated.id };
+    }
+  }
+
+  return null;
+};
+
+export const sendPaymentCancelledNotificationsIfNeeded = async (
+  paymentId: number,
+) => {
+  const [paymentRow] = await db
+    .select({
+      paymentId: plati.id,
+      orderId: comenzi.id,
+      orderPublicId: comenzi.publicId,
+      providerPayId: plati.providerPayId,
+      total: comenzi.total,
+      currency: plati.currency,
+      cancelledAt: plati.processedAt,
+      gatewayStatusMessage: plati.gatewayStatusMessage,
+      guestEmail: comenzi.emailVizitator,
+      userId: comenzi.userId,
+      phone: comenzi.telefon,
+      recipientName: adrese.numeDestinatar,
+      city: adrese.oras,
+      street: adrese.strada,
+    })
+    .from(plati)
+    .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
+    .innerJoin(adrese, eq(adrese.id, comenzi.adresaId))
+    .where(eq(plati.id, paymentId))
+    .limit(1);
+
+  if (!paymentRow?.orderPublicId) {
+    return;
+  }
+
+  const [orderLines, authUser] = await Promise.all([
+    loadOrderLines(paymentRow.orderId),
+    paymentRow.userId ? getNeonUserById(paymentRow.userId) : Promise.resolve(null),
+  ]);
+
+  const recipientEmail =
+    normalizeNullable(paymentRow.guestEmail) ?? normalizeNullable(authUser?.email);
+  const cancelledAt = paymentRow.cancelledAt ?? new Date().toISOString();
+  const reason = normalizeNullable(paymentRow.gatewayStatusMessage);
+
+  // ── Customer email ──────────────────────────────────────────────────────
+  if (recipientEmail) {
+    const customerEventKey = buildPaymentCancelledCustomerEventKey(paymentRow.paymentId);
+    const customerDispatch = await claimPaymentCancelledDispatch({
+      paymentId: paymentRow.paymentId,
+      providerPayId: paymentRow.providerPayId,
+      orderPublicId: paymentRow.orderPublicId,
+      eventKey: customerEventKey,
+      emailType: "payment_cancelled_customer_email",
+    });
+
+    if (customerDispatch) {
+      try {
+        const delivery = await sendPaymentCancelledCustomerEmail({
+          to: recipientEmail,
+          orderPublicId: paymentRow.orderPublicId,
+          amount: parseNumeric(paymentRow.total),
+          currency: paymentRow.currency ?? "MDL",
+          cancelledAt,
+          reason,
+          items: orderLines,
+        });
+
+        await db
+          .update(evenimentePlata)
+          .set({
+            processingNote: delivery.delivered
+              ? "payment_cancelled_customer_email_sent"
+              : "payment_cancelled_customer_email_not_configured",
+            processedAt: sql`now()`,
+          })
+          .where(eq(evenimentePlata.id, customerDispatch.eventId));
+
+        if (!delivery.delivered) {
+          logMaibOperationalEvent({
+            event: "payment_cancelled_customer_email_failed",
+            severity: "warn",
+            meta: { paymentId, orderPublicId: paymentRow.orderPublicId, reason: "not_configured" },
+          });
+        } else {
+          logMaibOperationalEvent({
+            event: "payment_cancelled_customer_email_sent",
+            meta: { paymentId, orderPublicId: paymentRow.orderPublicId },
+          });
+        }
+      } catch (error) {
+        await db
+          .update(evenimentePlata)
+          .set({ processingNote: "payment_cancelled_customer_email_failed", processedAt: sql`now()` })
+          .where(eq(evenimentePlata.id, customerDispatch.eventId));
+
+        logMaibOperationalEvent({
+          event: "payment_cancelled_customer_email_failed",
+          severity: "warn",
+          meta: {
+            paymentId,
+            orderPublicId: paymentRow.orderPublicId,
+            message: error instanceof Error ? error.message : "unknown_error",
+          },
+        });
+      }
+    }
+  }
+
+  // ── Admin email ─────────────────────────────────────────────────────────
+  const adminRecipients = (
+    process.env.ADMIN_ORDER_NOTIFICATION_EMAIL?.trim() || companyProfile.supportEmail
+  )
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  if (adminRecipients.length === 0) {
+    return;
+  }
+
+  const adminEventKey = buildPaymentCancelledAdminEventKey(paymentRow.paymentId);
+  const adminDispatch = await claimPaymentCancelledDispatch({
+    paymentId: paymentRow.paymentId,
+    providerPayId: paymentRow.providerPayId,
+    orderPublicId: paymentRow.orderPublicId,
+    eventKey: adminEventKey,
+    emailType: "payment_cancelled_admin_email",
+  });
+
+  if (!adminDispatch) {
+    return;
+  }
+
+  try {
+    const customerEmail =
+      normalizeNullable(paymentRow.guestEmail) ?? normalizeNullable(authUser?.email);
+    const delivery = await sendPaymentCancelledAdminEmail({
+      to: adminRecipients,
+      orderPublicId: paymentRow.orderPublicId,
+      amount: parseNumeric(paymentRow.total),
+      currency: paymentRow.currency ?? "MDL",
+      cancelledAt,
+      reason,
+      customerEmail,
+      customerName: authUser?.name ?? paymentRow.recipientName,
+      customerPhone: paymentRow.phone,
+      items: orderLines,
+    });
+
+    await db
+      .update(evenimentePlata)
+      .set({
+        processingNote: delivery.delivered
+          ? "payment_cancelled_admin_email_sent"
+          : "payment_cancelled_admin_email_not_configured",
+        processedAt: sql`now()`,
+      })
+      .where(eq(evenimentePlata.id, adminDispatch.eventId));
+
+    if (delivery.delivered) {
+      logMaibOperationalEvent({
+        event: "payment_cancelled_admin_email_sent",
+        meta: { paymentId, orderPublicId: paymentRow.orderPublicId, recipients: adminRecipients.join(",") },
+      });
+    }
+  } catch (error) {
+    await db
+      .update(evenimentePlata)
+      .set({ processingNote: "payment_cancelled_admin_email_failed", processedAt: sql`now()` })
+      .where(eq(evenimentePlata.id, adminDispatch.eventId));
+
+    logMaibOperationalEvent({
+      event: "payment_cancelled_admin_email_failed",
       severity: "warn",
       meta: {
         paymentId,

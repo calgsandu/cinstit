@@ -727,6 +727,7 @@ export const getAdminOrdersPageData = async ({
           regiune: adrese.regiune,
           codPostal: adrese.codPostal,
           tara: adrese.tara,
+          numeDestinatar: adrese.numeDestinatar,
         })
         .from(adrese)
         .where(inArray(adrese.id, addressIds)),
@@ -801,6 +802,7 @@ export const getAdminOrdersPageData = async ({
         regiune: row.regiune,
         codPostal: row.codPostal,
         tara: row.tara,
+        numeDestinatar: row.numeDestinatar,
       },
     ]),
   );
@@ -873,23 +875,29 @@ export const getAdminOrdersPageData = async ({
   });
 
   const orders = ensurePaginatedWindow(
-    orderRows.map((row) => ({
-      id: row.id,
-      userId: row.userId,
-      emailVizitator: row.emailVizitator,
-      telefon: row.telefon,
-      esteGuest: row.esteGuest ?? false,
-      subtotal: row.subtotal ? String(row.subtotal) : null,
-      taxa: row.taxa ? String(row.taxa) : null,
-      discount: row.discount ? String(row.discount) : null,
-      total: row.total ? String(row.total) : null,
-      status: normalizeOrderStatus(row.status),
-      createdAt: toIso(row.createdAt),
-      items: itemsByOrderId.get(row.id) ?? [],
-      adresa: addressById.get(row.adresaId) ?? null,
-      plati: paymentsByOrderId.get(row.id) ?? [],
-      livrare: deliveryByOrderId.get(row.id) ?? null,
-    })),
+    orderRows.map((row) => {
+      const adresa = addressById.get(row.adresaId) ?? null;
+      const numeDestinatar = adresa?.numeDestinatar ?? null;
+      return {
+        id: row.id,
+        userId: row.userId,
+        emailVizitator: row.emailVizitator,
+        telefon: row.telefon,
+        esteGuest: row.esteGuest ?? false,
+        customerName: numeDestinatar ?? (row.esteGuest ? "Guest" : null),
+        customerEmail: row.esteGuest ? (row.emailVizitator ?? null) : null,
+        subtotal: row.subtotal ? String(row.subtotal) : null,
+        taxa: row.taxa ? String(row.taxa) : null,
+        discount: row.discount ? String(row.discount) : null,
+        total: row.total ? String(row.total) : null,
+        status: normalizeOrderStatus(row.status),
+        createdAt: toIso(row.createdAt),
+        items: itemsByOrderId.get(row.id) ?? [],
+        adresa,
+        plati: paymentsByOrderId.get(row.id) ?? [],
+        livrare: deliveryByOrderId.get(row.id) ?? null,
+      };
+    }),
     pagination,
   );
 
@@ -935,7 +943,7 @@ export const getAdminOrderDetailsData = async (rawOrderId: string) => {
     return { order: null };
   }
 
-  const [addressRows, paymentRows, deliveryRows, orderItemRows] = await Promise.all([
+  const [addressRows, paymentRows, deliveryRows, orderItemRows, neonUser] = await Promise.all([
     db
       .select({
         id: adrese.id,
@@ -944,6 +952,7 @@ export const getAdminOrderDetailsData = async (rawOrderId: string) => {
         regiune: adrese.regiune,
         codPostal: adrese.codPostal,
         tara: adrese.tara,
+        numeDestinatar: adrese.numeDestinatar,
       })
       .from(adrese)
       .where(eq(adrese.id, orderRow.adresaId)),
@@ -1006,8 +1015,10 @@ export const getAdminOrderDetailsData = async (rawOrderId: string) => {
       )
       .where(eq(itemeComanda.comandaId, orderRow.id))
       .orderBy(desc(imaginiProduse.estePrincipala), desc(imaginiProduse.createdAt)),
+    orderRow.userId ? getNeonUserById(orderRow.userId) : Promise.resolve(null),
   ]);
 
+  const adresaRow = addressRows[0] ?? null;
   const order = mapOrderWithRelations({
     orderRow,
     addressRows,
@@ -1015,6 +1026,13 @@ export const getAdminOrderDetailsData = async (rawOrderId: string) => {
     deliveryRows,
     orderItemRows,
   });
+
+  order.customerName = orderRow.esteGuest
+    ? (adresaRow?.numeDestinatar ?? "Guest")
+    : (neonUser?.name ?? adresaRow?.numeDestinatar ?? null);
+  order.customerEmail = orderRow.esteGuest
+    ? (orderRow.emailVizitator ?? null)
+    : (neonUser?.email ?? null);
 
   return { order };
 };

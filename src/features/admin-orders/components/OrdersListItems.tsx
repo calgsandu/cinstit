@@ -118,8 +118,8 @@ function OrderCard({ order, titleClassName }: OrderCardProps) {
             )}
           >
             {formatDateTime(order.createdAt)} •{" "}
-            {order.esteGuest ? "Guest" : "User"}:{" "}
-            {order.esteGuest ? order.emailVizitator : (order.userId ?? "-")}
+            {order.customerName ?? (order.esteGuest ? order.emailVizitator : null) ?? order.userId ?? "-"}
+            {order.customerEmail && order.customerEmail !== order.customerName ? ` • ${order.customerEmail}` : ""}
           </p>
         </button>
 
@@ -184,8 +184,11 @@ function OrderExpanded({ order, itemsCount }: OrderExpandedProps) {
           <div>
             <p className="text-xs text-cinstit-brown/60">Client</p>
             <p className="text-sm font-semibold text-cinstit-brown">
-              {order.esteGuest ? order.emailVizitator : (order.userId ?? "-")}
+              {order.customerName ?? (order.esteGuest ? order.emailVizitator : null) ?? order.userId ?? "-"}
             </p>
+            {order.customerEmail ? (
+              <p className="text-xs text-cinstit-brown/60">{order.customerEmail}</p>
+            ) : null}
           </div>
         </div>
         <div className="flex items-center gap-3 bg-white rounded-xl px-4 py-3">

@@ -2,14 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BellRing, LoaderCircle, RefreshCcw } from "lucide-react";
+import { LoaderCircle, RefreshCcw } from "lucide-react";
 import {
-  adminGhostButtonClass,
-  adminPrimaryButtonClass,
   adminSecondaryButtonClass,
 } from "@/components/admin/admin-ui";
 import {
-  runMaibOpsCheckAction,
   runMaibReconciliationAction,
 } from "@/features/admin-payments/actions";
 
@@ -49,35 +46,6 @@ export function PaymentOperationsActionsClient() {
     });
   };
 
-  const runOpsCheck = (notify: boolean) => {
-    startTransition(async () => {
-      try {
-        const result = await runMaibOpsCheckAction(notify);
-        const baseMessage =
-          result.alertsCount > 0
-            ? `Ops check a detectat ${result.alertsCount} alert${result.alertsCount === 1 ? "ă" : "e"}.`
-            : "Ops check a rulat fără alerte active.";
-
-        setActionState({
-          tone: "success",
-          message:
-            notify && result.alertsCount > 0
-              ? result.delivered
-                ? `${baseMessage} Notificarea webhook a fost trimisă.`
-                : `${baseMessage} Notificarea webhook nu a fost trimisă.`
-              : baseMessage,
-        });
-        router.refresh();
-      } catch (error) {
-        setActionState({
-          tone: "error",
-          message:
-            error instanceof Error ? error.message : "Ops check a eșuat.",
-        });
-      }
-    });
-  };
-
   return (
     <div className="flex flex-col items-stretch gap-3 sm:items-end">
       <div className="flex flex-wrap gap-3">
@@ -93,34 +61,6 @@ export function PaymentOperationsActionsClient() {
             <RefreshCcw className="h-4 w-4" />
           )}
           <span>Rulează reconcilierea</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => runOpsCheck(false)}
-          disabled={isPending}
-          className={adminPrimaryButtonClass}
-        >
-          {isPending ? (
-            <LoaderCircle className="h-4 w-4 animate-spin" />
-          ) : (
-            <BellRing className="h-4 w-4" />
-          )}
-          <span>Verifică alertele</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => runOpsCheck(true)}
-          disabled={isPending}
-          className={adminGhostButtonClass}
-        >
-          {isPending ? (
-            <LoaderCircle className="h-4 w-4 animate-spin" />
-          ) : (
-            <BellRing className="h-4 w-4" />
-          )}
-          <span>Verifică și notifică</span>
         </button>
       </div>
 

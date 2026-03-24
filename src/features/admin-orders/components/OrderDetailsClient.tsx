@@ -7,10 +7,8 @@ import {
   ArrowLeft,
   Truck,
   Receipt,
-  MapPin,
   Package,
   Undo2,
-  User,
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -134,12 +132,13 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
   }
 
   const statusMeta = orderStatusMap[resolvedOrder.status];
-  const customerName = resolvedOrder.esteGuest
-    ? "Guest"
-    : (resolvedOrder.userId ?? "-");
-  const contact = resolvedOrder.esteGuest
-    ? (resolvedOrder.emailVizitator ?? "-")
-    : (resolvedOrder.userId ?? "-");
+  const customerName = resolvedOrder.customerName
+    || (resolvedOrder.esteGuest ? "Guest" : null)
+    || resolvedOrder.userId
+    || "-";
+  const customerEmail = resolvedOrder.customerEmail
+    || (resolvedOrder.esteGuest ? resolvedOrder.emailVizitator : null)
+    || null;
   const latestPayment = resolvedOrder.plati[0] ?? null;
   const refundEligible = Boolean(
     latestPayment &&
@@ -271,21 +270,9 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 {formatMoney(resolvedOrder.total)}
               </h1>
               <p className="text-cinstit-brown/70 font-medium">
-                {formatDateTime(resolvedOrder.createdAt)} • Nume: {customerName}{" "}
-                • {resolvedOrder.esteGuest ? "Guest" : "User"}: {" "}
-                {resolvedOrder.esteGuest ? (
-                  contact
-                ) : resolvedOrder.userId ? (
-                  <Link
-                    href={`/dashboard/utilizatori/${encodeURIComponent(resolvedOrder.userId)}`}
-                    className="underline decoration-transparent hover:decoration-current transition-colors"
-                  >
-                    {contact}
-                  </Link>
-                ) : (
-                  "-"
-                )}{" "}
-                • {resolvedOrder.telefon ?? "-"}
+                {formatDateTime(resolvedOrder.createdAt)} • {customerName}
+                {customerEmail ? ` • ${customerEmail}` : ""}
+                {" "}• {resolvedOrder.telefon ?? "-"}
               </p>
               <div className="flex flex-wrap gap-2 mt-3">
                 <span
@@ -548,39 +535,64 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
               value={`${itemsCount} buc`}
               subtitle={`Articole: ${resolvedOrder.items.length}`}
             />
-            {resolvedOrder.esteGuest || !resolvedOrder.userId ? (
-              <SummaryCard
-                icon={<User className="w-5 h-5" />}
-                title="Client"
-                value={customerName}
-                subtitle={
-                  resolvedOrder.esteGuest
-                    ? (resolvedOrder.emailVizitator ?? "-")
-                    : "Cont inregistrat"
-                }
-              />
-            ) : (
-              <Link
-                href={`/dashboard/utilizatori/${encodeURIComponent(resolvedOrder.userId)}`}
-                className="block"
-              >
-                <div className="rounded-2xl border border-cinstit-brown/10 bg-white hover:border-cinstit-brown/30 hover:bg-cinstit-highlight/40 transition-colors">
-                  <SummaryCard
-                    icon={<User className="w-5 h-5" />}
-                    title="Client"
-                    value={customerName}
-                    subtitle="Cont inregistrat"
-                    className="bg-transparent border-0"
-                  />
+          </div>
+
+          {/* Delivery / customer info card */}
+          <div className="bg-white rounded-2xl border border-cinstit-brown/10 p-4 md:p-6">
+            <h3 className={cn("text-lg text-cinstit-brown mb-4", "font-anton")}>
+              Date livrare
+            </h3>
+            <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+              <div>
+                <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Destinatar</p>
+                <p className="font-semibold text-cinstit-brown">{customerName}</p>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Email</p>
+                <p className="font-semibold text-cinstit-brown break-all">{customerEmail ?? resolvedOrder.emailVizitator ?? "-"}</p>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Telefon</p>
+                <p className="font-semibold text-cinstit-brown">{resolvedOrder.telefon ?? "-"}</p>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Localitate</p>
+                <p className="font-semibold text-cinstit-brown">{resolvedOrder.adresa?.oras ?? "-"}</p>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Stradă</p>
+                <p className="font-semibold text-cinstit-brown">{resolvedOrder.adresa?.strada ?? "-"}</p>
+              </div>
+              {resolvedOrder.adresa?.regiune ? (
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Regiune</p>
+                  <p className="font-semibold text-cinstit-brown">{resolvedOrder.adresa.regiune}</p>
                 </div>
-              </Link>
-            )}
-            <SummaryCard
-              icon={<MapPin className="w-5 h-5" />}
-              title="Adresa"
-              value={resolvedOrder.adresa?.oras ?? "-"}
-              subtitle={resolvedOrder.adresa?.strada ?? "-"}
-            />
+              ) : null}
+              {resolvedOrder.adresa?.codPostal ? (
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Cod poștal</p>
+                  <p className="font-semibold text-cinstit-brown">{resolvedOrder.adresa.codPostal}</p>
+                </div>
+              ) : null}
+              {resolvedOrder.adresa?.tara ? (
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Țară</p>
+                  <p className="font-semibold text-cinstit-brown">{resolvedOrder.adresa.tara}</p>
+                </div>
+              ) : null}
+              {!resolvedOrder.esteGuest && resolvedOrder.userId ? (
+                <div className="sm:col-span-2">
+                  <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Cont</p>
+                  <Link
+                    href={`/dashboard/utilizatori/${encodeURIComponent(resolvedOrder.userId)}`}
+                    className="text-sm font-semibold text-cinstit-brown underline underline-offset-2 hover:opacity-70"
+                  >
+                    Vezi profil utilizator
+                  </Link>
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <div className="bg-white rounded-2xl border border-cinstit-brown/10 p-4 md:p-6">

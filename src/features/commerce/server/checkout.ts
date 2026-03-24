@@ -60,6 +60,7 @@ import {
   sendAdminOrderNotificationEmailIfNeeded,
   sendCashOnDeliveryNotificationsIfNeeded,
   sendPaymentConfirmationEmailIfNeeded,
+  sendPaymentCancelledNotificationsIfNeeded,
 } from "./checkout-notifications";
 import {
   loadOrderLines,
@@ -2797,6 +2798,10 @@ export const handleMaibCallback = async (args: {
     await sendAdminOrderNotificationEmailIfNeeded(outcome.paymentId);
   }
 
+  if (outcome.paymentId && outcome.note === "cancelled") {
+    await sendPaymentCancelledNotificationsIfNeeded(outcome.paymentId);
+  }
+
   const callbackAcknowledgement = getMaibCallbackAcknowledgement(outcome);
 
   return {
@@ -2836,6 +2841,10 @@ export const syncMaibPaymentByProviderPayId = async (providerPayId: string) => {
   if (outcome.paymentId && outcome.status === "reusita") {
     await sendPaymentConfirmationEmailIfNeeded(outcome.paymentId);
     await sendAdminOrderNotificationEmailIfNeeded(outcome.paymentId);
+  }
+
+  if (outcome.paymentId && outcome.note === "cancelled") {
+    await sendPaymentCancelledNotificationsIfNeeded(outcome.paymentId);
   }
 
   return outcome;

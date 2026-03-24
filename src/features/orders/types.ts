@@ -33,6 +33,7 @@ export type OrderAddress = {
   regiune?: string | null;
   codPostal?: string | null;
   tara?: string | null;
+  numeDestinatar?: string | null;
 };
 
 export type OrderPayment = {
@@ -64,6 +65,8 @@ export type AdminOrder = {
   emailVizitator?: string | null;
   telefon?: string | null;
   esteGuest: boolean;
+  customerName?: string | null;
+  customerEmail?: string | null;
   subtotal?: string | null;
   taxa?: string | null;
   discount?: string | null;

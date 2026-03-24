@@ -109,34 +109,33 @@ export function PaymentOperationsDashboard({
               </div>
             </div>
 
-            <div className="mt-5 space-y-3">
+            <div className="mt-5 space-y-2">
               {data.stalePendingPayments.length === 0 ? (
-                <p className="rounded-[1.25rem] border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm text-emerald-900">
+                <p className="rounded-[1.25rem] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
                   Nu există plăți pending rămase peste pragul operațional.
                 </p>
               ) : (
                 data.stalePendingPayments.map((payment) => (
                   <div
                     key={payment.paymentId}
-                    className={`${adminRaisedSurfaceClass} rounded-[1.25rem] bg-white px-4 py-4`}
+                    className={`${adminRaisedSurfaceClass} rounded-[1.25rem] bg-white px-4 py-3`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p className="font-semibold text-cinstit-brown">
-                          Comanda {payment.orderPublicId ?? "-"}
-                        </p>
-                        <p className="text-sm text-cinstit-brown/72">
-                          Pay ID: {payment.providerPayId ?? "-"}
-                        </p>
-                      </div>
-                      <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-amber-950">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-semibold text-cinstit-brown" title={payment.orderPublicId ?? "-"}>
+                        {payment.orderPublicId
+                          ? `#${payment.orderPublicId.slice(0, 8)}…`
+                          : "-"}
+                      </p>
+                      <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.12em] text-amber-950">
                         {payment.ageMinutes} min
                       </span>
                     </div>
-                    <div className="mt-3 grid gap-2 text-sm text-cinstit-brown/76 sm:grid-cols-3">
-                      <p>Status: {payment.status ?? "-"}</p>
-                      <p>Gateway: {payment.gatewayStatus ?? "-"}</p>
-                      <p>Ultim callback: {formatDateTime(payment.lastCallbackAt)}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-cinstit-brown/70">
+                      <span>{payment.status ?? "-"}</span>
+                      <span>·</span>
+                      <span>{payment.gatewayStatus ?? "-"}</span>
+                      <span>·</span>
+                      <span>{formatDateTime(payment.lastCallbackAt)}</span>
                     </div>
                   </div>
                 ))
@@ -158,30 +157,31 @@ export function PaymentOperationsDashboard({
                 </div>
               </div>
 
-              <div className="mt-5 space-y-3">
+              <div className="mt-5 space-y-2">
                 {data.recentCallbackIncidents.length === 0 ? (
-                  <p className="rounded-[1.25rem] border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm text-emerald-900">
+                  <p className="rounded-[1.25rem] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
                     Nu există incidente recente pe callback în ultimele 24h.
                   </p>
                 ) : (
                   data.recentCallbackIncidents.map((incident, index) => (
                     <div
                       key={`${incident.createdAt ?? "incident"}-${index}`}
-                      className={`${adminRaisedSurfaceClass} rounded-[1.25rem] bg-white px-4 py-4`}
+                      className={`${adminRaisedSurfaceClass} rounded-[1.25rem] bg-white px-4 py-3`}
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="font-semibold text-cinstit-brown">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-sm font-semibold text-cinstit-brown">
                           {incident.processingNote ?? "invalid_signature"}
                         </p>
-                        <span className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-brown/60">
+                        <span className="shrink-0 text-xs font-bold uppercase tracking-[0.14em] text-cinstit-brown/60">
                           {formatDateTime(incident.createdAt)}
                         </span>
                       </div>
-                      <div className="mt-3 grid gap-2 text-sm text-cinstit-brown/76">
-                        <p>Comanda: {incident.orderPublicId ?? "-"}</p>
-                        <p>Pay ID: {incident.providerPayId ?? "-"}</p>
-                        <p>IP: {incident.sourceIp ?? "-"}</p>
-                        <p>Semnătură validă: {incident.signatureValid ? "da" : "nu"}</p>
+                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-cinstit-brown/70">
+                        <span>{incident.orderPublicId ? `#${incident.orderPublicId.slice(0, 8)}…` : "-"}</span>
+                        <span>·</span>
+                        <span>IP: {incident.sourceIp ?? "-"}</span>
+                        <span>·</span>
+                        <span>Semn: {incident.signatureValid ? "ok" : "invalid"}</span>
                       </div>
                     </div>
                   ))
@@ -202,30 +202,35 @@ export function PaymentOperationsDashboard({
                 </div>
               </div>
 
-              <div className="mt-5 space-y-3">
+              <div className="mt-5 space-y-2">
                 {data.recentSuspectPayments.length === 0 ? (
-                  <p className="rounded-[1.25rem] border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm text-emerald-900">
+                  <p className="rounded-[1.25rem] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
                     Nu există plăți suspecte recente.
                   </p>
                 ) : (
                   data.recentSuspectPayments.map((payment) => (
                     <div
                       key={payment.paymentId}
-                      className={`${adminRaisedSurfaceClass} rounded-[1.25rem] bg-white px-4 py-4`}
+                      className={`${adminRaisedSurfaceClass} rounded-[1.25rem] bg-white px-4 py-3`}
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="font-semibold text-cinstit-brown">
-                          Comanda {payment.orderPublicId ?? "-"}
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-sm font-semibold text-cinstit-brown">
+                          {payment.orderPublicId ? `#${payment.orderPublicId.slice(0, 8)}…` : "-"}
                         </p>
-                        <span className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-brown/60">
+                        <span className="shrink-0 text-xs font-bold uppercase tracking-[0.14em] text-cinstit-brown/60">
                           {formatDateTime(payment.eventAt)}
                         </span>
                       </div>
-                      <div className="mt-3 grid gap-2 text-sm text-cinstit-brown/76">
-                        <p>Pay ID: {payment.providerPayId ?? "-"}</p>
-                        <p>Status: {payment.status ?? "-"}</p>
-                        <p>Gateway: {payment.gatewayStatus ?? "-"}</p>
-                        <p>{payment.gatewayStatusMessage ?? "Fără mesaj suplimentar."}</p>
+                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-cinstit-brown/70">
+                        <span>{payment.status ?? "-"}</span>
+                        <span>·</span>
+                        <span>{payment.gatewayStatus ?? "-"}</span>
+                        {payment.gatewayStatusMessage ? (
+                          <>
+                            <span>·</span>
+                            <span className="truncate">{payment.gatewayStatusMessage}</span>
+                          </>
+                        ) : null}
                       </div>
                     </div>
                   ))
