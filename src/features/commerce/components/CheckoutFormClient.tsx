@@ -212,6 +212,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
             <input
               value={oras}
               onChange={(event) => setOras(event.target.value)}
+              placeholder="ex. Chișinău"
               className="w-full rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-3 text-cinstit-brown outline-none transition focus:border-cinstit-brown/30"
             />
           </label>
@@ -223,6 +224,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
             <input
               value={regiune}
               onChange={(event) => setRegiune(event.target.value)}
+              placeholder="ex. mun. Chișinău"
               className="w-full rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-3 text-cinstit-brown outline-none transition focus:border-cinstit-brown/30"
             />
           </label>
@@ -234,6 +236,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
             <input
               value={strada}
               onChange={(event) => setStrada(event.target.value)}
+              placeholder="ex. str. Ștefan cel Mare 1, ap. 5"
               className="w-full rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-3 text-cinstit-brown outline-none transition focus:border-cinstit-brown/30"
             />
           </label>
@@ -245,6 +248,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
             <input
               value={codPostal}
               onChange={(event) => setCodPostal(event.target.value)}
+              placeholder="ex. MD-2001"
               className="w-full rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-3 text-cinstit-brown outline-none transition focus:border-cinstit-brown/30"
             />
           </label>
@@ -256,6 +260,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
             <input
               value={tara}
               onChange={(event) => setTara(event.target.value)}
+              placeholder="ex. MD"
               className="w-full rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-3 text-cinstit-brown outline-none transition focus:border-cinstit-brown/30"
             />
           </label>

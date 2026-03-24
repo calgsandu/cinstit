@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronRight, X, ChevronLeft, Store } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useNavbar } from "@/features/storefront/context/NavbarContext";
@@ -20,6 +21,7 @@ export default function NavbarCategorySidebar({
     () => true,
     () => false,
   );
+  const router = useRouter();
   const {
     isSidebarOpen,
     activeCategory,
@@ -77,11 +79,14 @@ export default function NavbarCategorySidebar({
                     {categoriesWithSubs.map((cat) => (
                       <div
                         key={cat.id}
-                        onClick={() =>
-                          cat.subcategories.length > 0
-                            ? handleCategoryClick(cat.slug)
-                            : closeSidebar()
-                        }
+                        onClick={() => {
+                          if (cat.subcategories.length > 0) {
+                            handleCategoryClick(cat.slug);
+                          } else {
+                            closeSidebar();
+                            router.push(`/category/${cat.slug}`);
+                          }
+                        }}
                         className="group flex cursor-pointer items-center justify-between rounded-xl border-transparent p-3 transition hover:border-cinstit-brown/10 hover:bg-cinstit-main/50"
                       >
                         <div className="flex items-center gap-3 font-semibold text-cinstit-brown transition-transform group-hover:translate-x-1">
@@ -91,9 +96,7 @@ export default function NavbarCategorySidebar({
                           />
                           <span>{cat.name}</span>
                         </div>
-                        {cat.subcategories.length > 0 && (
-                          <ChevronRight className="h-5 w-5 text-cinstit-brown/70" />
-                        )}
+                        <ChevronRight className="h-5 w-5 text-cinstit-brown/70" />
                       </div>
                     ))}
                   </div>

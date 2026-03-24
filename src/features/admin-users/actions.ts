@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { setAdminUserBanned } from "@/features/admin-users/server/admin-users";
+import { setAdminUserBanned, setAdminUserRole } from "@/features/admin-users/server/admin-users";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 import { recordAdminAuditLog } from "@/lib/server/admin-audit";
@@ -17,6 +17,58 @@ const mutationGuard = createAdminMutationGuard({
   globalMax: 80,
 });
 const logAction = mutationGuard.log;
+
+const changeUserRoleSchema = z.object({
+  userId: z.string().trim().min(1, "ID utilizator invalid."),
+  role: z.enum(["admin", "user"]),
+});
+
+export const changeUserRoleAction = async (payload: {
+  userId: string;
+  role: "admin" | "user";
+}) => {
+  const input = changeUserRoleSchema.parse(payload);
+  return mutationGuard.runIdempotent(
+    {
+      action: "changeUserRoleAction",
+      payload: input,
+      rateLimitKey: input.userId,
+    },
+    async () => {
+      try {
+        const adminUser = await assertAuthenticatedAdminUser();
+        const before = await getUserSecurityState(input.userId);
+        const result = await setAdminUserRole({
+          userId: input.userId,
+          role: input.role,
+          updatedBy: adminUser.id,
+        });
+
+        await recordAdminAuditLog({
+          actorUserId: adminUser.id,
+          action: "user_role_changed",
+          targetType: "user",
+          targetId: input.userId,
+          before: { role: before.role, banned: before.banned },
+          after: { role: result.role, banned: before.banned },
+        });
+
+        revalidatePath(usersPath);
+        revalidatePath(`${usersPath}/${encodeURIComponent(input.userId)}`);
+        logAction("changeUserRole", "success", { userId: input.userId, role: input.role });
+
+        return result;
+      } catch (error) {
+        logAction("changeUserRole", "error", {
+          userId: input.userId,
+          role: input.role,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
+};
 
 const toggleUserBanSchema = z.object({
   userId: z.string().trim().min(1, "ID utilizator invalid."),

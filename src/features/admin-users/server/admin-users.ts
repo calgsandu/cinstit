@@ -32,7 +32,7 @@ import {
   toIso,
 } from "@/lib/utils/normalizers";
 import { ADMIN_PAGE_SIZE, buildPaginationMeta } from "@/lib/pagination";
-import { setUserSecurityBanState } from "@/lib/server/user-security";
+import { setUserSecurityBanState, upsertUserSecurityState } from "@/lib/server/user-security";
 
 type PaginatedUsersData = {
   users: AdminUser[];
@@ -803,6 +803,29 @@ export const getAdminUserDetailsData = async (userId: string) => {
   return {
     user,
     orders,
+  };
+};
+
+export const setAdminUserRole = async (payload: {
+  userId: string;
+  role: "admin" | "user";
+  updatedBy?: string | null;
+}) => {
+  const normalizedUserId = payload.userId.trim();
+  const existingUser = await getUserByIdRow(normalizedUserId);
+  if (!existingUser) {
+    throw new Error("Utilizatorul nu a fost gasit.");
+  }
+
+  const updated = await upsertUserSecurityState({
+    userId: normalizedUserId,
+    role: payload.role,
+    updatedBy: payload.updatedBy,
+  });
+
+  return {
+    id: updated.userId,
+    role: updated.role,
   };
 };
 

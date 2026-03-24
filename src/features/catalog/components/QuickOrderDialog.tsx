@@ -182,6 +182,7 @@ export default function QuickOrderDialog({
                   onChange={(event) => setEmail(event.target.value)}
                   className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
                   type="email"
+                  placeholder="nume@exemplu.md"
                 />
               </label>
               <label className="block">
@@ -190,6 +191,7 @@ export default function QuickOrderDialog({
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
                   className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
+                  placeholder="+373 6X XXX XXX"
                 />
               </label>
             </div>
@@ -202,6 +204,7 @@ export default function QuickOrderDialog({
                 value={clientName}
                 onChange={(event) => setClientName(event.target.value)}
                 className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
+                placeholder="Nume și prenume"
               />
             </label>
 

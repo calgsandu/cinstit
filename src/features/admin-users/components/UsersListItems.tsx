@@ -1,5 +1,6 @@
 "use client";
 
+import { useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -26,6 +27,7 @@ import { orderStatusMap } from "@/features/orders";
 import type { OrderStatus } from "@/features/orders";
 import { EmptyState } from "@/components/admin/EmptyState";
 import { adminGhostButtonClass } from "@/components/admin/admin-ui";
+import { changeUserRoleAction } from "@/features/admin-users/actions";
 
 type UsersListItemsProps = {
   titleClassName: string;
@@ -73,10 +75,18 @@ type UserCardProps = {
 
 function UserCard({ user, titleClassName }: UserCardProps) {
   const { expandedRows, toggleRow, ordersByUserId } = useUsersList();
+  const [isRolePending, startRoleTransition] = useTransition();
 
   const isExpanded = expandedRows.includes(user.id);
   const isBlocked = user.banned;
   const ordersList = ordersByUserId.get(user.id) ?? [];
+
+  const handleRoleToggle = () => {
+    const newRole = user.role === "admin" ? "user" : "admin";
+    startRoleTransition(async () => {
+      await changeUserRoleAction({ userId: user.id, role: newRole });
+    });
+  };
 
   return (
     <div
@@ -124,6 +134,19 @@ function UserCard({ user, titleClassName }: UserCardProps) {
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleRoleToggle}
+            disabled={isRolePending}
+            className={cn(
+              "px-3 py-1 rounded-full text-sm font-bold transition disabled:opacity-60",
+              user.role === "admin"
+                ? "bg-cinstit-red/15 text-cinstit-red hover:bg-cinstit-red/25"
+                : "bg-emerald-100 text-emerald-700 hover:bg-emerald-200",
+            )}
+          >
+            {isRolePending ? "..." : user.role === "admin" ? "Fa User" : "Fa Admin"}
+          </button>
           <Link
             href={`/dashboard/utilizatori/${user.id}`}
             className={cn(
