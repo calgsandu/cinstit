@@ -96,7 +96,9 @@ export default function NavbarCategorySidebar({
                           />
                           <span>{cat.name}</span>
                         </div>
-                        <ChevronRight className="h-5 w-5 text-cinstit-brown/70" />
+                        {cat.subcategories.length > 0 && (
+                          <ChevronRight className="h-5 w-5 text-cinstit-brown/70" />
+                        )}
                       </div>
                     ))}
                   </div>
