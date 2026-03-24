@@ -2122,6 +2122,7 @@ export const getRecommendedProductsForVariantIds = async ({
       title: varianteProduse.nume,
       slug: varianteProduse.slug,
       isNew: varianteProduse.esteNou,
+      description: produse.descriere,
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
@@ -2269,6 +2270,7 @@ export const getRecommendedProductsForVariantIds = async ({
       return {
         id: String(item.id),
         title: item.title,
+        description: item.description,
         price: priceSnapshot.price,
         oldPrice: priceSnapshot.oldPrice,
         image: imageByVariant.get(item.id) ?? "/logoresized.png",

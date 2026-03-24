@@ -159,7 +159,7 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                 href="/dashboard/produse/vizualizare"
                 className={cn(adminGhostButtonClass, "w-full md:w-auto", "font-anton")}
               >
-                Inapoi la produse
+                Înapoi la produse
               </Link>
               <button
                 type="button"

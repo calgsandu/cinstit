@@ -16,7 +16,7 @@ export default function UsersError({
       title="Eroare la utilizatori"
       subtitle="Nu am putut afisa datele utilizatorilor."
       backHref="/dashboard/utilizatori"
-      backLabel="Inapoi la utilizatori"
+      backLabel="Înapoi la utilizatori"
     />
   );
 }

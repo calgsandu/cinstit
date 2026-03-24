@@ -74,7 +74,7 @@ export function PaginationControls({
               )}
             >
               <ChevronLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Inapoi</span>
+              <span className="hidden sm:inline">Înapoi</span>
             </Link>
           ) : (
             <span
@@ -84,7 +84,7 @@ export function PaginationControls({
               )}
             >
               <ChevronLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Inapoi</span>
+              <span className="hidden sm:inline">Înapoi</span>
             </span>
           )}
 

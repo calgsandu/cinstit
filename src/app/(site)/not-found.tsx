@@ -18,7 +18,7 @@ export default function SiteNotFound() {
         href="/"
         className="rounded-full bg-cinstit-brown px-6 py-3 text-sm font-semibold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
       >
-        Inapoi la pagina principala
+        Înapoi la pagina principala
       </Link>
     </div>
   );

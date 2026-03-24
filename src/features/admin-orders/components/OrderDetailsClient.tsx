@@ -122,7 +122,7 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 onClick={() => router.push("/dashboard/comenzi")}
                 className={adminGhostButtonClass}
               >
-                Inapoi la lista
+                Înapoi la lista
               </button>
             </div>
           </div>
@@ -253,7 +253,7 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
             onClick={() => router.push("/dashboard/comenzi")}
             className="flex items-center gap-2 text-cinstit-brown/70 font-semibold hover:text-cinstit-brown transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" /> Inapoi la comenzi
+            <ArrowLeft className="w-4 h-4" /> Înapoi la comenzi
           </button>
 
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

@@ -13,6 +13,7 @@ import QuickOrderDialog from "@/features/catalog/components/QuickOrderDialog";
 export type HomeTopProduct = {
   id: string;
   title: string;
+  description?: string | null;
   price: number;
   oldPrice?: number;
   image: string;
@@ -36,7 +37,7 @@ export default function ProductCard({
   onWishlistChange,
   animationIndex = 0,
 }: ProductCardProps) {
-  const { title, price, oldPrice, image, isNew, isDiscounted, slug } = product;
+  const { title, description, price, oldPrice, image, isNew, isDiscounted, slug } = product;
   const inStock = product.inStock !== false;
   const variantId = Number(product.id);
   const [isAddedToCart, setIsAddedToCart] = useState(false);
@@ -93,10 +94,17 @@ export default function ProductCard({
           </div>
         </div>
 
-        <div className="mb-6 space-y-4 px-1">
-          <h3 className="min-h-[3.8rem] text-[1.12rem] font-semibold leading-[1.35] tracking-[-0.015em] text-cinstit-browndeschis transition-colors group-hover:text-cinstit-brown line-clamp-2">
-            {title}
-          </h3>
+        <div className="mb-6 px-1">
+          <div className="mb-3 space-y-1">
+            <h3 className="line-clamp-2 text-[1.12rem] font-semibold leading-[1.35] tracking-[-0.015em] text-cinstit-browndeschis transition-colors group-hover:text-cinstit-brown sm:text-[1.35rem]">
+              {title}
+            </h3>
+            {description ? (
+              <p className="line-clamp-2 text-[0.8rem] leading-[1.45] text-cinstit-browndeschis/60 sm:text-[0.85rem]">
+                {description}
+              </p>
+            ) : null}
+          </div>
           <div className="flex items-end justify-between gap-4">
             <div className="flex min-h-[4.5rem] flex-col justify-end gap-1">
               {isDiscounted && oldPrice ? (
@@ -105,11 +113,11 @@ export default function ProductCard({
                 </span>
               ) : null}
               <span
-                className={`text-[2.1rem] font-black leading-none tracking-[-0.04em] ${
+                className={`text-[2.1rem] font-black leading-none tracking-[-0.04em] sm:text-[2.4rem] ${
                   isDiscounted && oldPrice ? "text-cinstit-red" : "text-cinstit-brown"
                 }`}
               >
-                {price} <span className="text-[0.92rem] font-bold tracking-[0.02em]">LEI</span>
+                {price} <span className="text-[0.92rem] font-bold tracking-[0.02em] sm:text-[1rem]">LEI</span>
               </span>
             </div>
           </div>

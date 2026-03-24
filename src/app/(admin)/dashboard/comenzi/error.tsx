@@ -16,7 +16,7 @@ export default function OrdersError({
       title="Eroare la comenzi"
       subtitle="Nu am putut afisa datele comenzilor."
       backHref="/dashboard/comenzi"
-      backLabel="Inapoi la comenzi"
+      backLabel="Înapoi la comenzi"
     />
   );
 }

@@ -101,7 +101,7 @@ function NavigationButton({
   disabled: boolean;
   direction: "left" | "right";
 }) {
-  const label = direction === "left" ? "Inapoi" : "Inainte";
+  const label = direction === "left" ? "Înapoi" : "Inainte";
 
   return (
     <div className="group relative flex items-center justify-center">

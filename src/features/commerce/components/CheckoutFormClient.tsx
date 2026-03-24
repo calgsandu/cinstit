@@ -9,6 +9,7 @@ import {
   CreditCard,
   LoaderCircle,
   MapPin,
+  ShoppingCart,
 } from "lucide-react";
 import { startCheckoutAction } from "@/features/commerce/actions/checkout";
 import { PaymentAcceptanceStrip } from "@/components/site/PaymentAcceptanceStrip";
@@ -82,7 +83,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
           </h2>
           <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
             Completezi contactul pentru comandă și adresa de livrare. În pasul următor ești
-            redirecționat către MAIB.
+            redirecționat către portalul de plată.
           </p>
         </div>
       </div>
@@ -279,7 +280,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
         </label>
       ) : null}
 
-      <div className="mt-8 rounded-[1.45rem] border border-cinstit-brown/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.9),rgba(248,244,225,0.75))] p-5">
+      <div className="mt-8 rounded-[1.45rem] border border-cinstit-brown/10 bg-white p-5">
         <div className="space-y-4">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-cinstit-browndeschis/72">
@@ -308,15 +309,15 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
             <div className="space-y-3">
               <div>
                 <h4 className="text-lg font-semibold text-cinstit-brown">
-                  Card bancar prin checkout găzduit MAIB
+                  Plată cu card
                 </h4>
                 <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
-                  Plata se inițiază din Cinstit, apoi continui în pagina securizată MAIB.
+                  Plata cu cardul bancar pe portalul de plată securizat.
                 </p>
               </div>
               <div className="space-y-2">
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-cinstit-browndeschis/70">
-                  Metode si sisteme afisate
+                  Metode și sisteme acceptate
                 </p>
                 <PaymentAcceptanceStrip compact />
               </div>
@@ -343,7 +344,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
                 Plata la livrare
               </h4>
               <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
-                Comanda se plaseaza imediat, iar plata se face cand primesti coletul.
+                Comanda se plasează imediat, iar plata se face când primești coletul.
               </p>
             </div>
           </label>
@@ -356,30 +357,30 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
               className="mt-1 h-4 w-4 rounded border-cinstit-brown/25 text-cinstit-brown"
             />
             <span>
-              Am citit si accept{" "}
+              Am citit și accept{" "}
               <Link
                 href="/termeni-si-conditii"
                 className="font-semibold text-cinstit-brown underline underline-offset-2"
               >
-                Termenii si Conditiile
+                Termenii și Condițiile
               </Link>
               ,{" "}
               <Link
                 href="/politica-de-confidentialitate"
                 className="font-semibold text-cinstit-brown underline underline-offset-2"
               >
-                Politica de confidentialitate
+                Politica de confidențialitate
               </Link>{" "}
-              si{" "}
+              și{" "}
               <Link
                 href="/livrare-si-retur"
                 className="font-semibold text-cinstit-brown underline underline-offset-2"
               >
-                conditiile de livrare si retur
+                condițiile de livrare și retur
               </Link>
               . {paymentMethod === "card"
-                ? "Inteleg ca plata cu cardul este confirmata final doar dupa validarea server-side MAIB."
-                : "Inteleg ca plata va fi incasata la livrare."}
+                ? "Înțeleg că plata cu cardul va fi confirmată de bancă."
+                : "Înțeleg că plata va fi încasată la livrare."}
             </span>
           </label>
         </div>
@@ -406,7 +407,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
               <LoaderCircle className="h-4 w-4 animate-spin" />
               <span>
                 {paymentMethod === "card"
-                  ? "Pregătim redirect-ul către MAIB..."
+                  ? "Pregătim plata cu cardul..."
                   : "Plasăm comanda..."}
               </span>
             </>
@@ -414,7 +415,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
             <>
               <span>
                 {paymentMethod === "card"
-                  ? "Continuă către MAIB"
+                  ? "Continuă cu plata cu cardul"
                   : "Plasează comanda cu plata la livrare"}
               </span>
               <ArrowRight className="h-4 w-4" />
@@ -424,9 +425,10 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
 
         <Link
           href="/cart"
-          className="inline-flex min-h-[3.4rem] items-center justify-center rounded-full border border-cinstit-brown/10 bg-white px-6 py-3 text-sm font-semibold text-cinstit-brown hover:bg-cinstit-secondary"
+          className="inline-flex min-h-[3.4rem] items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-6 py-3 text-sm font-semibold text-cinstit-brown hover:bg-cinstit-secondary"
         >
-          Revino la coș
+          <ShoppingCart className="h-4 w-4" />
+          <span>Revino la coș</span>
         </Link>
       </div>
     </section>

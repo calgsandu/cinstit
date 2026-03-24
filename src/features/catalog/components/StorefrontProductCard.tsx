@@ -14,7 +14,7 @@ export default function StorefrontProductCard({
   priority = false,
   refreshOnWishlistChange = false,
 }: StorefrontProductCardProps) {
-  const { title, price, oldPrice, image, isNew, isDiscounted, slug } = product;
+  const { title, description, price, oldPrice, image, isNew, isDiscounted, slug } = product;
   const variantId = Number(product.id);
 
   return (
@@ -39,10 +39,17 @@ export default function StorefrontProductCard({
           </div>
         </div>
 
-        <div className="mb-3 space-y-2 px-0.5 sm:mb-6 sm:space-y-4 sm:px-1">
-          <h3 className="min-h-[2.8rem] line-clamp-2 text-[0.95rem] font-semibold leading-[1.3] tracking-[-0.015em] text-cinstit-browndeschis transition-colors group-hover:text-cinstit-brown sm:min-h-[3.8rem] sm:text-[1.12rem] sm:leading-[1.35]">
-            {title}
-          </h3>
+        <div className="mb-3 px-0.5 sm:mb-6 sm:px-1">
+          <div className="mb-2 space-y-1 sm:mb-3">
+            <h3 className="line-clamp-2 text-[0.95rem] font-semibold leading-[1.3] tracking-[-0.015em] text-cinstit-browndeschis transition-colors group-hover:text-cinstit-brown sm:text-[1.35rem] sm:leading-[1.35]">
+              {title}
+            </h3>
+            {description ? (
+              <p className="line-clamp-2 text-[0.8rem] leading-[1.45] text-cinstit-browndeschis/60 sm:text-[0.85rem]">
+                {description}
+              </p>
+            ) : null}
+          </div>
           <div className="flex items-end justify-between gap-4">
             <div className="flex min-h-[3.5rem] flex-col justify-end gap-0.5 sm:min-h-[4.5rem] sm:gap-1">
               {isDiscounted && oldPrice ? (
@@ -51,11 +58,11 @@ export default function StorefrontProductCard({
                 </span>
               ) : null}
               <span
-                className={`text-[1.7rem] font-black leading-none tracking-[-0.04em] sm:text-[2.1rem] ${
+                className={`text-[1.7rem] font-black leading-none tracking-[-0.04em] sm:text-[2.4rem] ${
                   isDiscounted && oldPrice ? "text-cinstit-red" : "text-cinstit-brown"
                 }`}
               >
-                {price} <span className="text-[0.82rem] font-bold tracking-[0.02em] sm:text-[0.92rem]">LEI</span>
+                {price} <span className="text-[0.82rem] font-bold tracking-[0.02em] sm:text-[1rem]">LEI</span>
               </span>
             </div>
           </div>

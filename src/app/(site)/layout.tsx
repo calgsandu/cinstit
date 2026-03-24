@@ -12,6 +12,7 @@ import NavbarSkeleton from "@/features/storefront/components/NavbarSkeleton";
 import { getOrganizationJsonLd } from "@/lib/site/organization-json-ld";
 import { companyProfile } from "@/lib/site/compliance";
 import { CookieConsentBanner } from "@/components/site/CookieConsentBanner";
+import ScrollToTop from "@/components/site/ScrollToTop";
 
 export const metadata: Metadata = {
   title: {
@@ -79,6 +80,7 @@ export default async function RootLayout({
         nonce={nonce}
         dangerouslySetInnerHTML={{ __html: organizationJsonLd }}
       />
+      <ScrollToTop />
       <div>
         <NavbarProvider>
           <AuthDialogProvider>

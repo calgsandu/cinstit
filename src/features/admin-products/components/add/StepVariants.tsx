@@ -818,7 +818,7 @@ export function StepVariants() {
           )}
         >
           <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" strokeWidth={3} />
-          Inapoi
+          Înapoi
         </button>
         <button
           onClick={() => {

@@ -232,7 +232,7 @@ const Sidemenu = ({ mobile = false }: SidemenuProps) => {
               />
               <SecondaryNavLink
                 href="/"
-                label="Inapoi la site"
+                label="Înapoi la site"
                 icon={ArrowLeft}
                 expanded
                 onClick={closeMobileNav}
@@ -317,7 +317,7 @@ const Sidemenu = ({ mobile = false }: SidemenuProps) => {
         />
         <SecondaryNavLink
           href="/"
-          label="Inapoi la site"
+          label="Înapoi la site"
           icon={ArrowLeft}
           expanded={expanded}
         />

@@ -25,7 +25,7 @@ export function AdminRouteError({
   title = "A aparut o eroare",
   subtitle = "Nu am putut incarca aceasta pagina.",
   backHref = "/dashboard",
-  backLabel = "Inapoi la dashboard",
+  backLabel = "Înapoi la dashboard",
 }: AdminRouteErrorProps) {
   useEffect(() => {
     console.error(error);

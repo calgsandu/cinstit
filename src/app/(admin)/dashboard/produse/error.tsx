@@ -16,7 +16,7 @@ export default function ProductsError({
       title="Eroare la produse"
       subtitle="Nu am putut afisa datele produselor."
       backHref="/dashboard/produse/vizualizare"
-      backLabel="Inapoi la produse"
+      backLabel="Înapoi la produse"
     />
   );
 }

@@ -11,6 +11,7 @@ import {
 export type TopProduct = {
   id: string;
   title: string;
+  description?: string | null;
   price: number;
   oldPrice?: number;
   image: string;
@@ -94,6 +95,7 @@ export const getTopProducts = async (limit = 12): Promise<TopProduct[]> => {
       title: varianteProduse.nume,
       slug: varianteProduse.slug,
       isNew: varianteProduse.esteNou,
+      description: produse.descriere,
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
@@ -175,6 +177,7 @@ export const getTopProducts = async (limit = 12): Promise<TopProduct[]> => {
       return {
         id: String(item.id),
         title: item.title,
+        description: item.description,
         price: priceSnapshot.price,
         oldPrice: priceSnapshot.oldPrice,
         image: imageByVariant.get(item.id) ?? "/logoresized.png",

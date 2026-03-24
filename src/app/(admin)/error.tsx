@@ -16,7 +16,7 @@ export default function AdminError({
       title="Eroare in admin panel"
       subtitle="A aparut o problema la incarcarea zonei de administrare."
       backHref="/dashboard"
-      backLabel="Inapoi la dashboard"
+      backLabel="Înapoi la dashboard"
     />
   );
 }

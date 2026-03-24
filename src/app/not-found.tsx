@@ -30,7 +30,7 @@ export default function GlobalNotFound() {
         href="/"
         className="rounded-full bg-cinstit-brown px-8 py-3 text-base font-semibold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
       >
-        Inapoi la pagina principala
+        Înapoi la pagina principala
       </Link>
     </div>
   );

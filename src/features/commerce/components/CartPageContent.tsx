@@ -74,18 +74,23 @@ export default function CartPageContent({
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-col items-start justify-between gap-3 xl:hidden flex-1">
-                          <div className="min-w-0 flex-1 w-full">
-                            <h3 className="mb-2 line-clamp-3 text-lg font-bold leading-snug text-cinstit-brown sm:text-xl">
+                        <div className="flex flex-wrap items-start justify-between gap-3 xl:hidden">
+                          <div className="min-w-0 flex-1">
+                            <h3 className="line-clamp-2 text-[1.1rem] font-bold leading-snug text-cinstit-brown sm:text-xl">
                               {item.title}
                             </h3>
+                            {item.description ? (
+                              <p className="mt-0.5 line-clamp-2 text-[0.78rem] leading-[1.45] text-cinstit-browndeschis/60 sm:text-[0.85rem]">
+                                {item.description}
+                              </p>
+                            ) : null}
                             {!item.inStock && (
                               <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-red-600">
                                 <AlertTriangle size={14} />
                                 Produsul nu mai este în stoc
                               </p>
                             )}
-                            <p className="text-2xl font-extrabold text-cinstit-brown sm:text-[2rem]">
+                            <p className="mt-2 text-2xl font-extrabold text-cinstit-brown sm:text-[2rem]">
                               {formatPrice(item.price)} LEI
                             </p>
                           </div>
@@ -99,10 +104,15 @@ export default function CartPageContent({
                         </div>
 
                         <div className="hidden xl:block">
-                          <h3 className="mb-2 line-clamp-2 text-xl font-bold leading-snug text-cinstit-brown">
+                          <h3 className="line-clamp-2 text-2xl font-bold leading-snug text-cinstit-brown">
                             {item.title}
                           </h3>
-                          <p className="text-[2rem] font-extrabold text-cinstit-brown">
+                          {item.description ? (
+                            <p className="mt-1 line-clamp-2 text-[0.85rem] leading-[1.5] text-cinstit-browndeschis/60">
+                              {item.description}
+                            </p>
+                          ) : null}
+                          <p className="mt-2 text-[2rem] font-extrabold text-cinstit-brown">
                             {formatPrice(item.price)} LEI
                           </p>
                         </div>

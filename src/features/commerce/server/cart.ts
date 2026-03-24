@@ -18,6 +18,7 @@ export type CartItemView = {
   variantId: number;
   slug: string;
   title: string;
+  description?: string | null;
   image: string;
   price: number;
   quantity: number;
@@ -131,6 +132,7 @@ export const getCartSnapshot = async (userId: string): Promise<CartSnapshot> => 
       quantity: itemeCos.cantitate,
       variantName: varianteProduse.nume,
       variantSlug: varianteProduse.slug,
+      description: produse.descriere,
     })
     .from(itemeCos)
     .innerJoin(varianteProduse, eq(varianteProduse.id, itemeCos.variantaProdusId))
@@ -215,6 +217,7 @@ export const getCartSnapshot = async (userId: string): Promise<CartSnapshot> => 
       variantId: row.variantId,
       slug: row.variantSlug,
       title: row.variantName,
+      description: row.description,
       image: imageByVariant.get(row.variantId) ?? "/logoresized.png",
       price,
       quantity,

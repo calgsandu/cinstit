@@ -131,7 +131,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                 onClick={() => router.push("/dashboard/utilizatori")}
                 className={adminGhostButtonClass}
               >
-                Inapoi la lista
+                Înapoi la lista
               </button>
             </div>
           </div>
@@ -154,7 +154,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
             onClick={() => router.push("/dashboard/utilizatori")}
             className="flex items-center gap-2 text-cinstit-brown/70 font-semibold hover:text-cinstit-brown transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" /> Inapoi la utilizatori
+            <ArrowLeft className="w-4 h-4" /> Înapoi la utilizatori
           </button>
 
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

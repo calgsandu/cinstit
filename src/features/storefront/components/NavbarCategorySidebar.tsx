@@ -116,7 +116,7 @@ export default function NavbarCategorySidebar({
                     className="mb-6 flex items-center gap-2 font-bold text-cinstit-brown transition hover:opacity-70"
                   >
                     <ChevronLeft className="h-5 w-5" />
-                    Inapoi
+                    Înapoi
                   </button>
 
                   <div className="flex flex-col gap-2">

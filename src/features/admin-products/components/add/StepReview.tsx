@@ -197,7 +197,7 @@ export function StepReview() {
             "font-anton",
           )}
         >
-          Inapoi
+          Înapoi
         </button>
         <button
           onClick={() => {

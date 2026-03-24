@@ -10,7 +10,7 @@ export default function OrderNotFoundPage() {
           href="/dashboard/comenzi"
           className="inline-flex px-5 py-2 rounded-full border-2 border-cinstit-brown text-cinstit-brown font-semibold"
         >
-          Inapoi la lista
+          Înapoi la lista
         </Link>
       </div>
     </div>

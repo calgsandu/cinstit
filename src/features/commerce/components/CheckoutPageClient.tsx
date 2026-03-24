@@ -14,6 +14,7 @@ import {
   MapPin,
   ShieldCheck,
   Truck,
+  ShoppingCart,
 } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { startCheckoutAction } from "@/features/commerce/actions/checkout";
@@ -158,7 +159,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
               <div className="space-y-2">
                 <p className="section-kicker text-cinstit-browndeschis/72">Sesiune activă</p>
                 <h2 className="text-2xl font-semibold text-cinstit-brown">
-                  Ai deja o sesiune MAIB deschisă pentru această comandă.
+                  Ai deja o sesiune de plată deschisă pentru această comandă.
                 </h2>
                 <p className="max-w-[54ch] text-sm leading-6 text-cinstit-browndeschis/84 sm:text-base">
                   Reia plata fără să creezi o comandă nouă. Dacă sesiunea expiră, coșul este
@@ -200,7 +201,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
               </h2>
               <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
                 Completezi contactul pentru comandă și adresa de livrare. În pasul următor ești
-                redirecționat către MAIB.
+                redirecționat către portalul de plată.
               </p>
             </div>
           </div>
@@ -469,26 +470,26 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
                   className="mt-1 h-4 w-4 rounded border-cinstit-brown/25 text-cinstit-brown"
                 />
                 <span>
-                  Am citit si accept{" "}
+                  Am citit și accept{" "}
                   <Link
                     href="/termeni-si-conditii"
                     className="font-semibold text-cinstit-brown underline underline-offset-2"
                   >
-                    Termenii si Conditiile
+                    Termenii și Condițiile
                   </Link>
                   ,{" "}
                   <Link
                     href="/politica-de-confidentialitate"
                     className="font-semibold text-cinstit-brown underline underline-offset-2"
                   >
-                    Politica de confidentialitate
+                    Politica de confidențialitate
                   </Link>{" "}
-                  si{" "}
+                  și{" "}
                   <Link
                     href="/livrare-si-retur"
                     className="font-semibold text-cinstit-brown underline underline-offset-2"
                   >
-                    conditiile de livrare si retur
+                    condițiile de livrare și retur
                   </Link>
                   . {paymentMethod === "card"
                     ? "Înțeleg că plata cu cardul va fi confirmată de bancă."
@@ -516,7 +517,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
                   <LoaderCircle className="h-4 w-4 animate-spin" />
                   <span>
                     {paymentMethod === "card"
-                      ? "Pregătim redirect-ul către MAIB..."
+                      ? "Pregătim plata cu cardul..."
                       : "Plasăm comanda..."}
                   </span>
                 </>
@@ -536,7 +537,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
               href="/cart"
               className="inline-flex min-h-[3.4rem] items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-6 py-3 text-sm font-semibold text-cinstit-brown hover:bg-cinstit-secondary"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ShoppingCart className="h-4 w-4" />
               <span>Revino la coș</span>
             </Link>
           </div>
@@ -585,7 +586,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
             ) : (
               <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4 text-sm leading-6 text-cinstit-browndeschis/80">
                 Coșul local este gol deoarece sesiunea activă a fost deja pregătită pentru plată.
-                Poți continua direct către MAIB din cardul de mai sus.
+                Poți continua direct la portalul de plată din secțiunea de mai sus.
               </div>
             )}
 

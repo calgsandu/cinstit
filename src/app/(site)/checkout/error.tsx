@@ -29,7 +29,7 @@ export default function CheckoutError({
           href="/cart"
           className="rounded-full border border-cinstit-brown/15 px-6 py-3 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
         >
-          Inapoi la cos
+          Înapoi la cos
         </Link>
       </div>
     </div>

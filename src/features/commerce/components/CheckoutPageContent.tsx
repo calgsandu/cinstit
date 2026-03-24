@@ -85,7 +85,7 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
                   <div className="space-y-2">
                     <p className="section-kicker text-cinstit-browndeschis/72">Sesiune activă</p>
                     <h2 className="text-2xl font-semibold text-cinstit-brown">
-                      Ai deja o sesiune MAIB deschisă pentru această comandă.
+                      Ai deja o sesiune de plată deschisă pentru această comandă.
                     </h2>
                     <p className="max-w-[54ch] text-sm leading-6 text-cinstit-browndeschis/84 sm:text-base">
                       Reia plata fără să creezi o comandă nouă. Dacă sesiunea expiră, coșul este
@@ -161,7 +161,7 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
               ) : (
                 <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4 text-sm leading-6 text-cinstit-browndeschis/80">
                   Coșul local este gol deoarece sesiunea activă a fost deja pregătită pentru plată.
-                  Poți continua direct către MAIB din cardul de mai sus.
+                  Poți continua direct la portalul de plată din secțiunea de mai sus.
                 </div>
               )}
 

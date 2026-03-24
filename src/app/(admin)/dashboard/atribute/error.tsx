@@ -16,7 +16,7 @@ export default function AttributesError({
       title="Eroare la atribute"
       subtitle="Nu am putut afisa datele atributelor."
       backHref="/dashboard/atribute"
-      backLabel="Inapoi la atribute"
+      backLabel="Înapoi la atribute"
     />
   );
 }

@@ -252,7 +252,7 @@ export function VariantDetailsClient({
             onClick={() => router.push("/dashboard/produse/vizualizare")}
             className="px-6 py-3 rounded-full bg-cinstit-brown text-cinstit-secondary font-semibold"
           >
-            Inapoi la produse
+            Înapoi la produse
           </button>
         </div>
       </div>
@@ -289,7 +289,7 @@ export function VariantDetailsClient({
             onClick={() => router.back()}
             className="flex items-center gap-2 text-cinstit-brown/70 font-semibold hover:text-cinstit-brown transition-colors mb-4"
           >
-            <ArrowLeft className="w-4 h-4" /> Inapoi la produse
+            <ArrowLeft className="w-4 h-4" /> Înapoi la produse
           </button>
 
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">

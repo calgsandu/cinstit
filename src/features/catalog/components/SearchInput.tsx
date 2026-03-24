@@ -285,7 +285,7 @@ const SearchInput = () => {
                           </div>
                           <div className="text-right text-sm font-semibold text-cinstit-browndeschis/75">
                             {loading
-                              ? "Se cauta produse..."
+                              ? "Se caută produse..."
                               : `${filteredItems.length} produse afisate`}
                           </div>
                         </div>
@@ -408,7 +408,7 @@ const SearchInput = () => {
             name="q"
             value={query}
             autoComplete="off"
-            placeholder="Cauta produsul dorit"
+            placeholder="Caută produsul dorit"
             className="w-full bg-transparent text-cinstit-brown outline-none placeholder:text-cinstit-brown/45"
             onFocus={() => {
               if (window.innerWidth < 1024) {

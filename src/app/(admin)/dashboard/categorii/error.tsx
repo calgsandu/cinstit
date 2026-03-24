@@ -16,7 +16,7 @@ export default function CategoriesError({
       title="Eroare la categorii"
       subtitle="Nu am putut afisa datele categoriilor."
       backHref="/dashboard/categorii"
-      backLabel="Inapoi la categorii"
+      backLabel="Înapoi la categorii"
     />
   );
 }
