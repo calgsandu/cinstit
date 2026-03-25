@@ -151,8 +151,8 @@ const normalizeOptional = (value?: string | null) => {
 const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
   const [categoryRows, subcategoryRows, attributeRows, valueRows, links, productCounts] =
     await Promise.all([
-      db.select().from(categorii),
-      db.select().from(subcategorii),
+      db.select().from(categorii).where(isNull(categorii.deletedAt)),
+      db.select().from(subcategorii).where(isNull(subcategorii.deletedAt)),
       db.select().from(atribute).where(isNull(atribute.deletedAt)),
       db.select().from(valoriAtribute).where(isNull(valoriAtribute.deletedAt)),
       db.select().from(subcategoriiAtribute),
@@ -206,7 +206,7 @@ const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
       id: String(item.id),
       name: item.nume,
       slug: item.slug,
-      isActive: !item.deletedAt,
+      isActive: true,
       metaTitle: item.metaTitle ?? undefined,
       metaDescription: item.metaDescription ?? undefined,
       attributeIds: attributeIdsBySubcategory.get(item.id) ?? [],
@@ -219,7 +219,7 @@ const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
     id: String(item.id),
     name: item.nume,
     slug: item.slug,
-    isActive: !item.deletedAt,
+    isActive: true,
     icon: item.icon ?? undefined,
     image: item.imagine ?? undefined,
     metaTitle: item.metaTitle ?? undefined,
@@ -227,23 +227,9 @@ const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
     subcategories: subcategoriesByCategory.get(item.id) ?? [],
   }));
 
-  categories.sort((left, right) => {
-    const leftActive = left.isActive !== false ? 1 : 0;
-    const rightActive = right.isActive !== false ? 1 : 0;
-    if (leftActive !== rightActive) {
-      return rightActive - leftActive;
-    }
-    return left.name.localeCompare(right.name);
-  });
+  categories.sort((left, right) => left.name.localeCompare(right.name));
   categories.forEach((category) => {
-    category.subcategories.sort((left, right) => {
-      const leftActive = left.isActive !== false ? 1 : 0;
-      const rightActive = right.isActive !== false ? 1 : 0;
-      if (leftActive !== rightActive) {
-        return rightActive - leftActive;
-      }
-      return left.name.localeCompare(right.name);
-    });
+    category.subcategories.sort((left, right) => left.name.localeCompare(right.name));
   });
 
   return { categories, attributes };
