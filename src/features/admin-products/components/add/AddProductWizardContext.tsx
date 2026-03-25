@@ -12,6 +12,11 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  PRODUCT_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_META_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_META_TITLE_MAX_LENGTH,
+} from "@/lib/constants/catalog-field-limits";
+import {
   generateSku,
   generateSlug,
   generateVariantImageAlt,
@@ -25,10 +30,6 @@ import type {
   VariantPrice,
   Step,
 } from "@/features/admin-products/types";
-
-const PRODUCT_DESCRIPTION_MAX_LENGTH = 5000;
-const PRODUCT_META_TITLE_MAX_LENGTH = 255;
-const PRODUCT_META_DESCRIPTION_MAX_LENGTH = 500;
 
 type WizardData = {
   existingProducts: {

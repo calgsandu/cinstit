@@ -1,5 +1,13 @@
 import type { Pret, TipPret } from "./types";
 import { generateSlug as generateSharedSlug } from "@/lib/utils/slug";
+import { ATTRIBUTE_SLUG_MAX_LENGTH } from "@/lib/constants/catalog-field-limits";
+
+const truncateSlug = (value: string, maxLength: number) => {
+  if (value.length <= maxLength) return value;
+
+  const trimmed = value.slice(0, maxLength).replace(/-+$/g, "");
+  return trimmed || value.slice(0, maxLength);
+};
 
 export function formatDate(value: string) {
   return new Date(value).toLocaleString("ro-RO", {
@@ -49,6 +57,23 @@ export function overlaps(
 
 export function generateSlug(text: string) {
   return generateSharedSlug(text);
+}
+
+export function generateAttributeSlug(text: string) {
+  return truncateSlug(generateSharedSlug(text), ATTRIBUTE_SLUG_MAX_LENGTH);
+}
+
+export function generateAttributeValueSlug(label: string, value: string) {
+  const normalizedLabel = label.trim();
+  const normalizedValue = value.trim();
+  const slugSource =
+    normalizedLabel &&
+    normalizedValue &&
+    normalizedLabel.toLowerCase() !== normalizedValue.toLowerCase()
+      ? `${normalizedLabel} ${normalizedValue}`
+      : normalizedLabel || normalizedValue;
+
+  return truncateSlug(generateSharedSlug(slugSource), ATTRIBUTE_SLUG_MAX_LENGTH);
 }
 
 export function formatVariantAttributeValueDisplay(

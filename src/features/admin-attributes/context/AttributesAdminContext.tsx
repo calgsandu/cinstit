@@ -16,6 +16,14 @@ import type {
 } from "@/features/admin-attributes/types";
 import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
 import {
+  AdminValidationError,
+  validateAdminInput,
+} from "@/lib/admin/validation";
+import {
+  createAdminToastOptions,
+  showAdminErrorToast,
+} from "@/lib/admin/toast";
+import {
   hardDeleteAttributeAction,
   hardDeleteAttributeValueAction,
   removeAttributeAction,
@@ -28,6 +36,10 @@ import {
 import { toast } from "react-toastify";
 import { usePendingActionGuard } from "@/lib/hooks/usePendingActionGuard";
 import { useToggleList } from "@/lib/hooks/useToggleList";
+import {
+  attributeSaveSchema,
+  attributeValueSaveSchema,
+} from "@/lib/validations/admin-actions";
 
 type ModalType = "attribute" | "value" | null;
 
@@ -56,6 +68,8 @@ type AttributesPendingAction =
   | "hardDeleteAttribute"
   | "hardDeleteValue";
 
+type FieldErrors = Record<string, string[]>;
+
 type AttributesAdminContextValue = {
   attributes: AttributeAdminItem[];
   filteredAttributes: AttributeAdminItem[];
@@ -71,6 +85,8 @@ type AttributesAdminContextValue = {
   setAttributeForm: React.Dispatch<React.SetStateAction<AttributeFormState>>;
   valueForm: ValueFormState;
   setValueForm: React.Dispatch<React.SetStateAction<ValueFormState>>;
+  attributeFieldErrors: FieldErrors;
+  valueFieldErrors: FieldErrors;
   selectedAttributeId: string | null;
   editingAttributeId: string | null;
   editingValueId: string | null;
@@ -157,6 +173,10 @@ export function AttributesAdminProvider({
   const [valueForm, setValueForm] = useState<ValueFormState>(defaultValueForm);
   const [attributeSlugEdited, setAttributeSlugEdited] = useState(false);
   const [valueSlugEdited, setValueSlugEdited] = useState(false);
+  const [attributeFieldErrors, setAttributeFieldErrors] = useState<FieldErrors>(
+    {},
+  );
+  const [valueFieldErrors, setValueFieldErrors] = useState<FieldErrors>({});
   const { isActionPending: isPending, runGuarded } = usePendingActionGuard();
 
   const selectedAttribute = useMemo(
@@ -190,20 +210,6 @@ export function AttributesAdminProvider({
     });
   };
 
-  const toastOptions = (
-    pending: string,
-    success: string,
-    fallbackError: string,
-  ) => ({
-    pending,
-    success,
-    error: {
-      render({ data }: { data: unknown }) {
-        return data instanceof Error ? data.message : fallbackError;
-      },
-    },
-  });
-
   const getPendingKey = (action: AttributesPendingAction, id?: string) =>
     id ? `${action}:${id}` : action;
 
@@ -228,12 +234,15 @@ export function AttributesAdminProvider({
     setValueForm(defaultValueForm);
     setAttributeSlugEdited(false);
     setValueSlugEdited(false);
+    setAttributeFieldErrors({});
+    setValueFieldErrors({});
   };
 
   const openAddAttributeModal = () => {
     setEditingAttributeId(null);
     setAttributeForm(defaultAttributeForm);
     setAttributeSlugEdited(false);
+    setAttributeFieldErrors({});
     setModalType("attribute");
   };
 
@@ -247,6 +256,7 @@ export function AttributesAdminProvider({
       isVisible: attribute.isVisible,
     });
     setAttributeSlugEdited(true);
+    setAttributeFieldErrors({});
     setModalType("attribute");
   };
 
@@ -255,6 +265,7 @@ export function AttributesAdminProvider({
     setEditingValueId(null);
     setValueForm(defaultValueForm);
     setValueSlugEdited(false);
+    setValueFieldErrors({});
     setModalType("value");
   };
 
@@ -271,10 +282,12 @@ export function AttributesAdminProvider({
       slug: value.slug,
     });
     setValueSlugEdited(true);
+    setValueFieldErrors({});
     setModalType("value");
   };
 
   const handleAttributeNameChange = (value: string) => {
+    setAttributeFieldErrors((prev) => ({ ...prev, name: [] }));
     setAttributeForm((prev) => ({
       ...prev,
       name: value,
@@ -287,6 +300,7 @@ export function AttributesAdminProvider({
 
   const handleAttributeSlugChange = (value: string) => {
     const nextSlug = normalizeSlugInput(value);
+    setAttributeFieldErrors((prev) => ({ ...prev, slug: [] }));
     setAttributeForm((prev) => ({
       ...prev,
       slug: nextSlug,
@@ -295,6 +309,7 @@ export function AttributesAdminProvider({
   };
 
   const handleValueNameChange = (value: string) => {
+    setValueFieldErrors((prev) => ({ ...prev, value: [] }));
     setValueForm((prev) => ({
       ...prev,
       value,
@@ -304,6 +319,7 @@ export function AttributesAdminProvider({
   };
 
   const handleValueLabelChange = (label: string) => {
+    setValueFieldErrors((prev) => ({ ...prev, label: [] }));
     setValueForm((prev) => ({
       ...prev,
       label,
@@ -316,6 +332,7 @@ export function AttributesAdminProvider({
 
   const handleValueSlugChange = (value: string) => {
     const nextSlug = normalizeSlugInput(value);
+    setValueFieldErrors((prev) => ({ ...prev, slug: [] }));
     setValueForm((prev) => ({
       ...prev,
       slug: nextSlug,
@@ -324,82 +341,133 @@ export function AttributesAdminProvider({
   };
 
   const saveAttribute = () => {
-    if (!attributeForm.name.trim()) return;
+    try {
+      const payload = {
+        id: editingAttributeId ?? undefined,
+        name: attributeForm.name,
+        slug: attributeForm.slug,
+        valueType: attributeForm.valueType,
+        isFilterable: attributeForm.isFilterable,
+        isVisible: attributeForm.isVisible,
+      };
 
-    void (async () => {
-      const saved = await runWithPendingGuard(
-        "saveAttribute",
-        () =>
-          toast
-            .promise(
-              saveAttributeAction({
-                id: editingAttributeId ?? undefined,
-                name: attributeForm.name,
-                slug: attributeForm.slug,
-                valueType: attributeForm.valueType,
-                isFilterable: attributeForm.isFilterable,
-                isVisible: attributeForm.isVisible,
-              }),
-              toastOptions(
-                editingAttributeId
-                  ? "Se actualizeaza atributul..."
-                  : "Se creeaza atributul...",
-                editingAttributeId
-                  ? "Atributul a fost actualizat."
-                  : "Atributul a fost creat.",
-                "Nu s-a putut salva atributul.",
-              ),
-            )
-            .then(() => true)
-            .catch(() => false),
-        editingAttributeId ?? "new",
+      validateAdminInput(
+        attributeSaveSchema,
+        payload,
+        {
+          summary: "Verifica datele atributului:",
+          fieldMap: {
+            id: "Atribut",
+            name: "Atribut > Nume",
+            slug: "Atribut > Slug",
+            valueType: "Atribut > Tip valoare",
+            isFilterable: "Atribut > Filtrabil",
+            isVisible: "Atribut > Vizibil",
+          },
+        },
       );
+      setAttributeFieldErrors({});
 
-      if (!saved) return;
+      void (async () => {
+        const saved = await runWithPendingGuard(
+          "saveAttribute",
+          () =>
+            toast
+              .promise(
+                saveAttributeAction(payload),
+                createAdminToastOptions(
+                  editingAttributeId
+                    ? "Se actualizeaza atributul..."
+                    : "Se creeaza atributul...",
+                  editingAttributeId
+                    ? "Atributul a fost actualizat."
+                    : "Atributul a fost creat.",
+                  "Nu s-a putut salva atributul.",
+                ),
+              )
+              .then(() => true)
+              .catch(() => false),
+          editingAttributeId ?? "new",
+        );
 
-      refreshPage();
-      closeModal();
-    })();
+        if (!saved) return;
+
+        refreshPage();
+        closeModal();
+      })();
+    } catch (error) {
+      if (error instanceof AdminValidationError) {
+        setAttributeFieldErrors(error.result.fieldErrors);
+        showAdminErrorToast(error, "Nu s-a putut salva atributul.");
+      }
+      return;
+    }
   };
 
   const saveValue = () => {
-    if (!valueForm.label.trim() || !valueForm.value.trim() || !selectedAttributeId)
-      return;
+    if (!selectedAttributeId) return;
 
-    void (async () => {
-      const saved = await runWithPendingGuard(
-        "saveValue",
-        () =>
-          toast
-            .promise(
-              saveAttributeValueAction({
-                id: editingValueId ?? undefined,
-                attributeId: selectedAttributeId,
-                label: valueForm.label,
-                value: valueForm.value,
-                unit: valueForm.unit,
-                slug: valueForm.slug,
-              }),
-              toastOptions(
-                editingValueId
-                  ? "Se actualizeaza valoarea..."
-                  : "Se creeaza valoarea...",
-                editingValueId
-                  ? "Valoarea a fost actualizata."
-                  : "Valoarea a fost creata.",
-                "Nu s-a putut salva valoarea.",
-              ),
-            )
-            .then(() => true)
-            .catch(() => false),
-        editingValueId ?? `${selectedAttributeId ?? "unknown"}:new`,
+    try {
+      const payload = {
+        id: editingValueId ?? undefined,
+        attributeId: selectedAttributeId,
+        label: valueForm.label,
+        value: valueForm.value,
+        unit: valueForm.unit,
+        slug: valueForm.slug,
+      };
+
+      validateAdminInput(
+        attributeValueSaveSchema,
+        payload,
+        {
+          summary: "Verifica datele valorii:",
+          fieldMap: {
+            id: "Valoare",
+            attributeId: "Valoare > Atribut",
+            label: "Valoare > Eticheta",
+            value: "Valoare > Valoare concreta",
+            unit: "Valoare > Unitate",
+            slug: "Valoare > Slug",
+          },
+        },
       );
+      setValueFieldErrors({});
 
-      if (!saved) return;
+      void (async () => {
+        const saved = await runWithPendingGuard(
+          "saveValue",
+          () =>
+            toast
+              .promise(
+                saveAttributeValueAction(payload),
+                createAdminToastOptions(
+                  editingValueId
+                    ? "Se actualizeaza valoarea..."
+                    : "Se creeaza valoarea...",
+                  editingValueId
+                    ? "Valoarea a fost actualizata."
+                    : "Valoarea a fost creata.",
+                  "Nu s-a putut salva valoarea.",
+                ),
+              )
+              .then(() => true)
+              .catch(() => false),
+          editingValueId ?? `${selectedAttributeId ?? "unknown"}:new`,
+        );
 
-      refreshPage();
-      closeModal();
-    })();
+        if (!saved) return;
+
+        refreshPage();
+        closeModal();
+      })();
+    } catch (error) {
+      if (error instanceof AdminValidationError) {
+        setValueFieldErrors(error.result.fieldErrors);
+        showAdminErrorToast(error, "Nu s-a putut salva valoarea.");
+      }
+      return;
+    }
   };
 
   const deleteAttribute = (attribute: AttributeAdminItem) => {
@@ -424,7 +492,7 @@ export function AttributesAdminProvider({
           toast
             .promise(
               removeAttributeAction(attribute.id),
-              toastOptions(
+              createAdminToastOptions(
                 "Se dezactiveaza atributul...",
                 "Atributul a fost dezactivat.",
                 "Nu s-a putut sterge atributul.",
@@ -460,7 +528,7 @@ export function AttributesAdminProvider({
           toast
             .promise(
               removeAttributeValueAction(value.id),
-              toastOptions(
+              createAdminToastOptions(
                 "Se dezactiveaza valoarea...",
                 "Valoarea a fost dezactivata.",
                 "Nu s-a putut sterge valoarea.",
@@ -486,7 +554,7 @@ export function AttributesAdminProvider({
           toast
             .promise(
               restoreAttributeAction(attributeId),
-              toastOptions(
+              createAdminToastOptions(
                 "Se reactiveaza atributul...",
                 "Atributul a fost reactivat.",
                 "Nu s-a putut reactiva atributul.",
@@ -512,7 +580,7 @@ export function AttributesAdminProvider({
           toast
             .promise(
               restoreAttributeValueAction(valueId),
-              toastOptions(
+              createAdminToastOptions(
                 "Se reactiveaza valoarea...",
                 "Valoarea a fost reactivata.",
                 "Nu s-a putut reactiva valoarea.",
@@ -546,7 +614,7 @@ export function AttributesAdminProvider({
           toast
             .promise(
               hardDeleteAttributeAction(attributeId),
-              toastOptions(
+              createAdminToastOptions(
                 "Se sterge definitiv atributul...",
                 "Atributul a fost sters definitiv.",
                 "Nu s-a putut sterge definitiv atributul.",
@@ -580,7 +648,7 @@ export function AttributesAdminProvider({
           toast
             .promise(
               hardDeleteAttributeValueAction(valueId),
-              toastOptions(
+              createAdminToastOptions(
                 "Se sterge definitiv valoarea...",
                 "Valoarea a fost stearsa definitiv.",
                 "Nu s-a putut sterge definitiv valoarea.",
@@ -612,6 +680,8 @@ export function AttributesAdminProvider({
     setAttributeForm,
     valueForm,
     setValueForm,
+    attributeFieldErrors,
+    valueFieldErrors,
     selectedAttributeId,
     editingAttributeId,
     editingValueId,

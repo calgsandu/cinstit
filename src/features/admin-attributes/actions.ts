@@ -20,6 +20,7 @@ import {
   idActionSchema,
   parseOrThrow,
 } from "@/lib/validations/admin-actions";
+import { validateAdminInput } from "@/lib/admin/validation";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 
@@ -76,7 +77,17 @@ export const saveAttributeAction = async (payload: {
   isFilterable: boolean;
   isVisible: boolean;
 }) => {
-  const input = parseOrThrow(attributeSaveSchema, payload);
+  const input = validateAdminInput(attributeSaveSchema, payload, {
+    summary: "Verifica datele atributului:",
+    fieldMap: {
+      id: "Atribut",
+      name: "Atribut > Nume",
+      slug: "Atribut > Slug",
+      valueType: "Atribut > Tip valoare",
+      isFilterable: "Atribut > Filtrabil",
+      isVisible: "Atribut > Vizibil",
+    },
+  });
   const action = input.id ? "updateAttribute" : "createAttribute";
   return mutationGuard.runIdempotent(
     {
@@ -133,7 +144,17 @@ export const saveAttributeValueAction = async (payload: {
   unit?: string;
   slug: string;
 }) => {
-  const input = parseOrThrow(attributeValueSaveSchema, payload);
+  const input = validateAdminInput(attributeValueSaveSchema, payload, {
+    summary: "Verifica datele valorii:",
+    fieldMap: {
+      id: "Valoare",
+      attributeId: "Valoare > Atribut",
+      label: "Valoare > Eticheta",
+      value: "Valoare > Valoare concreta",
+      unit: "Valoare > Unitate",
+      slug: "Valoare > Slug",
+    },
+  });
   const action = input.id ? "updateAttributeValue" : "createAttributeValue";
   return mutationGuard.runIdempotent(
     {

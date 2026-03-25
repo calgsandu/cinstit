@@ -36,6 +36,20 @@ import {
   updateOrderDeliveryAction,
   updateOrderStatusAction,
 } from "@/features/admin-orders/actions";
+import {
+  AdminValidationError,
+  getAdminFieldError,
+  validateAdminInput,
+} from "@/lib/admin/validation";
+import {
+  ORDER_DELIVERY_TEXT_MAX_LENGTH,
+  ORDER_PHONE_MAX_LENGTH,
+  ORDER_TRACKING_MAX_LENGTH,
+  refundFieldLabelMap,
+  refundOrderPaymentSchema,
+  updateOrderDeliverySchema,
+} from "@/features/admin-orders/validation";
+import { showAdminErrorToast } from "@/lib/admin/toast";
 
 type OrderDetailsClientProps = {
   order: AdminOrder | null;
@@ -89,6 +103,12 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
   const [showRefundForm, setShowRefundForm] = useState(false);
   const [refundAmountDraft, setRefundAmountDraft] = useState("");
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [deliveryFieldErrors, setDeliveryFieldErrors] = useState<
+    Record<string, string[]>
+  >({});
+  const [refundFieldErrors, setRefundFieldErrors] = useState<
+    Record<string, string[]>
+  >({});
 
   useEffect(() => {
     setCurrentOrder(order);
@@ -146,6 +166,15 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
       latestPayment.providerPayId &&
       (latestPayment.status === "reusita" || latestPayment.status === "partial_rambursata"),
   );
+  const deliveryMethodError = getAdminFieldError(deliveryFieldErrors, "metoda");
+  const deliveryCourierError = getAdminFieldError(deliveryFieldErrors, "curier");
+  const deliveryPhoneError = getAdminFieldError(deliveryFieldErrors, "telefon");
+  const deliveryTrackingError = getAdminFieldError(
+    deliveryFieldErrors,
+    "trackingCode",
+  );
+  const deliveryCostError = getAdminFieldError(deliveryFieldErrors, "cost");
+  const refundAmountError = getAdminFieldError(refundFieldErrors, "amount");
 
   const handleStatusSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -180,17 +209,36 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
     event.preventDefault();
     if (!deliveryDraft) return;
 
-    setDeliveryPending(true);
-    setFeedback(null);
     try {
+      const validated = validateAdminInput(
+        updateOrderDeliverySchema,
+        {
+          orderId: resolvedOrder.id,
+          status: deliveryDraft.status,
+          metoda: deliveryDraft.metoda,
+          curier: deliveryDraft.curier,
+          telefon: deliveryDraft.telefon,
+          trackingCode: deliveryDraft.trackingCode,
+          cost: deliveryDraft.cost,
+        },
+        {
+          summary: "Verifica datele de livrare:",
+          fieldMap: {
+            orderId: "Comanda",
+            metoda: "Livrare > Metoda",
+            curier: "Livrare > Curier",
+            telefon: "Livrare > Telefon",
+            trackingCode: "Livrare > Tracking",
+            cost: "Livrare > Cost",
+            status: "Livrare > Status",
+          },
+        },
+      );
+      setDeliveryFieldErrors({});
+      setDeliveryPending(true);
+      setFeedback(null);
       const result = await updateOrderDeliveryAction({
-        orderId: resolvedOrder.id,
-        status: deliveryDraft.status,
-        metoda: deliveryDraft.metoda,
-        curier: deliveryDraft.curier,
-        telefon: deliveryDraft.telefon,
-        trackingCode: deliveryDraft.trackingCode,
-        cost: deliveryDraft.cost,
+        ...validated,
       });
       setCurrentOrder(result.order);
       setShowDeliveryForm(false);
@@ -200,6 +248,11 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
       });
       router.refresh();
     } catch (error) {
+      if (error instanceof AdminValidationError) {
+        setDeliveryFieldErrors(error.result.fieldErrors);
+        showAdminErrorToast(error, "Nu am putut salva datele de livrare.");
+        return;
+      }
       setFeedback({
         type: "error",
         message:
@@ -216,13 +269,22 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
     event.preventDefault();
     if (!latestPayment) return;
 
-    setRefundPending(true);
-    setFeedback(null);
     try {
-      const result = await refundOrderPaymentAction({
-        orderId: resolvedOrder.id,
-        amount: refundAmountDraft,
-      });
+      const validated = validateAdminInput(
+        refundOrderPaymentSchema,
+        {
+          orderId: resolvedOrder.id,
+          amount: refundAmountDraft,
+        },
+        {
+          summary: "Verifica datele refund-ului:",
+          fieldMap: refundFieldLabelMap,
+        },
+      );
+      setRefundFieldErrors({});
+      setRefundPending(true);
+      setFeedback(null);
+      const result = await refundOrderPaymentAction(validated);
       setCurrentOrder(result.order);
       setShowRefundForm(false);
       setRefundAmountDraft("");
@@ -232,6 +294,11 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
       });
       router.refresh();
     } catch (error) {
+      if (error instanceof AdminValidationError) {
+        setRefundFieldErrors(error.result.fieldErrors);
+        showAdminErrorToast(error, "Refund-ul nu a putut fi procesat.");
+        return;
+      }
       setFeedback({
         type: "error",
         message:
@@ -313,6 +380,7 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                   setDeliveryDraft(buildDeliveryState(resolvedOrder));
                   setShowDeliveryForm((current) => !current);
                   setShowStatusForm(false);
+                  setDeliveryFieldErrors({});
                   setFeedback(null);
                 }}
                 disabled={statusPending || deliveryPending || refundPending}
@@ -419,15 +487,28 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 <input
                   id="delivery-method-input"
                   value={deliveryDraft.metoda}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setDeliveryFieldErrors((prev) => ({ ...prev, metoda: [] }));
                     setDeliveryDraft((current) =>
                       current ? { ...current, metoda: event.target.value } : current,
-                    )
-                  }
-                  className="px-3 py-2 rounded-xl border border-cinstit-brown/20 text-cinstit-brown bg-white"
+                    );
+                  }}
+                  className={cn(
+                    "px-3 py-2 rounded-xl border text-cinstit-brown bg-white",
+                    deliveryMethodError
+                      ? "border-red-400"
+                      : "border-cinstit-brown/20",
+                  )}
                   placeholder="Courier / Pickup"
                   disabled={deliveryPending}
                 />
+                {deliveryMethodError ? (
+                  <p className="-mt-2 text-xs text-red-600">{deliveryMethodError}</p>
+                ) : (
+                  <p className="-mt-2 text-xs text-cinstit-brown/60">
+                    {deliveryDraft.metoda.length}/{ORDER_DELIVERY_TEXT_MAX_LENGTH}
+                  </p>
+                )}
 
                 <label className="text-sm font-semibold text-cinstit-brown" htmlFor="delivery-courier-input">
                   Curier
@@ -435,15 +516,28 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 <input
                   id="delivery-courier-input"
                   value={deliveryDraft.curier}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setDeliveryFieldErrors((prev) => ({ ...prev, curier: [] }));
                     setDeliveryDraft((current) =>
                       current ? { ...current, curier: event.target.value } : current,
-                    )
-                  }
-                  className="px-3 py-2 rounded-xl border border-cinstit-brown/20 text-cinstit-brown bg-white"
+                    );
+                  }}
+                  className={cn(
+                    "px-3 py-2 rounded-xl border text-cinstit-brown bg-white",
+                    deliveryCourierError
+                      ? "border-red-400"
+                      : "border-cinstit-brown/20",
+                  )}
                   placeholder="Nume curier"
                   disabled={deliveryPending}
                 />
+                {deliveryCourierError ? (
+                  <p className="-mt-2 text-xs text-red-600">{deliveryCourierError}</p>
+                ) : (
+                  <p className="-mt-2 text-xs text-cinstit-brown/60">
+                    {deliveryDraft.curier.length}/{ORDER_DELIVERY_TEXT_MAX_LENGTH}
+                  </p>
+                )}
 
                 <label className="text-sm font-semibold text-cinstit-brown" htmlFor="delivery-phone-input">
                   Telefon
@@ -451,15 +545,28 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 <input
                   id="delivery-phone-input"
                   value={deliveryDraft.telefon}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setDeliveryFieldErrors((prev) => ({ ...prev, telefon: [] }));
                     setDeliveryDraft((current) =>
                       current ? { ...current, telefon: event.target.value } : current,
-                    )
-                  }
-                  className="px-3 py-2 rounded-xl border border-cinstit-brown/20 text-cinstit-brown bg-white"
+                    );
+                  }}
+                  className={cn(
+                    "px-3 py-2 rounded-xl border text-cinstit-brown bg-white",
+                    deliveryPhoneError
+                      ? "border-red-400"
+                      : "border-cinstit-brown/20",
+                  )}
                   placeholder="Telefon livrare"
                   disabled={deliveryPending}
                 />
+                {deliveryPhoneError ? (
+                  <p className="-mt-2 text-xs text-red-600">{deliveryPhoneError}</p>
+                ) : (
+                  <p className="-mt-2 text-xs text-cinstit-brown/60">
+                    {deliveryDraft.telefon.length}/{ORDER_PHONE_MAX_LENGTH}
+                  </p>
+                )}
 
                 <label className="text-sm font-semibold text-cinstit-brown" htmlFor="delivery-tracking-input">
                   Tracking
@@ -467,17 +574,33 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 <input
                   id="delivery-tracking-input"
                   value={deliveryDraft.trackingCode}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setDeliveryFieldErrors((prev) => ({
+                      ...prev,
+                      trackingCode: [],
+                    }));
                     setDeliveryDraft((current) =>
                       current
                         ? { ...current, trackingCode: event.target.value }
                         : current,
-                    )
-                  }
-                  className="px-3 py-2 rounded-xl border border-cinstit-brown/20 text-cinstit-brown bg-white"
+                    );
+                  }}
+                  className={cn(
+                    "px-3 py-2 rounded-xl border text-cinstit-brown bg-white",
+                    deliveryTrackingError
+                      ? "border-red-400"
+                      : "border-cinstit-brown/20",
+                  )}
                   placeholder="Cod tracking"
                   disabled={deliveryPending}
                 />
+                {deliveryTrackingError ? (
+                  <p className="-mt-2 text-xs text-red-600">{deliveryTrackingError}</p>
+                ) : (
+                  <p className="-mt-2 text-xs text-cinstit-brown/60">
+                    {deliveryDraft.trackingCode.length}/{ORDER_TRACKING_MAX_LENGTH}
+                  </p>
+                )}
 
                 <label className="text-sm font-semibold text-cinstit-brown" htmlFor="delivery-cost-input">
                   Cost
@@ -485,16 +608,23 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 <input
                   id="delivery-cost-input"
                   value={deliveryDraft.cost}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setDeliveryFieldErrors((prev) => ({ ...prev, cost: [] }));
                     setDeliveryDraft((current) =>
                       current ? { ...current, cost: event.target.value } : current,
-                    )
-                  }
-                  className="px-3 py-2 rounded-xl border border-cinstit-brown/20 text-cinstit-brown bg-white"
+                    );
+                  }}
+                  className={cn(
+                    "px-3 py-2 rounded-xl border text-cinstit-brown bg-white",
+                    deliveryCostError ? "border-red-400" : "border-cinstit-brown/20",
+                  )}
                   placeholder="0.00"
                   inputMode="decimal"
                   disabled={deliveryPending}
                 />
+                {deliveryCostError ? (
+                  <p className="-mt-2 text-xs text-red-600">{deliveryCostError}</p>
+                ) : null}
               </div>
 
               <div className="flex flex-wrap gap-3">
@@ -724,6 +854,7 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                         onClick={() => {
                           setShowRefundForm((current) => !current);
                           setRefundAmountDraft("");
+                          setRefundFieldErrors({});
                           setFeedback(null);
                         }}
                         disabled={refundPending || statusPending || deliveryPending}
@@ -759,11 +890,22 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                         type="text"
                         inputMode="decimal"
                         value={refundAmountDraft}
-                        onChange={(event) => setRefundAmountDraft(event.target.value)}
+                        onChange={(event) => {
+                          setRefundFieldErrors((prev) => ({ ...prev, amount: [] }));
+                          setRefundAmountDraft(event.target.value);
+                        }}
                         placeholder={latestPayment.valoare ?? "0.00"}
                         disabled={refundPending}
-                        className="mt-3 w-full rounded-xl border border-cinstit-brown/20 bg-white px-4 py-3 text-cinstit-brown outline-none transition focus:border-cinstit-brown"
+                        className={cn(
+                          "mt-3 w-full rounded-xl border bg-white px-4 py-3 text-cinstit-brown outline-none transition",
+                          refundAmountError
+                            ? "border-red-400 focus:border-red-500"
+                            : "border-cinstit-brown/20 focus:border-cinstit-brown",
+                        )}
                       />
+                      {refundAmountError ? (
+                        <p className="mt-2 text-xs text-red-600">{refundAmountError}</p>
+                      ) : null}
                       <div className="mt-4 flex flex-wrap gap-3">
                         <button
                           type="submit"
@@ -781,6 +923,7 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                           onClick={() => {
                             setShowRefundForm(false);
                             setRefundAmountDraft("");
+                            setRefundFieldErrors({});
                           }}
                           disabled={refundPending}
                           className="inline-flex items-center rounded-full border border-cinstit-brown/20 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-highlight"

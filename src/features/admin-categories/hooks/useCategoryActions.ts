@@ -16,13 +16,27 @@ import {
   saveSubcategoryAttributesAction,
 } from "@/features/admin-categories/actions";
 import { normalizeCategoryIconKey } from "@/lib/icons/category-icons";
+import {
+  AdminValidationError,
+  validateAdminInput,
+} from "@/lib/admin/validation";
+import {
+  createAdminToastOptions,
+  showAdminErrorToast,
+} from "@/lib/admin/toast";
 import type {
+  CategoryFieldErrors,
   CategoriesPendingAction,
   CategoryFormState,
   EditMode,
   NewAttributeFormState,
   SubcategoryFormState,
 } from "@/features/admin-categories/context/categories-shared";
+import {
+  categoryAttributeCreateSchema,
+  categorySaveSchema,
+  subcategorySaveSchema,
+} from "@/lib/validations/admin-actions";
 
 type UseCategoryActionsParams = {
   categoryForm: CategoryFormState;
@@ -32,6 +46,9 @@ type UseCategoryActionsParams = {
   selectedCategoryId: string | null;
   selectedSubcategoryId: string | null;
   selectedAttributes: string[];
+  setCategoryFieldErrors: Dispatch<SetStateAction<CategoryFieldErrors>>;
+  setSubcategoryFieldErrors: Dispatch<SetStateAction<CategoryFieldErrors>>;
+  setNewAttributeFieldErrors: Dispatch<SetStateAction<CategoryFieldErrors>>;
   setSelectedAttributes: Dispatch<SetStateAction<string[]>>;
   setCustomAttributeIds: Dispatch<SetStateAction<string[]>>;
   setNewAttributeForm: Dispatch<SetStateAction<NewAttributeFormState>>;
@@ -46,24 +63,13 @@ type UseCategoryActionsParams = {
   isActionPending: (action: CategoriesPendingAction, id?: string) => boolean;
 };
 
-const toastOptions = (
-  pending: string,
-  success: string,
-  fallbackError: string,
-) => ({
-  pending,
-  success,
-  error: {
-    render({ data }: { data: unknown }) {
-      return data instanceof Error ? data.message : fallbackError;
-    },
-  },
-});
-
 export function useCategoryActions({
   categoryForm,
   subcategoryForm,
   newAttributeForm,
+  setCategoryFieldErrors,
+  setSubcategoryFieldErrors,
+  setNewAttributeFieldErrors,
   editMode,
   selectedCategoryId,
   selectedSubcategoryId,
@@ -78,51 +84,89 @@ export function useCategoryActions({
   isActionPending,
 }: UseCategoryActionsParams) {
   const handleCreateAttribute = () => {
-    if (!newAttributeForm.name.trim() || newAttributeForm.values.length === 0) {
+    try {
+      const validated = validateAdminInput(
+        categoryAttributeCreateSchema,
+        {
+          name: newAttributeForm.name,
+          slug: newAttributeForm.slug,
+          valueType: newAttributeForm.valueType,
+          isFilterable: newAttributeForm.isFilterable,
+          isVisible: newAttributeForm.isVisible,
+          values: newAttributeForm.values.map((item) => ({
+            label: item.label,
+            value: item.value,
+            unit: undefined,
+            slug: item.slug,
+          })),
+        },
+        {
+          summary: "Verifica atributul nou:",
+          formatPath(path) {
+            if (path[0] === "values" && typeof path[1] === "number") {
+              const field = typeof path[2] === "string" ? String(path[2]) : "Camp";
+              const labelMap: Record<string, string> = {
+                label: "Eticheta",
+                value: "Valoare",
+                unit: "Unitate",
+                slug: "Slug",
+              };
+              return `Valoare ${Number(path[1]) + 1} > ${labelMap[field] ?? field}`;
+            }
+
+            const topLevelMap: Record<string, string> = {
+              name: "Atribut > Nume",
+              slug: "Atribut > Slug",
+              valueType: "Atribut > Tip valoare",
+              isFilterable: "Atribut > Filtrabil",
+              isVisible: "Atribut > Vizibil",
+              values: "Atribut > Valori",
+            };
+
+            return typeof path[0] === "string"
+              ? (topLevelMap[String(path[0])] ?? String(path[0]))
+              : "Atribut";
+          },
+        },
+      );
+      setNewAttributeFieldErrors({});
+
+      void (async () => {
+        const result = await runWithPendingGuard("createAttribute", () =>
+          toast
+            .promise(
+              createAttributeAction(validated),
+              createAdminToastOptions(
+                "Se creeaza atributul...",
+                "Atributul a fost creat.",
+                "Nu s-a putut crea atributul.",
+              ),
+            )
+            .catch(() => null),
+        );
+
+        if (!result) return;
+
+        refreshPage();
+        setSelectedAttributes((prev) =>
+          prev.includes(result.createdAttributeId)
+            ? prev
+            : [...prev, result.createdAttributeId],
+        );
+        setCustomAttributeIds((prev) =>
+          prev.includes(result.createdAttributeId)
+            ? prev
+            : [...prev, result.createdAttributeId],
+        );
+        resetNewAttributeForm();
+      })();
+    } catch (error) {
+      if (error instanceof AdminValidationError) {
+        setNewAttributeFieldErrors(error.result.fieldErrors);
+        showAdminErrorToast(error, "Nu s-a putut crea atributul.");
+      }
       return;
     }
-
-    void (async () => {
-      const result = await runWithPendingGuard("createAttribute", () =>
-        toast
-          .promise(
-            createAttributeAction({
-              name: newAttributeForm.name,
-              slug: newAttributeForm.slug,
-              valueType: newAttributeForm.valueType,
-              isFilterable: newAttributeForm.isFilterable,
-              isVisible: newAttributeForm.isVisible,
-              values: newAttributeForm.values.map((item) => ({
-                label: item.label,
-                value: item.value,
-                unit: undefined,
-                slug: item.slug,
-              })),
-            }),
-            toastOptions(
-              "Se creeaza atributul...",
-              "Atributul a fost creat.",
-              "Nu s-a putut crea atributul.",
-            ),
-          )
-          .catch(() => null),
-      );
-
-      if (!result) return;
-
-      refreshPage();
-      setSelectedAttributes((prev) =>
-        prev.includes(result.createdAttributeId)
-          ? prev
-          : [...prev, result.createdAttributeId],
-      );
-      setCustomAttributeIds((prev) =>
-        prev.includes(result.createdAttributeId)
-          ? prev
-          : [...prev, result.createdAttributeId],
-      );
-      resetNewAttributeForm();
-    })();
   };
 
   const toggleNewAttributeFlag = (key: "isFilterable" | "isVisible") => {
@@ -137,7 +181,7 @@ export function useCategoryActions({
           toast
             .promise(
               deleteAttributeAction(attributeId),
-              toastOptions(
+              createAdminToastOptions(
                 "Se sterge atributul...",
                 "Atributul a fost sters.",
                 "Nu s-a putut sterge atributul.",
@@ -157,9 +201,7 @@ export function useCategoryActions({
   };
 
   const handleSaveCategory = () => {
-    if (!categoryForm.name.trim()) return;
-
-    void (async () => {
+    try {
       const normalizedIcon = normalizeCategoryIconKey(categoryForm.icon);
 
       if (categoryForm.icon.trim() && !normalizedIcon) {
@@ -169,73 +211,128 @@ export function useCategoryActions({
         return;
       }
 
-      const saved = await runWithPendingGuard("saveCategory", () =>
-        toast
-          .promise(
-            saveCategoryAction({
-              id: editMode?.type === "category" ? editMode.id : undefined,
-              name: categoryForm.name,
-              slug: categoryForm.slug,
-              icon: normalizedIcon,
-              image: categoryForm.image,
-              metaTitle: categoryForm.metaTitle,
-              metaDescription: categoryForm.metaDescription,
-            }),
-            toastOptions(
-              editMode?.type === "category"
-                ? "Se actualizeaza categoria..."
-                : "Se creeaza categoria...",
-              editMode?.type === "category"
-                ? "Categoria a fost actualizata."
-                : "Categoria a fost creata.",
-              "Nu s-a putut salva categoria.",
-            ),
-          )
-          .then(() => true)
-          .catch(() => false),
+      const payload = {
+        id: editMode?.type === "category" ? editMode.id : undefined,
+        name: categoryForm.name,
+        slug: categoryForm.slug,
+        icon: normalizedIcon,
+        image: categoryForm.image,
+        metaTitle: categoryForm.metaTitle,
+        metaDescription: categoryForm.metaDescription,
+      };
+
+      validateAdminInput(
+        categorySaveSchema,
+        payload,
+        {
+          summary: "Verifica datele categoriei:",
+          fieldMap: {
+            id: "Categorie",
+            name: "Categorie > Nume",
+            slug: "Categorie > Slug",
+            icon: "Categorie > Icon",
+            image: "Categorie > Imagine",
+            metaTitle: "Categorie > Meta title",
+            metaDescription: "Categorie > Meta description",
+          },
+        },
       );
+      setCategoryFieldErrors({});
 
-      if (!saved) return;
+      void (async () => {
+        const saved = await runWithPendingGuard("saveCategory", () =>
+          toast
+            .promise(
+              saveCategoryAction(payload),
+              createAdminToastOptions(
+                editMode?.type === "category"
+                  ? "Se actualizeaza categoria..."
+                  : "Se creeaza categoria...",
+                editMode?.type === "category"
+                  ? "Categoria a fost actualizata."
+                  : "Categoria a fost creata.",
+                "Nu s-a putut salva categoria.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        );
 
-      refreshPage();
-      closeModal();
-    })();
+        if (!saved) return;
+
+        refreshPage();
+        closeModal();
+      })();
+    } catch (error) {
+      if (error instanceof AdminValidationError) {
+        setCategoryFieldErrors(error.result.fieldErrors);
+        showAdminErrorToast(error, "Nu s-a putut salva categoria.");
+      }
+      return;
+    }
   };
 
   const handleSaveSubcategory = () => {
-    if (!subcategoryForm.name.trim() || !selectedCategoryId) return;
+    if (!selectedCategoryId) return;
 
-    void (async () => {
-      const saved = await runWithPendingGuard("saveSubcategory", () =>
-        toast
-          .promise(
-            saveSubcategoryAction({
-              id: editMode?.type === "subcategory" ? editMode.id : undefined,
-              categoryId: selectedCategoryId,
-              name: subcategoryForm.name,
-              slug: subcategoryForm.slug,
-              metaTitle: subcategoryForm.metaTitle,
-              metaDescription: subcategoryForm.metaDescription,
-            }),
-            toastOptions(
-              editMode?.type === "subcategory"
-                ? "Se actualizeaza subcategoria..."
-                : "Se creeaza subcategoria...",
-              editMode?.type === "subcategory"
-                ? "Subcategoria a fost actualizata."
-                : "Subcategoria a fost creata.",
-              "Nu s-a putut salva subcategoria.",
-            ),
-          )
-          .then(() => true)
-          .catch(() => false),
+    try {
+      const payload = {
+        id: editMode?.type === "subcategory" ? editMode.id : undefined,
+        categoryId: selectedCategoryId,
+        name: subcategoryForm.name,
+        slug: subcategoryForm.slug,
+        metaTitle: subcategoryForm.metaTitle,
+        metaDescription: subcategoryForm.metaDescription,
+      };
+
+      validateAdminInput(
+        subcategorySaveSchema,
+        payload,
+        {
+          summary: "Verifica datele subcategoriei:",
+          fieldMap: {
+            id: "Subcategorie",
+            categoryId: "Subcategorie > Categorie",
+            name: "Subcategorie > Nume",
+            slug: "Subcategorie > Slug",
+            metaTitle: "Subcategorie > Meta title",
+            metaDescription: "Subcategorie > Meta description",
+          },
+        },
       );
+      setSubcategoryFieldErrors({});
 
-      if (!saved) return;
+      void (async () => {
+        const saved = await runWithPendingGuard("saveSubcategory", () =>
+          toast
+            .promise(
+              saveSubcategoryAction(payload),
+              createAdminToastOptions(
+                editMode?.type === "subcategory"
+                  ? "Se actualizeaza subcategoria..."
+                  : "Se creeaza subcategoria...",
+                editMode?.type === "subcategory"
+                  ? "Subcategoria a fost actualizata."
+                  : "Subcategoria a fost creata.",
+                "Nu s-a putut salva subcategoria.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        );
 
-      refreshPage();
-      closeModal();
-    })();
+        if (!saved) return;
+
+        refreshPage();
+        closeModal();
+      })();
+    } catch (error) {
+      if (error instanceof AdminValidationError) {
+        setSubcategoryFieldErrors(error.result.fieldErrors);
+        showAdminErrorToast(error, "Nu s-a putut salva subcategoria.");
+      }
+      return;
+    }
   };
 
   const handleSaveAttributes = () => {
@@ -249,7 +346,7 @@ export function useCategoryActions({
               subcategoryId: selectedSubcategoryId,
               attributeIds: selectedAttributes,
             }),
-            toastOptions(
+            createAdminToastOptions(
               "Se salveaza atributele...",
               "Atributele subcategoriei au fost salvate.",
               "Nu s-a putut salva atributele subcategoriei.",
@@ -283,7 +380,7 @@ export function useCategoryActions({
           toast
             .promise(
               deleteCategoryAction(categoryId),
-              toastOptions(
+              createAdminToastOptions(
                 "Se dezactiveaza categoria...",
                 "Categoria a fost dezactivata.",
                 "Nu s-a putut sterge categoria.",
@@ -316,7 +413,7 @@ export function useCategoryActions({
           toast
             .promise(
               deleteSubcategoryAction(subcategoryId),
-              toastOptions(
+              createAdminToastOptions(
                 "Se dezactiveaza subcategoria...",
                 "Subcategoria a fost dezactivata.",
                 "Nu s-a putut sterge subcategoria.",
@@ -343,7 +440,7 @@ export function useCategoryActions({
           toast
             .promise(
               restoreCategoryAction(categoryId),
-              toastOptions(
+              createAdminToastOptions(
                 "Se reactiveaza categoria...",
                 "Categoria a fost reactivata.",
                 "Nu s-a putut reactiva categoria.",
@@ -370,7 +467,7 @@ export function useCategoryActions({
           toast
             .promise(
               restoreSubcategoryAction(subcategoryId),
-              toastOptions(
+              createAdminToastOptions(
                 "Se reactiveaza subcategoria...",
                 "Subcategoria a fost reactivata.",
                 "Nu s-a putut reactiva subcategoria.",
@@ -404,7 +501,7 @@ export function useCategoryActions({
           toast
             .promise(
               hardDeleteCategoryAction(categoryId),
-              toastOptions(
+              createAdminToastOptions(
                 "Se sterge definitiv categoria...",
                 "Categoria a fost stearsa definitiv.",
                 "Nu s-a putut sterge definitiv categoria.",
@@ -438,7 +535,7 @@ export function useCategoryActions({
           toast
             .promise(
               hardDeleteSubcategoryAction(subcategoryId),
-              toastOptions(
+              createAdminToastOptions(
                 "Se sterge definitiv subcategoria...",
                 "Subcategoria a fost stearsa definitiv.",
                 "Nu s-a putut sterge definitiv subcategoria.",

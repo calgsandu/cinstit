@@ -4,6 +4,13 @@ import {
   getApprovedImageUrlValidationMessage,
   isApprovedImageUrl,
 } from "@/lib/security/media-sources";
+import {
+  ATTRIBUTE_NAME_MAX_LENGTH,
+  ATTRIBUTE_SLUG_MAX_LENGTH,
+  ATTRIBUTE_UNIT_MAX_LENGTH,
+  ATTRIBUTE_VALUE_LABEL_MAX_LENGTH,
+  ATTRIBUTE_VALUE_MAX_LENGTH,
+} from "@/lib/constants/catalog-field-limits";
 export { parseOrThrow } from "@/lib/utils/normalizers";
 
 const slugSchema = z
@@ -88,7 +95,7 @@ const requiredValueSchema = z
   .string()
   .trim()
   .min(1, "Valoarea este obligatorie.")
-  .max(100, "Valoarea este prea lunga.");
+  .max(ATTRIBUTE_VALUE_MAX_LENGTH, "Valoarea este prea lunga.");
 
 export const attributeValueTypeSchema = z.enum(
   ["text", "color", "number", "boolean"],
@@ -99,7 +106,7 @@ export const attributeValueTypeSchema = z.enum(
 const optionalUnitSchema = z
   .string()
   .trim()
-  .max(20, "Unitatea este prea lunga.")
+  .max(ATTRIBUTE_UNIT_MAX_LENGTH, "Unitatea este prea lunga.")
   .optional()
   .transform((value) => (value && value.length > 0 ? value : undefined));
 
@@ -128,18 +135,18 @@ export const subcategoryAttributesSaveSchema = z.object({
 });
 
 export const categoryAttributeCreateSchema = z.object({
-  name: requiredNameSchema.max(100, "Numele atributului este prea lung."),
-  slug: slugSchema.max(100, "Slug-ul atributului este prea lung."),
+  name: requiredNameSchema.max(ATTRIBUTE_NAME_MAX_LENGTH, "Numele atributului este prea lung."),
+  slug: slugSchema.max(ATTRIBUTE_SLUG_MAX_LENGTH, "Slug-ul atributului este prea lung."),
   valueType: attributeValueTypeSchema,
   isFilterable: z.boolean(),
   isVisible: z.boolean(),
   values: z
     .array(
       z.object({
-        label: requiredNameSchema.max(120, "Eticheta valorii este prea lunga."),
-        value: requiredValueSchema,
+        label: requiredNameSchema.max(ATTRIBUTE_VALUE_LABEL_MAX_LENGTH, "Eticheta valorii este prea lunga."),
+        value: requiredValueSchema.max(ATTRIBUTE_VALUE_MAX_LENGTH, "Valoarea este prea lunga."),
         unit: optionalUnitSchema,
-        slug: slugSchema.max(100, "Slug-ul valorii este prea lung."),
+        slug: slugSchema.max(ATTRIBUTE_SLUG_MAX_LENGTH, "Slug-ul valorii este prea lung."),
       }),
     )
     .min(1, "Adauga cel putin o valoare pentru atribut."),
@@ -147,8 +154,8 @@ export const categoryAttributeCreateSchema = z.object({
 
 export const attributeSaveSchema = z.object({
   id: positiveIdStringSchema.optional(),
-  name: requiredNameSchema.max(100, "Numele atributului este prea lung."),
-  slug: slugSchema.max(100, "Slug-ul atributului este prea lung."),
+  name: requiredNameSchema.max(ATTRIBUTE_NAME_MAX_LENGTH, "Numele atributului este prea lung."),
+  slug: slugSchema.max(ATTRIBUTE_SLUG_MAX_LENGTH, "Slug-ul atributului este prea lung."),
   valueType: attributeValueTypeSchema,
   isFilterable: z.boolean(),
   isVisible: z.boolean(),
@@ -157,10 +164,10 @@ export const attributeSaveSchema = z.object({
 export const attributeValueSaveSchema = z.object({
   id: positiveIdStringSchema.optional(),
   attributeId: positiveIdStringSchema,
-  label: requiredNameSchema.max(120, "Eticheta valorii este prea lunga."),
-  value: requiredValueSchema,
+  label: requiredNameSchema.max(ATTRIBUTE_VALUE_LABEL_MAX_LENGTH, "Eticheta valorii este prea lunga."),
+  value: requiredValueSchema.max(ATTRIBUTE_VALUE_MAX_LENGTH, "Valoarea este prea lunga."),
   unit: optionalUnitSchema,
-  slug: slugSchema.max(100, "Slug-ul valorii este prea lung."),
+  slug: slugSchema.max(ATTRIBUTE_SLUG_MAX_LENGTH, "Slug-ul valorii este prea lung."),
 });
 
 export const idActionSchema = positiveIdStringSchema;

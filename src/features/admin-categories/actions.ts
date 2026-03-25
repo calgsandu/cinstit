@@ -26,6 +26,7 @@ import {
   subcategoryAttributesSaveSchema,
   subcategorySaveSchema,
 } from "@/lib/validations/admin-actions";
+import { validateAdminInput } from "@/lib/admin/validation";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 
@@ -82,7 +83,18 @@ export const saveCategoryAction = async (payload: {
   metaTitle?: string;
   metaDescription?: string;
 }) => {
-  const input = parseOrThrow(categorySaveSchema, payload);
+  const input = validateAdminInput(categorySaveSchema, payload, {
+    summary: "Verifica datele categoriei:",
+    fieldMap: {
+      id: "Categorie",
+      name: "Categorie > Nume",
+      slug: "Categorie > Slug",
+      icon: "Categorie > Icon",
+      image: "Categorie > Imagine",
+      metaTitle: "Categorie > Meta title",
+      metaDescription: "Categorie > Meta description",
+    },
+  });
   const action = input.id ? "updateCategory" : "createCategory";
   return mutationGuard.runIdempotent(
     {
@@ -123,7 +135,17 @@ export const saveSubcategoryAction = async (payload: {
   metaTitle?: string;
   metaDescription?: string;
 }) => {
-  const input = parseOrThrow(subcategorySaveSchema, payload);
+  const input = validateAdminInput(subcategorySaveSchema, payload, {
+    summary: "Verifica datele subcategoriei:",
+    fieldMap: {
+      id: "Subcategorie",
+      categoryId: "Subcategorie > Categorie",
+      name: "Subcategorie > Nume",
+      slug: "Subcategorie > Slug",
+      metaTitle: "Subcategorie > Meta title",
+      metaDescription: "Subcategorie > Meta description",
+    },
+  });
   const action = input.id ? "updateSubcategory" : "createSubcategory";
   return mutationGuard.runIdempotent(
     {
@@ -208,7 +230,13 @@ export const saveSubcategoryAttributesAction = async (payload: {
   subcategoryId: string;
   attributeIds: string[];
 }) => {
-  const input = parseOrThrow(subcategoryAttributesSaveSchema, payload);
+  const input = validateAdminInput(subcategoryAttributesSaveSchema, payload, {
+    summary: "Verifica atributele subcategoriei:",
+    fieldMap: {
+      subcategoryId: "Subcategorie",
+      attributeIds: "Subcategorie > Atribute",
+    },
+  });
   const existingIds = await ensureAttributeIdsExist(input.attributeIds);
   const uniqueRequestedCount = new Set(input.attributeIds).size;
 
@@ -252,7 +280,34 @@ export const createAttributeAction = async (payload: {
   isVisible: boolean;
   values: { label: string; value: string; unit?: string; slug: string }[];
 }) => {
-  const input = parseOrThrow(categoryAttributeCreateSchema, payload);
+  const input = validateAdminInput(categoryAttributeCreateSchema, payload, {
+    summary: "Verifica atributul nou:",
+    formatPath(path) {
+      if (path[0] === "values" && typeof path[1] === "number") {
+        const field = typeof path[2] === "string" ? String(path[2]) : "Camp";
+        const labelMap: Record<string, string> = {
+          label: "Eticheta",
+          value: "Valoare",
+          unit: "Unitate",
+          slug: "Slug",
+        };
+        return `Valoare ${Number(path[1]) + 1} > ${labelMap[field] ?? field}`;
+      }
+
+      const topLevelMap: Record<string, string> = {
+        name: "Atribut > Nume",
+        slug: "Atribut > Slug",
+        valueType: "Atribut > Tip valoare",
+        isFilterable: "Atribut > Filtrabil",
+        isVisible: "Atribut > Vizibil",
+        values: "Atribut > Valori",
+      };
+
+      return typeof path[0] === "string"
+        ? (topLevelMap[String(path[0])] ?? String(path[0]))
+        : "Atribut";
+    },
+  });
   return mutationGuard.runIdempotent(
     {
       action: "createAttributeAction",

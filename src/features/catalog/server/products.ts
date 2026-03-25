@@ -28,6 +28,23 @@ import {
   isApprovedImageUrl,
 } from "@/lib/security/media-sources";
 import { parseOrThrow } from "@/lib/utils/normalizers";
+import {
+  ATTRIBUTE_NAME_MAX_LENGTH,
+  ATTRIBUTE_SLUG_MAX_LENGTH,
+  ATTRIBUTE_UNIT_MAX_LENGTH,
+  ATTRIBUTE_VALUE_LABEL_MAX_LENGTH,
+  ATTRIBUTE_VALUE_MAX_LENGTH,
+  BRAND_NAME_MAX_LENGTH,
+  IMAGE_ALT_MAX_LENGTH,
+  PRODUCT_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_META_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_META_TITLE_MAX_LENGTH,
+  PRODUCT_NAME_MAX_LENGTH,
+  PRODUCT_SLUG_MAX_LENGTH,
+  VARIANT_NAME_MAX_LENGTH,
+  VARIANT_SKU_MAX_LENGTH,
+  VARIANT_SLUG_MAX_LENGTH,
+} from "@/lib/constants/catalog-field-limits";
 
 export type AddProductWizardData = {
   existingProducts: {
@@ -156,15 +173,15 @@ const positiveIdSchema = z.coerce.number().int().positive("ID invalid.");
 const optionalPositiveIdSchema = positiveIdSchema.optional();
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const nonEmptyStringSchema = z.string().trim().min(1, "Camp obligatoriu.");
-const productNameSchema = nonEmptyStringSchema.max(255);
-const variantNameSchema = nonEmptyStringSchema.max(255);
-const productSlugSchema = nonEmptyStringSchema.max(255).regex(slugPattern);
-const variantSlugSchema = nonEmptyStringSchema.max(255).regex(slugPattern);
-const skuSchema = nonEmptyStringSchema.max(100);
-const metaTitleSchema = z.string().trim().max(255).optional();
-const metaDescriptionSchema = z.string().trim().max(500).optional();
-const descriptionSchema = z.string().trim().optional();
-const brandNameSchema = z.string().trim().max(255).optional();
+const productNameSchema = nonEmptyStringSchema.max(PRODUCT_NAME_MAX_LENGTH);
+const variantNameSchema = nonEmptyStringSchema.max(VARIANT_NAME_MAX_LENGTH);
+const productSlugSchema = nonEmptyStringSchema.max(PRODUCT_SLUG_MAX_LENGTH).regex(slugPattern);
+const variantSlugSchema = nonEmptyStringSchema.max(VARIANT_SLUG_MAX_LENGTH).regex(slugPattern);
+const skuSchema = nonEmptyStringSchema.max(VARIANT_SKU_MAX_LENGTH);
+const metaTitleSchema = z.string().trim().max(PRODUCT_META_TITLE_MAX_LENGTH).optional();
+const metaDescriptionSchema = z.string().trim().max(PRODUCT_META_DESCRIPTION_MAX_LENGTH).optional();
+const descriptionSchema = z.string().trim().max(PRODUCT_DESCRIPTION_MAX_LENGTH).optional();
+const brandNameSchema = z.string().trim().max(BRAND_NAME_MAX_LENGTH).optional();
 const brandLogoUrlSchema = z
   .string()
   .trim()
@@ -172,14 +189,14 @@ const brandLogoUrlSchema = z
   .max(2048, "URL-ul logo-ului este prea lung.")
   .refine(isApprovedImageUrl, getApprovedImageUrlValidationMessage())
   .optional();
-const altSchema = nonEmptyStringSchema.max(255);
+const altSchema = nonEmptyStringSchema.max(IMAGE_ALT_MAX_LENGTH);
 const currencySchema = nonEmptyStringSchema.max(10);
-const attributeNameSchema = nonEmptyStringSchema.max(100);
-const attributeSlugSchema = nonEmptyStringSchema.max(100).regex(slugPattern);
-const attributeValueLabelSchema = nonEmptyStringSchema.max(120);
-const attributeValueSchema = nonEmptyStringSchema.max(100);
-const attributeUnitSchema = z.string().trim().max(20).optional();
-const attributeValueSlugSchema = nonEmptyStringSchema.max(100).regex(slugPattern);
+const attributeNameSchema = nonEmptyStringSchema.max(ATTRIBUTE_NAME_MAX_LENGTH);
+const attributeSlugSchema = nonEmptyStringSchema.max(ATTRIBUTE_SLUG_MAX_LENGTH).regex(slugPattern);
+const attributeValueLabelSchema = nonEmptyStringSchema.max(ATTRIBUTE_VALUE_LABEL_MAX_LENGTH);
+const attributeValueSchema = nonEmptyStringSchema.max(ATTRIBUTE_VALUE_MAX_LENGTH);
+const attributeUnitSchema = z.string().trim().max(ATTRIBUTE_UNIT_MAX_LENGTH).optional();
+const attributeValueSlugSchema = nonEmptyStringSchema.max(ATTRIBUTE_SLUG_MAX_LENGTH).regex(slugPattern);
 const priceValueSchema = z.coerce.number().positive().max(9999999999.99);
 const stockNoteSchema = z.string().trim().optional();
 const imageUrlSchema = z

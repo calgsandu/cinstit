@@ -1,18 +1,25 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { z } from "zod";
 import {
   getAdminOrderDetailsData,
   refundAdminOrderPayment,
   updateAdminOrderStatus,
   upsertAdminOrderDelivery,
 } from "@/features/admin-orders/server/admin-orders";
-import type { AdminOrder } from "@/features/orders";
-import { parseOrThrow } from "@/lib/utils/normalizers";
+import type { AdminOrder, DeliveryStatus, OrderStatus } from "@/features/orders";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 import { recordAdminAuditLog } from "@/lib/server/admin-audit";
+import {
+  orderDeliveryFieldLabelMap,
+  orderStatusFieldLabelMap,
+  refundFieldLabelMap,
+  refundOrderPaymentSchema,
+  updateOrderDeliverySchema,
+  updateOrderStatusSchema,
+} from "@/features/admin-orders/validation";
+import { validateAdminInput } from "@/lib/admin/validation";
 
 const ordersPath = "/dashboard/comenzi";
 const mutationGuard = createAdminMutationGuard({
@@ -23,75 +30,6 @@ const mutationGuard = createAdminMutationGuard({
   globalMax: 120,
 });
 const logAction = mutationGuard.log;
-
-const orderStatusSchema = z.enum([
-  "in_asteptare",
-  "platita",
-  "in_livrare",
-  "finalizata",
-  "anulata",
-  "in_retur",
-]);
-
-const deliveryStatusSchema = z.enum([
-  "pregatire",
-  "expediata",
-  "livrata",
-  "retur",
-]);
-
-const updateOrderStatusSchema = z.object({
-  orderId: z.coerce.number().int().positive("ID comanda invalid."),
-  status: orderStatusSchema,
-});
-
-const updateOrderDeliverySchema = z.object({
-  orderId: z.coerce.number().int().positive("ID comanda invalid."),
-  metoda: z.string().trim().max(100, "Metoda este prea lunga.").optional(),
-  curier: z.string().trim().max(100, "Curierul este prea lung.").optional(),
-  telefon: z.string().trim().max(20, "Telefon invalid.").optional(),
-  trackingCode: z
-    .string()
-    .trim()
-    .max(255, "Codul de tracking este prea lung.")
-    .optional(),
-  cost: z
-    .union([z.string(), z.number()])
-    .optional()
-    .transform((value) => {
-      if (value === undefined || value === null) return undefined;
-      const normalized = String(value).trim();
-      if (!normalized) return undefined;
-      return Number(normalized.replace(",", "."));
-    })
-    .pipe(
-      z
-        .number()
-        .min(0, "Costul nu poate fi negativ.")
-        .max(9999999999.99, "Costul depaseste limita permisa.")
-        .optional(),
-    ),
-  status: deliveryStatusSchema,
-});
-const refundOrderPaymentSchema = z.object({
-  orderId: z.coerce.number().int().positive("ID comanda invalid."),
-  amount: z
-    .union([z.string(), z.number()])
-    .optional()
-    .transform((value) => {
-      if (value === undefined || value === null) return undefined;
-      const normalized = String(value).trim();
-      if (!normalized) return undefined;
-      return Number(normalized.replace(",", "."));
-    })
-    .pipe(
-      z
-        .number()
-        .min(0.01, "Suma refund-ului trebuie sa fie mai mare decat zero.")
-        .max(9999999999.99, "Suma refund-ului depaseste limita permisa.")
-        .optional(),
-    ),
-});
 
 const revalidateOrders = (orderId: number) => {
   revalidatePath(ordersPath);
@@ -109,9 +47,12 @@ const getOrderOrThrow = async (orderId: number): Promise<AdminOrder> => {
 
 export const updateOrderStatusAction = async (payload: {
   orderId: number;
-  status: z.infer<typeof orderStatusSchema>;
+  status: OrderStatus;
 }) => {
-  const input = parseOrThrow(updateOrderStatusSchema, payload);
+  const input = validateAdminInput(updateOrderStatusSchema, payload, {
+    summary: "Verifica statusul comenzii:",
+    fieldMap: orderStatusFieldLabelMap,
+  });
   return mutationGuard.runIdempotent(
     {
       action: "updateOrderStatusAction",
@@ -166,9 +107,12 @@ export const updateOrderDeliveryAction = async (payload: {
   telefon?: string;
   trackingCode?: string;
   cost?: string | number;
-  status: z.infer<typeof deliveryStatusSchema>;
+  status: DeliveryStatus;
 }) => {
-  const input = parseOrThrow(updateOrderDeliverySchema, payload);
+  const input = validateAdminInput(updateOrderDeliverySchema, payload, {
+    summary: "Verifica datele de livrare:",
+    fieldMap: orderDeliveryFieldLabelMap,
+  });
   return mutationGuard.runIdempotent(
     {
       action: "updateOrderDeliveryAction",
@@ -239,7 +183,10 @@ export const refundOrderPaymentAction = async (payload: {
   orderId: number;
   amount?: string | number;
 }) => {
-  const input = parseOrThrow(refundOrderPaymentSchema, payload);
+  const input = validateAdminInput(refundOrderPaymentSchema, payload, {
+    summary: "Verifica datele refund-ului:",
+    fieldMap: refundFieldLabelMap,
+  });
   return mutationGuard.runIdempotent(
     {
       action: "refundOrderPaymentAction",

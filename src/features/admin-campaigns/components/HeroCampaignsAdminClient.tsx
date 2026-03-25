@@ -32,8 +32,18 @@ import {
   setShowDefaultHeroAction,
   toggleHeroCampaignAction,
 } from "@/features/admin-campaigns/actions";
+import {
+  AdminValidationError,
+  getAdminFieldError,
+  validateAdminInput,
+} from "@/lib/admin/validation";
+import {
+  createAdminToastOptions,
+  showAdminErrorToast,
+} from "@/lib/admin/toast";
 import { uploadImageFile } from "@/lib/client/upload-image";
 import { cn } from "@/lib/utils";
+import { heroCampaignSaveSchema } from "@/lib/validations/admin-actions";
 
 type HeroCampaignsAdminClientProps = {
   campaigns: HeroCampaign[];
@@ -64,6 +74,8 @@ const emptyForm: CampaignFormState = {
 
 const imageBlurPlaceholder =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+const CAMPAIGN_NAME_MAX_LENGTH = 255;
+const CAMPAIGN_LINK_MAX_LENGTH = 2048;
 
 const statusLabelMap: Record<HeroCampaignStatus, string> = {
   programata: "Programata",
@@ -228,6 +240,7 @@ export function HeroCampaignsAdminClient({
   const [editingCampaign, setEditingCampaign] = useState<HeroCampaign | null>(null);
   const [form, setForm] = useState<CampaignFormState>(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [uploadingField, setUploadingField] = useState<"desktop" | "mobile" | null>(null);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -245,10 +258,18 @@ export function HeroCampaignsAdminClient({
       campaign.name.toLowerCase().includes(query),
     );
   }, [campaigns, search]);
+  const nameError = getAdminFieldError(fieldErrors, "name");
+  const hrefError = getAdminFieldError(fieldErrors, "href");
+  const desktopImageError = getAdminFieldError(fieldErrors, "desktopImageUrl");
+  const mobileImageError = getAdminFieldError(fieldErrors, "mobileImageUrl");
+  const startsAtError = getAdminFieldError(fieldErrors, "startsAt");
+  const endsAtError = getAdminFieldError(fieldErrors, "endsAt");
+  const sortOrderError = getAdminFieldError(fieldErrors, "sortOrder");
 
   const openCreate = () => {
     setEditingCampaign(null);
     setForm(emptyForm);
+    setFieldErrors({});
     setIsDialogOpen(true);
   };
 
@@ -264,6 +285,7 @@ export function HeroCampaignsAdminClient({
       sortOrder: String(campaign.sortOrder),
       isEnabled: campaign.isEnabled,
     });
+    setFieldErrors({});
     setIsDialogOpen(true);
   };
 
@@ -272,6 +294,7 @@ export function HeroCampaignsAdminClient({
     setIsDialogOpen(false);
     setEditingCampaign(null);
     setForm(emptyForm);
+    setFieldErrors({});
   };
 
   const applySnapshot = (nextCampaigns: HeroCampaign[]) => {
@@ -279,31 +302,57 @@ export function HeroCampaignsAdminClient({
   };
 
   const handleSubmit = async () => {
-    setIsSubmitting(true);
     try {
-      const nextCampaigns = await toast.promise(
-        saveHeroCampaignAction({
-          id: editingCampaign?.id,
-          name: form.name.trim(),
-          href: form.href.trim() || undefined,
-          desktopImageUrl: form.desktopImageUrl.trim() || undefined,
-          mobileImageUrl: form.mobileImageUrl.trim() || undefined,
-          startsAt: form.startsAt ? `${form.startsAt}T00:00:00` : "",
-          endsAt: form.endsAt ? `${form.endsAt}T23:59:59` : "",
-          sortOrder: Number(form.sortOrder || 0),
-          isEnabled: form.isEnabled,
-        }),
+      const payload = {
+        id: editingCampaign?.id,
+        name: form.name.trim(),
+        href: form.href.trim() || undefined,
+        desktopImageUrl: form.desktopImageUrl.trim() || undefined,
+        mobileImageUrl: form.mobileImageUrl.trim() || undefined,
+        startsAt: form.startsAt ? `${form.startsAt}T00:00:00` : "",
+        endsAt: form.endsAt ? `${form.endsAt}T23:59:59` : "",
+        sortOrder: Number(form.sortOrder || 0),
+        isEnabled: form.isEnabled,
+      };
+
+      validateAdminInput(
+        heroCampaignSaveSchema,
+        payload,
         {
-          pending: editingCampaign
+          summary: "Verifica datele campaniei:",
+          fieldMap: {
+            id: "Campanie",
+            name: "Campanie > Nume",
+            href: "Campanie > Link destinatie",
+            desktopImageUrl: "Campanie > Imagine desktop",
+            mobileImageUrl: "Campanie > Imagine mobil",
+            startsAt: "Campanie > Data start",
+            endsAt: "Campanie > Data sfarsit",
+            sortOrder: "Campanie > Ordine afisare",
+            isEnabled: "Campanie > Activa",
+          },
+        },
+      );
+      setFieldErrors({});
+      setIsSubmitting(true);
+      const nextCampaigns = await toast.promise(
+        saveHeroCampaignAction(payload),
+        createAdminToastOptions(
+          editingCampaign
             ? "Se actualizeaza campania..."
             : "Se creeaza campania...",
-          success: editingCampaign ? "Campanie actualizata." : "Campanie creata.",
-          error: "Campania nu a putut fi salvata.",
-        },
+          editingCampaign ? "Campanie actualizata." : "Campanie creata.",
+          "Campania nu a putut fi salvata.",
+        ),
       );
 
       applySnapshot(nextCampaigns);
       closeDialog();
+    } catch (error) {
+      if (error instanceof AdminValidationError) {
+        setFieldErrors(error.result.fieldErrors);
+        showAdminErrorToast(error, "Campania nu a putut fi salvata.");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -358,13 +407,11 @@ export function HeroCampaignsAdminClient({
             id: campaign.id,
             isEnabled: !campaign.isEnabled,
           }),
-          {
-            pending: "Se actualizeaza statusul...",
-            success: campaign.isEnabled
-              ? "Campanie dezactivata."
-              : "Campanie activata.",
-            error: "Statusul nu a putut fi actualizat.",
-          },
+          createAdminToastOptions(
+            "Se actualizeaza statusul...",
+            campaign.isEnabled ? "Campanie dezactivata." : "Campanie activata.",
+            "Statusul nu a putut fi actualizat.",
+          ),
         );
         applySnapshot(nextCampaigns);
       },
@@ -374,11 +421,14 @@ export function HeroCampaignsAdminClient({
   const handleToggleDefaultHero = async (value: boolean) => {
     setTogglingHero(true);
     try {
-      await toast.promise(setShowDefaultHeroAction(value), {
-        pending: "Se salvează...",
-        success: value ? "Hero-ul de bază activat." : "Hero-ul de bază ascuns.",
-        error: "Eroare la salvare.",
-      });
+      await toast.promise(
+        setShowDefaultHeroAction(value),
+        createAdminToastOptions(
+          "Se salveaza...",
+          value ? "Hero-ul de baza activat." : "Hero-ul de baza ascuns.",
+          "Eroare la salvare.",
+        ),
+      );
       setShowDefaultHero(value);
     } finally {
       setTogglingHero(false);
@@ -394,11 +444,11 @@ export function HeroCampaignsAdminClient({
       onConfirm: async () => {
         const nextCampaigns = await toast.promise(
           deleteHeroCampaignAction(campaign.id),
-          {
-            pending: "Se sterge campania...",
-            success: "Campanie stearsa.",
-            error: "Campania nu a putut fi stearsa.",
-          },
+          createAdminToastOptions(
+            "Se sterge campania...",
+            "Campanie stearsa.",
+            "Campania nu a putut fi stearsa.",
+          ),
         );
         applySnapshot(nextCampaigns);
       },
@@ -578,26 +628,45 @@ export function HeroCampaignsAdminClient({
           titleClassName="font-anton"
         >
           <div className="grid gap-4 p-6 md:grid-cols-2">
-            <AdminFormField label="Nume campanie" htmlFor="campaign-name" required>
+            <AdminFormField
+              label="Nume campanie"
+              htmlFor="campaign-name"
+              required
+              error={nameError}
+              counter={`${form.name.length}/${CAMPAIGN_NAME_MAX_LENGTH}`}
+            >
               <input
                 id="campaign-name"
                 value={form.name}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, name: event.target.value }))
-                }
-                className={adminInputClass}
+                onChange={(event) => {
+                  setFieldErrors((prev) => ({ ...prev, name: [] }));
+                  setForm((current) => ({ ...current, name: event.target.value }));
+                }}
+                className={cn(
+                  adminInputClass,
+                  nameError && "border-red-400 focus:border-red-500 focus:ring-red-100",
+                )}
                 placeholder="Ex: Campanie de primavara"
               />
             </AdminFormField>
 
-            <AdminFormField label="Link destinatie" htmlFor="campaign-href">
+            <AdminFormField
+              label="Link destinatie"
+              htmlFor="campaign-href"
+              error={hrefError}
+              counter={`${form.href.length}/${CAMPAIGN_LINK_MAX_LENGTH}`}
+            >
               <input
                 id="campaign-href"
                 value={form.href}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, href: event.target.value }))
-                }
-                className={adminInputClass}
+                onChange={(event) => {
+                  setFieldErrors((prev) => ({ ...prev, href: [] }));
+                  setForm((current) => ({ ...current, href: event.target.value }));
+                }}
+                className={cn(
+                  adminInputClass,
+                  hrefError && "border-red-400 focus:border-red-500 focus:ring-red-100",
+                )}
                 placeholder="/catalog?categorie=telefoane sau https://..."
               />
               <p className="mt-2 text-xs text-cinstit-browndeschis/68">
@@ -606,41 +675,70 @@ export function HeroCampaignsAdminClient({
               </p>
             </AdminFormField>
 
-            <AdminFormField label="Ordine afisare" htmlFor="campaign-sort-order" required>
+            <AdminFormField
+              label="Ordine afisare"
+              htmlFor="campaign-sort-order"
+              required
+              error={sortOrderError}
+            >
               <input
                 id="campaign-sort-order"
                 type="number"
                 min={0}
                 step={1}
                 value={form.sortOrder}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, sortOrder: event.target.value }))
-                }
-                className={adminInputClass}
+                onChange={(event) => {
+                  setFieldErrors((prev) => ({ ...prev, sortOrder: [] }));
+                  setForm((current) => ({ ...current, sortOrder: event.target.value }));
+                }}
+                className={cn(
+                  adminInputClass,
+                  sortOrderError &&
+                    "border-red-400 focus:border-red-500 focus:ring-red-100",
+                )}
               />
             </AdminFormField>
 
-            <AdminFormField label="Data start" htmlFor="campaign-start" required>
+            <AdminFormField
+              label="Data start"
+              htmlFor="campaign-start"
+              required
+              error={startsAtError}
+            >
               <input
                 id="campaign-start"
                 type="date"
                 value={form.startsAt}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, startsAt: event.target.value }))
-                }
-                className={adminInputClass}
+                onChange={(event) => {
+                  setFieldErrors((prev) => ({ ...prev, startsAt: [] }));
+                  setForm((current) => ({ ...current, startsAt: event.target.value }));
+                }}
+                className={cn(
+                  adminInputClass,
+                  startsAtError &&
+                    "border-red-400 focus:border-red-500 focus:ring-red-100",
+                )}
               />
             </AdminFormField>
 
-            <AdminFormField label="Data sfarsit" htmlFor="campaign-end" required>
+            <AdminFormField
+              label="Data sfarsit"
+              htmlFor="campaign-end"
+              required
+              error={endsAtError}
+            >
               <input
                 id="campaign-end"
                 type="date"
                 value={form.endsAt}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, endsAt: event.target.value }))
-                }
-                className={adminInputClass}
+                onChange={(event) => {
+                  setFieldErrors((prev) => ({ ...prev, endsAt: [] }));
+                  setForm((current) => ({ ...current, endsAt: event.target.value }));
+                }}
+                className={cn(
+                  adminInputClass,
+                  endsAtError && "border-red-400 focus:border-red-500 focus:ring-red-100",
+                )}
               />
             </AdminFormField>
 
@@ -699,6 +797,9 @@ export function HeroCampaignsAdminClient({
                   Nu exista imagine desktop.
                 </div>
               )}
+              {desktopImageError ? (
+                <p className="text-sm text-red-600">{desktopImageError}</p>
+              ) : null}
             </div>
 
             <div className="space-y-3 rounded-[1.4rem] border border-cinstit-brown/10 bg-white px-4 py-4">
@@ -756,6 +857,9 @@ export function HeroCampaignsAdminClient({
                   Nu exista imagine mobil.
                 </div>
               )}
+              {mobileImageError ? (
+                <p className="text-sm text-red-600">{mobileImageError}</p>
+              ) : null}
             </div>
 
             <label className="flex items-center gap-3 rounded-[1.4rem] border border-cinstit-brown/10 bg-white px-4 py-4 text-sm font-semibold text-cinstit-brown md:col-span-2">

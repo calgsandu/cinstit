@@ -24,6 +24,23 @@ import {
   softDeleteBrandAction,
   updateBrandAction,
 } from "@/features/admin-products/actions";
+import {
+  AdminValidationError,
+  getAdminFieldError,
+  validateAdminInput,
+} from "@/lib/admin/validation";
+import {
+  createAdminToastOptions,
+  showAdminErrorToast,
+} from "@/lib/admin/toast";
+import {
+  BRAND_LOGO_URL_MAX_LENGTH,
+  BRAND_NAME_MAX_LENGTH,
+  BRAND_SLUG_MAX_LENGTH,
+  brandFieldLabelMap,
+  brandSchema,
+  updateBrandSchema,
+} from "@/features/admin-products/validation";
 
 type AdminBrandsClientProps = {
   brands: AdminBrand[];
@@ -53,6 +70,7 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [confirmState, setConfirmState] = useState<{
     title: string;
     description: string;
@@ -72,11 +90,16 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
     );
   }, [brands, search]);
 
+  const nameError = getAdminFieldError(fieldErrors, "name");
+  const slugError = getAdminFieldError(fieldErrors, "slug");
+  const logoError = getAdminFieldError(fieldErrors, "logoUrl");
+
   const openCreate = () => {
     setEditingBrand(null);
     setForm(emptyForm);
     setSlugEdited(false);
     setUploadError(null);
+    setFieldErrors({});
     setIsOpen(true);
   };
 
@@ -89,6 +112,7 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
     });
     setSlugEdited(true);
     setUploadError(null);
+    setFieldErrors({});
     setIsOpen(true);
   };
 
@@ -99,41 +123,60 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
     setForm(emptyForm);
     setSlugEdited(false);
     setUploadError(null);
+    setFieldErrors({});
   };
 
   const handleSubmit = async () => {
-    setIsSubmitting(true);
     try {
+      const validated = validateAdminInput(
+        editingBrand
+          ? updateBrandSchema
+          : brandSchema,
+        editingBrand
+          ? {
+              brandId: Number(editingBrand.id),
+              name: form.name.trim(),
+              slug: form.slug.trim(),
+              logoUrl: form.logoUrl.trim() || undefined,
+            }
+          : {
+              name: form.name.trim(),
+              slug: form.slug.trim(),
+              logoUrl: form.logoUrl.trim() || undefined,
+            },
+        {
+          summary: "Verifica datele brandului:",
+          fieldMap: brandFieldLabelMap,
+        },
+      );
+      setFieldErrors({});
+      setIsSubmitting(true);
       if (editingBrand) {
         await toast.promise(
-          updateBrandAction({
-            brandId: Number(editingBrand.id),
-            name: form.name.trim(),
-            slug: form.slug.trim(),
-            logoUrl: form.logoUrl.trim() || undefined,
-          }),
-          {
-            pending: "Se actualizeaza brandul...",
-            success: "Brand actualizat.",
-            error: "Brandul nu a putut fi actualizat.",
-          },
+          updateBrandAction(validated),
+          createAdminToastOptions(
+            "Se actualizeaza brandul...",
+            "Brand actualizat.",
+            "Brandul nu a putut fi actualizat.",
+          ),
         );
       } else {
         await toast.promise(
-          createBrandAction({
-            name: form.name.trim(),
-            slug: form.slug.trim(),
-            logoUrl: form.logoUrl.trim() || undefined,
-          }),
-          {
-            pending: "Se creeaza brandul...",
-            success: "Brand creat.",
-            error: "Brandul nu a putut fi creat.",
-          },
+          createBrandAction(validated),
+          createAdminToastOptions(
+            "Se creeaza brandul...",
+            "Brand creat.",
+            "Brandul nu a putut fi creat.",
+          ),
         );
       }
 
       closeModal();
+    } catch (error) {
+      if (error instanceof AdminValidationError) {
+        setFieldErrors(error.result.fieldErrors);
+        showAdminErrorToast(error, "Brandul nu a putut fi salvat.");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -263,11 +306,11 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                         onConfirm: async () => {
                           await toast.promise(
                             softDeleteBrandAction({ brandId: Number(brand.id) }),
-                            {
-                              pending: "Se dezactiveaza brandul...",
-                              success: "Brand dezactivat.",
-                              error: "Brandul nu a putut fi dezactivat.",
-                            },
+                            createAdminToastOptions(
+                              "Se dezactiveaza brandul...",
+                              "Brand dezactivat.",
+                              "Brandul nu a putut fi dezactivat.",
+                            ),
                           );
                         },
                       })
@@ -288,11 +331,11 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                         onConfirm: async () => {
                           await toast.promise(
                             restoreBrandAction({ brandId: Number(brand.id) }),
-                            {
-                              pending: "Se restaureaza brandul...",
-                              success: "Brand restaurat.",
-                              error: "Brandul nu a putut fi restaurat.",
-                            },
+                            createAdminToastOptions(
+                              "Se restaureaza brandul...",
+                              "Brand restaurat.",
+                              "Brandul nu a putut fi restaurat.",
+                            ),
                           );
                         },
                       })
@@ -321,7 +364,8 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                 </label>
                 <input
                   value={form.name}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setFieldErrors((prev) => ({ ...prev, name: [] }));
                     setForm((prev) => ({
                       ...prev,
                       name: event.target.value,
@@ -329,11 +373,21 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                         editingBrand || slugEdited
                           ? prev.slug
                           : generateSlug(event.target.value),
-                    }))
-                  }
-                  className={adminInputClass}
+                    }));
+                  }}
+                  className={cn(
+                    adminInputClass,
+                    nameError && "border-red-400 focus:border-red-500 focus:ring-red-100",
+                  )}
                   placeholder="ex: Samsung"
                 />
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cinstit-browndeschis/68">
+                  <span>Numele brandului este obligatoriu.</span>
+                  <span>{form.name.length}/{BRAND_NAME_MAX_LENGTH}</span>
+                </div>
+                {nameError ? (
+                  <p className="mt-2 text-sm text-red-600">{nameError}</p>
+                ) : null}
               </div>
 
               <div>
@@ -344,12 +398,24 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                   value={form.slug}
                   onChange={(event) => {
                     const nextSlug = normalizeSlugInput(event.target.value);
+                    setFieldErrors((prev) => ({ ...prev, slug: [] }));
                     setForm((prev) => ({ ...prev, slug: nextSlug }));
                     setSlugEdited(nextSlug.trim() !== "");
                   }}
-                  className={cn(adminInputClass, "font-mono")}
+                  className={cn(
+                    adminInputClass,
+                    "font-mono",
+                    slugError && "border-red-400 focus:border-red-500 focus:ring-red-100",
+                  )}
                   placeholder="samsung"
                 />
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cinstit-browndeschis/68">
+                  <span>Slug-ul este normalizat automat.</span>
+                  <span>{form.slug.length}/{BRAND_SLUG_MAX_LENGTH}</span>
+                </div>
+                {slugError ? (
+                  <p className="mt-2 text-sm text-red-600">{slugError}</p>
+                ) : null}
               </div>
 
               <div className="space-y-3 rounded-xl border border-cinstit-brown/20 p-3 bg-cinstit-highlight/30">
@@ -372,6 +438,7 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                         const { url } = await uploadImageFile(file, {
                           folder: "e-cinstit/brands",
                         });
+                        setFieldErrors((prev) => ({ ...prev, logoUrl: [] }));
                         setForm((prev) => ({ ...prev, logoUrl: url }));
                       } catch (error) {
                         setUploadError(
@@ -402,10 +469,15 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                 <div className="flex gap-2">
                   <input
                     value={form.logoUrl}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, logoUrl: event.target.value }))
-                    }
-                    className={cn(adminInputClass, "flex-1")}
+                    onChange={(event) => {
+                      setFieldErrors((prev) => ({ ...prev, logoUrl: [] }));
+                      setForm((prev) => ({ ...prev, logoUrl: event.target.value }));
+                    }}
+                    className={cn(
+                      adminInputClass,
+                      "flex-1",
+                      logoError && "border-red-400 focus:border-red-500 focus:ring-red-100",
+                    )}
                     placeholder="Lipeste URL-ul si importa-l in Cloudinary"
                   />
                   <button
@@ -438,6 +510,13 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                   </button>
                 </div>
               </div>
+              <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cinstit-browndeschis/68">
+                <span>Optional. URL-ul trebuie importat in Cloudinary.</span>
+                <span>{form.logoUrl.length}/{BRAND_LOGO_URL_MAX_LENGTH}</span>
+              </div>
+              {logoError ? (
+                <p className="mt-2 text-sm text-red-600">{logoError}</p>
+              ) : null}
 
               {form.logoUrl ? (
                 <div className="rounded-xl border border-cinstit-brown/15 bg-white p-4">

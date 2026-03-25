@@ -18,6 +18,7 @@ import type {
 import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
 import { useCategoryActions } from "@/features/admin-categories/hooks/useCategoryActions";
 import type {
+  CategoryFieldErrors,
   CategoriesPendingAction,
   CategoryFormState,
   EditMode,
@@ -52,6 +53,9 @@ type CategoriesContextValue = {
   setSubcategoryForm: React.Dispatch<
     React.SetStateAction<SubcategoryFormState>
   >;
+  categoryFieldErrors: CategoryFieldErrors;
+  subcategoryFieldErrors: CategoryFieldErrors;
+  newAttributeFieldErrors: CategoryFieldErrors;
   selectedAttributes: string[];
   attributeSearch: string;
   setAttributeSearch: (value: string) => void;
@@ -145,6 +149,10 @@ export function CategoriesProvider({
   );
   const [categorySlugEdited, setCategorySlugEdited] = useState(false);
   const [subcategorySlugEdited, setSubcategorySlugEdited] = useState(false);
+  const [categoryFieldErrors, setCategoryFieldErrors] =
+    useState<CategoryFieldErrors>({});
+  const [subcategoryFieldErrors, setSubcategoryFieldErrors] =
+    useState<CategoryFieldErrors>({});
 
   const [selectedAttributes, setSelectedAttributes] = useState<string[]>([]);
   const [attributeSearch, setAttributeSearch] = useState("");
@@ -155,6 +163,8 @@ export function CategoriesProvider({
   const [newAttributeValueError, setNewAttributeValueError] = useState<
     string | null
   >(null);
+  const [newAttributeFieldErrors, setNewAttributeFieldErrors] =
+    useState<CategoryFieldErrors>({});
   const { isActionPending: isPending, runGuarded } = usePendingActionGuard();
 
   const refreshPage = () => {
@@ -196,6 +206,7 @@ export function CategoriesProvider({
   const openAddCategoryModal = () => {
     setCategoryForm(defaultCategoryForm);
     setCategorySlugEdited(false);
+    setCategoryFieldErrors({});
     setEditMode(null);
     setModalType("category");
   };
@@ -210,6 +221,7 @@ export function CategoriesProvider({
       metaDescription: category.metaDescription || "",
     });
     setCategorySlugEdited(true);
+    setCategoryFieldErrors({});
     setEditMode({ type: "category", id: category.id });
     setModalType("category");
   };
@@ -217,6 +229,7 @@ export function CategoriesProvider({
   const openAddSubcategoryModal = (categoryId: string) => {
     setSubcategoryForm(defaultSubcategoryForm);
     setSubcategorySlugEdited(false);
+    setSubcategoryFieldErrors({});
     setSelectedCategoryId(categoryId);
     setEditMode(null);
     setModalType("subcategory");
@@ -233,6 +246,7 @@ export function CategoriesProvider({
       metaDescription: subcategory.metaDescription || "",
     });
     setSubcategorySlugEdited(true);
+    setSubcategoryFieldErrors({});
     setSelectedCategoryId(categoryId);
     setEditMode({ type: "subcategory", id: subcategory.id });
     setModalType("subcategory");
@@ -248,6 +262,7 @@ export function CategoriesProvider({
     setAttributeSearch("");
     setCustomAttributeIds([]);
     resetNewAttributeForm();
+    setNewAttributeFieldErrors({});
     setModalType("attributes");
   };
 
@@ -261,10 +276,17 @@ export function CategoriesProvider({
     setCustomAttributeIds([]);
     setCategorySlugEdited(false);
     setSubcategorySlugEdited(false);
+    setCategoryFieldErrors({});
+    setSubcategoryFieldErrors({});
+    setNewAttributeFieldErrors({});
     resetNewAttributeForm();
   };
 
   const handleCategoryNameChange = (value: string) => {
+    setCategoryFieldErrors((prev) => {
+      if (!prev.name && !prev.slug) return prev;
+      return { ...prev, name: [], slug: [] };
+    });
     setCategoryForm((prev) => ({
       ...prev,
       name: value,
@@ -276,6 +298,10 @@ export function CategoriesProvider({
   };
 
   const handleCategorySlugChange = (value: string) => {
+    setCategoryFieldErrors((prev) => {
+      if (!prev.slug) return prev;
+      return { ...prev, slug: [] };
+    });
     const nextSlug = normalizeSlugInput(value);
     setCategoryForm((prev) => ({
       ...prev,
@@ -285,6 +311,10 @@ export function CategoriesProvider({
   };
 
   const handleSubcategoryNameChange = (value: string) => {
+    setSubcategoryFieldErrors((prev) => {
+      if (!prev.name && !prev.slug) return prev;
+      return { ...prev, name: [], slug: [] };
+    });
     setSubcategoryForm((prev) => ({
       ...prev,
       name: value,
@@ -296,6 +326,10 @@ export function CategoriesProvider({
   };
 
   const handleSubcategorySlugChange = (value: string) => {
+    setSubcategoryFieldErrors((prev) => {
+      if (!prev.slug) return prev;
+      return { ...prev, slug: [] };
+    });
     const nextSlug = normalizeSlugInput(value);
     setSubcategoryForm((prev) => ({
       ...prev,
@@ -305,6 +339,10 @@ export function CategoriesProvider({
   };
 
   const handleAttributeNameChange = (value: string) => {
+    setNewAttributeFieldErrors((prev) => {
+      if (!prev.name && !prev.slug) return prev;
+      return { ...prev, name: [], slug: [] };
+    });
     setNewAttributeForm((prev) => ({
       ...prev,
       name: value,
@@ -313,6 +351,10 @@ export function CategoriesProvider({
   };
 
   const handleNewAttributeSlugChange = (value: string) => {
+    setNewAttributeFieldErrors((prev) => {
+      if (!prev.slug) return prev;
+      return { ...prev, slug: [] };
+    });
     const nextSlug = normalizeSlugInput(value);
     setNewAttributeForm((prev) => ({
       ...prev,
@@ -323,11 +365,19 @@ export function CategoriesProvider({
 
   const handleNewAttributeValueLabelInput = (value: string) => {
     setNewAttributeValueError(null);
+    setNewAttributeFieldErrors((prev) => {
+      if (!prev["values.0.label"]) return prev;
+      return { ...prev, "values.0.label": [] };
+    });
     setNewAttributeForm((prev) => ({ ...prev, valueLabelInput: value }));
   };
 
   const handleNewAttributeValueInput = (value: string) => {
     setNewAttributeValueError(null);
+    setNewAttributeFieldErrors((prev) => {
+      if (!prev["values.0.value"]) return prev;
+      return { ...prev, "values.0.value": [] };
+    });
     setNewAttributeForm((prev) => ({ ...prev, valueInput: value }));
   };
 
@@ -426,6 +476,9 @@ export function CategoriesProvider({
     categoryForm,
     subcategoryForm,
     newAttributeForm,
+    setCategoryFieldErrors,
+    setSubcategoryFieldErrors,
+    setNewAttributeFieldErrors,
     editMode,
     selectedCategoryId,
     selectedSubcategoryId,
@@ -491,6 +544,9 @@ export function CategoriesProvider({
     setCategoryForm,
     subcategoryForm,
     setSubcategoryForm,
+    categoryFieldErrors,
+    subcategoryFieldErrors,
+    newAttributeFieldErrors,
     selectedAttributes,
     attributeSearch,
     setAttributeSearch,

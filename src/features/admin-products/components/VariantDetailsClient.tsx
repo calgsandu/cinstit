@@ -58,6 +58,7 @@ import {
 } from "@/features/admin-products/actions";
 import {
   formatDate,
+  generateAttributeValueSlug,
   formatVariantAttributeValueDisplay,
   generateVariantImageAlt,
   getActivePrice,
@@ -65,9 +66,34 @@ import {
 } from "@/features/admin-products/utils";
 import { usePendingActionGuard } from "@/features/admin-products/components/usePendingActionGuard";
 import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
-import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
+import { normalizeSlugInput } from "@/lib/utils/slug";
 import Image from "next/image";
 import { toast } from "react-toastify";
+import {
+  AdminValidationError,
+  getAdminFieldError,
+  validateAdminInput,
+} from "@/lib/admin/validation";
+import {
+  createAdminToastOptions,
+  showAdminErrorToast,
+} from "@/lib/admin/toast";
+import {
+  VARIANT_ALT_MAX_LENGTH as IMAGE_ALT_MAX_LENGTH,
+  VARIANT_CURRENCY_MAX_LENGTH,
+  VARIANT_NAME_MAX_LENGTH,
+  VARIANT_SKU_MAX_LENGTH,
+  VARIANT_SLUG_MAX_LENGTH,
+  VARIANT_STOCK_NOTE_MAX_LENGTH,
+  imageFieldLabelMap,
+  imageSchema,
+  stockFieldLabelMap,
+  stockSchema,
+  variantMetaFieldLabelMap,
+  variantMetaSchema,
+  variantPriceFieldLabelMap,
+  variantPriceSchema,
+} from "@/features/admin-products/validation";
 
 const IMAGE_BLUR_PLACEHOLDER =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
@@ -77,6 +103,8 @@ type VariantDetailsClientProps = {
   variantId: number;
   attributeOptions: VariantAttributeOption[];
 };
+
+type FieldErrors = Record<string, string[]>;
 
 const mapVariantDetailAttributeToFormValue = (
   entry: VariantaAtribut,
@@ -125,21 +153,11 @@ export function VariantDetailsClient({
     onConfirm: () => Promise<void>;
   } | null>(null);
   const [confirmPending, setConfirmPending] = useState(false);
+  const [priceFieldErrors, setPriceFieldErrors] = useState<FieldErrors>({});
+  const [stockFieldErrors, setStockFieldErrors] = useState<FieldErrors>({});
+  const [imageFieldErrors, setImageFieldErrors] = useState<FieldErrors>({});
+  const [variantFieldErrors, setVariantFieldErrors] = useState<FieldErrors>({});
   const { isActionPending, runGuarded } = usePendingActionGuard();
-
-  const toastOptions = (
-    pending: string,
-    success: string,
-    fallbackError: string,
-  ) => ({
-    pending,
-    success,
-    error: {
-      render({ data }: { data: unknown }) {
-        return data instanceof Error ? data.message : fallbackError;
-      },
-    },
-  });
 
   const getDeleteAttributeKey = (attributeId: number) =>
     `attribute:${attributeId}:delete`;
@@ -185,7 +203,7 @@ export function VariantDetailsClient({
                 variantId,
                 linkId: attributeId,
               }),
-              toastOptions(
+              createAdminToastOptions(
                 "Se sterge atributul...",
                 "Atributul a fost sters.",
                 "Nu s-a putut sterge atributul.",
@@ -220,7 +238,7 @@ export function VariantDetailsClient({
                 variantId,
                 imageId,
               }),
-              toastOptions(
+              createAdminToastOptions(
                 "Se sterge imaginea...",
                 "Imaginea a fost stearsa.",
                 "Nu s-a putut sterge imaginea.",
@@ -350,7 +368,10 @@ export function VariantDetailsClient({
             <div className="flex flex-wrap gap-2 md:justify-end md:max-w-[520px]">
               <button
                 type="button"
-                onClick={() => setVariantModal(true)}
+                onClick={() => {
+                  setVariantFieldErrors({});
+                  setVariantModal(true);
+                }}
                 disabled={isVariantDeleted}
                 className="px-3 py-2 rounded-full border-2 border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center justify-center gap-1.5 text-xs md:text-sm hover:border-cinstit-brown transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               >
@@ -373,7 +394,7 @@ export function VariantDetailsClient({
                           const snapshot = await toast
                             .promise(
                               softDeleteVariantDetailsAction({ variantId }),
-                              toastOptions(
+                              createAdminToastOptions(
                                 "Se sterge varianta...",
                                 "Varianta a fost stearsa.",
                                 "Nu s-a putut sterge varianta.",
@@ -407,7 +428,7 @@ export function VariantDetailsClient({
                         const snapshot = await toast
                           .promise(
                             restoreVariantDetailsAction({ variantId }),
-                            toastOptions(
+                            createAdminToastOptions(
                               "Se restabileste varianta...",
                               "Varianta a fost restabilita.",
                               "Nu s-a putut restabili varianta.",
@@ -444,7 +465,7 @@ export function VariantDetailsClient({
                             const result = await toast
                               .promise(
                                 hardDeleteVariantDetailsAction({ variantId }),
-                                toastOptions(
+                                createAdminToastOptions(
                                   "Se sterge definitiv varianta...",
                                   "Varianta a fost stearsa definitiv.",
                                   "Nu s-a putut sterge definitiv varianta.",
@@ -536,9 +557,11 @@ export function VariantDetailsClient({
                     type="button"
                     onClick={() => {
                       if (pretActiv) {
+                        setPriceFieldErrors({});
                         setPriceModal({ mode: "edit", price: pretActiv });
                         return;
                       }
+                      setPriceFieldErrors({});
                       setPriceModal({ mode: "create" });
                     }}
                     className="flex-1 px-4 py-2.5 rounded-full bg-cinstit-brown text-cinstit-secondary font-semibold flex items-center justify-center gap-2 text-sm hover:bg-cinstit-browndeschis transition-colors"
@@ -547,7 +570,10 @@ export function VariantDetailsClient({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPriceModal({ mode: "create" })}
+                    onClick={() => {
+                      setPriceFieldErrors({});
+                      setPriceModal({ mode: "create" });
+                    }}
                     className="flex-1 px-4 py-2.5 rounded-full border-2 border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center justify-center gap-2 text-sm hover:border-cinstit-brown transition-colors"
                   >
                     <Plus className="w-4 h-4" /> Promotie noua
@@ -582,9 +608,10 @@ export function VariantDetailsClient({
                         key={pret.id}
                         pret={pret}
                         isClosing={isActionPending(getClosePriceKey(pret.id))}
-                        onEdit={() =>
-                          setPriceModal({ mode: "edit", price: pret })
-                        }
+                        onEdit={() => {
+                          setPriceFieldErrors({});
+                          setPriceModal({ mode: "edit", price: pret });
+                        }}
                         onClose={() => {
                           const actionKey = getClosePriceKey(pret.id);
                           void runGuarded(actionKey, async () => {
@@ -594,7 +621,7 @@ export function VariantDetailsClient({
                                   variantId,
                                   priceId: pret.id,
                                 }),
-                                toastOptions(
+                                createAdminToastOptions(
                                   "Se inchide pretul...",
                                   "Pretul a fost inchis.",
                                   "Nu s-a putut inchide pretul.",
@@ -656,7 +683,10 @@ export function VariantDetailsClient({
 
                   <button
                     type="button"
-                    onClick={() => setStockModalOpen(true)}
+                    onClick={() => {
+                      setStockFieldErrors({});
+                      setStockModalOpen(true);
+                    }}
                     className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-cinstit-brown text-cinstit-secondary font-semibold hover:bg-cinstit-browndeschis transition-colors"
                   >
                     <Plus className="w-4 h-4" /> Ajustare stoc
@@ -705,15 +735,16 @@ export function VariantDetailsClient({
             action={
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  setImageFieldErrors({});
                   setImageModal({
                     mode: "create",
                     suggestedAlt: generateVariantImageAlt(
                       detalii?.varianta.slug || detalii?.varianta.nume || "imagine-varianta",
                       imaginiSortate.length + 1,
                     ),
-                  })
-                }
+                  });
+                }}
                 className="flex items-center gap-2 text-xs md:text-sm font-semibold text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1.5 hover:border-cinstit-brown transition-colors"
               >
                 <Plus className="w-3 h-3 md:w-4 md:h-4" /> Adauga
@@ -741,7 +772,7 @@ export function VariantDetailsClient({
                             alt: imagine.alt,
                             isPrimary: true,
                           }),
-                          toastOptions(
+                          createAdminToastOptions(
                             "Se actualizeaza imaginea principala...",
                             "Imaginea principala a fost actualizata.",
                             "Nu s-a putut seta imaginea principala.",
@@ -755,7 +786,8 @@ export function VariantDetailsClient({
                       return snapshot;
                     });
                   }}
-                  onEdit={() =>
+                  onEdit={() => {
+                    setImageFieldErrors({});
                     setImageModal({
                       mode: "edit",
                       image: imagine,
@@ -763,8 +795,8 @@ export function VariantDetailsClient({
                         detalii?.varianta.slug || detalii?.varianta.nume || "imagine-varianta",
                         imaginiSortate.findIndex((item) => item.id === imagine.id) + 1,
                       ),
-                    })
-                  }
+                    });
+                  }}
                   onDelete={() => handleDeleteImage(imagine.id)}
                 />
               ))}
@@ -815,78 +847,121 @@ export function VariantDetailsClient({
           <PriceModal
             mode={priceModal.mode}
             price={priceModal.price}
+            fieldErrors={priceFieldErrors}
             isSubmitting={isActionPending(savePriceActionKey)}
             onClose={() => {
               if (!isActionPending(savePriceActionKey)) {
+                setPriceFieldErrors({});
                 setPriceModal(null);
               }
             }}
             onSubmit={(payload) => {
-              void runGuarded(savePriceActionKey, async () => {
-                const snapshot = await toast
-                  .promise(
-                    saveVariantPriceAction({
-                      variantId,
-                      priceId:
-                        priceModal.mode === "edit"
-                          ? priceModal.price?.id
-                          : undefined,
-                      tip: payload.tip,
-                      valoare: payload.valoare,
-                      valuta: payload.valuta,
-                      validDin: payload.validDin,
-                      validPana: payload.validPana,
-                    }),
-                    toastOptions(
-                      "Se salveaza pretul...",
-                      "Pretul a fost salvat.",
-                      "Nu s-a putut salva pretul.",
-                    ),
-                  )
-                  .catch(() => null);
+              try {
+                const validated = validateAdminInput(
+                  variantPriceSchema,
+                  {
+                    variantId,
+                    priceId:
+                      priceModal.mode === "edit"
+                        ? priceModal.price?.id
+                        : undefined,
+                    tip: payload.tip,
+                    valoare: payload.valoare,
+                    valuta: payload.valuta,
+                    validDin: payload.validDin,
+                    validPana: payload.validPana || undefined,
+                  },
+                  {
+                    summary: "Verifica datele pretului:",
+                    fieldMap: variantPriceFieldLabelMap,
+                  },
+                );
+                setPriceFieldErrors({});
 
-                if (!snapshot) return null;
+                void runGuarded(savePriceActionKey, async () => {
+                  const snapshot = await toast
+                    .promise(
+                      saveVariantPriceAction(validated),
+                      createAdminToastOptions(
+                        "Se salveaza pretul...",
+                        "Pretul a fost salvat.",
+                        "Nu s-a putut salva pretul.",
+                      ),
+                    )
+                    .catch(() => null);
 
-                setDetalii(snapshot);
-                setPriceModal(null);
-                return snapshot;
-              });
+                  if (!snapshot) return null;
+
+                  setDetalii(snapshot);
+                  setPriceFieldErrors({});
+                  setPriceModal(null);
+                  return snapshot;
+                });
+              } catch (error) {
+                if (error instanceof AdminValidationError) {
+                  setPriceFieldErrors(error.result.fieldErrors);
+                  showAdminErrorToast(error, "Nu s-a putut salva pretul.");
+                }
+              }
             }}
           />
         )}
         {stockModalOpen && detalii && (
           <StockModal
             currentStock={detalii.stoc.curent}
+            fieldErrors={stockFieldErrors}
             isSubmitting={isActionPending(stockAdjustActionKey)}
             onClose={() => {
               if (!isActionPending(stockAdjustActionKey)) {
+                setStockFieldErrors({});
                 setStockModalOpen(false);
               }
             }}
             onSubmit={(payload) => {
-              void runGuarded(stockAdjustActionKey, async () => {
-                const snapshot = await toast
-                  .promise(
-                    adjustVariantStockAction({
-                      variantId,
-                      delta: payload.delta,
-                      motiv: payload.motiv,
-                      nota: payload.nota,
-                    }),
-                    toastOptions(
-                      "Se actualizeaza stocul...",
-                      "Stocul a fost actualizat.",
-                      "Nu s-a putut salva ajustarea de stoc.",
-                    ),
-                  )
-                  .catch(() => null);
+              try {
+                const validated = validateAdminInput(
+                  stockSchema,
+                  {
+                    variantId,
+                    delta: payload.delta,
+                    motiv: payload.motiv,
+                    nota: payload.nota || undefined,
+                  },
+                  {
+                    summary: "Verifica ajustarea de stoc:",
+                    fieldMap: stockFieldLabelMap,
+                  },
+                );
+                setStockFieldErrors({});
 
-                if (!snapshot) return null;
+                void runGuarded(stockAdjustActionKey, async () => {
+                  const snapshot = await toast
+                    .promise(
+                      adjustVariantStockAction(validated),
+                      createAdminToastOptions(
+                        "Se actualizeaza stocul...",
+                        "Stocul a fost actualizat.",
+                        "Nu s-a putut salva ajustarea de stoc.",
+                      ),
+                    )
+                    .catch(() => null);
 
-                setDetalii(snapshot);
-                setStockModalOpen(false);
-                return snapshot;
-              });
+                  if (!snapshot) return null;
+
+                  setDetalii(snapshot);
+                  setStockFieldErrors({});
+                  setStockModalOpen(false);
+                  return snapshot;
+                });
+              } catch (error) {
+                if (error instanceof AdminValidationError) {
+                  setStockFieldErrors(error.result.fieldErrors);
+                  showAdminErrorToast(
+                    error,
+                    "Nu s-a putut salva ajustarea de stoc.",
+                  );
+                }
+              }
             }}
           />
         )}
@@ -942,14 +1017,15 @@ export function VariantDetailsClient({
                               value: payload.value.trim(),
                               slug: (
                                 payload.valueSlug ||
-                                generateSlug(
-                                  `${(payload.valueLabel || "").trim()} ${payload.value.trim()}`,
+                                generateAttributeValueSlug(
+                                  (payload.valueLabel || "").trim(),
+                                  payload.value.trim(),
                                 )
                               ).trim(),
                             }
                           : undefined,
                     }),
-                    toastOptions(
+                    createAdminToastOptions(
                       "Se salveaza atributul...",
                       "Atributul a fost salvat.",
                       "Nu s-a putut salva atributul.",
@@ -971,40 +1047,60 @@ export function VariantDetailsClient({
             mode={imageModal.mode}
             image={imageModal.image}
             suggestedAlt={imageModal.suggestedAlt}
+            fieldErrors={imageFieldErrors}
             isSubmitting={isActionPending(saveImageActionKey)}
             onClose={() => {
               if (!isActionPending(saveImageActionKey)) {
+                setImageFieldErrors({});
                 setImageModal(null);
               }
             }}
             onSubmit={(payload) => {
-              void runGuarded(saveImageActionKey, async () => {
-                const snapshot = await toast
-                  .promise(
-                    saveVariantImageAction({
-                      variantId,
-                      imageId:
-                        imageModal.mode === "edit"
-                          ? imageModal.image?.id
-                          : undefined,
-                      url: payload.url,
-                      alt: payload.alt || imageModal.suggestedAlt,
-                      isPrimary: payload.estePrincipala,
-                    }),
-                    toastOptions(
-                      "Se salveaza imaginea...",
-                      "Imaginea a fost salvata.",
-                      "Nu s-a putut salva imaginea.",
-                    ),
-                  )
-                  .catch(() => null);
+              try {
+                const validated = validateAdminInput(
+                  imageSchema,
+                  {
+                    variantId,
+                    imageId:
+                      imageModal.mode === "edit"
+                        ? imageModal.image?.id
+                        : undefined,
+                    url: payload.url,
+                    alt: payload.alt || imageModal.suggestedAlt,
+                    isPrimary: payload.estePrincipala,
+                  },
+                  {
+                    summary: "Verifica datele imaginii:",
+                    fieldMap: imageFieldLabelMap,
+                  },
+                );
+                setImageFieldErrors({});
 
-                if (!snapshot) return null;
+                void runGuarded(saveImageActionKey, async () => {
+                  const snapshot = await toast
+                    .promise(
+                      saveVariantImageAction(validated),
+                      createAdminToastOptions(
+                        "Se salveaza imaginea...",
+                        "Imaginea a fost salvata.",
+                        "Nu s-a putut salva imaginea.",
+                      ),
+                    )
+                    .catch(() => null);
 
-                setDetalii(snapshot);
-                setImageModal(null);
-                return snapshot;
-              });
+                  if (!snapshot) return null;
+
+                  setDetalii(snapshot);
+                  setImageFieldErrors({});
+                  setImageModal(null);
+                  return snapshot;
+                });
+              } catch (error) {
+                if (error instanceof AdminValidationError) {
+                  setImageFieldErrors(error.result.fieldErrors);
+                  showAdminErrorToast(error, "Nu s-a putut salva imaginea.");
+                }
+              }
             }}
           />
         )}
@@ -1018,39 +1114,62 @@ export function VariantDetailsClient({
               esteNou: detalii.varianta.esteNou ?? false,
               esteTop: detalii.varianta.esteTop ?? false,
             }}
+            fieldErrors={variantFieldErrors}
             isSubmitting={isActionPending(saveVariantActionKey)}
             onClose={() => {
               if (!isActionPending(saveVariantActionKey)) {
+                setVariantFieldErrors({});
                 setVariantModal(false);
               }
             }}
             onSubmit={(payload) => {
-              void runGuarded(saveVariantActionKey, async () => {
-                const snapshot = await toast
-                  .promise(
-                    updateVariantMetaAction({
-                      variantId,
-                      name: payload.nume,
-                      slug: payload.slug,
-                      sku: payload.sku,
-                      isActive: payload.esteActiva,
-                      isNew: payload.esteNou,
-                      isTop: payload.esteTop,
-                    }),
-                    toastOptions(
-                      "Se actualizeaza varianta...",
-                      "Varianta a fost actualizata.",
-                      "Nu s-au putut salva modificarile variantei.",
-                    ),
-                  )
-                  .catch(() => null);
+              try {
+                const validated = validateAdminInput(
+                  variantMetaSchema,
+                  {
+                    variantId,
+                    name: payload.nume,
+                    slug: payload.slug,
+                    sku: payload.sku,
+                    isActive: payload.esteActiva,
+                    isNew: payload.esteNou,
+                    isTop: payload.esteTop,
+                  },
+                  {
+                    summary: "Verifica datele variantei:",
+                    fieldMap: variantMetaFieldLabelMap,
+                  },
+                );
+                setVariantFieldErrors({});
 
-                if (!snapshot) return null;
+                void runGuarded(saveVariantActionKey, async () => {
+                  const snapshot = await toast
+                    .promise(
+                      updateVariantMetaAction(validated),
+                      createAdminToastOptions(
+                        "Se actualizeaza varianta...",
+                        "Varianta a fost actualizata.",
+                        "Nu s-au putut salva modificarile variantei.",
+                      ),
+                    )
+                    .catch(() => null);
 
-                setDetalii(snapshot);
-                setVariantModal(false);
-                return snapshot;
-              });
+                  if (!snapshot) return null;
+
+                  setDetalii(snapshot);
+                  setVariantFieldErrors({});
+                  setVariantModal(false);
+                  return snapshot;
+                });
+              } catch (error) {
+                if (error instanceof AdminValidationError) {
+                  setVariantFieldErrors(error.result.fieldErrors);
+                  showAdminErrorToast(
+                    error,
+                    "Nu s-au putut salva modificarile variantei.",
+                  );
+                }
+              }
             }}
           />
         )}
@@ -1368,12 +1487,14 @@ type PriceFormValues = {
 function PriceModal({
   mode,
   price,
+  fieldErrors = {},
   isSubmitting = false,
   onClose,
   onSubmit,
 }: {
   mode: "create" | "edit";
   price?: Pret;
+  fieldErrors?: FieldErrors;
   isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: PriceFormValues) => void;
@@ -1385,6 +1506,10 @@ function PriceModal({
     validDin: price?.validDin ?? new Date().toISOString().slice(0, 16),
     validPana: price?.validPana ?? "",
   }));
+  const valueError = getAdminFieldError(fieldErrors, "valoare");
+  const currencyError = getAdminFieldError(fieldErrors, "valuta");
+  const validFromError = getAdminFieldError(fieldErrors, "validDin");
+  const validUntilError = getAdminFieldError(fieldErrors, "validPana");
 
   return (
     <Modal
@@ -1423,48 +1548,83 @@ function PriceModal({
           <input
             type="number"
             step="0.01"
-            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+            className={cn(
+              "mt-1 w-full rounded-xl border-2 bg-white px-4 py-3",
+              valueError ? "border-red-300 text-red-700" : "border-cinstit-brown/30",
+            )}
             value={form.valoare}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, valoare: Number(e.target.value) }))
             }
           />
+          {valueError ? (
+            <p className="mt-1 text-xs text-red-600">{valueError}</p>
+          ) : null}
         </label>
 
         <label className="block text-sm font-medium text-cinstit-brown">
           Valuta
           <input
             type="text"
-            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+            className={cn(
+              "mt-1 w-full rounded-xl border-2 bg-white px-4 py-3",
+              currencyError ? "border-red-300 text-red-700" : "border-cinstit-brown/30",
+            )}
             value={form.valuta}
+            maxLength={VARIANT_CURRENCY_MAX_LENGTH}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, valuta: e.target.value }))
             }
           />
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <span className="text-xs text-red-600">{currencyError ?? ""}</span>
+            <span
+              className={cn(
+                "text-[11px]",
+                form.valuta.length > VARIANT_CURRENCY_MAX_LENGTH
+                  ? "text-red-600"
+                  : "text-cinstit-brown/55",
+              )}
+            >
+              {form.valuta.length}/{VARIANT_CURRENCY_MAX_LENGTH}
+            </span>
+          </div>
         </label>
 
         <label className="block text-sm font-medium text-cinstit-brown">
           Valabil din
           <input
             type="datetime-local"
-            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+            className={cn(
+              "mt-1 w-full rounded-xl border-2 bg-white px-4 py-3",
+              validFromError ? "border-red-300 text-red-700" : "border-cinstit-brown/30",
+            )}
             value={form.validDin}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, validDin: e.target.value }))
             }
           />
+          {validFromError ? (
+            <p className="mt-1 text-xs text-red-600">{validFromError}</p>
+          ) : null}
         </label>
 
         <label className="block text-sm font-medium text-cinstit-brown">
           Valabil pana (optional)
           <input
             type="datetime-local"
-            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+            className={cn(
+              "mt-1 w-full rounded-xl border-2 bg-white px-4 py-3",
+              validUntilError ? "border-red-300 text-red-700" : "border-cinstit-brown/30",
+            )}
             value={form.validPana}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, validPana: e.target.value }))
             }
           />
+          {validUntilError ? (
+            <p className="mt-1 text-xs text-red-600">{validUntilError}</p>
+          ) : null}
         </label>
 
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
@@ -1513,11 +1673,13 @@ type VariantFormValues = {
 
 function StockModal({
   currentStock,
+  fieldErrors = {},
   isSubmitting = false,
   onClose,
   onSubmit,
 }: {
   currentStock: number;
+  fieldErrors?: FieldErrors;
   isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: StockFormValues) => void;
@@ -1528,6 +1690,8 @@ function StockModal({
     nota: "",
   });
   const projectedStock = currentStock + form.delta;
+  const deltaError = getAdminFieldError(fieldErrors, "delta");
+  const noteError = getAdminFieldError(fieldErrors, "nota");
 
   return (
     <Modal onClose={onClose} disableClose={isSubmitting} title="Ajustare stoc">
@@ -1544,12 +1708,18 @@ function StockModal({
           Delta stoc
           <input
             type="number"
-            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+            className={cn(
+              "mt-1 w-full rounded-xl border-2 bg-white px-4 py-3",
+              deltaError ? "border-red-300 text-red-700" : "border-cinstit-brown/30",
+            )}
             value={form.delta}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, delta: Number(e.target.value) }))
             }
           />
+          {deltaError ? (
+            <p className="mt-1 text-xs text-red-600">{deltaError}</p>
+          ) : null}
         </label>
 
         <div className="grid gap-2 text-sm text-cinstit-brown/70 bg-cinstit-secondary/60 rounded-2xl p-3">
@@ -1586,13 +1756,30 @@ function StockModal({
         <label className="block text-sm font-medium text-cinstit-brown">
           Nota (optional)
           <textarea
-            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+            className={cn(
+              "mt-1 w-full rounded-xl border-2 bg-white px-4 py-3",
+              noteError ? "border-red-300 text-red-700" : "border-cinstit-brown/30",
+            )}
             rows={3}
             value={form.nota}
+            maxLength={VARIANT_STOCK_NOTE_MAX_LENGTH}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, nota: e.target.value }))
             }
           />
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <span className="text-xs text-red-600">{noteError ?? ""}</span>
+            <span
+              className={cn(
+                "text-[11px]",
+                form.nota.length > VARIANT_STOCK_NOTE_MAX_LENGTH
+                  ? "text-red-600"
+                  : "text-cinstit-brown/55",
+              )}
+            >
+              {form.nota.length}/{VARIANT_STOCK_NOTE_MAX_LENGTH}
+            </span>
+          </div>
         </label>
 
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
@@ -1621,6 +1808,7 @@ function ImageModal({
   mode,
   image,
   suggestedAlt,
+  fieldErrors = {},
   isSubmitting = false,
   onClose,
   onSubmit,
@@ -1628,6 +1816,7 @@ function ImageModal({
   mode: "create" | "edit";
   image?: ImagineProdus;
   suggestedAlt: string;
+  fieldErrors?: FieldErrors;
   isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: ImageFormValues) => void;
@@ -1643,6 +1832,8 @@ function ImageModal({
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setUploading] = useState(false);
   const isBusy = isUploading || isSubmitting;
+  const urlError = getAdminFieldError(fieldErrors, "url");
+  const altError = getAdminFieldError(fieldErrors, "alt");
 
   useEffect(() => {
     return () => {
@@ -1741,12 +1932,20 @@ function ImageModal({
           <label className="block text-sm font-medium text-cinstit-brown">
             URL imagine
             <input
-              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+              className={cn(
+                "mt-1 w-full rounded-xl border-2 bg-white px-4 py-3",
+                urlError || (error && form.source === "url")
+                  ? "border-red-300 text-red-700"
+                  : "border-cinstit-brown/30",
+              )}
               value={form.url}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, url: e.target.value }))
               }
             />
+            {urlError ? (
+              <p className="mt-1 text-xs text-red-600">{urlError}</p>
+            ) : null}
           </label>
         ) : (
           <div className="space-y-2">
@@ -1783,12 +1982,29 @@ function ImageModal({
         <label className="block text-sm font-medium text-cinstit-brown">
           Text alternativ
           <input
-            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+            className={cn(
+              "mt-1 w-full rounded-xl border-2 bg-white px-4 py-3",
+              altError ? "border-red-300 text-red-700" : "border-cinstit-brown/30",
+            )}
             value={form.alt}
+            maxLength={IMAGE_ALT_MAX_LENGTH}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, alt: e.target.value }))
             }
           />
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <span className="text-xs text-red-600">{altError ?? ""}</span>
+            <span
+              className={cn(
+                "text-[11px]",
+                form.alt.length > IMAGE_ALT_MAX_LENGTH
+                  ? "text-red-600"
+                  : "text-cinstit-brown/55",
+              )}
+            >
+              {form.alt.length}/{IMAGE_ALT_MAX_LENGTH}
+            </span>
+          </div>
         </label>
         <label className="flex items-center gap-2 text-sm font-medium text-cinstit-brown">
           <input
@@ -1854,16 +2070,21 @@ function ImageModal({
 
 function VariantModal({
   initial,
+  fieldErrors = {},
   isSubmitting = false,
   onClose,
   onSubmit,
 }: {
   initial: VariantFormValues;
+  fieldErrors?: FieldErrors;
   isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: VariantFormValues) => void;
 }) {
   const [form, setForm] = useState<VariantFormValues>(initial);
+  const nameError = getAdminFieldError(fieldErrors, "name");
+  const slugError = getAdminFieldError(fieldErrors, "slug");
+  const skuError = getAdminFieldError(fieldErrors, "sku");
 
   return (
     <Modal onClose={onClose} disableClose={isSubmitting} title="Editeaza varianta">
@@ -1879,19 +2100,33 @@ function VariantModal({
         <label className="block text-sm font-medium text-cinstit-brown">
           Nume varianta
           <input
-            className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+            className={cn(
+              "mt-1 w-full rounded-xl border-2 bg-white px-4 py-3",
+              nameError ? "border-red-300 text-red-700" : "border-cinstit-brown/30",
+            )}
             value={form.nume}
+            maxLength={VARIANT_NAME_MAX_LENGTH}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, nume: e.target.value }))
             }
           />
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <span className="text-xs text-red-600">{nameError ?? ""}</span>
+            <span className="text-[11px] text-cinstit-brown/55">
+              {form.nume.length}/{VARIANT_NAME_MAX_LENGTH}
+            </span>
+          </div>
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium text-cinstit-brown">
             Slug varianta
             <input
-              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+              className={cn(
+                "mt-1 w-full rounded-xl border-2 bg-white px-4 py-3",
+                slugError ? "border-red-300 text-red-700" : "border-cinstit-brown/30",
+              )}
               value={form.slug}
+              maxLength={VARIANT_SLUG_MAX_LENGTH}
               onChange={(e) =>
                 setForm((prev) => ({
                   ...prev,
@@ -1899,16 +2134,32 @@ function VariantModal({
                 }))
               }
             />
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <span className="text-xs text-red-600">{slugError ?? ""}</span>
+              <span className="text-[11px] text-cinstit-brown/55">
+                {form.slug.length}/{VARIANT_SLUG_MAX_LENGTH}
+              </span>
+            </div>
           </label>
           <label className="block text-sm font-medium text-cinstit-brown">
             SKU
             <input
-              className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
+              className={cn(
+                "mt-1 w-full rounded-xl border-2 bg-white px-4 py-3",
+                skuError ? "border-red-300 text-red-700" : "border-cinstit-brown/30",
+              )}
               value={form.sku}
+              maxLength={VARIANT_SKU_MAX_LENGTH}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, sku: e.target.value }))
               }
             />
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <span className="text-xs text-red-600">{skuError ?? ""}</span>
+              <span className="text-[11px] text-cinstit-brown/55">
+                {form.sku.length}/{VARIANT_SKU_MAX_LENGTH}
+              </span>
+            </div>
           </label>
         </div>
         <div>

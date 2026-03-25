@@ -10,11 +10,21 @@ import {
   adminSecondaryButtonClass,
 } from "@/components/admin/admin-ui";
 import { useAttributeOptionState } from "@/lib/hooks/useAttributeOptionState";
-import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
+import { normalizeSlugInput } from "@/lib/utils/slug";
+import {
+  generateAttributeSlug,
+  generateAttributeValueSlug,
+} from "@/features/admin-products/utils";
 import type {
   VariantAttribute,
   VariantAttributeOption,
 } from "@/features/admin-products/types";
+import {
+  ATTRIBUTE_NAME_MAX_LENGTH,
+  ATTRIBUTE_SLUG_MAX_LENGTH,
+  ATTRIBUTE_VALUE_LABEL_MAX_LENGTH,
+  ATTRIBUTE_VALUE_MAX_LENGTH,
+} from "@/lib/constants/catalog-field-limits";
 
 type VariantAttributeDialogProps = {
   attributeOptions: VariantAttributeOption[];
@@ -176,10 +186,12 @@ export function VariantAttributeDialog({
       : (currentAttributeOption?.valueType ?? "text");
   const placeholderMeta = valueTypeMeta[effectiveValueType];
   const attributeSlugPlaceholder =
-    generateSlug(attributeName.trim()) || placeholderMeta.attributeSlugPlaceholder;
+    generateAttributeSlug(attributeName.trim()) ||
+    placeholderMeta.attributeSlugPlaceholder;
   const valueSlugPlaceholder =
-    generateSlug(
-      `${valueLabel.trim()} ${normalizeConcreteValue(value, effectiveValueType)}`,
+    generateAttributeValueSlug(
+      valueLabel.trim(),
+      normalizeConcreteValue(value, effectiveValueType),
     ) || placeholderMeta.valueSlugPlaceholder;
 
   const dialogTitle = isEditing ? "Editeaza atribut" : "Adauga atribut";
@@ -472,11 +484,12 @@ export function VariantAttributeDialog({
                   <input
                     className={adminInputClass}
                     value={attributeName}
+                    maxLength={ATTRIBUTE_NAME_MAX_LENGTH}
                     onChange={(event) => {
                       const nextName = event.target.value;
                       setAttributeName(nextName);
                       if (!attributeSlugEdited) {
-                        setAttributeSlug(generateSlug(nextName));
+                        setAttributeSlug(generateAttributeSlug(nextName));
                       }
                     }}
                     placeholder="ex: Culoare"
@@ -488,8 +501,11 @@ export function VariantAttributeDialog({
                   <input
                     className={cn(adminInputClass, "font-mono")}
                     value={attributeSlug}
+                    maxLength={ATTRIBUTE_SLUG_MAX_LENGTH}
                     onChange={(event) => {
-                      const nextSlug = normalizeSlugInput(event.target.value);
+                      const nextSlug = generateAttributeSlug(
+                        normalizeSlugInput(event.target.value),
+                      );
                       setAttributeSlug(nextSlug);
                       setAttributeSlugEdited(nextSlug.trim() !== "");
                     }}
@@ -608,16 +624,15 @@ export function VariantAttributeDialog({
                   <input
                     className={adminInputClass}
                     value={valueLabel}
+                    maxLength={ATTRIBUTE_VALUE_LABEL_MAX_LENGTH}
                     onChange={(event) => {
                       const nextLabel = event.target.value;
                       setValueLabel(nextLabel);
                       if (!valueSlugEdited) {
                         setValueSlug(
-                          generateSlug(
-                            `${nextLabel.trim()} ${normalizeConcreteValue(
-                              value,
-                              effectiveValueType,
-                            )}`,
+                          generateAttributeValueSlug(
+                            nextLabel.trim(),
+                            normalizeConcreteValue(value, effectiveValueType),
                           ),
                         );
                       }
@@ -631,16 +646,18 @@ export function VariantAttributeDialog({
                   <input
                     className={adminInputClass}
                     value={value}
+                    maxLength={ATTRIBUTE_VALUE_MAX_LENGTH}
                     onChange={(event) => {
                       const nextValue = event.target.value;
                       setValue(nextValue);
                       if (!valueSlugEdited) {
                         setValueSlug(
-                          generateSlug(
-                            `${valueLabel.trim()} ${normalizeConcreteValue(
+                          generateAttributeValueSlug(
+                            valueLabel.trim(),
+                            normalizeConcreteValue(
                               nextValue,
                               effectiveValueType,
-                            )}`,
+                            ),
                           ),
                         );
                       }
@@ -654,8 +671,11 @@ export function VariantAttributeDialog({
                   <input
                     className={cn(adminInputClass, "font-mono")}
                     value={valueSlug}
+                    maxLength={ATTRIBUTE_SLUG_MAX_LENGTH}
                     onChange={(event) => {
-                      const nextSlug = normalizeSlugInput(event.target.value);
+                      const nextSlug = generateAttributeSlug(
+                        normalizeSlugInput(event.target.value),
+                      );
                       setValueSlug(nextSlug);
                       setValueSlugEdited(nextSlug.trim() !== "");
                     }}

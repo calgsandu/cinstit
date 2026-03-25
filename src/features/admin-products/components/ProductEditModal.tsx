@@ -11,6 +11,21 @@ import {
 } from "@/components/admin/admin-ui";
 import { cn } from "@/lib/utils";
 import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
+import {
+  AdminValidationError,
+  getAdminFieldError,
+  validateAdminInput,
+} from "@/lib/admin/validation";
+import { showAdminErrorToast } from "@/lib/admin/toast";
+import {
+  PRODUCT_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_META_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_META_TITLE_MAX_LENGTH,
+  PRODUCT_NAME_MAX_LENGTH,
+  PRODUCT_SLUG_MAX_LENGTH,
+  productFieldLabelMap,
+  updateProductSchema,
+} from "@/features/admin-products/validation";
 
 type ProductEditModalProps = {
   product: Product;
@@ -38,6 +53,12 @@ export function ProductEditModal({
     metaDescription: product.metaDescription ?? "",
   }));
   const [isSaving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const nameError = getAdminFieldError(fieldErrors, "name");
+  const slugError = getAdminFieldError(fieldErrors, "slug");
+  const descriptionError = getAdminFieldError(fieldErrors, "description");
+  const metaTitleError = getAdminFieldError(fieldErrors, "metaTitle");
+  const metaDescriptionError = getAdminFieldError(fieldErrors, "metaDescription");
 
   return (
     <AccessibleDialog
@@ -51,89 +72,154 @@ export function ProductEditModal({
           onSubmit={(e) => {
             e.preventDefault();
             void (async () => {
-              setSaving(true);
               try {
-                await onSubmit({
-                  productId: product.dbId,
-                  name: form.name.trim(),
-                  slug: form.slug.trim(),
-                  description: form.description.trim() || undefined,
-                  metaTitle: form.metaTitle.trim() || undefined,
-                  metaDescription: form.metaDescription.trim() || undefined,
-                });
+                const validated = validateAdminInput(
+                  updateProductSchema,
+                  {
+                    productId: product.dbId,
+                    name: form.name.trim(),
+                    slug: form.slug.trim(),
+                    description: form.description.trim() || undefined,
+                    metaTitle: form.metaTitle.trim() || undefined,
+                    metaDescription: form.metaDescription.trim() || undefined,
+                  },
+                  {
+                    summary: "Verifica datele produsului:",
+                    fieldMap: productFieldLabelMap,
+                  },
+                );
+                setFieldErrors({});
+                setSaving(true);
+                await onSubmit(validated);
+              } catch (error) {
+                if (error instanceof AdminValidationError) {
+                  setFieldErrors(error.result.fieldErrors);
+                  showAdminErrorToast(error, "Nu s-a putut actualiza produsul.");
+                }
               } finally {
                 setSaving(false);
               }
-            })();
+            })().catch(() => null);
           }}
         >
-          <AdminFormField label="Nume produs" htmlFor="product-edit-name" required>
+          <AdminFormField
+            label="Nume produs"
+            htmlFor="product-edit-name"
+            required
+            error={nameError}
+            counter={`${form.name.length}/${PRODUCT_NAME_MAX_LENGTH}`}
+          >
             <input
               id="product-edit-name"
-              className={adminInputClass}
+              className={cn(
+                adminInputClass,
+                nameError && "border-red-400 focus:border-red-500 focus:ring-red-100",
+              )}
               value={form.name}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, name: e.target.value }))
-              }
+              onChange={(e) => {
+                setFieldErrors((prev) => ({ ...prev, name: [] }));
+                setForm((prev) => ({ ...prev, name: e.target.value }));
+              }}
               required
-              maxLength={255}
+              maxLength={PRODUCT_NAME_MAX_LENGTH}
             />
           </AdminFormField>
 
-          <AdminFormField label="Slug" htmlFor="product-edit-slug" required>
+          <AdminFormField
+            label="Slug"
+            htmlFor="product-edit-slug"
+            required
+            error={slugError}
+            hint="Slug-ul este normalizat automat."
+            counter={`${form.slug.length}/${PRODUCT_SLUG_MAX_LENGTH}`}
+          >
             <input
               id="product-edit-slug"
-              className={cn(adminInputClass, "font-mono")}
+              className={cn(
+                adminInputClass,
+                "font-mono",
+                slugError && "border-red-400 focus:border-red-500 focus:ring-red-100",
+              )}
               value={form.slug}
-              onChange={(e) =>
+              onChange={(e) => {
+                setFieldErrors((prev) => ({ ...prev, slug: [] }));
                 setForm((prev) => ({
                   ...prev,
                   slug: normalizeSlugInput(e.target.value),
-                }))
-              }
+                }));
+              }}
               required
-              maxLength={255}
+              maxLength={PRODUCT_SLUG_MAX_LENGTH}
             />
           </AdminFormField>
 
-          <AdminFormField label="Descriere" htmlFor="product-edit-description">
+          <AdminFormField
+            label="Descriere"
+            htmlFor="product-edit-description"
+            error={descriptionError}
+            counter={`${form.description.length}/${PRODUCT_DESCRIPTION_MAX_LENGTH}`}
+          >
             <textarea
               id="product-edit-description"
-              className={cn(adminInputClass, "resize-none")}
+              className={cn(
+                adminInputClass,
+                "resize-none",
+                descriptionError &&
+                  "border-red-400 focus:border-red-500 focus:ring-red-100",
+              )}
               value={form.description}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, description: e.target.value }))
-              }
+              onChange={(e) => {
+                setFieldErrors((prev) => ({ ...prev, description: [] }));
+                setForm((prev) => ({ ...prev, description: e.target.value }));
+              }}
               rows={4}
-              maxLength={5000}
+              maxLength={PRODUCT_DESCRIPTION_MAX_LENGTH}
             />
           </AdminFormField>
 
-          <AdminFormField label="Meta Title (SEO)" htmlFor="product-edit-meta-title">
+          <AdminFormField
+            label="Meta Title (SEO)"
+            htmlFor="product-edit-meta-title"
+            error={metaTitleError}
+            counter={`${form.metaTitle.length}/${PRODUCT_META_TITLE_MAX_LENGTH}`}
+          >
             <input
               id="product-edit-meta-title"
-              className={adminInputClass}
+              className={cn(
+                adminInputClass,
+                metaTitleError &&
+                  "border-red-400 focus:border-red-500 focus:ring-red-100",
+              )}
               value={form.metaTitle}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, metaTitle: e.target.value }))
-              }
-              maxLength={255}
+              onChange={(e) => {
+                setFieldErrors((prev) => ({ ...prev, metaTitle: [] }));
+                setForm((prev) => ({ ...prev, metaTitle: e.target.value }));
+              }}
+              maxLength={PRODUCT_META_TITLE_MAX_LENGTH}
             />
           </AdminFormField>
 
           <AdminFormField
             label="Meta Description (SEO)"
             htmlFor="product-edit-meta-description"
+            error={metaDescriptionError}
+            counter={`${form.metaDescription.length}/${PRODUCT_META_DESCRIPTION_MAX_LENGTH}`}
           >
             <textarea
               id="product-edit-meta-description"
-              className={cn(adminInputClass, "resize-none")}
+              className={cn(
+                adminInputClass,
+                "resize-none",
+                metaDescriptionError &&
+                  "border-red-400 focus:border-red-500 focus:ring-red-100",
+              )}
               value={form.metaDescription}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, metaDescription: e.target.value }))
-              }
+              onChange={(e) => {
+                setFieldErrors((prev) => ({ ...prev, metaDescription: [] }));
+                setForm((prev) => ({ ...prev, metaDescription: e.target.value }));
+              }}
               rows={3}
-              maxLength={500}
+              maxLength={PRODUCT_META_DESCRIPTION_MAX_LENGTH}
             />
           </AdminFormField>
 

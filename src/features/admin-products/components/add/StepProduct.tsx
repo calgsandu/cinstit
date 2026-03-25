@@ -8,10 +8,14 @@ import { useAddProductWizard } from "@/features/admin-products/components/add/Ad
 import { generateSlug } from "@/features/admin-products/utils";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { normalizeSlugInput } from "@/lib/utils/slug";
-
-const PRODUCT_DESCRIPTION_MAX_LENGTH = 5000;
-const PRODUCT_META_TITLE_MAX_LENGTH = 255;
-const PRODUCT_META_DESCRIPTION_MAX_LENGTH = 500;
+import {
+  BRAND_NAME_MAX_LENGTH,
+  PRODUCT_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_META_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_META_TITLE_MAX_LENGTH,
+  PRODUCT_NAME_MAX_LENGTH,
+  PRODUCT_SLUG_MAX_LENGTH,
+} from "@/lib/constants/catalog-field-limits";
 
 type BrandSelectWithCreateProps = {
   value: string;
@@ -89,6 +93,7 @@ function BrandSelectWithCreate({
                 value={newBrandName}
                 onChange={(e) => onNewBrandNameChange(e.target.value)}
                 placeholder="ex: JBL"
+                maxLength={BRAND_NAME_MAX_LENGTH}
                 className="w-full px-3 py-2 rounded-xl border-2 border-cinstit-brown/20 focus:outline-none focus:border-cinstit-brown text-cinstit-brown"
               />
               <input
@@ -542,6 +547,7 @@ export function StepProduct() {
             <input
               type="text"
               value={state.productName}
+              maxLength={PRODUCT_NAME_MAX_LENGTH}
               onChange={(e) => handleProductNameChange(e.target.value)}
               placeholder="ex: iPhone 17 Pro Max"
               aria-invalid={nameInvalid}
@@ -571,6 +577,7 @@ export function StepProduct() {
             <input
               type="text"
               value={state.productSlug}
+              maxLength={PRODUCT_SLUG_MAX_LENGTH}
               onChange={(e) => handleProductSlugChange(e.target.value)}
               placeholder="generat automat din nume"
               className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
@@ -593,6 +600,7 @@ export function StepProduct() {
             </label>
             <textarea
               value={state.productDescription}
+              maxLength={PRODUCT_DESCRIPTION_MAX_LENGTH}
               onChange={(e) => handleProductDescriptionChange(e.target.value)}
               placeholder="Descrierea produsului"
               rows={4}
@@ -644,6 +652,7 @@ export function StepProduct() {
             <input
               type="text"
               value={state.productMetaTitle}
+              maxLength={PRODUCT_META_TITLE_MAX_LENGTH}
               onChange={(e) => handleMetaTitleChange(e.target.value)}
               placeholder="Titlu SEO pentru pagina produsului"
               aria-invalid={productMetaTitleTooLong}
@@ -695,6 +704,7 @@ export function StepProduct() {
             </label>
             <textarea
               value={state.productMetaDescription}
+              maxLength={PRODUCT_META_DESCRIPTION_MAX_LENGTH}
               onChange={(e) => handleMetaDescriptionChange(e.target.value)}
               placeholder="Descriere SEO pentru pagina produsului"
               rows={3}

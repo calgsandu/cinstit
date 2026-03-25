@@ -28,6 +28,12 @@ import {
   isHexColorValue,
 } from "@/features/admin-products/utils";
 import type { VariantAttribute } from "@/features/admin-products/types";
+import {
+  IMAGE_ALT_MAX_LENGTH,
+  VARIANT_NAME_MAX_LENGTH,
+  VARIANT_SKU_MAX_LENGTH,
+  VARIANT_SLUG_MAX_LENGTH,
+} from "@/lib/constants/catalog-field-limits";
 
 type AttributeModalTarget =
   | { scope: "common"; attribute?: VariantAttribute }
@@ -273,6 +279,7 @@ export function StepVariants() {
                   <input
                     type="text"
                     value={variant.name}
+                    maxLength={VARIANT_NAME_MAX_LENGTH}
                     onChange={(e) =>
                       actions.updateVariantName(variant.id, e.target.value)
                     }
@@ -306,6 +313,7 @@ export function StepVariants() {
                   <input
                     type="text"
                     value={variant.slug}
+                    maxLength={VARIANT_SLUG_MAX_LENGTH}
                     onChange={(e) =>
                       actions.updateVariantSlug(variant.id, e.target.value)
                     }
@@ -341,6 +349,7 @@ export function StepVariants() {
                   <input
                     type="text"
                     value={variant.sku}
+                    maxLength={VARIANT_SKU_MAX_LENGTH}
                     onChange={(e) =>
                       actions.updateVariantSku(variant.id, e.target.value)
                     }
@@ -670,6 +679,7 @@ export function StepVariants() {
                         <input
                           type="text"
                           value={image.alt}
+                          maxLength={IMAGE_ALT_MAX_LENGTH}
                           onChange={(e) =>
                             actions.updateImage(variant.id, image.id, {
                               alt: e.target.value,

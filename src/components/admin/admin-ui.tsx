@@ -69,6 +69,9 @@ type AdminFormFieldProps = {
   required?: boolean;
   children: ReactNode;
   className?: string;
+  error?: string | null;
+  hint?: ReactNode;
+  counter?: ReactNode;
 };
 
 export function AdminFormField({
@@ -77,6 +80,9 @@ export function AdminFormField({
   required = false,
   children,
   className,
+  error,
+  hint,
+  counter,
 }: AdminFormFieldProps) {
   return (
     <div className={cn("block", className)}>
@@ -85,6 +91,17 @@ export function AdminFormField({
         {required ? " *" : ""}
       </label>
       {children}
+      {(hint || counter) && (
+        <div className="mt-2 flex items-center justify-between gap-3 text-xs">
+          <div className="min-w-0 text-cinstit-browndeschis/68">{hint}</div>
+          {counter ? (
+            <div className="shrink-0 font-medium text-cinstit-browndeschis/68">
+              {counter}
+            </div>
+          ) : null}
+        </div>
+      )}
+      {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
     </div>
   );
 }

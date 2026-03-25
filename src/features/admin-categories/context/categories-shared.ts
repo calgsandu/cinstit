@@ -30,6 +30,8 @@ export type NewAttributeFormState = {
   valueInput: string;
 };
 
+export type CategoryFieldErrors = Record<string, string[]>;
+
 export type CategoriesPendingAction =
   | "createAttribute"
   | "removeCustomAttribute"

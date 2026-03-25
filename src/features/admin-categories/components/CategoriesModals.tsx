@@ -22,6 +22,23 @@ import {
   extractLucideIconKeyFromDataUrl,
   getCategoryIconLabel,
 } from "@/lib/icons/category-icons";
+import { getAdminFieldError } from "@/lib/admin/validation";
+
+const CATEGORY_NAME_MAX_LENGTH = 255;
+const CATEGORY_SLUG_MAX_LENGTH = 255;
+const CATEGORY_META_TITLE_MAX_LENGTH = 255;
+const CATEGORY_META_DESCRIPTION_MAX_LENGTH = 500;
+const CATEGORY_ATTRIBUTE_NAME_MAX_LENGTH = 100;
+const CATEGORY_ATTRIBUTE_VALUE_LABEL_MAX_LENGTH = 120;
+const CATEGORY_ATTRIBUTE_VALUE_MAX_LENGTH = 100;
+
+const getFieldClassName = (error?: string | null) =>
+  cn(
+    "w-full px-4 py-3 border-2 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none transition-colors",
+    error
+      ? "border-red-400 focus:border-red-500"
+      : "border-cinstit-brown/30 focus:border-cinstit-brown",
+  );
 
 type CategoriesModalsProps = {
   titleClassName: string;
@@ -39,6 +56,9 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
     setCategoryForm,
     subcategoryForm,
     setSubcategoryForm,
+    categoryFieldErrors,
+    subcategoryFieldErrors,
+    newAttributeFieldErrors,
     attributeSearch,
     setAttributeSearch,
     selectedAttributes,
@@ -89,6 +109,41 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
           : "Adauga Subcategorie"
         : "Gestioneaza Atribute";
 
+  const categoryNameError = getAdminFieldError(categoryFieldErrors, "name");
+  const categorySlugError = getAdminFieldError(categoryFieldErrors, "slug");
+  const categoryMetaTitleError = getAdminFieldError(
+    categoryFieldErrors,
+    "metaTitle",
+  );
+  const categoryMetaDescriptionError = getAdminFieldError(
+    categoryFieldErrors,
+    "metaDescription",
+  );
+  const subcategoryNameError = getAdminFieldError(
+    subcategoryFieldErrors,
+    "name",
+  );
+  const subcategorySlugError = getAdminFieldError(
+    subcategoryFieldErrors,
+    "slug",
+  );
+  const subcategoryMetaTitleError = getAdminFieldError(
+    subcategoryFieldErrors,
+    "metaTitle",
+  );
+  const subcategoryMetaDescriptionError = getAdminFieldError(
+    subcategoryFieldErrors,
+    "metaDescription",
+  );
+  const newAttributeNameError = getAdminFieldError(
+    newAttributeFieldErrors,
+    "name",
+  );
+  const newAttributeSlugError = getAdminFieldError(
+    newAttributeFieldErrors,
+    "slug",
+  );
+
   return (
     <AccessibleDialog
       title={modalTitle}
@@ -114,8 +169,15 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                     handleCategoryNameChange(event.target.value)
                   }
                   placeholder="ex: Electronice"
-                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                  className={getFieldClassName(categoryNameError)}
                 />
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cinstit-browndeschis/68">
+                  <span>Numele categoriei este obligatoriu.</span>
+                  <span>{categoryForm.name.length}/{CATEGORY_NAME_MAX_LENGTH}</span>
+                </div>
+                {categoryNameError ? (
+                  <p className="mt-2 text-sm text-red-600">{categoryNameError}</p>
+                ) : null}
               </div>
 
               <div className="space-y-3 rounded-xl border border-cinstit-brown/20 p-3 bg-cinstit-highlight/30">
@@ -194,8 +256,15 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                     handleCategorySlugChange(event.target.value)
                   }
                   placeholder="generat automat din nume"
-                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors font-mono"
+                  className={cn(getFieldClassName(categorySlugError), "font-mono")}
                 />
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cinstit-browndeschis/68">
+                  <span>Slug-ul este normalizat automat.</span>
+                  <span>{categoryForm.slug.length}/{CATEGORY_SLUG_MAX_LENGTH}</span>
+                </div>
+                {categorySlugError ? (
+                  <p className="mt-2 text-sm text-red-600">{categorySlugError}</p>
+                ) : null}
               </div>
 
               <div>
@@ -289,8 +358,15 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                     }))
                   }
                   placeholder="Titlu pentru motoare de cautare"
-                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                  className={getFieldClassName(categoryMetaTitleError)}
                 />
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cinstit-browndeschis/68">
+                  <span>Optional.</span>
+                  <span>{categoryForm.metaTitle.length}/{CATEGORY_META_TITLE_MAX_LENGTH}</span>
+                </div>
+                {categoryMetaTitleError ? (
+                  <p className="mt-2 text-sm text-red-600">{categoryMetaTitleError}</p>
+                ) : null}
               </div>
 
               <div>
@@ -312,8 +388,22 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                   }
                   placeholder="Descriere pentru motoare de cautare"
                   rows={3}
-                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors resize-none"
+                  className={cn(
+                    getFieldClassName(categoryMetaDescriptionError),
+                    "resize-none",
+                  )}
                 />
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cinstit-browndeschis/68">
+                  <span>Optional.</span>
+                  <span>
+                    {categoryForm.metaDescription.length}/{CATEGORY_META_DESCRIPTION_MAX_LENGTH}
+                  </span>
+                </div>
+                {categoryMetaDescriptionError ? (
+                  <p className="mt-2 text-sm text-red-600">
+                    {categoryMetaDescriptionError}
+                  </p>
+                ) : null}
               </div>
             </>
           )}
@@ -343,8 +433,15 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                     handleSubcategoryNameChange(event.target.value)
                   }
                   placeholder="ex: Telefoane"
-                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                  className={getFieldClassName(subcategoryNameError)}
                 />
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cinstit-browndeschis/68">
+                  <span>Numele subcategoriei este obligatoriu.</span>
+                  <span>{subcategoryForm.name.length}/{CATEGORY_NAME_MAX_LENGTH}</span>
+                </div>
+                {subcategoryNameError ? (
+                  <p className="mt-2 text-sm text-red-600">{subcategoryNameError}</p>
+                ) : null}
               </div>
 
               <div>
@@ -363,8 +460,18 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                     handleSubcategorySlugChange(event.target.value)
                   }
                   placeholder="generat automat din nume"
-                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors font-mono"
+                  className={cn(
+                    getFieldClassName(subcategorySlugError),
+                    "font-mono",
+                  )}
                 />
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cinstit-browndeschis/68">
+                  <span>Slug-ul este normalizat automat.</span>
+                  <span>{subcategoryForm.slug.length}/{CATEGORY_SLUG_MAX_LENGTH}</span>
+                </div>
+                {subcategorySlugError ? (
+                  <p className="mt-2 text-sm text-red-600">{subcategorySlugError}</p>
+                ) : null}
               </div>
 
               <div>
@@ -386,8 +493,17 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                     }))
                   }
                   placeholder="Titlu pentru motoare de cautare"
-                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+                  className={getFieldClassName(subcategoryMetaTitleError)}
                 />
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cinstit-browndeschis/68">
+                  <span>Optional.</span>
+                  <span>{subcategoryForm.metaTitle.length}/{CATEGORY_META_TITLE_MAX_LENGTH}</span>
+                </div>
+                {subcategoryMetaTitleError ? (
+                  <p className="mt-2 text-sm text-red-600">
+                    {subcategoryMetaTitleError}
+                  </p>
+                ) : null}
               </div>
 
               <div>
@@ -409,8 +525,22 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                   }
                   placeholder="Descriere pentru motoare de cautare"
                   rows={3}
-                  className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors resize-none"
+                  className={cn(
+                    getFieldClassName(subcategoryMetaDescriptionError),
+                    "resize-none",
+                  )}
                 />
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cinstit-browndeschis/68">
+                  <span>Optional.</span>
+                  <span>
+                    {subcategoryForm.metaDescription.length}/{CATEGORY_META_DESCRIPTION_MAX_LENGTH}
+                  </span>
+                </div>
+                {subcategoryMetaDescriptionError ? (
+                  <p className="mt-2 text-sm text-red-600">
+                    {subcategoryMetaDescriptionError}
+                  </p>
+                ) : null}
               </div>
             </>
           )}
@@ -551,8 +681,24 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                         handleAttributeNameChange(event.target.value)
                       }
                       placeholder="ex: Lungime"
-                      className="w-full px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown"
+                      className={cn(
+                        "w-full px-3 py-2 rounded-lg border bg-white text-sm text-cinstit-brown focus:outline-none",
+                        newAttributeNameError
+                          ? "border-red-400 focus:border-red-500"
+                          : "border-cinstit-brown/30 focus:border-cinstit-brown",
+                      )}
                     />
+                    <div className="mt-1 flex items-center justify-between gap-3 text-[11px] text-cinstit-browndeschis/68">
+                      <span>Obligatoriu.</span>
+                      <span>
+                        {newAttributeForm.name.length}/{CATEGORY_ATTRIBUTE_NAME_MAX_LENGTH}
+                      </span>
+                    </div>
+                    {newAttributeNameError ? (
+                      <p className="mt-1 text-xs text-red-600">
+                        {newAttributeNameError}
+                      </p>
+                    ) : null}
                   </div>
 
                   <div>
@@ -570,8 +716,24 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                       onChange={(event) =>
                         handleNewAttributeSlugChange(event.target.value)
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown font-mono"
+                      className={cn(
+                        "w-full px-3 py-2 rounded-lg border bg-white text-sm text-cinstit-brown focus:outline-none font-mono",
+                        newAttributeSlugError
+                          ? "border-red-400 focus:border-red-500"
+                          : "border-cinstit-brown/30 focus:border-cinstit-brown",
+                      )}
                     />
+                    <div className="mt-1 flex items-center justify-between gap-3 text-[11px] text-cinstit-browndeschis/68">
+                      <span>Generat automat, dar poate fi editat.</span>
+                      <span>
+                        {newAttributeForm.slug.length}/{CATEGORY_ATTRIBUTE_NAME_MAX_LENGTH}
+                      </span>
+                    </div>
+                    {newAttributeSlugError ? (
+                      <p className="mt-1 text-xs text-red-600">
+                        {newAttributeSlugError}
+                      </p>
+                    ) : null}
                   </div>
 
                   <div>
@@ -650,6 +812,7 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                         }
                         placeholder="Nume valoare (ex: Mediu)"
                         className="px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown"
+                        maxLength={CATEGORY_ATTRIBUTE_VALUE_LABEL_MAX_LENGTH}
                       />
                       <input
                         type="text"
@@ -667,6 +830,7 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                                 : "Valoare (ex: 50 cm)"
                         }
                         className="px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown"
+                        maxLength={CATEGORY_ATTRIBUTE_VALUE_MAX_LENGTH}
                       />
                       <button
                         type="button"
@@ -688,6 +852,14 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                           "—"}
                       </span>
                     </p>
+                    <div className="mt-1 flex items-center justify-between gap-3 text-[11px] text-cinstit-browndeschis/68">
+                      <span>Eticheta si valoarea concreta se salveaza separat.</span>
+                      <span>
+                        {newAttributeForm.valueLabelInput.length}/{CATEGORY_ATTRIBUTE_VALUE_LABEL_MAX_LENGTH}
+                        {" • "}
+                        {newAttributeForm.valueInput.length}/{CATEGORY_ATTRIBUTE_VALUE_MAX_LENGTH}
+                      </span>
+                    </div>
                     {newAttributeForm.values.length > 0 && (
                       <div className="flex flex-wrap gap-2 mt-2">
                         {newAttributeForm.values.map((val) => (

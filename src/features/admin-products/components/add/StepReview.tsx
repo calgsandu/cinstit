@@ -8,10 +8,11 @@ import { saveWizardProductAction } from "@/features/admin-products/actions";
 import { useRouter } from "next/navigation";
 import {
   formatVariantAttributeValueDisplay,
-  generateSlug,
+  generateAttributeValueSlug,
   isHexColorValue,
 } from "@/features/admin-products/utils";
 import { toast } from "react-toastify";
+import { renderAdminToastError } from "@/lib/admin/toast";
 
 export function StepReview() {
   const { state, actions } = useAddProductWizard();
@@ -19,27 +20,6 @@ export function StepReview() {
   const selectedProduct = actions.getSelectedProduct();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const renderSubmitError = (data: unknown) => {
-    const message =
-      data instanceof Error ? data.message : "Nu s-a putut salva produsul.";
-    const lines = message
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean);
-
-    if (lines.length <= 1) {
-      return message;
-    }
-
-    return (
-      <div className="space-y-1">
-        {lines.map((line, index) => (
-          <div key={`${index}-${line}`}>{line}</div>
-        ))}
-      </div>
-    );
-  };
 
   return (
     <div className="space-y-6">
@@ -294,8 +274,9 @@ export function StepReview() {
                                     value: attribute.value.trim(),
                                     slug: (
                                       attribute.valueSlug ||
-                                      generateSlug(
-                                        `${(attribute.valueLabel || "").trim()} ${attribute.value.trim()}`,
+                                      generateAttributeValueSlug(
+                                        (attribute.valueLabel || "").trim(),
+                                        attribute.value.trim(),
                                       )
                                     )
                                       .trim()
@@ -372,8 +353,9 @@ export function StepReview() {
                                     value: attribute.value.trim(),
                                     slug: (
                                       attribute.valueSlug ||
-                                      generateSlug(
-                                        `${(attribute.valueLabel || "").trim()} ${attribute.value.trim()}`,
+                                      generateAttributeValueSlug(
+                                        (attribute.valueLabel || "").trim(),
+                                        attribute.value.trim(),
                                       )
                                     )
                                       .trim()
@@ -395,7 +377,10 @@ export function StepReview() {
                   success: "Produsul a fost salvat cu succes.",
                   error: {
                     render({ data }) {
-                      return renderSubmitError(data);
+                      return renderAdminToastError(
+                        data,
+                        "Nu s-a putut salva produsul.",
+                      );
                     },
                     autoClose: 12000,
                     closeOnClick: false,

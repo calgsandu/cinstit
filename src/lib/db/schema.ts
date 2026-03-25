@@ -16,6 +16,23 @@ import {
   pgEnum,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import {
+  ATTRIBUTE_NAME_MAX_LENGTH,
+  ATTRIBUTE_SLUG_MAX_LENGTH,
+  ATTRIBUTE_UNIT_MAX_LENGTH,
+  ATTRIBUTE_VALUE_LABEL_MAX_LENGTH,
+  ATTRIBUTE_VALUE_MAX_LENGTH,
+  BRAND_NAME_MAX_LENGTH,
+  BRAND_SLUG_MAX_LENGTH,
+  IMAGE_ALT_MAX_LENGTH,
+  PRODUCT_META_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_META_TITLE_MAX_LENGTH,
+  PRODUCT_NAME_MAX_LENGTH,
+  PRODUCT_SLUG_MAX_LENGTH,
+  VARIANT_NAME_MAX_LENGTH,
+  VARIANT_SKU_MAX_LENGTH,
+  VARIANT_SLUG_MAX_LENGTH,
+} from "@/lib/constants/catalog-field-limits";
 
 export const motivStoc = pgEnum("motiv_stoc", [
   "manual",
@@ -399,9 +416,9 @@ export const varianteProduse = pgTable(
   {
     id: serial().primaryKey().notNull(),
     produsId: integer("produs_id").notNull(),
-    nume: varchar({ length: 255 }).notNull(),
-    slug: varchar({ length: 255 }).notNull(),
-    sku: varchar({ length: 100 }),
+    nume: varchar({ length: VARIANT_NAME_MAX_LENGTH }).notNull(),
+    slug: varchar({ length: VARIANT_SLUG_MAX_LENGTH }).notNull(),
+    sku: varchar({ length: VARIANT_SKU_MAX_LENGTH }),
     esteActiva: boolean("este_activa").notNull().default(true),
     esteNou: boolean("este_nou").notNull().default(false),
     esteTop: boolean("este_top").notNull().default(false),
@@ -507,11 +524,11 @@ export const produse = pgTable(
     id: serial().primaryKey().notNull(),
     brandId: integer("brand_id"),
     subcategorieId: integer("subcategorie_id"),
-    nume: varchar({ length: 255 }).notNull(),
+    nume: varchar({ length: PRODUCT_NAME_MAX_LENGTH }).notNull(),
     descriere: text(),
-    slug: varchar({ length: 255 }).notNull(),
-    metaTitle: varchar("meta_title", { length: 255 }),
-    metaDescription: varchar("meta_description", { length: 500 }),
+    slug: varchar({ length: PRODUCT_SLUG_MAX_LENGTH }).notNull(),
+    metaTitle: varchar("meta_title", { length: PRODUCT_META_TITLE_MAX_LENGTH }),
+    metaDescription: varchar("meta_description", { length: PRODUCT_META_DESCRIPTION_MAX_LENGTH }),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
@@ -550,10 +567,10 @@ export const itemeComanda = pgTable(
       mode: "string",
     }).defaultNow(),
     numeProdusSnapshot: varchar("nume_produs_snapshot", {
-      length: 255,
+      length: PRODUCT_NAME_MAX_LENGTH,
     }).notNull(),
     skuProdusSnapshot: varchar("sku_produs_snapshot", {
-      length: 100,
+      length: VARIANT_SKU_MAX_LENGTH,
     }).notNull(),
   },
   (table) => [
@@ -619,8 +636,8 @@ export const branduri = pgTable(
   "branduri",
   {
     id: serial().primaryKey().notNull(),
-    nume: varchar({ length: 255 }).notNull(),
-    slug: varchar({ length: 255 }).notNull(),
+    nume: varchar({ length: BRAND_NAME_MAX_LENGTH }).notNull(),
+    slug: varchar({ length: BRAND_SLUG_MAX_LENGTH }).notNull(),
     logoUrl: varchar("logo_url", { length: 2048 }),
     createdAt: timestamp("created_at", {
       withTimezone: true,
@@ -763,7 +780,7 @@ export const imaginiProduse = pgTable(
     id: serial().primaryKey().notNull(),
     variantaProdusId: integer("varianta_produs_id").notNull(),
     url: text().notNull(),
-    alt: varchar({ length: 255 }).notNull(),
+    alt: varchar({ length: IMAGE_ALT_MAX_LENGTH }).notNull(),
     estePrincipala: boolean("este_principala").default(false),
     createdAt: timestamp("created_at", {
       withTimezone: true,
@@ -947,8 +964,8 @@ export const atribute = pgTable(
   "atribute",
   {
     id: serial().primaryKey().notNull(),
-    nume: varchar({ length: 100 }).notNull(),
-    slug: varchar({ length: 100 }).notNull(),
+    nume: varchar({ length: ATTRIBUTE_NAME_MAX_LENGTH }).notNull(),
+    slug: varchar({ length: ATTRIBUTE_SLUG_MAX_LENGTH }).notNull(),
     tipValoare: tipValoareAtribut("tip_valoare").notNull().default("text"),
     esteFiltrabil: boolean("este_filtrabil").default(true),
     esteVizibil: boolean("este_vizibil").default(true),
@@ -973,10 +990,10 @@ export const valoriAtribute = pgTable(
   {
     id: serial().primaryKey().notNull(),
     atributId: integer("atribut_id").notNull(),
-    eticheta: varchar("eticheta", { length: 120 }).notNull(),
-    valoare: varchar({ length: 100 }).notNull(),
-    unitate: varchar("unitate", { length: 20 }),
-    slug: varchar({ length: 100 }).notNull(),
+    eticheta: varchar("eticheta", { length: ATTRIBUTE_VALUE_LABEL_MAX_LENGTH }).notNull(),
+    valoare: varchar({ length: ATTRIBUTE_VALUE_MAX_LENGTH }).notNull(),
+    unitate: varchar("unitate", { length: ATTRIBUTE_UNIT_MAX_LENGTH }),
+    slug: varchar({ length: ATTRIBUTE_SLUG_MAX_LENGTH }).notNull(),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",

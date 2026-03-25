@@ -15,6 +15,7 @@ import {
   idActionSchema,
   parseOrThrow,
 } from "@/lib/validations/admin-actions";
+import { validateAdminInput } from "@/lib/admin/validation";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 
@@ -50,7 +51,20 @@ export const saveHeroCampaignAction = async (payload: {
   sortOrder: number;
   isEnabled: boolean;
 }) => {
-  const input = parseOrThrow(heroCampaignSaveSchema, payload);
+  const input = validateAdminInput(heroCampaignSaveSchema, payload, {
+    summary: "Verifica datele campaniei:",
+    fieldMap: {
+      id: "Campanie",
+      name: "Campanie > Nume",
+      href: "Campanie > Link destinatie",
+      desktopImageUrl: "Campanie > Imagine desktop",
+      mobileImageUrl: "Campanie > Imagine mobil",
+      startsAt: "Campanie > Data start",
+      endsAt: "Campanie > Data sfarsit",
+      sortOrder: "Campanie > Ordine afisare",
+      isEnabled: "Campanie > Activa",
+    },
+  });
   const action = input.id ? "updateHeroCampaign" : "createHeroCampaign";
 
   return mutationGuard.runIdempotent(

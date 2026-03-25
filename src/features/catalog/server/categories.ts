@@ -19,6 +19,13 @@ import {
   isApprovedImageUrl,
 } from "@/lib/security/media-sources";
 import { parseOrThrow } from "@/lib/utils/normalizers";
+import {
+  ATTRIBUTE_NAME_MAX_LENGTH,
+  ATTRIBUTE_SLUG_MAX_LENGTH,
+  ATTRIBUTE_UNIT_MAX_LENGTH,
+  ATTRIBUTE_VALUE_LABEL_MAX_LENGTH,
+  ATTRIBUTE_VALUE_MAX_LENGTH,
+} from "@/lib/constants/catalog-field-limits";
 
 export type CategoriesPageData = {
   categories: Category[];
@@ -128,17 +135,17 @@ const upsertSubcategoryAttributesSchema = z.object({
   attributeIds: z.array(positiveIdSchema),
 });
 const createAttributePayloadSchema = z.object({
-  name: z.string().trim().min(1).max(100),
-  slug: z.string().trim().min(1).max(100).regex(slugPattern),
+  name: z.string().trim().min(1).max(ATTRIBUTE_NAME_MAX_LENGTH),
+  slug: z.string().trim().min(1).max(ATTRIBUTE_SLUG_MAX_LENGTH).regex(slugPattern),
   valueType: z.enum(["text", "color", "number", "boolean"]),
   isFilterable: z.boolean(),
   isVisible: z.boolean(),
   values: z.array(
     z.object({
-      label: z.string().trim().min(1).max(120),
-      value: z.string().trim().min(1).max(100),
-      unit: z.string().trim().max(20).optional(),
-      slug: z.string().trim().min(1).max(100).regex(slugPattern),
+      label: z.string().trim().min(1).max(ATTRIBUTE_VALUE_LABEL_MAX_LENGTH),
+      value: z.string().trim().min(1).max(ATTRIBUTE_VALUE_MAX_LENGTH),
+      unit: z.string().trim().max(ATTRIBUTE_UNIT_MAX_LENGTH).optional(),
+      slug: z.string().trim().min(1).max(ATTRIBUTE_SLUG_MAX_LENGTH).regex(slugPattern),
     }),
   ),
 });
