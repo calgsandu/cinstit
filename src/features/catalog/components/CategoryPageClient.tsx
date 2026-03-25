@@ -47,7 +47,7 @@ export type CategoryProductCard = {
   isTop: boolean;
   createdAt?: string;
   brand: string;
-  subcategorySlug: string;
+  subcategorySlug: string | null;
   attributes: CategoryProductAttribute[];
 };
 
@@ -166,7 +166,7 @@ export default function CategoryPageClient({
   const contextualProducts = useMemo(() => {
     if (subcategoriesForAttributes.length === 0) return data.products;
     return data.products.filter((product) =>
-      subcategoriesForAttributes.includes(product.subcategorySlug),
+      product.subcategorySlug !== null && subcategoriesForAttributes.includes(product.subcategorySlug),
     );
   }, [data.products, subcategoriesForAttributes]);
 
@@ -291,7 +291,7 @@ export default function CategoryPageClient({
       : normalizedFilters.subcategories;
 
     return data.products.filter((product) => {
-      if (activeSubcategories.length > 0 && !activeSubcategories.includes(product.subcategorySlug)) {
+      if (activeSubcategories.length > 0 && (product.subcategorySlug === null || !activeSubcategories.includes(product.subcategorySlug))) {
         return false;
       }
 

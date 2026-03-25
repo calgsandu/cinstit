@@ -2100,8 +2100,8 @@ export const getRecommendedProductsForVariantIds = async ({
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .innerJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .innerJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
     .where(
       and(
         inArray(varianteProduse.id, uniqueSourceVariantIds),
@@ -2130,8 +2130,8 @@ export const getRecommendedProductsForVariantIds = async ({
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .innerJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .innerJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
     .where(
       and(
         inArray(categorii.slug, categorySlugs),

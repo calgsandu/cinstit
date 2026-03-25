@@ -152,7 +152,7 @@ const getTopProductsListingData = async (): Promise<CategoryPageInitialData> => 
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .innerJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
     .leftJoin(branduri, eq(branduri.id, produse.brandId))
     .where(
       and(

@@ -70,8 +70,8 @@ const getFuzzyScore = (
     title: string;
     productName: string;
     brand: string | null;
-    category: string;
-    subcategory: string;
+    category: string | null;
+    subcategory: string | null;
     slug: string;
     sku: string | null;
   },
@@ -80,8 +80,8 @@ const getFuzzyScore = (
     normalizeText(candidate.title),
     normalizeText(candidate.productName),
     normalizeText(candidate.brand ?? ""),
-    normalizeText(candidate.category),
-    normalizeText(candidate.subcategory),
+    normalizeText(candidate.category ?? ""),
+    normalizeText(candidate.subcategory ?? ""),
     normalizeText(candidate.slug),
     normalizeText(candidate.sku ?? ""),
   ].filter(Boolean);
@@ -166,8 +166,8 @@ export async function searchProductSuggestions(
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .innerJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .innerJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
     .leftJoin(branduri, eq(branduri.id, produse.brandId))
     .where(
       and(
@@ -248,8 +248,8 @@ export async function searchProductSuggestions(
         isNew: Boolean(item.isNew),
         isDiscounted: priceSnapshot.isDiscounted,
         brand: item.brand ?? "",
-        category: item.category,
-        subcategory: item.subcategory,
+        category: item.category ?? "",
+        subcategory: item.subcategory ?? "",
         score: getFuzzyScore(normalizedQuery, tokens, item),
       };
     })
