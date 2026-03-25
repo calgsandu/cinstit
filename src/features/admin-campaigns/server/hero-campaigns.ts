@@ -172,11 +172,29 @@ export async function getStorefrontSettings(): Promise<{ showDefaultHero: boolea
 }
 
 export async function setShowDefaultHero(value: boolean) {
-  await db
-    .insert(setariStorefront)
-    .values({ id: 1, showDefaultHero: value, updatedAt: sql`now()` })
-    .onConflictDoUpdate({
-      target: setariStorefront.id,
-      set: { showDefaultHero: value, updatedAt: sql`now()` },
-    });
+  try {
+    await db
+      .insert(setariStorefront)
+      .values({ id: 1, showDefaultHero: value, updatedAt: sql`now()` })
+      .onConflictDoUpdate({
+        target: setariStorefront.id,
+        set: { showDefaultHero: value, updatedAt: sql`now()` },
+      });
+  } catch {
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS "setari_storefront" (
+        "id" integer PRIMARY KEY DEFAULT 1 NOT NULL,
+        "show_default_hero" boolean NOT NULL DEFAULT true,
+        "updated_at" timestamp with time zone DEFAULT now(),
+        CONSTRAINT "setari_storefront_singleton" CHECK ("id" = 1)
+      )
+    `);
+    await db
+      .insert(setariStorefront)
+      .values({ id: 1, showDefaultHero: value, updatedAt: sql`now()` })
+      .onConflictDoUpdate({
+        target: setariStorefront.id,
+        set: { showDefaultHero: value, updatedAt: sql`now()` },
+      });
+  }
 }
