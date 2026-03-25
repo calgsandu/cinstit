@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, lte, gte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { campaniiHero } from "@/lib/db/schema";
+import { campaniiHero, setariStorefront } from "@/lib/db/schema";
 import { toIso } from "@/lib/utils/normalizers";
 import type { HeroCampaign, HeroCampaignStatus } from "@/features/admin-campaigns/types";
 
@@ -160,4 +160,19 @@ export async function toggleHeroCampaign(id: number, isEnabled: boolean) {
 
 export async function deleteHeroCampaign(id: number) {
   await db.delete(campaniiHero).where(eq(campaniiHero.id, id));
+}
+
+export async function getStorefrontSettings(): Promise<{ showDefaultHero: boolean }> {
+  const [row] = await db.select().from(setariStorefront).limit(1);
+  return { showDefaultHero: row?.showDefaultHero ?? true };
+}
+
+export async function setShowDefaultHero(value: boolean) {
+  await db
+    .insert(setariStorefront)
+    .values({ id: 1, showDefaultHero: value, updatedAt: sql`now()` })
+    .onConflictDoUpdate({
+      target: setariStorefront.id,
+      set: { showDefaultHero: value, updatedAt: sql`now()` },
+    });
 }

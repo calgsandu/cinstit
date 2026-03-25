@@ -1,25 +1,34 @@
 import { Suspense } from "react";
-import { getActiveHeroCampaigns } from "@/features/admin-campaigns/server";
+import { getActiveHeroCampaigns, getStorefrontSettings } from "@/features/admin-campaigns/server";
 import HeroCampaignCarousel from "./HeroCampaignCarousel";
 import HeroDefault from "./HeroDefault";
 
-async function HeroCampaigns() {
-  const campaigns = await getActiveHeroCampaigns();
+async function HeroContent() {
+  const [campaigns, settings] = await Promise.all([
+    getActiveHeroCampaigns(),
+    getStorefrontSettings(),
+  ]);
 
-  if (campaigns.length === 0) {
-    return null;
+  if (campaigns.length > 0 && !settings.showDefaultHero) {
+    return <HeroCampaignCarousel campaigns={campaigns} variant="primary" />;
   }
 
-  return <HeroCampaignCarousel campaigns={campaigns} variant="secondary" />;
+  if (campaigns.length > 0 && settings.showDefaultHero) {
+    return (
+      <>
+        <HeroDefault />
+        <HeroCampaignCarousel campaigns={campaigns} variant="secondary" />
+      </>
+    );
+  }
+
+  return <HeroDefault />;
 }
 
 export default function Hero() {
   return (
-    <>
-      <HeroDefault />
-      <Suspense fallback={null}>
-        <HeroCampaigns />
-      </Suspense>
-    </>
+    <Suspense fallback={<HeroDefault />}>
+      <HeroContent />
+    </Suspense>
   );
 }

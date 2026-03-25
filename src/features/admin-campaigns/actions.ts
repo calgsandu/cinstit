@@ -7,6 +7,7 @@ import {
   getAdminHeroCampaignsPageData,
   toggleHeroCampaign,
   updateHeroCampaign,
+  setShowDefaultHero,
 } from "@/features/admin-campaigns/server/hero-campaigns";
 import {
   heroCampaignSaveSchema,
@@ -123,6 +124,21 @@ export const toggleHeroCampaignAction = async (payload: {
         });
         throw error;
       }
+    },
+  );
+};
+
+export const setShowDefaultHeroAction = async (value: boolean) => {
+  return mutationGuard.runIdempotent(
+    {
+      action: "setShowDefaultHeroAction",
+      payload: { value },
+      rateLimitKey: "show-default-hero",
+    },
+    async () => {
+      await setShowDefaultHero(value);
+      revalidatePath(homepagePath);
+      logAction("setShowDefaultHero", "success", { value });
     },
   );
 };

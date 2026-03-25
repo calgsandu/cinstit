@@ -29,6 +29,7 @@ import type { HeroCampaign, HeroCampaignStatus } from "@/features/admin-campaign
 import {
   deleteHeroCampaignAction,
   saveHeroCampaignAction,
+  setShowDefaultHeroAction,
   toggleHeroCampaignAction,
 } from "@/features/admin-campaigns/actions";
 import { uploadImageFile } from "@/lib/client/upload-image";
@@ -36,6 +37,7 @@ import { cn } from "@/lib/utils";
 
 type HeroCampaignsAdminClientProps = {
   campaigns: HeroCampaign[];
+  showDefaultHero: boolean;
 };
 
 type CampaignFormState = {
@@ -82,7 +84,7 @@ const formatDateTimeInput = (value?: string | null) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   const offset = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
 };
 
 const formatDateRange = (startsAt: string, endsAt: string) => {
@@ -216,8 +218,11 @@ function CampaignHeroPreview({ campaign }: { campaign: HeroCampaign }) {
 
 export function HeroCampaignsAdminClient({
   campaigns: initialCampaigns,
+  showDefaultHero: initialShowDefaultHero,
 }: HeroCampaignsAdminClientProps) {
   const [campaigns, setCampaigns] = useState(initialCampaigns);
+  const [showDefaultHero, setShowDefaultHero] = useState(initialShowDefaultHero);
+  const [togglingHero, setTogglingHero] = useState(false);
   const [search, setSearch] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCampaign, setEditingCampaign] = useState<HeroCampaign | null>(null);
@@ -283,8 +288,8 @@ export function HeroCampaignsAdminClient({
           href: form.href.trim() || undefined,
           desktopImageUrl: form.desktopImageUrl.trim() || undefined,
           mobileImageUrl: form.mobileImageUrl.trim() || undefined,
-          startsAt: form.startsAt,
-          endsAt: form.endsAt,
+          startsAt: form.startsAt ? `${form.startsAt}T00:00:00` : "",
+          endsAt: form.endsAt ? `${form.endsAt}T23:59:59` : "",
           sortOrder: Number(form.sortOrder || 0),
           isEnabled: form.isEnabled,
         }),
@@ -366,6 +371,20 @@ export function HeroCampaignsAdminClient({
     });
   };
 
+  const handleToggleDefaultHero = async (value: boolean) => {
+    setTogglingHero(true);
+    try {
+      await toast.promise(setShowDefaultHeroAction(value), {
+        pending: "Se salvează...",
+        success: value ? "Hero-ul de bază activat." : "Hero-ul de bază ascuns.",
+        error: "Eroare la salvare.",
+      });
+      setShowDefaultHero(value);
+    } finally {
+      setTogglingHero(false);
+    }
+  };
+
   const promptDelete = (campaign: HeroCampaign) => {
     setConfirmState({
       title: "Sterge campania",
@@ -404,6 +423,33 @@ export function HeroCampaignsAdminClient({
             </button>
           }
         />
+
+        <div className="mb-6 flex items-center justify-between gap-4 rounded-[1.4rem] border border-cinstit-brown/10 bg-cinstit-highlight/20 px-4 py-3">
+          <div>
+            <p className="text-sm font-semibold text-cinstit-brown">Afișează hero-ul de bază</p>
+            <p className="mt-0.5 text-xs text-cinstit-browndeschis/68">
+              Când e activ, hero-ul cu branding și CTA-uri apare chiar dacă există campanii.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={togglingHero}
+            onClick={() => handleToggleDefaultHero(!showDefaultHero)}
+            className={cn(
+              "relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 disabled:opacity-50",
+              showDefaultHero ? "bg-cinstit-brown" : "bg-cinstit-brown/20",
+            )}
+            aria-checked={showDefaultHero}
+            role="switch"
+          >
+            <span
+              className={cn(
+                "pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition duration-200",
+                showDefaultHero ? "translate-x-5" : "translate-x-0",
+              )}
+            />
+          </button>
+        </div>
 
         <div className="mb-5">
           <input
@@ -577,7 +623,7 @@ export function HeroCampaignsAdminClient({
             <AdminFormField label="Data start" htmlFor="campaign-start" required>
               <input
                 id="campaign-start"
-                type="datetime-local"
+                type="date"
                 value={form.startsAt}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, startsAt: event.target.value }))
@@ -589,7 +635,7 @@ export function HeroCampaignsAdminClient({
             <AdminFormField label="Data sfarsit" htmlFor="campaign-end" required>
               <input
                 id="campaign-end"
-                type="datetime-local"
+                type="date"
                 value={form.endsAt}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, endsAt: event.target.value }))

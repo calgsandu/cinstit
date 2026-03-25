@@ -1041,6 +1041,18 @@ export const varianteProduseAtribute = pgTable(
   ],
 );
 
+export const setariStorefront = pgTable(
+  "setari_storefront",
+  {
+    id: integer().primaryKey().notNull().default(1),
+    showDefaultHero: boolean("show_default_hero").notNull().default(true),
+    updatedAt: timestamp("updated_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+  },
+);
+
 export const subcategoriiAtribute = pgTable(
   "subcategorii_atribute",
   {
