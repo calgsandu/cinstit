@@ -16,7 +16,7 @@ import {
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
 import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
 import { cn } from "@/lib/utils";
-import { generateSlug } from "@/lib/utils/slug";
+import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
 import type { AdminBrand } from "@/features/admin-products/types";
 import {
   createBrandAction,
@@ -49,6 +49,7 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [editingBrand, setEditingBrand] = useState<AdminBrand | null>(null);
   const [form, setForm] = useState<BrandFormState>(emptyForm);
+  const [slugEdited, setSlugEdited] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -74,6 +75,7 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
   const openCreate = () => {
     setEditingBrand(null);
     setForm(emptyForm);
+    setSlugEdited(false);
     setUploadError(null);
     setIsOpen(true);
   };
@@ -85,6 +87,7 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
       slug: brand.slug,
       logoUrl: brand.logoUrl ?? "",
     });
+    setSlugEdited(true);
     setUploadError(null);
     setIsOpen(true);
   };
@@ -94,6 +97,7 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
     setIsOpen(false);
     setEditingBrand(null);
     setForm(emptyForm);
+    setSlugEdited(false);
     setUploadError(null);
   };
 
@@ -321,7 +325,10 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                     setForm((prev) => ({
                       ...prev,
                       name: event.target.value,
-                      slug: editingBrand ? prev.slug : generateSlug(event.target.value),
+                      slug:
+                        editingBrand || slugEdited
+                          ? prev.slug
+                          : generateSlug(event.target.value),
                     }))
                   }
                   className={adminInputClass}
@@ -335,9 +342,11 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                 </label>
                 <input
                   value={form.slug}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, slug: event.target.value }))
-                  }
+                  onChange={(event) => {
+                    const nextSlug = normalizeSlugInput(event.target.value);
+                    setForm((prev) => ({ ...prev, slug: nextSlug }));
+                    setSlugEdited(nextSlug.trim() !== "");
+                  }}
                   className={cn(adminInputClass, "font-mono")}
                   placeholder="samsung"
                 />

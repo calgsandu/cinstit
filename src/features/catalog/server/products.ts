@@ -2316,6 +2316,8 @@ export const getVariantAttributeOptions = async (variantId: number) => {
       nume: atribute.nume,
       slug: atribute.slug,
       tipValoare: atribute.tipValoare,
+      esteFiltrabil: atribute.esteFiltrabil,
+      esteVizibil: atribute.esteVizibil,
     })
     .from(atribute)
     .where(isNull(atribute.deletedAt))
@@ -2328,6 +2330,7 @@ export const getVariantAttributeOptions = async (variantId: number) => {
     .select({
       id: valoriAtribute.id,
       attributeId: valoriAtribute.atributId,
+      label: valoriAtribute.eticheta,
       value: valoriAtribute.valoare,
       slug: valoriAtribute.slug,
     })
@@ -2340,16 +2343,19 @@ export const getVariantAttributeOptions = async (variantId: number) => {
     );
 
   return attributeRows.map((attribute) => ({
-    id: attribute.id,
-    nume: attribute.nume,
+    id: String(attribute.id),
+    name: attribute.nume,
     slug: attribute.slug,
-    tipValoare: attribute.tipValoare,
+    valueType: attribute.tipValoare,
+    isFilterable: attribute.esteFiltrabil ?? true,
+    isVisible: attribute.esteVizibil ?? true,
     linkedToSubcategory: linkedAttributeIds.has(attribute.id),
-    valori: valueRows
+    values: valueRows
       .filter((value) => value.attributeId === attribute.id)
       .map((value) => ({
-        id: value.id,
-        valoare: value.value,
+        id: String(value.id),
+        label: value.label,
+        value: value.value,
         slug: value.slug,
       })),
   }));

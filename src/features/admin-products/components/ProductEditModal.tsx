@@ -10,6 +10,7 @@ import {
   adminSecondaryButtonClass,
 } from "@/components/admin/admin-ui";
 import { cn } from "@/lib/utils";
+import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
 
 type ProductEditModalProps = {
   product: Product;
@@ -31,13 +32,7 @@ export function ProductEditModal({
 }: ProductEditModalProps) {
   const [form, setForm] = useState(() => ({
     name: product.name,
-    slug: product.slug ??
-      product.name
-        .toLowerCase()
-        .replace(/[^\w\s-]/g, "")
-        .replace(/\s+/g, "-")
-        .replace(/-+/g, "-")
-        .trim(),
+    slug: product.slug ?? generateSlug(product.name),
     description: product.description ?? "",
     metaTitle: product.metaTitle ?? "",
     metaDescription: product.metaDescription ?? "",
@@ -91,7 +86,10 @@ export function ProductEditModal({
               className={cn(adminInputClass, "font-mono")}
               value={form.slug}
               onChange={(e) =>
-                setForm((prev) => ({ ...prev, slug: e.target.value }))
+                setForm((prev) => ({
+                  ...prev,
+                  slug: normalizeSlugInput(e.target.value),
+                }))
               }
               required
               maxLength={255}

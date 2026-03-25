@@ -16,6 +16,7 @@ import {
   generateSlug,
   generateVariantImageAlt,
 } from "@/features/admin-products/utils";
+import { normalizeSlugInput } from "@/lib/utils/slug";
 import type {
   BrandOption,
   Variant,
@@ -618,8 +619,8 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     setVariants((prev) =>
       prev.map((variant) => {
         if (variant.id !== variantId) return variant;
-        const trimmed = slug.trim();
-        return { ...variant, slug, slugEdited: trimmed !== "" };
+        const nextSlug = normalizeSlugInput(slug);
+        return { ...variant, slug: nextSlug, slugEdited: nextSlug.trim() !== "" };
       }),
     );
   }, []);
@@ -891,10 +892,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     }
     return (
       productName.trim() !== "" &&
-      selectedCategory !== "" &&
-      selectedSubcategory !== ""
+      selectedCategory !== ""
     );
-  }, [productMode, selectedCategory, selectedProductId, selectedSubcategory, productName]);
+  }, [productMode, selectedCategory, selectedProductId, productName]);
 
   const canProceedToStep3 = useCallback(() =>
     (() => {

@@ -23,7 +23,7 @@ export type VariantaProdus = {
 export type VariantaAtribut = {
   id: number;
   atribut: { id: number; nume: string; slug: string };
-  valoare: { id: number; valoare: string; slug: string };
+  valoare: { id: number; eticheta: string; valoare: string; slug: string };
 };
 
 export type Pret = {
@@ -132,6 +132,24 @@ export type VariantAttribute = {
   isVisible?: boolean;
   isCommon?: boolean;
   value: string;
+};
+
+export type VariantAttributeOptionValue = {
+  id: string;
+  label: string;
+  value: string;
+  slug: string;
+};
+
+export type VariantAttributeOption = {
+  id: string;
+  name: string;
+  slug: string;
+  valueType: "text" | "color" | "number" | "boolean";
+  isFilterable: boolean;
+  isVisible: boolean;
+  linkedToSubcategory: boolean;
+  values: VariantAttributeOptionValue[];
 };
 
 export type Variant = {

@@ -21,8 +21,10 @@ export function AttributesAdminModals({ titleClassName }: AttributesAdminModalsP
     valueForm,
     setValueForm,
     handleAttributeNameChange,
+    handleAttributeSlugChange,
     handleValueNameChange,
     handleValueLabelChange,
+    handleValueSlugChange,
     saveAttribute,
     saveValue,
     isActionPending,
@@ -90,10 +92,7 @@ export function AttributesAdminModals({ titleClassName }: AttributesAdminModalsP
                   type="text"
                   value={attributeForm.slug}
                   onChange={(event) =>
-                    setAttributeForm((prev) => ({
-                      ...prev,
-                      slug: event.target.value,
-                    }))
+                    handleAttributeSlugChange(event.target.value)
                   }
                   placeholder="generat automat"
                   className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown font-mono"
@@ -260,10 +259,7 @@ export function AttributesAdminModals({ titleClassName }: AttributesAdminModalsP
                   type="text"
                   value={valueForm.slug}
                   onChange={(event) =>
-                    setValueForm((prev) => ({
-                      ...prev,
-                      slug: event.target.value,
-                    }))
+                    handleValueSlugChange(event.target.value)
                   }
                   placeholder="generat automat"
                   className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown font-mono"

@@ -28,6 +28,7 @@ import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
 import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { VariantAttributeDialog } from "@/features/admin-products/components/shared/VariantAttributeDialog";
 import type {
   VariantaDetalii,
   Pret,
@@ -35,6 +36,8 @@ import type {
   ImagineProdus,
   VariantaAtribut,
   TipPret,
+  VariantAttribute,
+  VariantAttributeOption,
 } from "@/features/admin-products/types";
 import {
   motivLabels,
@@ -55,12 +58,14 @@ import {
 } from "@/features/admin-products/actions";
 import {
   formatDate,
+  formatVariantAttributeValueDisplay,
   generateVariantImageAlt,
   getActivePrice,
+  isHexColorValue,
 } from "@/features/admin-products/utils";
 import { usePendingActionGuard } from "@/features/admin-products/components/usePendingActionGuard";
 import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
-import { useAttributeOptionState } from "@/lib/hooks/useAttributeOptionState";
+import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
 import Image from "next/image";
 import { toast } from "react-toastify";
 
@@ -70,15 +75,22 @@ const IMAGE_BLUR_PLACEHOLDER =
 type VariantDetailsClientProps = {
   initialDetalii: VariantaDetalii;
   variantId: number;
-  attributeOptions: {
-    id: number;
-    nume: string;
-    slug: string;
-    tipValoare: "text" | "color" | "number" | "boolean";
-    linkedToSubcategory: boolean;
-    valori: { id: number; valoare: string; slug: string }[];
-  }[];
+  attributeOptions: VariantAttributeOption[];
 };
+
+const mapVariantDetailAttributeToFormValue = (
+  entry: VariantaAtribut,
+): VariantAttribute => ({
+  attributeId: String(entry.atribut.id),
+  attributeName: entry.atribut.nume,
+  attributeSlug: entry.atribut.slug,
+  attributeSource: "existing",
+  valueId: String(entry.valoare.id),
+  valueLabel: entry.valoare.eticheta,
+  valueSlug: entry.valoare.slug,
+  valueSource: "existing",
+  value: entry.valoare.valoare,
+});
 
 export function VariantDetailsClient({
   initialDetalii,
@@ -879,16 +891,16 @@ export function VariantDetailsClient({
           />
         )}
         {attrModal && (
-          <AttributeModal
-            mode={attrModal.mode}
-            entry={attrModal.entry}
+          <VariantAttributeDialog
             attributeOptions={attributeOptions}
-            existingAttributeIds={detalii.atribute
+            existingAttributes={detalii.atribute
               .filter((item) => item.id !== attrModal.entry?.id)
-              .map((item) => item.atribut.id)}
-            existingAttributeSlugs={detalii.atribute
-              .filter((item) => item.id !== attrModal.entry?.id)
-              .map((item) => item.atribut.slug.toLowerCase())}
+              .map(mapVariantDetailAttributeToFormValue)}
+            initialAttribute={
+              attrModal.entry
+                ? mapVariantDetailAttributeToFormValue(attrModal.entry)
+                : undefined
+            }
             isSubmitting={isActionPending(saveAttributeActionKey)}
             onClose={() => {
               if (!isActionPending(saveAttributeActionKey)) {
@@ -905,10 +917,37 @@ export function VariantDetailsClient({
                         attrModal.mode === "edit"
                           ? attrModal.entry?.id
                           : undefined,
-                      attributeId: payload.atributId,
-                      valueId: payload.valoareId,
-                      newAttribute: payload.newAttribute,
-                      newValue: payload.newValue,
+                      attributeId:
+                        payload.attributeSource === "existing"
+                          ? Number(payload.attributeId)
+                          : undefined,
+                      valueId:
+                        payload.valueSource === "existing" && payload.valueId
+                          ? Number(payload.valueId)
+                          : undefined,
+                      newAttribute:
+                        payload.attributeSource === "new"
+                          ? {
+                              name: payload.attributeName.trim(),
+                              slug: (payload.attributeSlug ?? "").trim(),
+                              valueType: payload.valueType ?? "text",
+                              isFilterable: payload.isFilterable ?? true,
+                              isVisible: payload.isVisible ?? true,
+                            }
+                          : undefined,
+                      newValue:
+                        payload.valueSource === "new"
+                          ? {
+                              label: (payload.valueLabel || payload.value).trim(),
+                              value: payload.value.trim(),
+                              slug: (
+                                payload.valueSlug ||
+                                generateSlug(
+                                  `${(payload.valueLabel || "").trim()} ${payload.value.trim()}`,
+                                )
+                              ).trim(),
+                            }
+                          : undefined,
                     }),
                     toastOptions(
                       "Se salveaza atributul...",
@@ -1186,8 +1225,19 @@ function AttributeCard({
             valoare #{atribut.valoare.id}
           </p>
           <p className="text-lg md:text-xl font-bold text-cinstit-brown">
-            {atribut.valoare.valoare}
+            {formatVariantAttributeValueDisplay(
+              atribut.valoare.valoare,
+              atribut.valoare.eticheta,
+            )}
           </p>
+          {isHexColorValue(atribut.valoare.valoare) ? (
+            <span
+              className="mt-2 inline-flex h-5 w-5 rounded-full border border-cinstit-brown/20"
+              style={{ backgroundColor: atribut.valoare.valoare }}
+              aria-label={`Previzualizare culoare ${atribut.valoare.eticheta || atribut.valoare.valoare}`}
+              title={atribut.valoare.eticheta || atribut.valoare.valoare}
+            />
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -1459,31 +1509,6 @@ type VariantFormValues = {
   esteActiva: boolean;
   esteNou: boolean;
   esteTop: boolean;
-};
-
-type AttributeFormValues = {
-  nume: string;
-  slug: string;
-  valoare: string;
-  valoareSlug: string;
-  atributId?: number;
-  valoareId?: number;
-  valueType: "text" | "color" | "number" | "boolean";
-  isFilterable: boolean;
-  isVisible: boolean;
-  newAttribute?: {
-    name: string;
-    slug: string;
-    valueType: "text" | "color" | "number" | "boolean";
-    isFilterable: boolean;
-    isVisible: boolean;
-  };
-  newValue?: {
-    label: string;
-    value: string;
-    slug: string;
-    unit?: string;
-  };
 };
 
 function StockModal({
@@ -1868,7 +1893,10 @@ function VariantModal({
               className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
               value={form.slug}
               onChange={(e) =>
-                setForm((prev) => ({ ...prev, slug: e.target.value }))
+                setForm((prev) => ({
+                  ...prev,
+                  slug: normalizeSlugInput(e.target.value),
+                }))
               }
             />
           </label>
@@ -1935,457 +1963,6 @@ function VariantModal({
             </button>
           </div>
         </div>
-
-        <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
-          <button
-            type="button"
-            disabled={isSubmitting}
-            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-highlight text-cinstit-brown hover:bg-cinstit-main transition-colors"
-            onClick={onClose}
-          >
-            Anuleaza
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="px-6 py-2.5 rounded-full font-bold bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? "Se salveaza..." : "Salveaza"}
-          </button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-function AttributeModal({
-  mode,
-  entry,
-  attributeOptions,
-  isSubmitting = false,
-  onClose,
-  onSubmit,
-  existingAttributeIds,
-  existingAttributeSlugs,
-}: {
-  mode: "create" | "edit";
-  entry?: VariantaAtribut;
-  attributeOptions: {
-    id: number;
-    nume: string;
-    slug: string;
-    tipValoare: "text" | "color" | "number" | "boolean";
-    linkedToSubcategory: boolean;
-    valori: { id: number; valoare: string; slug: string }[];
-  }[];
-  isSubmitting?: boolean;
-  onClose: () => void;
-  onSubmit: (values: AttributeFormValues) => void;
-  existingAttributeIds: number[];
-  existingAttributeSlugs: string[];
-}) {
-  const [form, setForm] = useState<AttributeFormValues>(() => ({
-    atributId: entry?.atribut.id,
-    nume: entry?.atribut.nume ?? "",
-    slug: entry?.atribut.slug ?? "",
-    valoareId: entry?.valoare.id,
-    valoare: entry?.valoare.valoare ?? "",
-    valoareSlug: entry?.valoare.slug ?? "",
-    valueType: "text",
-    isFilterable: true,
-    isVisible: true,
-  }));
-  const {
-    attributeSource,
-    setAttributeSource,
-    valueSource,
-    setValueSource,
-    attributeDisplayMode,
-    setAttributeDisplayMode,
-    filteredAttributeOptions,
-    linkedAttributeOptions,
-    globalAttributeOptions,
-  } = useAttributeOptionState(attributeOptions);
-  const [error, setError] = useState<string | null>(null);
-
-  const currentAttributeOption = form.atributId
-    ? attributeOptions.find((option) => option.id === form.atributId)
-    : undefined;
-
-  return (
-    <Modal
-      onClose={onClose}
-      disableClose={isSubmitting}
-      title={mode === "create" ? "Adauga atribut" : "Editeaza atribut"}
-    >
-      <form
-        className="space-y-4"
-        aria-busy={isSubmitting}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (isSubmitting) return;
-          const normalizedAttributeSlug = form.slug.trim().toLowerCase();
-          const normalizedValueSlug = form.valoareSlug.trim().toLowerCase();
-          const isExistingAttribute = attributeSource === "existing";
-          const isExistingValue = valueSource === "existing";
-
-          if (isExistingAttribute) {
-            if (!form.atributId) {
-              setError("Selecteaza un atribut existent.");
-              return;
-            }
-            if (
-              form.atributId &&
-              existingAttributeIds.includes(form.atributId)
-            ) {
-              setError("Atributul este deja adaugat la varianta.");
-              return;
-            }
-          } else {
-            if (!form.nume.trim() || !normalizedAttributeSlug) {
-              setError("Completeaza numele si slug-ul atributului nou.");
-              return;
-            }
-            if (existingAttributeSlugs.includes(normalizedAttributeSlug)) {
-              setError("Atributul este deja adaugat la varianta.");
-              return;
-            }
-          }
-
-          if (isExistingValue) {
-            if (!form.valoareId) {
-              setError("Selecteaza o valoare existenta.");
-              return;
-            }
-          } else if (!form.valoare.trim() || !normalizedValueSlug) {
-            setError("Completeaza valoarea noua si slug-ul ei.");
-            return;
-          }
-
-          setError(null);
-          onSubmit({
-            ...form,
-            slug: normalizedAttributeSlug,
-            valoareSlug: normalizedValueSlug,
-            atributId: isExistingAttribute ? form.atributId : undefined,
-            valoareId: isExistingValue ? form.valoareId : undefined,
-            newAttribute: isExistingAttribute
-              ? undefined
-              : {
-                  name: form.nume.trim(),
-                  slug: normalizedAttributeSlug,
-                  valueType: form.valueType,
-                  isFilterable: form.isFilterable,
-                  isVisible: form.isVisible,
-                },
-            newValue: isExistingValue
-              ? undefined
-              : {
-                  label: form.valoare.trim(),
-                  value: form.valoare.trim(),
-                  slug: normalizedValueSlug,
-                },
-          });
-        }}
-      >
-        <p className="text-xs text-cinstit-brown/60">
-          Poti folosi atribute globale existente sau crea direct aici atribut si
-          valoare. La salvare, atributul se leaga automat la subcategoria
-          produsului.
-        </p>
-        <div className="border border-cinstit-brown/20 rounded-2xl p-4 space-y-3">
-          <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
-            Atribut
-          </p>
-          <div className="flex gap-4 text-sm flex-wrap">
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                className="accent-cinstit-brown"
-                checked={attributeSource === "existing"}
-                onChange={() => setAttributeSource("existing")}
-              />
-              Foloseste existent
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                className="accent-cinstit-brown"
-                checked={attributeSource === "new"}
-                onChange={() => {
-                  setAttributeSource("new");
-                  setValueSource("new");
-                  setForm((prev) => ({
-                    ...prev,
-                    atributId: undefined,
-                    valoareId: undefined,
-                  }));
-                }}
-              />
-              Creeaza nou
-            </label>
-          </div>
-
-          {attributeSource === "existing" ? (
-            <div className="space-y-3">
-              <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-cinstit-brown/60 mb-2">
-                  Afisare
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAttributeDisplayMode("all")}
-                    className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
-                      attributeDisplayMode === "all"
-                        ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
-                        : "border-cinstit-brown/30 text-cinstit-brown",
-                    )}
-                  >
-                    Toate
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAttributeDisplayMode("linked")}
-                    className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
-                      attributeDisplayMode === "linked"
-                        ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
-                        : "border-cinstit-brown/30 text-cinstit-brown",
-                    )}
-                  >
-                    Din subcategorie
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAttributeDisplayMode("global")}
-                    className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
-                      attributeDisplayMode === "global"
-                        ? "border-cinstit-brown bg-cinstit-main text-cinstit-brown"
-                        : "border-cinstit-brown/30 text-cinstit-brown",
-                    )}
-                  >
-                    Globale
-                  </button>
-                </div>
-              </div>
-              <label className="block text-sm font-medium text-cinstit-brown">
-                Selecteaza atribut
-                <div className="mt-1">
-                  <AdminDropdown
-                    value={String(form.atributId ?? "")}
-                    onChange={(value) => {
-                      const selectedId = Number(value) || undefined;
-                      const selected = attributeOptions.find(
-                        (item) => item.id === selectedId,
-                      );
-                      setForm((prev) => ({
-                        ...prev,
-                        atributId: selectedId,
-                        nume: selected?.nume ?? "",
-                        slug: selected?.slug ?? "",
-                        valoareId: undefined,
-                        valoare: "",
-                        valoareSlug: "",
-                      }));
-                      setValueSource("existing");
-                    }}
-                    options={[
-                      { value: "", label: "Alege atribut" },
-                      ...linkedAttributeOptions.map((option) => ({
-                        value: String(option.id),
-                        label: option.nume,
-                        group: "Atribute din subcategorie",
-                      })),
-                      ...globalAttributeOptions.map((option) => ({
-                        value: String(option.id),
-                        label: option.nume,
-                        group: "Atribute globale",
-                      })),
-                    ]}
-                    placeholder="Alege atribut"
-                    buttonClassName="bg-white"
-                  />
-                </div>
-              </label>
-              {filteredAttributeOptions.length === 0 && (
-                <p className="text-xs text-cinstit-brown/60">
-                  Nu exista atribute in acest mod de afisare.
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm font-medium text-cinstit-brown">
-                Nume atribut
-                <input
-                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                  value={form.nume}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, nume: e.target.value }))
-                  }
-                />
-              </label>
-              <label className="block text-sm font-medium text-cinstit-brown">
-                Slug atribut
-                <input
-                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                  value={form.slug}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, slug: e.target.value }))
-                  }
-                />
-              </label>
-              <label className="block text-sm font-medium text-cinstit-brown">
-                Tip valoare
-                <div className="mt-1">
-                  <AdminDropdown
-                    value={form.valueType}
-                    onChange={(value) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        valueType: value as
-                          | "text"
-                          | "color"
-                          | "number"
-                          | "boolean",
-                      }))
-                    }
-                    options={[
-                      { value: "text", label: "Text" },
-                      { value: "color", label: "Color" },
-                      { value: "number", label: "Number" },
-                      { value: "boolean", label: "Boolean" },
-                    ]}
-                    buttonClassName="bg-white"
-                  />
-                </div>
-              </label>
-              <div className="sm:col-span-2 flex gap-6 flex-wrap">
-                <label className="flex items-center gap-2 text-sm text-cinstit-brown">
-                  <input
-                    type="checkbox"
-                    className="accent-cinstit-brown"
-                    checked={form.isFilterable}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        isFilterable: e.target.checked,
-                      }))
-                    }
-                  />
-                  Filtrabil
-                </label>
-                <label className="flex items-center gap-2 text-sm text-cinstit-brown">
-                  <input
-                    type="checkbox"
-                    className="accent-cinstit-brown"
-                    checked={form.isVisible}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        isVisible: e.target.checked,
-                      }))
-                    }
-                  />
-                  Vizibil
-                </label>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="border border-cinstit-brown/20 rounded-2xl p-4 space-y-3">
-          <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
-            Valoare
-          </p>
-          <div className="flex gap-4 text-sm flex-wrap">
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                className="accent-cinstit-brown"
-                checked={valueSource === "existing"}
-                onChange={() => setValueSource("existing")}
-                disabled={!currentAttributeOption}
-              />
-              Foloseste existenta
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                className="accent-cinstit-brown"
-                checked={valueSource === "new"}
-                onChange={() => {
-                  setValueSource("new");
-                  setForm((prev) => ({ ...prev, valoareId: undefined }));
-                }}
-              />
-              Creeaza noua
-            </label>
-          </div>
-
-          {valueSource === "existing" && currentAttributeOption ? (
-            <label className="block text-sm font-medium text-cinstit-brown">
-              Selecteaza valoare
-              <div className="mt-1">
-                <AdminDropdown
-                  value={String(form.valoareId ?? "")}
-                  onChange={(value) => {
-                    const id = Number(value) || undefined;
-                    const selected = currentAttributeOption.valori.find(
-                      (item) => item.id === id,
-                    );
-                    setForm((prev) => ({
-                      ...prev,
-                      valoareId: id,
-                      valoare: selected?.valoare ?? "",
-                      valoareSlug: selected?.slug ?? "",
-                    }));
-                  }}
-                  options={[
-                    { value: "", label: "Alege valoare" },
-                    ...currentAttributeOption.valori.map((item) => ({
-                      value: String(item.id),
-                      label: item.valoare,
-                    })),
-                  ]}
-                  placeholder="Alege valoare"
-                  buttonClassName="bg-white"
-                />
-              </div>
-            </label>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm font-medium text-cinstit-brown">
-                Valoare
-                <input
-                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                  value={form.valoare}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, valoare: e.target.value }))
-                  }
-                />
-              </label>
-              <label className="block text-sm font-medium text-cinstit-brown">
-                Slug valoare
-                <input
-                  className="mt-1 w-full rounded-xl border-2 border-cinstit-brown/30 bg-white px-4 py-3"
-                  value={form.valoareSlug}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      valoareSlug: e.target.value,
-                    }))
-                  }
-                />
-              </label>
-            </div>
-          )}
-        </div>
-
-        {error && <p className="text-sm text-red-500">{error}</p>}
 
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t-2 border-cinstit-brown/20 pt-4">
           <button

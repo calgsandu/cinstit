@@ -15,7 +15,7 @@ import type {
   Category,
   Subcategory,
 } from "@/features/catalog";
-import { generateSlug } from "@/lib/utils/slug";
+import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
 import { useCategoryActions } from "@/features/admin-categories/hooks/useCategoryActions";
 import type {
   CategoriesPendingAction,
@@ -71,8 +71,11 @@ type CategoriesContextValue = {
   openAttributesModal: (categoryId: string, subcategory: Subcategory) => void;
   closeModal: () => void;
   handleCategoryNameChange: (value: string) => void;
+  handleCategorySlugChange: (value: string) => void;
   handleSubcategoryNameChange: (value: string) => void;
+  handleSubcategorySlugChange: (value: string) => void;
   handleAttributeNameChange: (value: string) => void;
+  handleNewAttributeSlugChange: (value: string) => void;
   handleNewAttributeValueLabelInput: (value: string) => void;
   handleNewAttributeValueInput: (value: string) => void;
   addNewAttributeValue: () => void;
@@ -140,12 +143,15 @@ export function CategoriesProvider({
   const [subcategoryForm, setSubcategoryForm] = useState<SubcategoryFormState>(
     defaultSubcategoryForm,
   );
+  const [categorySlugEdited, setCategorySlugEdited] = useState(false);
+  const [subcategorySlugEdited, setSubcategorySlugEdited] = useState(false);
 
   const [selectedAttributes, setSelectedAttributes] = useState<string[]>([]);
   const [attributeSearch, setAttributeSearch] = useState("");
   const [customAttributeIds, setCustomAttributeIds] = useState<string[]>([]);
   const [newAttributeForm, setNewAttributeForm] =
     useState<NewAttributeFormState>(defaultNewAttributeForm);
+  const [newAttributeSlugEdited, setNewAttributeSlugEdited] = useState(false);
   const [newAttributeValueError, setNewAttributeValueError] = useState<
     string | null
   >(null);
@@ -189,6 +195,7 @@ export function CategoriesProvider({
 
   const openAddCategoryModal = () => {
     setCategoryForm(defaultCategoryForm);
+    setCategorySlugEdited(false);
     setEditMode(null);
     setModalType("category");
   };
@@ -202,12 +209,14 @@ export function CategoriesProvider({
       metaTitle: category.metaTitle || "",
       metaDescription: category.metaDescription || "",
     });
+    setCategorySlugEdited(true);
     setEditMode({ type: "category", id: category.id });
     setModalType("category");
   };
 
   const openAddSubcategoryModal = (categoryId: string) => {
     setSubcategoryForm(defaultSubcategoryForm);
+    setSubcategorySlugEdited(false);
     setSelectedCategoryId(categoryId);
     setEditMode(null);
     setModalType("subcategory");
@@ -223,6 +232,7 @@ export function CategoriesProvider({
       metaTitle: subcategory.metaTitle || "",
       metaDescription: subcategory.metaDescription || "",
     });
+    setSubcategorySlugEdited(true);
     setSelectedCategoryId(categoryId);
     setEditMode({ type: "subcategory", id: subcategory.id });
     setModalType("subcategory");
@@ -249,6 +259,8 @@ export function CategoriesProvider({
     setSelectedAttributes([]);
     setAttributeSearch("");
     setCustomAttributeIds([]);
+    setCategorySlugEdited(false);
+    setSubcategorySlugEdited(false);
     resetNewAttributeForm();
   };
 
@@ -256,24 +268,57 @@ export function CategoriesProvider({
     setCategoryForm((prev) => ({
       ...prev,
       name: value,
-      slug: editMode ? prev.slug : generateSlug(value),
+      slug:
+        editMode?.type === "category" || categorySlugEdited
+          ? prev.slug
+          : generateSlug(value),
     }));
+  };
+
+  const handleCategorySlugChange = (value: string) => {
+    const nextSlug = normalizeSlugInput(value);
+    setCategoryForm((prev) => ({
+      ...prev,
+      slug: nextSlug,
+    }));
+    setCategorySlugEdited(nextSlug.trim() !== "");
   };
 
   const handleSubcategoryNameChange = (value: string) => {
     setSubcategoryForm((prev) => ({
       ...prev,
       name: value,
-      slug: editMode ? prev.slug : generateSlug(value),
+      slug:
+        editMode?.type === "subcategory" || subcategorySlugEdited
+          ? prev.slug
+          : generateSlug(value),
     }));
+  };
+
+  const handleSubcategorySlugChange = (value: string) => {
+    const nextSlug = normalizeSlugInput(value);
+    setSubcategoryForm((prev) => ({
+      ...prev,
+      slug: nextSlug,
+    }));
+    setSubcategorySlugEdited(nextSlug.trim() !== "");
   };
 
   const handleAttributeNameChange = (value: string) => {
     setNewAttributeForm((prev) => ({
       ...prev,
       name: value,
-      slug: generateSlug(value),
+      slug: newAttributeSlugEdited ? prev.slug : generateSlug(value),
     }));
+  };
+
+  const handleNewAttributeSlugChange = (value: string) => {
+    const nextSlug = normalizeSlugInput(value);
+    setNewAttributeForm((prev) => ({
+      ...prev,
+      slug: nextSlug,
+    }));
+    setNewAttributeSlugEdited(nextSlug.trim() !== "");
   };
 
   const handleNewAttributeValueLabelInput = (value: string) => {
@@ -360,6 +405,7 @@ export function CategoriesProvider({
 
   const resetNewAttributeForm = () => {
     setNewAttributeValueError(null);
+    setNewAttributeSlugEdited(false);
     setNewAttributeForm(defaultNewAttributeForm);
   };
 
@@ -459,8 +505,11 @@ export function CategoriesProvider({
     openAttributesModal,
     closeModal,
     handleCategoryNameChange,
+    handleCategorySlugChange,
     handleSubcategoryNameChange,
+    handleSubcategorySlugChange,
     handleAttributeNameChange,
+    handleNewAttributeSlugChange,
     handleNewAttributeValueLabelInput,
     handleNewAttributeValueInput,
     addNewAttributeValue,

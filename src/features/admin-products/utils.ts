@@ -51,6 +51,26 @@ export function generateSlug(text: string) {
   return generateSharedSlug(text);
 }
 
+export function formatVariantAttributeValueDisplay(
+  value: string,
+  valueLabel?: string,
+) {
+  const normalizedValue = value.trim();
+  const normalizedLabel = valueLabel?.trim() ?? "";
+
+  if (!normalizedLabel) return normalizedValue || "-";
+  if (!normalizedValue) return normalizedLabel;
+  if (normalizedLabel.toLowerCase() === normalizedValue.toLowerCase()) {
+    return normalizedLabel;
+  }
+
+  return `${normalizedLabel} (${normalizedValue})`;
+}
+
+export function isHexColorValue(value: string) {
+  return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim());
+}
+
 export function generateVariantImageAlt(
   variantSlugOrName: string,
   imageIndex: number,

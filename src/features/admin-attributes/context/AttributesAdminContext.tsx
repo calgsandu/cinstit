@@ -14,7 +14,7 @@ import type {
   AttributeAdminItem,
   AttributeAdminValue,
 } from "@/features/admin-attributes/types";
-import { generateSlug } from "@/lib/utils/slug";
+import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
 import {
   hardDeleteAttributeAction,
   hardDeleteAttributeValueAction,
@@ -83,8 +83,10 @@ type AttributesAdminContextValue = {
     value: AttributeAdminValue,
   ) => void;
   handleAttributeNameChange: (value: string) => void;
+  handleAttributeSlugChange: (value: string) => void;
   handleValueNameChange: (value: string) => void;
   handleValueLabelChange: (value: string) => void;
+  handleValueSlugChange: (value: string) => void;
   saveAttribute: () => void;
   saveValue: () => void;
   deleteAttribute: (attribute: AttributeAdminItem) => void;
@@ -153,6 +155,8 @@ export function AttributesAdminProvider({
     defaultAttributeForm,
   );
   const [valueForm, setValueForm] = useState<ValueFormState>(defaultValueForm);
+  const [attributeSlugEdited, setAttributeSlugEdited] = useState(false);
+  const [valueSlugEdited, setValueSlugEdited] = useState(false);
   const { isActionPending: isPending, runGuarded } = usePendingActionGuard();
 
   const selectedAttribute = useMemo(
@@ -222,11 +226,14 @@ export function AttributesAdminProvider({
     setEditingValueId(null);
     setAttributeForm(defaultAttributeForm);
     setValueForm(defaultValueForm);
+    setAttributeSlugEdited(false);
+    setValueSlugEdited(false);
   };
 
   const openAddAttributeModal = () => {
     setEditingAttributeId(null);
     setAttributeForm(defaultAttributeForm);
+    setAttributeSlugEdited(false);
     setModalType("attribute");
   };
 
@@ -239,6 +246,7 @@ export function AttributesAdminProvider({
       isFilterable: attribute.isFilterable,
       isVisible: attribute.isVisible,
     });
+    setAttributeSlugEdited(true);
     setModalType("attribute");
   };
 
@@ -246,6 +254,7 @@ export function AttributesAdminProvider({
     setSelectedAttributeId(attribute.id);
     setEditingValueId(null);
     setValueForm(defaultValueForm);
+    setValueSlugEdited(false);
     setModalType("value");
   };
 
@@ -261,6 +270,7 @@ export function AttributesAdminProvider({
       unit: value.unit ?? "",
       slug: value.slug,
     });
+    setValueSlugEdited(true);
     setModalType("value");
   };
 
@@ -268,15 +278,28 @@ export function AttributesAdminProvider({
     setAttributeForm((prev) => ({
       ...prev,
       name: value,
-      slug: editingAttributeId ? prev.slug : generateSlug(value),
+      slug:
+        editingAttributeId || attributeSlugEdited
+          ? prev.slug
+          : generateSlug(value),
     }));
+  };
+
+  const handleAttributeSlugChange = (value: string) => {
+    const nextSlug = normalizeSlugInput(value);
+    setAttributeForm((prev) => ({
+      ...prev,
+      slug: nextSlug,
+    }));
+    setAttributeSlugEdited(nextSlug.trim() !== "");
   };
 
   const handleValueNameChange = (value: string) => {
     setValueForm((prev) => ({
       ...prev,
       value,
-      slug: editingValueId ? prev.slug : generateSlug(value),
+      slug:
+        editingValueId || valueSlugEdited ? prev.slug : generateSlug(value),
     }));
   };
 
@@ -284,8 +307,20 @@ export function AttributesAdminProvider({
     setValueForm((prev) => ({
       ...prev,
       label,
-      slug: editingValueId ? prev.slug : generateSlug(label || prev.value),
+      slug:
+        editingValueId || valueSlugEdited
+          ? prev.slug
+          : generateSlug(label || prev.value),
     }));
+  };
+
+  const handleValueSlugChange = (value: string) => {
+    const nextSlug = normalizeSlugInput(value);
+    setValueForm((prev) => ({
+      ...prev,
+      slug: nextSlug,
+    }));
+    setValueSlugEdited(nextSlug.trim() !== "");
   };
 
   const saveAttribute = () => {
@@ -586,8 +621,10 @@ export function AttributesAdminProvider({
     openAddValueModal,
     openEditValueModal,
     handleAttributeNameChange,
+    handleAttributeSlugChange,
     handleValueNameChange,
     handleValueLabelChange,
+    handleValueSlugChange,
     saveAttribute,
     saveValue,
     deleteAttribute,

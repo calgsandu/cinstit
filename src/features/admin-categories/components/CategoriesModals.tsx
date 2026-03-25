@@ -53,8 +53,11 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
     getSelectedCategory,
     closeModal,
     handleCategoryNameChange,
+    handleCategorySlugChange,
     handleSubcategoryNameChange,
+    handleSubcategorySlugChange,
     handleAttributeNameChange,
+    handleNewAttributeSlugChange,
     handleNewAttributeValueLabelInput,
     handleNewAttributeValueInput,
     addNewAttributeValue,
@@ -188,10 +191,7 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                   type="text"
                   value={categoryForm.slug}
                   onChange={(event) =>
-                    setCategoryForm((prev) => ({
-                      ...prev,
-                      slug: event.target.value,
-                    }))
+                    handleCategorySlugChange(event.target.value)
                   }
                   placeholder="generat automat din nume"
                   className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors font-mono"
@@ -360,10 +360,7 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                   type="text"
                   value={subcategoryForm.slug}
                   onChange={(event) =>
-                    setSubcategoryForm((prev) => ({
-                      ...prev,
-                      slug: event.target.value,
-                    }))
+                    handleSubcategorySlugChange(event.target.value)
                   }
                   placeholder="generat automat din nume"
                   className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-white text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors font-mono"
@@ -571,10 +568,7 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                       type="text"
                       value={newAttributeForm.slug}
                       onChange={(event) =>
-                        setNewAttributeForm((prev) => ({
-                          ...prev,
-                          slug: event.target.value,
-                        }))
+                        handleNewAttributeSlugChange(event.target.value)
                       }
                       className="w-full px-3 py-2 rounded-lg border border-cinstit-brown/30 bg-white text-sm text-cinstit-brown focus:outline-none focus:border-cinstit-brown font-mono"
                     />

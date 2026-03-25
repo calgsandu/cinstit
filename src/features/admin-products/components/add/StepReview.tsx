@@ -6,7 +6,11 @@ import { cn } from "@/lib/utils";
 import { useAddProductWizard } from "@/features/admin-products/components/add/AddProductWizardContext";
 import { saveWizardProductAction } from "@/features/admin-products/actions";
 import { useRouter } from "next/navigation";
-import { generateSlug } from "@/features/admin-products/utils";
+import {
+  formatVariantAttributeValueDisplay,
+  generateSlug,
+  isHexColorValue,
+} from "@/features/admin-products/utils";
 import { toast } from "react-toastify";
 
 export function StepReview() {
@@ -177,7 +181,22 @@ export function StepReview() {
                       key={`${attr.attributeId}-${attr.value}`}
                       className="px-3 py-1 bg-cinstit-highlight text-cinstit-brown text-xs font-bold rounded-full"
                     >
-                      {attr.attributeName}: {attr.value || "-"}
+                      <span className="inline-flex items-center gap-2">
+                        {isHexColorValue(attr.value) ? (
+                          <span
+                            className="h-3 w-3 rounded-full border border-cinstit-brown/20"
+                            style={{ backgroundColor: attr.value }}
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        <span>
+                          {attr.attributeName}:{" "}
+                          {formatVariantAttributeValueDisplay(
+                            attr.value,
+                            attr.valueLabel,
+                          )}
+                        </span>
+                      </span>
                     </span>
                   ))}
                 </div>
@@ -254,7 +273,9 @@ export function StepReview() {
                                     value: attribute.value.trim(),
                                     slug: (
                                       attribute.valueSlug ||
-                                      generateSlug(attribute.value.trim())
+                                      generateSlug(
+                                        `${(attribute.valueLabel || "").trim()} ${attribute.value.trim()}`,
+                                      )
                                     )
                                       .trim()
                                       .toLowerCase(),
@@ -329,7 +350,9 @@ export function StepReview() {
                                     value: attribute.value.trim(),
                                     slug: (
                                       attribute.valueSlug ||
-                                      generateSlug(attribute.value.trim())
+                                      generateSlug(
+                                        `${(attribute.valueLabel || "").trim()} ${attribute.value.trim()}`,
+                                      )
                                     )
                                       .trim()
                                       .toLowerCase(),

@@ -7,6 +7,7 @@ import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
 import { useAddProductWizard } from "@/features/admin-products/components/add/AddProductWizardContext";
 import { generateSlug } from "@/features/admin-products/utils";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
+import { normalizeSlugInput } from "@/lib/utils/slug";
 
 type BrandSelectWithCreateProps = {
   value: string;
@@ -258,8 +259,9 @@ export function StepProduct() {
   };
 
   const handleProductSlugChange = (value: string) => {
-    actions.setProductSlug(value);
-    actions.setProductSlugEdited(value.trim() !== "");
+    const nextSlug = normalizeSlugInput(value);
+    actions.setProductSlug(nextSlug);
+    actions.setProductSlugEdited(nextSlug.trim() !== "");
   };
   const handleProductDescriptionChange = (value: string) => {
     actions.setProductDescription(value);
@@ -309,7 +311,7 @@ export function StepProduct() {
         ]
       : [
           {
-            value: "__no-subcategories__",
+            value: "",
             label: "Fara subcategorie",
           },
         ];
@@ -471,11 +473,7 @@ export function StepProduct() {
               </label>
               <AdminDropdown
                 value={state.selectedSubcategory}
-                onChange={(value) => {
-                  actions.setSelectedSubcategory(
-                    value === "__no-subcategories__" ? "" : value,
-                  );
-                }}
+                onChange={actions.setSelectedSubcategory}
                 options={subcategoryOptions}
                 placeholder="Alege subcategoria"
                 disabled={!state.selectedCategory}
