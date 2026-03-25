@@ -65,16 +65,14 @@ export function StepReview() {
               <div>
                 <span className="text-cinstit-brown/60 text-sm">Categorie</span>
                 <p className="text-cinstit-brown font-bold">
-                  {
-                    data.categories.find((c) => c.id === state.selectedCategory)
-                      ?.name
-                  }{" "}
-                  /{" "}
-                  {
-                    data.subcategories[state.selectedCategory]?.find(
-                      (s) => s.id === state.selectedSubcategory,
-                    )?.name
-                  }
+                  {data.categories.find((c) => c.id === state.selectedCategory)?.name}
+                  {state.selectedSubcategory
+                    ? ` / ${
+                        data.subcategories[state.selectedCategory]?.find(
+                          (s) => s.id === state.selectedSubcategory,
+                        )?.name ?? "Subcategorie necunoscuta"
+                      }`
+                    : " / Fara subcategorie"}
                 </p>
               </div>
               <div>

@@ -267,7 +267,7 @@ const saveWizardPayloadSchema = z.discriminatedUnion("mode", [
       metaTitle: metaTitleSchema,
       metaDescription: metaDescriptionSchema,
       slug: productSlugSchema,
-      subcategoryId: positiveIdSchema,
+      subcategoryId: optionalPositiveIdSchema,
       brandName: brandNameSchema,
       brandLogoUrl: brandLogoUrlSchema,
     }),
