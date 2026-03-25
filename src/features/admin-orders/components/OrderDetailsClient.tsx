@@ -801,7 +801,7 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                 </div>
               ) : (
                 <p className="text-sm text-cinstit-brown/60">
-                  Nu exista plati inregistrate.
+                  Nu exista plati înregistrate.
                 </p>
               )}
             </div>

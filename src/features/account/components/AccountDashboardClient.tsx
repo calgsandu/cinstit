@@ -136,7 +136,7 @@ export function AccountDashboardClient({
     {
       id: "orders",
       label: "Comenzi",
-      meta: `${account.stats.ordersCount} inregistrate`,
+      meta: `${account.stats.ordersCount} înregistrate`,
       icon: ClipboardList,
     },
     {
@@ -404,7 +404,7 @@ export function AccountDashboardClient({
                       {formatMoney(account.stats.totalSpent)}
                     </p>
                     <p className="mt-1 text-sm text-cinstit-browndeschis/72">
-                      Valoare cumulata a comenzilor tale
+                      Valoare cumulată a comenzilor tale
                     </p>
                   </div>
                 </div>
@@ -415,7 +415,7 @@ export function AccountDashboardClient({
                   <div className="mt-5 grid gap-3 sm:grid-cols-2">
                     <div className="rounded-[1.3rem] border border-cinstit-brown/10 bg-cinstit-secondary/45 p-4">
                       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/64">
-                        Ultima comanda
+                        Ultima comandă
                       </p>
                       <p className="mt-2 text-lg font-semibold text-cinstit-brown">
                         {latestOrder ? `#${latestOrder.id}` : "Nicio comanda"}
@@ -423,12 +423,12 @@ export function AccountDashboardClient({
                       <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/76">
                         {latestOrder
                           ? `${formatMoney(latestOrder.total)} • ${formatDate(latestOrder.createdAt)}`
-                          : "Cand plasezi prima comanda, apare aici."}
+                          : "Când plasezi prima comandă, apare aici."}
                       </p>
                     </div>
                     <div className="rounded-[1.3rem] border border-cinstit-brown/10 bg-cinstit-secondary/45 p-4">
                       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/64">
-                        Adresa implicita
+                        Adresa implicită
                       </p>
                       <p className="mt-2 text-lg font-semibold text-cinstit-brown">
                         {defaultAddress?.label || "Nesetata"}
@@ -452,7 +452,7 @@ export function AccountDashboardClient({
               <p className="section-kicker text-cinstit-browndeschis/72">Comenzi</p>
               <h2 className="text-2xl font-semibold text-cinstit-brown">Istoric comenzi</h2>
               <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/76">
-                Urmareste rapid ce ai comandat, statusul curent si produsele din fiecare comanda.
+                Urmărește rapid ce ai comandat, statusul curent și produsele din fiecare comandă.
               </p>
             </div>
           </div>
@@ -484,7 +484,7 @@ export function AccountDashboardClient({
                         </span>
                       </div>
                       <p className="mt-2 text-sm text-cinstit-browndeschis/74">
-                        Plasata pe {formatDate(order.createdAt)}
+                        Plasată pe {formatDate(order.createdAt)}
                       </p>
                     </div>
                     <p className="rounded-full bg-white/75 px-4 py-2 text-lg font-semibold text-cinstit-brown">
@@ -559,7 +559,7 @@ export function AccountDashboardClient({
                 <p className="section-kicker text-cinstit-browndeschis/72">Adrese</p>
                 <h2 className="text-2xl font-semibold text-cinstit-brown">Adrese de livrare</h2>
                 <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/76">
-                  Salveaza adresele folosite frecvent ca sa termini checkout-ul mai repede.
+                  Salvează adresele folosite frecvent ca să termini checkout-ul mai repede.
                 </p>
               </div>
             </div>
@@ -757,12 +757,12 @@ export function AccountDashboardClient({
                 <p className="section-kicker text-cinstit-browndeschis/72">Date cont</p>
                 <h2 className="mt-1 text-2xl font-semibold text-cinstit-brown">Profil</h2>
                 <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/76">
-                  Actualizeaza numele afisat si mentine profilul pregatit pentru checkout.
+                  Actualizează numele afișat și menține profilul pregătit pentru checkout.
                 </p>
                 <form className="mt-5 space-y-4" onSubmit={handleProfileSave}>
                   <label className="block">
                     <span className="mb-2 block text-sm font-semibold text-cinstit-brown">
-                      Nume afisat
+                      Nume afișat
                     </span>
                     <span className="flex items-center gap-3 rounded-[1.05rem] border border-cinstit-brown/10 bg-cinstit-secondary/70 px-4 py-3">
                       <UserRound className="h-5 w-5 text-cinstit-brown/60" />
@@ -788,25 +788,18 @@ export function AccountDashboardClient({
                     className="inline-flex min-h-[3rem] cursor-pointer items-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-sm font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis disabled:opacity-70"
                   >
                     <Save className="h-4 w-4" />
-                    {profilePending ? "Se salveaza..." : "Salveaza"}
+                    {profilePending ? "Se salvează..." : "Salvează"}
                   </button>
                 </form>
 
-                <div className="mt-6 border-t border-cinstit-brown/8 pt-5">
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/60">
-                    Portabilitatea datelor
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/76">
-                    Descarca toate datele tale personale (profil, adrese, comenzi) intr-un fisier
-                    JSON, conform dreptului la portabilitate prevazut de Legea nr. 133/2011.
-                  </p>
+                <div className="mt-6 border-t border-cinstit-brown/8 pt-4">
                   <a
                     href="/api/account/export-data"
                     download
-                    className="mt-3 inline-flex min-h-[2.75rem] cursor-pointer items-center gap-2 rounded-full border border-cinstit-brown/15 bg-cinstit-secondary px-5 py-2.5 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary/80"
+                    className="inline-flex items-center gap-1.5 text-xs text-cinstit-browndeschis/50 transition hover:text-cinstit-browndeschis/80"
                   >
-                    <Download className="h-4 w-4" />
-                    Exporta datele mele
+                    <Download className="h-3 w-3" />
+                    Exportă datele mele (JSON)
                   </a>
                 </div>
               </div>
