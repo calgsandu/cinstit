@@ -120,6 +120,7 @@ export type SaveWizardPayload =
   | {
       mode: "new";
       product: {
+        categoryId: number;
         name: string;
         description?: string;
         metaTitle?: string;
@@ -262,6 +263,7 @@ const saveWizardPayloadSchema = z.discriminatedUnion("mode", [
   z.object({
     mode: z.literal("new"),
     product: z.object({
+      categoryId: positiveIdSchema,
       name: productNameSchema,
       description: descriptionSchema,
       metaTitle: metaTitleSchema,
@@ -1344,15 +1346,32 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
         input.product.brandName,
         input.product.brandLogoUrl,
       );
+      const [categoryRow] = await tx
+        .select({ id: categorii.id, deletedAt: categorii.deletedAt })
+        .from(categorii)
+        .where(eq(categorii.id, input.product.categoryId))
+        .limit(1);
+
+      if (!categoryRow || categoryRow.deletedAt) {
+        throw new Error("Categoria selectata nu este valida.");
+      }
+
       if (input.product.subcategoryId) {
         const [subcategoryRow] = await tx
-          .select({ id: subcategorii.id, deletedAt: subcategorii.deletedAt })
+          .select({
+            id: subcategorii.id,
+            deletedAt: subcategorii.deletedAt,
+            categoryId: subcategorii.categorieId,
+          })
           .from(subcategorii)
           .where(eq(subcategorii.id, input.product.subcategoryId))
           .limit(1);
 
         if (!subcategoryRow || subcategoryRow.deletedAt) {
           throw new Error("Subcategoria selectata nu este valida.");
+        }
+        if (subcategoryRow.categoryId !== input.product.categoryId) {
+          throw new Error("Subcategoria selectata nu apartine categoriei alese.");
         }
       }
 

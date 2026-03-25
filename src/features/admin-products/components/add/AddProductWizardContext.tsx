@@ -26,6 +26,10 @@ import type {
   Step,
 } from "@/features/admin-products/types";
 
+const PRODUCT_DESCRIPTION_MAX_LENGTH = 5000;
+const PRODUCT_META_TITLE_MAX_LENGTH = 255;
+const PRODUCT_META_DESCRIPTION_MAX_LENGTH = 500;
+
 type WizardData = {
   existingProducts: {
     id: string;
@@ -892,9 +896,20 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     }
     return (
       productName.trim() !== "" &&
-      selectedCategory !== ""
+      selectedCategory !== "" &&
+      productDescription.length <= PRODUCT_DESCRIPTION_MAX_LENGTH &&
+      productMetaTitle.length <= PRODUCT_META_TITLE_MAX_LENGTH &&
+      productMetaDescription.length <= PRODUCT_META_DESCRIPTION_MAX_LENGTH
     );
-  }, [productMode, selectedCategory, selectedProductId, productName]);
+  }, [
+    productDescription.length,
+    productMetaDescription.length,
+    productMetaTitle.length,
+    productMode,
+    selectedCategory,
+    selectedProductId,
+    productName,
+  ]);
 
   const canProceedToStep3 = useCallback(() =>
     (() => {

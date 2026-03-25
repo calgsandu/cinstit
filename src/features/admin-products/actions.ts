@@ -160,6 +160,7 @@ const saveWizardSchema = z.object({
   productId: positiveNumber.optional(),
   product: z
     .object({
+      categoryId: positiveNumber,
       name: nonEmptyString.max(255, "Numele produsului este prea lung."),
       description: z.string().trim().max(5000).optional(),
       metaTitle: z.string().trim().max(255).optional(),
@@ -367,8 +368,123 @@ const brandIdSchema = z.object({
   brandId: positiveNumber,
 });
 
+const wizardFieldLabelMap: Record<string, string> = {
+  productId: "Produs existent",
+  product: "Produs",
+  categoryId: "Categorie",
+  name: "Nume",
+  slug: "Slug",
+  description: "Descriere",
+  metaTitle: "Meta title",
+  metaDescription: "Meta description",
+  subcategoryId: "Subcategorie",
+  brandName: "Brand",
+  brandLogoUrl: "Logo brand",
+  variants: "Variante",
+  variantId: "ID varianta",
+  sku: "SKU",
+  stock: "Stoc",
+  prices: "Preturi",
+  value: "Valoare",
+  type: "Tip",
+  images: "Imagini",
+  url: "URL imagine",
+  alt: "Text alternativ",
+  isPrimary: "Imagine principala",
+  attributes: "Atribute",
+  attributeId: "Atribut existent",
+  valueId: "Valoare existenta",
+  newAttribute: "Atribut nou",
+  newValue: "Valoare noua",
+  valueType: "Tip valoare",
+  isFilterable: "Filtrabil",
+  isVisible: "Vizibil",
+  label: "Eticheta",
+  unit: "Unitate",
+};
+
+const formatWizardIssuePath = (path: (string | number)[]) => {
+  if (path.length === 0) return "Formular";
+
+  const parts: string[] = [];
+  let index = 0;
+
+  while (index < path.length) {
+    const segment = path[index];
+
+    if (segment === "product") {
+      parts.push("Produs");
+      index += 1;
+      continue;
+    }
+
+    if (segment === "productId") {
+      parts.push("Produs existent");
+      index += 1;
+      continue;
+    }
+
+    if (segment === "variants" && typeof path[index + 1] === "number") {
+      parts.push(`Varianta ${Number(path[index + 1]) + 1}`);
+      index += 2;
+      continue;
+    }
+
+    if (segment === "prices" && typeof path[index + 1] === "number") {
+      parts.push(`Pret ${Number(path[index + 1]) + 1}`);
+      index += 2;
+      continue;
+    }
+
+    if (segment === "images" && typeof path[index + 1] === "number") {
+      parts.push(`Imagine ${Number(path[index + 1]) + 1}`);
+      index += 2;
+      continue;
+    }
+
+    if (segment === "attributes" && typeof path[index + 1] === "number") {
+      parts.push(`Atribut ${Number(path[index + 1]) + 1}`);
+      index += 2;
+      continue;
+    }
+
+    if (typeof segment === "string") {
+      parts.push(wizardFieldLabelMap[segment] ?? segment);
+    }
+
+    index += 1;
+  }
+
+  return parts.join(" > ");
+};
+
+const formatWizardValidationError = (error: z.ZodError) => {
+  const lines = Array.from(
+    new Set(
+      error.issues.map((issue) => {
+        const pathLabel = formatWizardIssuePath(issue.path);
+        return pathLabel ? `${pathLabel}: ${issue.message}` : issue.message;
+      }),
+    ),
+  );
+
+  const visibleLines = lines.slice(0, 8);
+  const extraCount = lines.length - visibleLines.length;
+
+  return [
+    "Verifica datele din wizard:",
+    ...visibleLines.map((line, index) => `${index + 1}. ${line}`),
+    ...(extraCount > 0 ? [`+ inca ${extraCount} probleme.`] : []),
+  ].join("\n");
+};
+
 export const saveWizardProductAction = async (payload: unknown) => {
-  const input = parseOrThrow(saveWizardSchema, payload);
+  const parsedInput = saveWizardSchema.safeParse(payload);
+  if (!parsedInput.success) {
+    throw new Error(formatWizardValidationError(parsedInput.error));
+  }
+
+  const input = parsedInput.data;
   assertProductCatalogCompliance([
     input.product?.name,
     input.product?.description,

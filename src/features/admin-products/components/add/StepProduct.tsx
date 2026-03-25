@@ -9,6 +9,10 @@ import { generateSlug } from "@/features/admin-products/utils";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { normalizeSlugInput } from "@/lib/utils/slug";
 
+const PRODUCT_DESCRIPTION_MAX_LENGTH = 5000;
+const PRODUCT_META_TITLE_MAX_LENGTH = 255;
+const PRODUCT_META_DESCRIPTION_MAX_LENGTH = 500;
+
 type BrandSelectWithCreateProps = {
   value: string;
   options: { id: string; name: string; logoUrl?: string | null }[];
@@ -233,6 +237,12 @@ export function StepProduct() {
   const [metaDescriptionEdited, setMetaDescriptionEdited] = useState(
     state.productMetaDescription.trim() !== "",
   );
+  const productDescriptionTooLong =
+    state.productDescription.length > PRODUCT_DESCRIPTION_MAX_LENGTH;
+  const productMetaTitleTooLong =
+    state.productMetaTitle.length > PRODUCT_META_TITLE_MAX_LENGTH;
+  const productMetaDescriptionTooLong =
+    state.productMetaDescription.length > PRODUCT_META_DESCRIPTION_MAX_LENGTH;
 
   const step2Errors = useMemo(() => {
     if (state.productMode === "existing") {
@@ -244,8 +254,26 @@ export function StepProduct() {
     const errors: string[] = [];
     if (!state.selectedCategory) errors.push("Categoria este obligatorie.");
     if (!state.productName.trim()) errors.push("Numele produsului este obligatoriu.");
+    if (productDescriptionTooLong) {
+      errors.push(
+        `Descrierea produsului depaseste limita de ${PRODUCT_DESCRIPTION_MAX_LENGTH} caractere.`,
+      );
+    }
+    if (productMetaTitleTooLong) {
+      errors.push(
+        `Meta title depaseste limita de ${PRODUCT_META_TITLE_MAX_LENGTH} caractere.`,
+      );
+    }
+    if (productMetaDescriptionTooLong) {
+      errors.push(
+        `Meta description depaseste limita de ${PRODUCT_META_DESCRIPTION_MAX_LENGTH} caractere.`,
+      );
+    }
     return errors;
   }, [
+    productDescriptionTooLong,
+    productMetaDescriptionTooLong,
+    productMetaTitleTooLong,
     state.productMode,
     state.productName,
     state.selectedCategory,
@@ -568,8 +596,40 @@ export function StepProduct() {
               onChange={(e) => handleProductDescriptionChange(e.target.value)}
               placeholder="Descrierea produsului"
               rows={4}
-              className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors resize-none"
+              aria-invalid={productDescriptionTooLong}
+              className={cn(
+                "w-full px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none transition-colors resize-none",
+                productDescriptionTooLong
+                  ? "border-red-400 focus:border-red-500"
+                  : "border-cinstit-brown/30 focus:border-cinstit-brown",
+              )}
             />
+            <div className="mt-2 flex items-center justify-between gap-3 text-xs">
+              <p
+                className={cn(
+                  productDescriptionTooLong
+                    ? "text-red-600"
+                    : "text-cinstit-brown/60",
+                )}
+              >
+                Maxim {PRODUCT_DESCRIPTION_MAX_LENGTH} caractere.
+              </p>
+              <span
+                className={cn(
+                  "font-medium",
+                  productDescriptionTooLong
+                    ? "text-red-600"
+                    : "text-cinstit-brown/60",
+                )}
+              >
+                {state.productDescription.length}/{PRODUCT_DESCRIPTION_MAX_LENGTH}
+              </span>
+            </div>
+            {productDescriptionTooLong && (
+              <p className="mt-2 text-sm text-red-600">
+                Descrierea este prea lungă. Scurteaz-o înainte de a continua.
+              </p>
+            )}
           </div>
 
           <div>
@@ -586,13 +646,42 @@ export function StepProduct() {
               value={state.productMetaTitle}
               onChange={(e) => handleMetaTitleChange(e.target.value)}
               placeholder="Titlu SEO pentru pagina produsului"
-              className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
+              aria-invalid={productMetaTitleTooLong}
+              className={cn(
+                "w-full px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none transition-colors",
+                productMetaTitleTooLong
+                  ? "border-red-400 focus:border-red-500"
+                  : "border-cinstit-brown/30 focus:border-cinstit-brown",
+              )}
             />
-            <p className="mt-2 text-xs text-cinstit-brown/60">
-              {metaTitleEdited
-                ? "Meta title editat manual."
-                : "Meta title urmareste automat numele produsului."}
-            </p>
+            <div className="mt-2 flex items-center justify-between gap-3 text-xs">
+              <p
+                className={cn(
+                  productMetaTitleTooLong
+                    ? "text-red-600"
+                    : "text-cinstit-brown/60",
+                )}
+              >
+                {metaTitleEdited
+                  ? "Meta title editat manual."
+                  : "Meta title urmareste automat numele produsului."}
+              </p>
+              <span
+                className={cn(
+                  "font-medium",
+                  productMetaTitleTooLong
+                    ? "text-red-600"
+                    : "text-cinstit-brown/60",
+                )}
+              >
+                {state.productMetaTitle.length}/{PRODUCT_META_TITLE_MAX_LENGTH}
+              </span>
+            </div>
+            {productMetaTitleTooLong && (
+              <p className="mt-2 text-sm text-red-600">
+                Meta title este prea lung. Limita este de {PRODUCT_META_TITLE_MAX_LENGTH} caractere.
+              </p>
+            )}
           </div>
 
           <div>
@@ -609,13 +698,42 @@ export function StepProduct() {
               onChange={(e) => handleMetaDescriptionChange(e.target.value)}
               placeholder="Descriere SEO pentru pagina produsului"
               rows={3}
-              className="w-full px-4 py-3 border-2 border-cinstit-brown/30 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors resize-none"
+              aria-invalid={productMetaDescriptionTooLong}
+              className={cn(
+                "w-full px-4 py-3 border-2 rounded-xl bg-cinstit-secondary text-cinstit-brown font-medium placeholder:text-cinstit-brown/40 focus:outline-none transition-colors resize-none",
+                productMetaDescriptionTooLong
+                  ? "border-red-400 focus:border-red-500"
+                  : "border-cinstit-brown/30 focus:border-cinstit-brown",
+              )}
             />
-            <p className="mt-2 text-xs text-cinstit-brown/60">
-              {metaDescriptionEdited
-                ? "Meta description editata manual."
-                : "Meta description urmareste automat descrierea produsului."}
-            </p>
+            <div className="mt-2 flex items-center justify-between gap-3 text-xs">
+              <p
+                className={cn(
+                  productMetaDescriptionTooLong
+                    ? "text-red-600"
+                    : "text-cinstit-brown/60",
+                )}
+              >
+                {metaDescriptionEdited
+                  ? "Meta description editata manual."
+                  : "Meta description urmareste automat descrierea produsului."}
+              </p>
+              <span
+                className={cn(
+                  "font-medium",
+                  productMetaDescriptionTooLong
+                    ? "text-red-600"
+                    : "text-cinstit-brown/60",
+                )}
+              >
+                {state.productMetaDescription.length}/{PRODUCT_META_DESCRIPTION_MAX_LENGTH}
+              </span>
+            </div>
+            {productMetaDescriptionTooLong && (
+              <p className="mt-2 text-sm text-red-600">
+                Meta description este prea lungă. Limita este de {PRODUCT_META_DESCRIPTION_MAX_LENGTH} caractere.
+              </p>
+            )}
           </div>
         </div>
       )}

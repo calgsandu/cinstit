@@ -20,6 +20,27 @@ export function StepReview() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const renderSubmitError = (data: unknown) => {
+    const message =
+      data instanceof Error ? data.message : "Nu s-a putut salva produsul.";
+    const lines = message
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    if (lines.length <= 1) {
+      return message;
+    }
+
+    return (
+      <div className="space-y-1">
+        {lines.map((line, index) => (
+          <div key={`${index}-${line}`}>{line}</div>
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl border-2 border-cinstit-brown/20 p-6">
@@ -293,6 +314,7 @@ export function StepReview() {
                     : {
                         mode: "new" as const,
                         product: {
+                          categoryId: Number(state.selectedCategory),
                           name: state.productName.trim(),
                           description: state.productDescription.trim() || undefined,
                           metaTitle: state.productMetaTitle.trim() || undefined,
@@ -373,10 +395,10 @@ export function StepReview() {
                   success: "Produsul a fost salvat cu succes.",
                   error: {
                     render({ data }) {
-                      return data instanceof Error
-                        ? data.message
-                        : "Nu s-a putut salva produsul.";
+                      return renderSubmitError(data);
                     },
+                    autoClose: 12000,
+                    closeOnClick: false,
                   },
                 });
                 router.push("/dashboard/produse/vizualizare");
