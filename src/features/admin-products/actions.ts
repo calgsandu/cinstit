@@ -403,7 +403,7 @@ const wizardFieldLabelMap: Record<string, string> = {
   unit: "Unitate",
 };
 
-const formatWizardIssuePath = (path: (string | number)[]) => {
+const formatWizardIssuePath = (path: readonly PropertyKey[]) => {
   if (path.length === 0) return "Formular";
 
   const parts: string[] = [];
