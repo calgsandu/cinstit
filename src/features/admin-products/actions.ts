@@ -165,7 +165,7 @@ const saveWizardSchema = z.object({
       metaTitle: z.string().trim().max(255).optional(),
       metaDescription: z.string().trim().max(500).optional(),
       slug: slugString,
-      subcategoryId: positiveNumber,
+      subcategoryId: positiveNumber.optional(),
       brandName: z.string().trim().max(255).optional(),
       brandLogoUrl: z
         .string()

@@ -506,7 +506,7 @@ export const produse = pgTable(
   {
     id: serial().primaryKey().notNull(),
     brandId: integer("brand_id"),
-    subcategorieId: integer("subcategorie_id").notNull(),
+    subcategorieId: integer("subcategorie_id"),
     nume: varchar({ length: 255 }).notNull(),
     descriere: text(),
     slug: varchar({ length: 255 }).notNull(),

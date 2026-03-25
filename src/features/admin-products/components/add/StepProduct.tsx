@@ -242,7 +242,6 @@ export function StepProduct() {
 
     const errors: string[] = [];
     if (!state.selectedCategory) errors.push("Categoria este obligatorie.");
-    if (!state.selectedSubcategory) errors.push("Subcategoria este obligatorie.");
     if (!state.productName.trim()) errors.push("Numele produsului este obligatoriu.");
     return errors;
   }, [
@@ -250,7 +249,6 @@ export function StepProduct() {
     state.productName,
     state.selectedCategory,
     state.selectedProductId,
-    state.selectedSubcategory,
   ]);
 
   const handleProductNameChange = (value: string) => {
@@ -283,8 +281,6 @@ export function StepProduct() {
     state.productMode === "existing" && showProductErrors && !state.selectedProductId;
   const categoryInvalid =
     state.productMode === "new" && showProductErrors && !state.selectedCategory;
-  const subcategoryInvalid =
-    state.productMode === "new" && showProductErrors && !state.selectedSubcategory;
   const nameInvalid =
     state.productMode === "new" && showProductErrors && !state.productName.trim();
   const availableSubcategories = state.selectedCategory
@@ -466,7 +462,7 @@ export function StepProduct() {
                   "font-anton",
                 )}
               >
-                Subcategorie *
+                Subcategorie
               </label>
               <AdminDropdown
                 value={state.selectedSubcategory}
@@ -477,15 +473,7 @@ export function StepProduct() {
                 options={subcategoryOptions}
                 placeholder="Alege subcategoria"
                 disabled={!state.selectedCategory}
-                buttonClassName={cn(
-                  subcategoryInvalid && "border-red-400 focus:border-red-500",
-                )}
               />
-              {subcategoryInvalid && (
-                <p className="mt-2 text-sm text-red-600">
-                  Subcategoria este obligatorie.
-                </p>
-              )}
             </div>
           </div>
 

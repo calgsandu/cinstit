@@ -280,7 +280,7 @@ export function StepReview() {
                           metaDescription:
                             state.productMetaDescription.trim() || undefined,
                           slug: state.productSlug.trim(),
-                          subcategoryId: Number(state.selectedSubcategory),
+                          subcategoryId: state.selectedSubcategory ? Number(state.selectedSubcategory) : undefined,
                           brandName: state.brandOptions.find(
                             (brand) => brand.id === state.selectedBrand,
                           )?.name,

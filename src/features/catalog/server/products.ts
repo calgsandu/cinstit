@@ -1344,14 +1344,16 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
         input.product.brandName,
         input.product.brandLogoUrl,
       );
-      const [subcategoryRow] = await tx
-        .select({ id: subcategorii.id, deletedAt: subcategorii.deletedAt })
-        .from(subcategorii)
-        .where(eq(subcategorii.id, input.product.subcategoryId))
-        .limit(1);
+      if (input.product.subcategoryId) {
+        const [subcategoryRow] = await tx
+          .select({ id: subcategorii.id, deletedAt: subcategorii.deletedAt })
+          .from(subcategorii)
+          .where(eq(subcategorii.id, input.product.subcategoryId))
+          .limit(1);
 
-      if (!subcategoryRow || subcategoryRow.deletedAt) {
-        throw new Error("Subcategoria selectata nu este valida.");
+        if (!subcategoryRow || subcategoryRow.deletedAt) {
+          throw new Error("Subcategoria selectata nu este valida.");
+        }
       }
 
       const [createdProduct] = await tx
@@ -1362,7 +1364,7 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
           metaTitle: input.product.metaTitle?.trim() || null,
           metaDescription: input.product.metaDescription?.trim() || null,
           slug: input.product.slug.trim(),
-          subcategorieId: input.product.subcategoryId,
+          subcategorieId: input.product.subcategoryId ?? null,
           brandId,
         })
         .returning({ id: produse.id, subcategoryId: produse.subcategorieId });

@@ -163,8 +163,12 @@ export async function deleteHeroCampaign(id: number) {
 }
 
 export async function getStorefrontSettings(): Promise<{ showDefaultHero: boolean }> {
-  const [row] = await db.select().from(setariStorefront).limit(1);
-  return { showDefaultHero: row?.showDefaultHero ?? true };
+  try {
+    const [row] = await db.select().from(setariStorefront).limit(1);
+    return { showDefaultHero: row?.showDefaultHero ?? true };
+  } catch {
+    return { showDefaultHero: true };
+  }
 }
 
 export async function setShowDefaultHero(value: boolean) {
