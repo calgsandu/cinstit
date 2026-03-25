@@ -167,7 +167,9 @@ const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
     ]);
 
   const productCountBySubcategory = new Map<number, number>(
-    productCounts.map((item) => [item.subcategorieId, Number(item.total)]),
+    productCounts
+      .filter((item): item is typeof item & { subcategorieId: number } => item.subcategorieId != null)
+      .map((item) => [item.subcategorieId, Number(item.total)]),
   );
 
   const attributeValuesByAttribute = new Map<number, Attribute["values"]>();
@@ -338,7 +340,9 @@ export const getCategoriesPageDataPaginated = async ({
     : [[], []];
 
   const productCountBySubcategory = new Map<number, number>(
-    productCounts.map((item) => [item.subcategorieId, Number(item.total)]),
+    productCounts
+      .filter((item): item is typeof item & { subcategorieId: number } => item.subcategorieId != null)
+      .map((item) => [item.subcategorieId, Number(item.total)]),
   );
 
   const attributeValuesByAttribute = new Map<number, Attribute["values"]>();

@@ -125,7 +125,7 @@ export type SaveWizardPayload =
         metaTitle?: string;
         metaDescription?: string;
         slug: string;
-        subcategoryId: number;
+        subcategoryId?: number;
         brandName?: string;
         brandLogoUrl?: string;
       };
@@ -1317,7 +1317,7 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
 
   return db.transaction(async (tx) => {
     let productId: number;
-    let productSubcategoryId: number;
+    let productSubcategoryId: number | null;
 
     if (input.mode === "existing") {
       const [productRow] = await tx
@@ -1518,13 +1518,15 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
           throw new Error("Unele valori de atribut nu sunt valide pentru varianta.");
         }
 
-        await tx
-          .insert(subcategoriiAtribute)
-          .values({
-            subcategorieId: productSubcategoryId,
-            atributId: finalAttributeId,
-          })
-          .onConflictDoNothing();
+        if (productSubcategoryId) {
+          await tx
+            .insert(subcategoriiAtribute)
+            .values({
+              subcategorieId: productSubcategoryId,
+              atributId: finalAttributeId,
+            })
+            .onConflictDoNothing();
+        }
 
         linksToInsert.push({
           variantaProdusId: variantId,
@@ -2297,12 +2299,14 @@ export const getVariantAttributeOptions = async (variantId: number) => {
 
   if (!variantRow) return [];
 
-  const linkedAttributeRows = await db
-    .select({
-      id: subcategoriiAtribute.atributId,
-    })
-    .from(subcategoriiAtribute)
-    .where(eq(subcategoriiAtribute.subcategorieId, variantRow.subcategoryId));
+  const linkedAttributeRows = variantRow.subcategoryId
+    ? await db
+        .select({
+          id: subcategoriiAtribute.atributId,
+        })
+        .from(subcategoriiAtribute)
+        .where(eq(subcategoriiAtribute.subcategorieId, variantRow.subcategoryId))
+    : [];
 
   const linkedAttributeIds = new Set(linkedAttributeRows.map((row) => row.id));
 
@@ -2824,13 +2828,15 @@ export const saveVariantAttribute = async (payload: {
       throw new Error("Valoarea este invalida.");
     }
 
-    await tx
-      .insert(subcategoriiAtribute)
-      .values({
-        subcategorieId: variantRow.subcategoryId,
-        atributId: finalAttributeId,
-      })
-      .onConflictDoNothing();
+    if (variantRow.subcategoryId) {
+      await tx
+        .insert(subcategoriiAtribute)
+        .values({
+          subcategorieId: variantRow.subcategoryId,
+          atributId: finalAttributeId,
+        })
+        .onConflictDoNothing();
+    }
 
     if (input.linkId) {
       const [updated] = await tx
