@@ -52,6 +52,15 @@ const nextConfig: NextConfig = {
     qualities: [70, 75],
     remotePatterns: getApprovedImageRemotePatterns(),
   },
+  async redirects() {
+    return [
+      {
+        source: "/category/:slug*",
+        destination: "/categorie/:slug*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

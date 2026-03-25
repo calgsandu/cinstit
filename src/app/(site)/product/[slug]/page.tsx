@@ -450,7 +450,7 @@ export default async function ProductPage({ params }: PageProps) {
                       "@type": "ListItem",
                       position: 2,
                       name: variantMeta.categoryName,
-                      item: `${companyProfile.websiteUrl}/category/${variantMeta.categorySlug}`,
+                      item: `${companyProfile.websiteUrl}/categorie/${variantMeta.categorySlug}`,
                     },
                   ]
                 : []),

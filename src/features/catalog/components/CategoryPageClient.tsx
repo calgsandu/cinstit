@@ -477,7 +477,7 @@ export default function CategoryPageClient({
       { label: "Categorii", href: "/#categorii" },
       ...(fixedSubcategoryLabel
         ? [
-            { label: data.category.label, href: `/category/${data.category.slug}` },
+            { label: data.category.label, href: `/categorie/${data.category.slug}` },
             { label: fixedSubcategoryLabel },
           ]
         : [{ label: data.category.label }]),
@@ -581,9 +581,7 @@ export default function CategoryPageClient({
               >
                 {headerTitle}
               </h1>
-              <p className="max-w-[56ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
-                {headerDescription}
-              </p>
+
             </Reveal>
           )}
 

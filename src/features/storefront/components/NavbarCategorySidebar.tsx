@@ -84,7 +84,7 @@ export default function NavbarCategorySidebar({
                             handleCategoryClick(cat.slug);
                           } else {
                             closeSidebar();
-                            router.push(`/category/${cat.slug}`);
+                            router.push(`/categorie/${cat.slug}`);
                           }
                         }}
                         className="group flex cursor-pointer items-center justify-between rounded-xl border-transparent p-3 transition hover:border-cinstit-brown/10 hover:bg-cinstit-main/50"
@@ -121,7 +121,7 @@ export default function NavbarCategorySidebar({
 
                   <div className="flex flex-col gap-2">
                     <Link
-                      href={`/category/${activeCategory}`}
+                      href={`/categorie/${activeCategory}`}
                       onClick={closeSidebar}
                       className="mb-2 rounded-xl bg-cinstit-main/30 p-3 text-center font-medium text-cinstit-brown transition hover:bg-cinstit-main/50"
                     >
@@ -139,7 +139,7 @@ export default function NavbarCategorySidebar({
                     {activeSubcategories.map((sub) => (
                       <Link
                         key={sub.id}
-                        href={`/category/${activeCategory}?sub=${sub.slug}`}
+                        href={`/categorie/${activeCategory}?sub=${sub.slug}`}
                         onClick={closeSidebar}
                         className="rounded-lg p-3 text-cinstit-brown/80 transition hover:bg-cinstit-main/20 hover:text-cinstit-brown"
                       >

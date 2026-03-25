@@ -66,11 +66,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title,
     description,
-    alternates: { canonical: `/category/${slug}` },
+    alternates: { canonical: `/categorie/${slug}` },
     openGraph: {
       title,
       description,
-      url: `/category/${slug}`,
+      url: `/categorie/${slug}`,
       type: "website",
     },
   };
@@ -451,7 +451,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
         "@type": "ListItem",
         position: 2,
         name: data.category.label,
-        item: `${companyProfile.websiteUrl}/category/${slug}`,
+        item: `${companyProfile.websiteUrl}/categorie/${slug}`,
       },
     ],
   });
