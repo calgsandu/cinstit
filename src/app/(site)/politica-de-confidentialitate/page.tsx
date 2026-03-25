@@ -3,66 +3,66 @@ import { LegalPageShell } from "@/components/site/LegalPageShell";
 import { companyProfile } from "@/lib/site/compliance";
 
 export const metadata: Metadata = {
-  title: "Politica de confidentialitate",
-  description: "Explica modul in care Cinstit colecteaza, foloseste si protejeaza datele personale.",
+  title: "Politica de confidențialitate",
+  description: "Explică modul în care Cinstit colectează, folosește și protejează datele personale.",
 };
 
 export default function PrivacyPolicyPage() {
   return (
     <LegalPageShell
-      kicker="Protectia datelor — Legea nr. 133/2011"
-      title="Politica de confidentialitate"
-      description="Informatii despre datele colectate, temeiurile prelucrarii, drepturile dvs. si modul in care va protejam confidentialitatea."
+      kicker="Protecția datelor — Legea nr. 133/2011"
+      title="Politica de confidențialitate"
+      description="Informații despre datele colectate, temeiurile prelucrării, drepturile dvs. și modul în care vă protejăm confidențialitatea."
     >
       <section className="space-y-3">
         <h2 className="text-2xl font-semibold text-cinstit-brown">Operatorul de date</h2>
         <div className="space-y-3 text-sm leading-7 text-cinstit-browndeschis/86 sm:text-base">
           <p>
             Operatorul de date cu caracter personal este {companyProfile.legalName}, IDNO{" "}
-            {companyProfile.idno}, cu sediul la {companyProfile.legalAddress}. Ne puteti contacta
+            {companyProfile.idno}, cu sediul la {companyProfile.legalAddress}. Ne puteți contacta
             la {companyProfile.supportEmail} sau {companyProfile.supportPhone}.
           </p>
         </div>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-2xl font-semibold text-cinstit-brown">Ce date colectam</h2>
+        <h2 className="text-2xl font-semibold text-cinstit-brown">Ce date colectăm</h2>
         <div className="space-y-3 text-sm leading-7 text-cinstit-browndeschis/86 sm:text-base">
-          <p>Colectam urmatoarele categorii de date:</p>
+          <p>Colectăm următoarele categorii de date:</p>
           <ul className="list-inside list-disc space-y-1 pl-2">
-            <li>Date de identificare: nume, adresa de email;</li>
-            <li>Date de contact: numar de telefon, adrese de livrare;</li>
-            <li>Date tranzactionale: istoricul comenzilor, sumele platite, metoda de plata;</li>
+            <li>Date de identificare: nume, adresă de email;</li>
+            <li>Date de contact: număr de telefon, adrese de livrare;</li>
+            <li>Date tranzacționale: istoricul comenzilor, sumele plătite, metoda de plată;</li>
             <li>
-              Date tehnice: adresa IP (pentru securitate si prevenirea fraudelor), cookie-uri de
-              sesiune necesare functionarii site-ului.
+              Date tehnice: adresa IP (pentru securitate și prevenirea fraudelor), cookie-uri de
+              sesiune necesare funcționării site-ului.
             </li>
           </ul>
           <p>
-            Datele cardului bancar nu sunt procesate de aplicatie. Acestea sunt introduse exclusiv
-            in checkout-ul securizat MAIB, certificat PCI-DSS.
+            Datele cardului bancar nu sunt procesate de aplicație. Acestea sunt introduse exclusiv
+            în checkout-ul securizat MAIB, certificat PCI-DSS.
           </p>
         </div>
       </section>
 
       <section className="space-y-3">
         <h2 className="text-2xl font-semibold text-cinstit-brown">
-          Temeiul legal si scopul prelucrarii
+          Temeiul legal și scopul prelucrării
         </h2>
         <div className="space-y-3 text-sm leading-7 text-cinstit-browndeschis/86 sm:text-base">
-          <p>Prelucram datele in baza urmatoarelor temeiuri legale:</p>
+          <p>Prelucrăm datele în baza următoarelor temeiuri legale:</p>
           <ul className="list-inside list-disc space-y-2 pl-2">
             <li>
               <strong>Executarea contractului</strong> (art. 5 lit. b) din Legea 133/2011) —
-              procesarea comenzii, livrarea, comunicarile tranzactionale si asistenta post-vanzare;
+              procesarea comenzii, livrarea, comunicările tranzacționale și asistența post-vânzare;
             </li>
             <li>
-              <strong>Obligatie legala</strong> (art. 5 lit. c)) — pastrarea documentelor
-              financiar-contabile conform legislatiei fiscale;
+              <strong>Obligație legală</strong> (art. 5 lit. c)) — păstrarea documentelor
+              financiar-contabile conform legislației fiscale;
             </li>
             <li>
               <strong>Interes legitim</strong> (art. 5 lit. f)) — prevenirea fraudelor,
-              securitatea platformei, reconcilierea platilor.
+              securitatea platformei, reconcilierea plăților.
             </li>
           </ul>
         </div>
@@ -72,52 +72,52 @@ export default function PrivacyPolicyPage() {
         <h2 className="text-2xl font-semibold text-cinstit-brown">Cui transmitem datele</h2>
         <div className="space-y-3 text-sm leading-7 text-cinstit-browndeschis/86 sm:text-base">
           <p>
-            Datele sunt partajate exclusiv cu tertii necesari executarii serviciului:
+            Datele sunt partajate exclusiv cu terții necesari executării serviciului:
           </p>
           <ul className="list-inside list-disc space-y-1 pl-2">
             <li>
-              <strong>MAIB</strong> — procesarea platilor online (date minime necesare
-              tranzactiei);
+              <strong>MAIB</strong> — procesarea plăților online (date minime necesare
+              tranzacției);
             </li>
             <li>
-              <strong>Furnizori de curierat</strong> — numele, adresa si telefonul destinatarului
+              <strong>Furnizori de curierat</strong> — numele, adresa și telefonul destinatarului
               pentru livrare;
             </li>
             <li>
-              <strong>Resend / furnizor email transactional</strong> — email si nume pentru
-              trimiterea confirmarii comenzii;
+              <strong>Resend / furnizor email tranzacțional</strong> — email și nume pentru
+              trimiterea confirmării comenzii;
             </li>
             <li>
-              <strong>Neon / furnizor infrastructura cloud</strong> — stocarea securizata a
+              <strong>Neon / furnizor infrastructură cloud</strong> — stocarea securizată a
               bazei de date.
             </li>
           </ul>
-          <p>Nu vindem si nu inchiriem datele dvs. tertilor in scopuri de marketing.</p>
+          <p>Nu vindem și nu închiriem datele dvs. terților în scopuri de marketing.</p>
         </div>
       </section>
 
       <section className="space-y-3">
         <h2 className="text-2xl font-semibold text-cinstit-brown">
-          Durata pastrarii datelor
+          Durata păstrării datelor
         </h2>
         <div className="space-y-3 text-sm leading-7 text-cinstit-browndeschis/86 sm:text-base">
-          <p>Pastram datele pe urmatoarele perioade:</p>
+          <p>Păstrăm datele pe următoarele perioade:</p>
           <ul className="list-inside list-disc space-y-1 pl-2">
             <li>
-              <strong>Date cont si adrese</strong> — pe durata existentei contului activ; sterse
-              la cerere sau la stergerea contului;
+              <strong>Date cont și adrese</strong> — pe durata existenței contului activ; șterse
+              la cerere sau la ștergerea contului;
             </li>
             <li>
-              <strong>Comenzi si date tranzactionale</strong> — minimum{" "}
-              <strong>5 ani</strong> de la data tranzactiei, conform obligatiilor contabile si
-              fiscale din Republica Moldova (Legea contabilitatii nr. 113/2007);
+              <strong>Comenzi și date tranzacționale</strong> — minimum{" "}
+              <strong>5 ani</strong> de la data tranzacției, conform obligațiilor contabile și
+              fiscale din Republica Moldova (Legea contabilității nr. 113/2007);
             </li>
             <li>
               <strong>Loguri de securitate (IP, evenimente)</strong> — maximum{" "}
               <strong>90 de zile</strong>;
             </li>
             <li>
-              <strong>Emailuri tranzactionale</strong> — retinute de furnizorul de email conform
+              <strong>Emailuri tranzacționale</strong> — reținute de furnizorul de email conform
               politicii sale proprii.
             </li>
           </ul>
@@ -127,21 +127,21 @@ export default function PrivacyPolicyPage() {
       <section className="space-y-3">
         <h2 className="text-2xl font-semibold text-cinstit-brown">Cookie-uri</h2>
         <div className="space-y-3 text-sm leading-7 text-cinstit-browndeschis/86 sm:text-base">
-          <p>Folosim urmatoarele categorii de cookie-uri:</p>
+          <p>Folosim următoarele categorii de cookie-uri:</p>
           <ul className="list-inside list-disc space-y-1 pl-2">
             <li>
-              <strong>Cookie-uri strict necesare</strong> — sesiune de autentificare, cos de
-              cumparaturi, preferinte checkout. Nu pot fi dezactivate fara a afecta
-              functionalitatea site-ului;
+              <strong>Cookie-uri strict necesare</strong> — sesiune de autentificare, coș de
+              cumpărături, preferințe checkout. Nu pot fi dezactivate fără a afecta
+              funcționalitatea site-ului;
             </li>
             <li>
-              <strong>Cookie-uri de preferinte</strong> — retinerea acordului dvs. privind
-              cookie-urile (stocat in localStorage).
+              <strong>Cookie-uri de preferințe</strong> — reținerea acordului dvs. privind
+              cookie-urile (stocat în localStorage).
             </li>
           </ul>
           <p>
-            Nu utilizam cookie-uri de publicitate sau de tracking terta parte. Puteti gestiona
-            preferintele prin bannerul de consimtamant afisat la prima vizita.
+            Nu utilizăm cookie-uri de publicitate sau de tracking terță parte. Puteți gestiona
+            preferințele prin bannerul de consimțământ afișat la prima vizită.
           </p>
         </div>
       </section>
@@ -152,39 +152,39 @@ export default function PrivacyPolicyPage() {
         </h2>
         <div className="space-y-3 text-sm leading-7 text-cinstit-browndeschis/86 sm:text-base">
           <p>
-            In conformitate cu Legea nr. 133/2011, aveti urmatoarele drepturi:
+            În conformitate cu Legea nr. 133/2011, aveți următoarele drepturi:
           </p>
           <ul className="list-inside list-disc space-y-2 pl-2">
             <li>
-              <strong>Dreptul de acces</strong> — puteti solicita o copie a datelor detinute
+              <strong>Dreptul de acces</strong> — puteți solicita o copie a datelor deținute
               despre dvs.;
             </li>
             <li>
-              <strong>Dreptul la rectificare</strong> — puteti corecta datele incorecte sau
+              <strong>Dreptul la rectificare</strong> — puteți corecta datele incorecte sau
               incomplete direct din contul dvs.;
             </li>
             <li>
-              <strong>Dreptul la stergere</strong> — puteti solicita stergerea datelor personale
-              (cu exceptia celor pastrate din obligatie legala) din sectiunea Profil a contului
+              <strong>Dreptul la ștergere</strong> — puteți solicita ștergerea datelor personale
+              (cu excepția celor păstrate din obligație legală) din secțiunea Profil a contului
               dvs. sau prin email;
             </li>
             <li>
-              <strong>Dreptul la portabilitate</strong> — puteti solicita exportul datelor dvs.
-              in format structurat (JSON) din sectiunea Profil a contului;
+              <strong>Dreptul la portabilitate</strong> — puteți solicita exportul datelor dvs.
+              în format structurat (JSON) din secțiunea Profil a contului;
             </li>
             <li>
-              <strong>Dreptul la opozitie si restrictionare</strong> — puteti solicita
-              incetarea sau limitarea prelucrarii in anumite situatii;
+              <strong>Dreptul la opoziție și restricționare</strong> — puteți solicita
+              încetarea sau limitarea prelucrării în anumite situații;
             </li>
             <li>
-              <strong>Dreptul de a depune o plangere</strong> — puteti sesiza Centrul National
-              pentru Protectia Datelor cu Caracter Personal (CNPDCP), str. Serghei Lazo 48,
-              Chisinau, tel. 022 820 801, email: info@datepersonale.md.
+              <strong>Dreptul de a depune o plângere</strong> — puteți sesiza Centrul Național
+              pentru Protecția Datelor cu Caracter Personal (CNPDCP), str. Serghei Lazo 48,
+              Chișinău, tel. 022 820 801, email: info@datepersonale.md.
             </li>
           </ul>
           <p>
-            Pentru exercitarea oricarui drept, contactati-ne la {companyProfile.supportEmail}.
-            Raspundem in termen de <strong>30 de zile calendaristice</strong>.
+            Pentru exercitarea oricărui drept, contactați-ne la {companyProfile.supportEmail}.
+            Răspundem în termen de <strong>30 de zile calendaristice</strong>.
           </p>
         </div>
       </section>
@@ -193,10 +193,10 @@ export default function PrivacyPolicyPage() {
         <h2 className="text-2xl font-semibold text-cinstit-brown">Securitatea datelor</h2>
         <div className="space-y-3 text-sm leading-7 text-cinstit-browndeschis/86 sm:text-base">
           <p>
-            Aplicam masuri tehnice si organizationale adecvate pentru protejarea datelor:
-            conexiuni HTTPS, acces bazat pe roluri, logare audit pentru operatiunile
-            administrative, stocarea parolelor in forma criptata. Accesul la datele personale este
-            limitat la personalul care are nevoie de acestea pentru indeplinirea atributiilor.
+            Aplicăm măsuri tehnice și organizaționale adecvate pentru protejarea datelor:
+            conexiuni HTTPS, acces bazat pe roluri, logare audit pentru operațiunile
+            administrative, stocarea parolelor în formă criptată. Accesul la datele personale este
+            limitat la personalul care are nevoie de acestea pentru îndeplinirea atribuțiilor.
           </p>
         </div>
       </section>

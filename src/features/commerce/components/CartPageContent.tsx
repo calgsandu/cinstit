@@ -142,13 +142,13 @@ export default function CartPageContent({
                     Sumar
                   </p>
                   <h2 className="mt-2 text-2xl font-semibold text-cinstit-brown">
-                    Sumar Comanda
+                    Sumar Comandă
                   </h2>
 
                   <div className="mt-6 space-y-4">
                     <div className="flex justify-between gap-3 text-base">
                       <span className="font-semibold text-cinstit-browndeschis">
-                        Produse ({snapshot.totalQuantity})
+                        {snapshot.totalQuantity === 1 ? "Produs" : "Produse"} ({snapshot.totalQuantity})
                       </span>
                       <span className="font-bold text-cinstit-brown">{formatPrice(total)} LEI</span>
                     </div>
@@ -173,7 +173,7 @@ export default function CartPageContent({
                     className="mt-6 inline-flex min-h-[3.5rem] w-full items-center justify-center gap-2.5 rounded-full bg-cinstit-brown px-5 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
                   >
                     <CreditCard className="h-5 w-5 shrink-0" />
-                    Finalizeaza Comanda
+                    Finalizează Comanda
                   </Link>
 
                   <Link
@@ -181,7 +181,7 @@ export default function CartPageContent({
                     className="mt-4 inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-5 py-3 text-base font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" />
-                    Continua cumparaturile
+                    Continuă cumpărăturile
                   </Link>
                 </div>
               </Reveal>

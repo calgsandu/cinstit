@@ -31,7 +31,7 @@ export default function WishlistPageContent({
                   Favorite salvate
                 </p>
                 <h1 className="font-anton text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
-                  Lista Favorite
+                  Listă Favorite
                 </h1>
                 <p className="max-w-[54ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
                   Păstrează aici produsele pe care vrei să le compari, să le urmărești
@@ -47,7 +47,7 @@ export default function WishlistPageContent({
                 Produse salvate
               </p>
               <div className="rounded-full bg-cinstit-highlight/45 px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
-                {snapshot.items.length} produse in lista
+                {snapshot.items.length} {snapshot.items.length === 1 ? "produs" : "produse"} în listă
               </div>
             </Reveal>
 

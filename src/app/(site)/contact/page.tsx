@@ -4,20 +4,20 @@ import { companyProfile } from "@/lib/site/compliance";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Datele de contact si identitatea juridica afisate public pentru operarea comenzilor online.",
+  description: "Datele de contact și identitatea juridică afișate public pentru operarea comenzilor online.",
 };
 
 export default function ContactPage() {
   return (
     <LegalPageShell
       kicker="Date de contact"
-      title="Contact si identitate juridica"
-      description="Informatiile publice pe care clientul trebuie sa le poata consulta usor inainte de plata."
+      title="Contact și identitate juridică"
+      description="Informațiile publice pe care clientul trebuie să le poată consulta ușor înainte de plată."
     >
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-[1.4rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 p-5">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/70">
-            Denumire juridica
+            Denumire juridică
           </p>
           <p className="mt-3 text-lg font-semibold text-cinstit-brown">
             {companyProfile.legalName}
@@ -33,7 +33,7 @@ export default function ContactPage() {
 
         <div className="rounded-[1.4rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 p-5">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/70">
-            Adresa juridica
+            Adresă juridică
           </p>
           <p className="mt-3 text-lg font-semibold text-cinstit-brown">
             {companyProfile.legalAddress}
@@ -42,7 +42,7 @@ export default function ContactPage() {
 
         <div className="rounded-[1.4rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 p-5">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/70">
-            Suport clienti
+            Suport clienți
           </p>
           <div className="mt-3 space-y-2 text-sm leading-6 text-cinstit-browndeschis/86">
             <p>{companyProfile.supportEmail}</p>
@@ -55,4 +55,3 @@ export default function ContactPage() {
     </LegalPageShell>
   );
 }
-

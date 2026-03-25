@@ -62,7 +62,7 @@ export function GuestCodVerificationPanel({
   if (!guestCashOnDeliveryEnabled) {
     return (
       <div className="rounded-[1.2rem] border border-amber-200 bg-amber-50/90 p-4 text-sm text-amber-950">
-        Plata la livrare pentru clienti guest este dezactivata momentan. Continua cu plata online.
+        Plata la livrare pentru clienti guest este dezactivata momentan. Continuă cu plata online.
       </div>
     );
   }

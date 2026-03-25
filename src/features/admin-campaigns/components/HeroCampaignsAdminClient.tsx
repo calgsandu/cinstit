@@ -312,9 +312,9 @@ export function HeroCampaignsAdminClient({
           folder: "e-cinstit/hero-campaigns",
         }),
         {
-          pending: "Se incarca imaginea...",
-          success: "Imagine incarcata.",
-          error: "Imaginea nu a putut fi incarcata.",
+          pending: "Se încarcă imaginea...",
+          success: "Imagine încărcată.",
+          error: "Imaginea nu a putut fi încărcată.",
         },
       );
 

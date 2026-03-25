@@ -218,13 +218,13 @@ export default function CartPageClient({
                   Sumar
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold text-cinstit-brown">
-                  Sumar Comanda
+                  Sumar Comandă
                 </h2>
 
                 <div className="mt-6 space-y-4">
                   <div className="flex justify-between gap-3 text-base">
                     <span className="font-semibold text-cinstit-browndeschis">
-                      Produse ({snapshot.totalQuantity})
+                     {snapshot.totalQuantity === 1 ? "Produs" : "Produse"} ({snapshot.totalQuantity})
                     </span>
                     <span className="font-bold text-cinstit-brown">{formatPrice(total)} LEI</span>
                   </div>

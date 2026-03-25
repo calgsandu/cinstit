@@ -3,8 +3,8 @@ import { CommercePageLoading } from "@/features/commerce";
 export default function LoadingCartPage() {
   return (
     <CommercePageLoading
-      title="Se incarca cosul"
-      description="Pregatim produsele adaugate si recomandarile potrivite pentru tine."
+      title="Se încarcă cosul"
+      description="Pregătim produsele adăugate și recomandările potrivite pentru tine."
     />
   );
 }

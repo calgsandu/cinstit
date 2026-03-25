@@ -26,11 +26,11 @@ export default function BrandLogoStrip({
   activeBrands,
   onBrandSelect,
 }: BrandLogoStripProps) {
-  const repeatedBrands = repeatBrands(
-    brands.filter((brand) => brand.name.trim() !== ""),
-  );
+  const filteredBrands = brands.filter((brand) => brand.name.trim() !== "");
 
-  if (repeatedBrands.length === 0) return null;
+  if (filteredBrands.length <= 5) return null;
+
+  const repeatedBrands = repeatBrands(filteredBrands);
 
   return (
     <section className="rounded-[1.9rem] bg-[#fff7df] px-3 py-4 sm:px-4 sm:py-4.5">

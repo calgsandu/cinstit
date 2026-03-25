@@ -137,8 +137,8 @@ export default function AccountAuthDialog({
   const subtitle = useMemo(
     () =>
       mode === "sign-in"
-        ? "Intra in contul tau pentru Favorite, comenzi si checkout mai rapid."
-        : "Creeaza-ti contul si pastreaza totul intr-un singur loc.",
+        ? "Intră în contul tău pentru Favorite, comenzi și checkout mai rapid."
+        : "Creează-ți contul și păstrează totul într-un singur loc.",
     [mode],
   );
 
@@ -324,7 +324,7 @@ export default function AccountAuthDialog({
                     : "text-cinstit-brown hover:bg-cinstit-secondary"
                 }`}
               >
-                Creeaza cont
+                Creează cont
               </button>
             </div>
 
@@ -408,7 +408,7 @@ export default function AccountAuthDialog({
                     onChange={(event) => setRememberMe(event.target.checked)}
                     className="h-4 w-4 accent-cinstit-brown"
                   />
-                  <span>Tine-ma minte</span>
+                  <span>Ține-mă minte</span>
                 </label>
               )}
 
@@ -427,10 +427,10 @@ export default function AccountAuthDialog({
                   {pending === "email"
                     ? mode === "sign-in"
                       ? "Te conectez..."
-                      : "Se creeaza contul..."
+                      : "Se creează contul..."
                     : mode === "sign-in"
-                      ? "Continua"
-                      : "Creeaza cont"}
+                      ? "Continuă"
+                      : "Creează cont"}
                 </span>
                 <ArrowRight className="h-5 w-5" />
               </button>
@@ -439,7 +439,7 @@ export default function AccountAuthDialog({
             <div className="relative">
               <div className="absolute inset-x-0 top-1/2 h-px bg-cinstit-brown/10" />
               <span className="relative inline-block bg-[#f7f0dd] pr-3 text-sm font-semibold text-cinstit-browndeschis/78">
-                sau continua cu
+                sau continuă cu
               </span>
             </div>
 

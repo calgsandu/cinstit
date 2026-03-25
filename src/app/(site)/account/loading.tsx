@@ -3,8 +3,8 @@ import { CommercePageLoading } from "@/features/commerce";
 export default function LoadingAccountPage() {
   return (
     <CommercePageLoading
-      title="Se incarca contul"
-      description="Pregatim informatiile contului tau."
+      title="Se încarcă contul"
+      description="Pregătim informațiile contului tău."
     />
   );
 }

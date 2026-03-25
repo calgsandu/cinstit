@@ -61,7 +61,7 @@ export default function ProductPurchaseActions({
             }`}
           >
             <ShoppingCart className="h-5 w-5" />
-            <span>{isAddedToCart ? "Adaugat in cos" : "Adauga in cos"}</span>
+            <span>{isAddedToCart ? "Adăugat în coș" : "Adaugă în coș"}</span>
           </button>
 
           <button
@@ -71,7 +71,7 @@ export default function ProductPurchaseActions({
             className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main/18 px-5 py-3 text-base font-semibold text-cinstit-brown transition hover:bg-cinstit-main/28 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 disabled:opacity-60 md:min-h-[50px] md:px-4 md:py-2.5 md:text-[0.94rem] lg:min-h-[52px] lg:px-4 lg:py-2.5 lg:text-[0.96rem] xl:min-h-[56px] xl:px-5 xl:py-3 xl:text-base"
           >
             <Zap className="h-5 w-5 md:h-[1.05rem] md:w-[1.05rem] lg:h-[1.1rem] lg:w-[1.1rem] xl:h-5 xl:w-5" />
-            <span>Comanda instant</span>
+            <span>Comandă instant</span>
           </button>
 
           <button

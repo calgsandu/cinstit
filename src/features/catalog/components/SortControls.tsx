@@ -37,10 +37,10 @@ const SortControls = ({
 
   const sortOptions: { value: SortOption; label: string }[] = [
     { value: "recommended", label: "Recomandate" },
-    { value: "price-asc", label: "Pret crescator" },
-    { value: "price-desc", label: "Pret descrescator" },
+    { value: "price-asc", label: "Preț crescator" },
+    { value: "price-desc", label: "Preț descrescator" },
     { value: "newest", label: "Cele mai noi" },
-    { value: "popular", label: "Cele mai vandute" },
+    { value: "popular", label: "Cele mai vândute" },
   ];
   const activeSortLabel =
     sortOptions.find((option) => option.value === sortBy)?.label ?? "Sorteaza dupa";

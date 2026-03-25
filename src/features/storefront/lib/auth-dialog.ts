@@ -56,9 +56,9 @@ export const getAuthDialogErrorMessage = (
 ) => {
   switch (errorCode) {
     case "google":
-      return "Autentificarea cu Google nu a fost finalizata. Incearca din nou sau foloseste email si parola.";
+      return "Autentificarea cu Google nu a fost finalizată. Incearcă din nou sau folosește email și parola.";
     case "session":
-      return "Sesiunea nu a putut fi finalizata. Reia autentificarea daca problema continua.";
+      return "Sesiunea nu a putut fi finalizată. Reia autentificarea dacă problema continuă.";
     default:
       return null;
   }

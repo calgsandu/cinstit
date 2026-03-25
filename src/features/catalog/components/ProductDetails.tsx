@@ -43,7 +43,7 @@ export default function ProductDetails({
               Livrare
             </p>
             <p className="mt-0.5 text-xs font-semibold text-cinstit-brown sm:mt-1.5 sm:text-sm md:text-[0.95rem] lg:text-[0.95rem] xl:text-base">
-              Rapida si sigura
+              Rapidă și sigură
             </p>
           </div>
         </div>

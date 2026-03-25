@@ -188,20 +188,20 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
 
           <section className="rounded-[1.75rem] border border-cinstit-brown/8 bg-[linear-gradient(150deg,rgba(78,31,0,0.94),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-secondary/70">
-              Protecție operațională
+              Plata ta este în siguranță
             </p>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-cinstit-secondary/88">
               <li className="flex gap-3">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Redirect-ul nu marchează comanda plătită fără confirmarea server-to-server.</span>
+                <span>Comanda este confirmată doar după verificarea plății de către bancă.</span>
               </li>
               <li className="flex gap-3">
                 <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Evenimentele duplicate sunt procesate idempotent, fără facturi sau stoc dublat.</span>
+                <span>Nu vei fi niciodată taxat de două ori pentru aceeași comandă.</span>
               </li>
               <li className="flex gap-3">
                 <CreditCard className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Secretele portalului de plată rămân strict în backend și nu ajung în UI sau loguri.</span>
+                <span>Datele cardului tău sunt procesate direct de bancă și nu ajung pe serverele noastre.</span>
               </li>
             </ul>
           </section>

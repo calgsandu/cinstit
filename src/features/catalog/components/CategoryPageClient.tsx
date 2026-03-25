@@ -483,16 +483,16 @@ export default function CategoryPageClient({
         : [{ label: data.category.label }]),
     ];
 
-  const headerKicker = headerContent?.kicker ?? "Colectie selectata";
+  const headerKicker = headerContent?.kicker ?? "Colecție selectată";
   const headerTitle = headerContent?.title ?? fixedSubcategoryLabel ?? data.category.label;
   const headerTitleClassName = headerContent?.titleClassName ?? "";
   const headerDescription =
     headerContent?.description ??
-    "Descopera produsele din aceasta selectie si filtreaza rapid dupa brand, pret si specificatiile care conteaza pentru tine.";
-  const selectionLabel = headerContent?.selectionLabel ?? "Selectie disponibila";
-  const resultsCountLabel = headerContent?.resultsCountLabel ?? "produse gasite";
+    "Descoperă produsele din această selecție și filtrează rapid după brand, preț și specificațiile care contează pentru tine.";
+  const selectionLabel = headerContent?.selectionLabel ?? "Selecție disponibilă";
+  const resultsCountLabel = sortedProducts.length === 1 ? "produs găsit" : "produse găsite";
   const emptyTitle =
-    headerContent?.emptyTitle ?? "Nu am gasit produse care sa corespunda criteriilor tale";
+    headerContent?.emptyTitle ?? "Nu am găsit produse care să corespundă criteriilor tale";
   const showBrandStrip = headerContent?.showBrandStrip ?? true;
   const heroContent = headerContent?.heroContent;
 
@@ -616,7 +616,7 @@ export default function CategoryPageClient({
         </div>
       </div>
 
-      <div className="site-container py-10 md:py-14">
+      <div className="site-container pt-5 pb-3 md:pt-7 md:pb-14">
         {showBrandStrip && data.brands.length > 0 && (
           <div className="mb-6 md:mb-8">
             <BrandLogoStrip
@@ -640,7 +640,7 @@ export default function CategoryPageClient({
                 className="inline-flex min-h-[3.5rem] w-full items-center justify-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35"
               >
                 {mobileFiltersOpen ? <X className="h-5 w-5" /> : <Filter className="h-5 w-5" />}
-                <span>{mobileFiltersOpen ? "Inchide filtrele" : "Filtre si selectie"}</span>
+                <span>{mobileFiltersOpen ? "Închide filtrele" : "Filtre și selecție"}</span>
               </button>
             </div>
 

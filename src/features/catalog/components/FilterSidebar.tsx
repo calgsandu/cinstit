@@ -195,7 +195,7 @@ const FilterSidebar = ({
           onClick={() => toggleSection("price")}
           className="mb-3 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
         >
-          <span>Pret</span>
+          <span>Preț</span>
           {expandedSections.price ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
         </button>
         {expandedSections.price && (
@@ -294,7 +294,7 @@ const FilterSidebar = ({
                 className="h-5 w-5 accent-cinstit-brown"
               />
               <span className="text-base font-semibold text-cinstit-brown">
-                Produse top
+                Produse Top
               </span>
             </label>
 

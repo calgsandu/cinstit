@@ -73,7 +73,7 @@ export default function StorefrontProductCardActions({
             type="button"
             onClick={() => setIsQuickOrderOpen(true)}
             className="flex h-12 w-12 items-center justify-center rounded-full border border-cinstit-brown/12 bg-cinstit-main/14 text-cinstit-brown transition-colors hover:bg-cinstit-main/24"
-            aria-label="Comanda instant"
+            aria-label="Comandă instant"
           >
             <Zap size={20} />
           </button>
