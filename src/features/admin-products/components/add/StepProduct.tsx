@@ -297,15 +297,20 @@ export function StepProduct() {
   }));
   const subcategoryOptions =
     availableSubcategories.length > 0
-      ? availableSubcategories.map((subcategory) => ({
-          value: subcategory.id,
-          label: subcategory.name,
-        }))
+      ? [
+          {
+            value: "",
+            label: "Fara subcategorie",
+          },
+          ...availableSubcategories.map((subcategory) => ({
+            value: subcategory.id,
+            label: subcategory.name,
+          })),
+        ]
       : [
           {
             value: "__no-subcategories__",
-            label: "Nu sunt subcategorii in aceasta categorie",
-            disabled: true,
+            label: "Fara subcategorie",
           },
         ];
   const handleAddBrand = () => {
@@ -467,8 +472,9 @@ export function StepProduct() {
               <AdminDropdown
                 value={state.selectedSubcategory}
                 onChange={(value) => {
-                  if (value === "__no-subcategories__") return;
-                  actions.setSelectedSubcategory(value);
+                  actions.setSelectedSubcategory(
+                    value === "__no-subcategories__" ? "" : value,
+                  );
                 }}
                 options={subcategoryOptions}
                 placeholder="Alege subcategoria"
