@@ -810,8 +810,17 @@ export const getProductsListData = async (): Promise<Product[]> => {
       brandName: branduri.nume,
     })
     .from(produse)
-    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(
+      subcategorii,
+      and(
+        eq(subcategorii.id, produse.subcategorieId),
+        isNull(subcategorii.deletedAt),
+      ),
+    )
+    .leftJoin(
+      categorii,
+      and(eq(categorii.id, subcategorii.categorieId), isNull(categorii.deletedAt)),
+    )
     .leftJoin(branduri, eq(branduri.id, produse.brandId))
     .orderBy(desc(produse.createdAt));
 
@@ -976,8 +985,17 @@ export const getProductsListPageData = async ({
       brandName: branduri.nume,
     })
     .from(produse)
-    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(
+      subcategorii,
+      and(
+        eq(subcategorii.id, produse.subcategorieId),
+        isNull(subcategorii.deletedAt),
+      ),
+    )
+    .leftJoin(
+      categorii,
+      and(eq(categorii.id, subcategorii.categorieId), isNull(categorii.deletedAt)),
+    )
     .leftJoin(branduri, eq(branduri.id, produse.brandId))
     .orderBy(desc(produse.createdAt))
     .limit(pagination.pageSize)
@@ -1021,7 +1039,13 @@ export const getAddProductWizardData =
         })
         .from(produse)
         .leftJoin(branduri, eq(branduri.id, produse.brandId))
-        .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+        .leftJoin(
+          subcategorii,
+          and(
+            eq(subcategorii.id, produse.subcategorieId),
+            isNull(subcategorii.deletedAt),
+          ),
+        )
         .where(isNull(produse.deletedAt))
         .orderBy(produse.nume),
       db
@@ -1963,7 +1987,13 @@ export const getVariantDetailsById = async (
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
     .leftJoin(branduri, eq(branduri.id, produse.brandId))
-    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+    .leftJoin(
+      subcategorii,
+      and(
+        eq(subcategorii.id, produse.subcategorieId),
+        isNull(subcategorii.deletedAt),
+      ),
+    )
     .where(eq(varianteProduse.id, parsedVariantId))
     .limit(1);
 
@@ -2119,8 +2149,17 @@ export const getRecommendedProductsForVariantIds = async ({
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(
+      subcategorii,
+      and(
+        eq(subcategorii.id, produse.subcategorieId),
+        isNull(subcategorii.deletedAt),
+      ),
+    )
+    .leftJoin(
+      categorii,
+      and(eq(categorii.id, subcategorii.categorieId), isNull(categorii.deletedAt)),
+    )
     .where(
       and(
         inArray(varianteProduse.id, uniqueSourceVariantIds),
@@ -2149,8 +2188,17 @@ export const getRecommendedProductsForVariantIds = async ({
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(
+      subcategorii,
+      and(
+        eq(subcategorii.id, produse.subcategorieId),
+        isNull(subcategorii.deletedAt),
+      ),
+    )
+    .leftJoin(
+      categorii,
+      and(eq(categorii.id, subcategorii.categorieId), isNull(categorii.deletedAt)),
+    )
     .where(
       and(
         inArray(categorii.slug, categorySlugs),

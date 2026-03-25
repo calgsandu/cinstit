@@ -90,7 +90,6 @@ export default function ProductImageGallery({
       <div className="space-y-5">
         <div className="relative mx-auto w-full max-w-[22rem] overflow-hidden rounded-[1.25rem] bg-white p-1.5 sm:max-w-[24rem] sm:p-2.5 md:max-w-none md:p-2 lg:p-2 xl:p-3">
           <div className="relative aspect-[351/427] w-full md:aspect-[351/404] xl:aspect-[351/390]">
-            <div className="pointer-events-none absolute inset-x-[20%] bottom-7 h-12 rounded-full bg-cinstit-brown/14 blur-2xl" />
             <button
               type="button"
               onClick={() => openLightbox()}
@@ -102,7 +101,7 @@ export default function ProductImageGallery({
                 alt={title}
                 fill
                 sizes="(max-width: 640px) 22rem, (max-width: 768px) 24rem, (max-width: 1024px) 42vw, (max-width: 1536px) 40vw, 38vw"
-                className="scale-[0.9] object-contain object-top px-2 pb-14 pt-1 drop-shadow-[0_24px_28px_rgba(78,31,0,0.18)] sm:px-3 sm:pb-18 sm:pt-2 md:px-2.5 md:pb-16 md:pt-1.5 lg:px-3 lg:pb-18 lg:pt-2 xl:px-4 xl:pb-20"
+                className="scale-[0.9] object-contain object-top px-2 pb-14 pt-1 sm:px-3 sm:pb-18 sm:pt-2 md:px-2.5 md:pb-16 md:pt-1.5 lg:px-3 lg:pb-18 lg:pt-2 xl:px-4 xl:pb-20"
                 priority
               />
             </button>
