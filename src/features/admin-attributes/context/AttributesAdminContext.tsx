@@ -40,6 +40,9 @@ import {
   attributeSaveSchema,
   attributeValueSaveSchema,
 } from "@/lib/validations/admin-actions";
+import {
+  ATTRIBUTE_SLUG_MAX_LENGTH,
+} from "@/features/admin-products/validation";
 
 type ModalType = "attribute" | "value" | null;
 
@@ -294,12 +297,12 @@ export function AttributesAdminProvider({
       slug:
         editingAttributeId || attributeSlugEdited
           ? prev.slug
-          : generateSlug(value),
+          : generateSlug(value, ATTRIBUTE_SLUG_MAX_LENGTH),
     }));
   };
 
   const handleAttributeSlugChange = (value: string) => {
-    const nextSlug = normalizeSlugInput(value);
+    const nextSlug = normalizeSlugInput(value, ATTRIBUTE_SLUG_MAX_LENGTH);
     setAttributeFieldErrors((prev) => ({ ...prev, slug: [] }));
     setAttributeForm((prev) => ({
       ...prev,
@@ -314,7 +317,9 @@ export function AttributesAdminProvider({
       ...prev,
       value,
       slug:
-        editingValueId || valueSlugEdited ? prev.slug : generateSlug(value),
+        editingValueId || valueSlugEdited
+          ? prev.slug
+          : generateSlug(value, ATTRIBUTE_SLUG_MAX_LENGTH),
     }));
   };
 
@@ -326,12 +331,12 @@ export function AttributesAdminProvider({
       slug:
         editingValueId || valueSlugEdited
           ? prev.slug
-          : generateSlug(label || prev.value),
+          : generateSlug(label || prev.value, ATTRIBUTE_SLUG_MAX_LENGTH),
     }));
   };
 
   const handleValueSlugChange = (value: string) => {
-    const nextSlug = normalizeSlugInput(value);
+    const nextSlug = normalizeSlugInput(value, ATTRIBUTE_SLUG_MAX_LENGTH);
     setValueFieldErrors((prev) => ({ ...prev, slug: [] }));
     setValueForm((prev) => ({
       ...prev,

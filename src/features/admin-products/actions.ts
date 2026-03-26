@@ -74,6 +74,17 @@ const mutationGuard = createAdminMutationGuard({
 });
 const logAction = mutationGuard.log;
 
+type WizardActionFailure = {
+  ok: false;
+  message: string;
+  lines?: string[];
+  fieldErrors?: Record<string, string[]>;
+};
+
+type WizardActionSuccess = Awaited<ReturnType<typeof saveWizardProduct>> & {
+  ok: true;
+};
+
 const revalidateProducts = () => {
   revalidatePath(productsPath);
   revalidatePath("/dashboard/produse/adauga");
@@ -102,60 +113,92 @@ const getProductAuditSnapshot = async (productId: number) => {
     : null;
 };
 
-export const saveWizardProductAction = async (payload: unknown) => {
+export const saveWizardProductAction = async (
+  payload: unknown,
+): Promise<WizardActionSuccess | WizardActionFailure> => {
   const parsedInput = saveWizardSchema.safeParse(payload);
   if (!parsedInput.success) {
     const result = createAdminValidationResult(parsedInput.error, {
       summary: "Verifica datele din wizard:",
       formatPath: formatWizardIssuePath,
     });
-    throw new Error(formatAdminValidationToast(result));
+    return {
+      ok: false,
+      message: formatAdminValidationToast(result),
+      lines: result.lines,
+      fieldErrors: result.fieldErrors,
+    };
   }
 
   const input = parsedInput.data;
-  assertProductCatalogCompliance([
-    input.product?.name,
-    input.product?.description,
-    input.product?.brandName,
-    ...input.variants.flatMap((variant) => [variant.name, variant.sku]),
-  ]);
-  return mutationGuard.runIdempotent(
-    {
-      action: "saveWizardProduct",
-      payload: input,
-      rateLimitKey: input.mode === "existing" ? String(input.productId ?? "existing") : "new",
-    },
-    async () => {
-      try {
-        const result = await saveWizardProduct(
-          input.mode === "existing"
-            ? {
-                mode: "existing",
-                productId: input.productId!,
-                variants: input.variants,
-              }
-            : {
-                mode: "new",
-                product: input.product!,
-                variants: input.variants,
-              },
-        );
-        revalidateProducts();
-        logAction("saveWizardProduct", "success", {
-          mode: input.mode,
-          variants: input.variants.length,
-          productId: result.productId,
-        });
-        return result;
-      } catch (error) {
-        logAction("saveWizardProduct", "error", {
-          mode: input.mode,
-          message: error instanceof Error ? error.message : "unknown_error",
-        });
-        throw error;
-      }
-    },
-  );
+
+  try {
+    assertProductCatalogCompliance([
+      input.product?.name,
+      input.product?.description,
+      input.product?.brandName,
+      ...input.variants.flatMap((variant) => [variant.name, variant.sku]),
+    ]);
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Datele produsului nu respecta regulile catalogului.",
+    };
+  }
+
+  try {
+    const result = await mutationGuard.runIdempotent(
+      {
+        action: "saveWizardProduct",
+        payload: input,
+        rateLimitKey:
+          input.mode === "existing" ? String(input.productId ?? "existing") : "new",
+      },
+      async () => {
+        try {
+          const saved = await saveWizardProduct(
+            input.mode === "existing"
+              ? {
+                  mode: "existing",
+                  productId: input.productId!,
+                  variants: input.variants,
+                }
+              : {
+                  mode: "new",
+                  product: input.product!,
+                  variants: input.variants,
+                },
+          );
+          revalidateProducts();
+          logAction("saveWizardProduct", "success", {
+            mode: input.mode,
+            variants: input.variants.length,
+            productId: saved.productId,
+          });
+          return saved;
+        } catch (error) {
+          logAction("saveWizardProduct", "error", {
+            mode: input.mode,
+            message: error instanceof Error ? error.message : "unknown_error",
+          });
+          throw error;
+        }
+      },
+    );
+
+    return { ok: true, ...result };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Nu s-a putut salva produsul.",
+    };
+  }
 };
 
 export const updateProductBasicAction = async (payload: unknown) => {

@@ -12,10 +12,15 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  PRODUCT_NAME_MAX_LENGTH,
   PRODUCT_DESCRIPTION_MAX_LENGTH,
   PRODUCT_META_DESCRIPTION_MAX_LENGTH,
   PRODUCT_META_TITLE_MAX_LENGTH,
-} from "@/lib/constants/catalog-field-limits";
+  PRODUCT_SLUG_MAX_LENGTH,
+  VARIANT_NAME_MAX_LENGTH,
+  VARIANT_SKU_MAX_LENGTH,
+  VARIANT_SLUG_MAX_LENGTH,
+} from "@/features/admin-products/validation";
 import {
   generateSku,
   generateSlug,
@@ -289,7 +294,9 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     {
       id: "1",
       name: preselectedProductName,
-      slug: preselectedProductName ? generateSlug(preselectedProductName) : "",
+      slug: preselectedProductName
+        ? generateSlug(preselectedProductName, VARIANT_SLUG_MAX_LENGTH)
+        : "",
       slugEdited: false,
       sku: preselectedProductName
         ? generateSku(preselectedProductBrand, preselectedProductName)
@@ -372,7 +379,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     ): Variant => ({
       id: nextId(),
       name: baseName,
-      slug: baseName ? generateSlug(baseName) : "",
+      slug: baseName ? generateSlug(baseName, VARIANT_SLUG_MAX_LENGTH) : "",
       slugEdited: false,
       sku: baseName ? generateSku(brandName, baseName) : "",
       skuEdited: false,
@@ -569,7 +576,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
         return {
           ...variant,
           name: nextName,
-          slug: generateSlug(nextName),
+          slug: generateSlug(nextName, VARIANT_SLUG_MAX_LENGTH),
           slugEdited: false,
           sku: variant.skuEdited
             ? variant.sku
@@ -611,7 +618,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
         const nextName = name;
         const nextSlug = variant.slugEdited
           ? variant.slug
-          : generateSlug(nextName);
+          : generateSlug(nextName, VARIANT_SLUG_MAX_LENGTH);
         const nextSku = variant.skuEdited
           ? variant.sku
           : generateSku(getSelectedBrandName(), nextName);
@@ -624,7 +631,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     setVariants((prev) =>
       prev.map((variant) => {
         if (variant.id !== variantId) return variant;
-        const nextSlug = normalizeSlugInput(slug);
+        const nextSlug = normalizeSlugInput(slug, VARIANT_SLUG_MAX_LENGTH);
         return { ...variant, slug: nextSlug, slugEdited: nextSlug.trim() !== "" };
       }),
     );
@@ -897,6 +904,8 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     }
     return (
       productName.trim() !== "" &&
+      productName.length <= PRODUCT_NAME_MAX_LENGTH &&
+      productSlug.length <= PRODUCT_SLUG_MAX_LENGTH &&
       selectedCategory !== "" &&
       productDescription.length <= PRODUCT_DESCRIPTION_MAX_LENGTH &&
       productMetaTitle.length <= PRODUCT_META_TITLE_MAX_LENGTH &&
@@ -907,6 +916,7 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     productMetaDescription.length,
     productMetaTitle.length,
     productMode,
+    productSlug.length,
     selectedCategory,
     selectedProductId,
     productName,
@@ -921,8 +931,11 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
 
         return (
           v.name.trim() !== "" &&
+          v.name.length <= VARIANT_NAME_MAX_LENGTH &&
           slugPattern.test(v.slug.trim()) &&
+          v.slug.length <= VARIANT_SLUG_MAX_LENGTH &&
           v.sku.trim() !== "" &&
+          v.sku.length <= VARIANT_SKU_MAX_LENGTH &&
           v.prices.length > 0 &&
           uniquePriceTypes.size === v.prices.length &&
           v.prices.every((p) => Number(p.value) > 0) &&

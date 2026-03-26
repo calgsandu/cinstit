@@ -47,7 +47,7 @@ export function ProductEditModal({
 }: ProductEditModalProps) {
   const [form, setForm] = useState(() => ({
     name: product.name,
-    slug: product.slug ?? generateSlug(product.name),
+    slug: product.slug ?? generateSlug(product.name, PRODUCT_SLUG_MAX_LENGTH),
     description: product.description ?? "",
     metaTitle: product.metaTitle ?? "",
     metaDescription: product.metaDescription ?? "",
@@ -145,7 +145,10 @@ export function ProductEditModal({
                 setFieldErrors((prev) => ({ ...prev, slug: [] }));
                 setForm((prev) => ({
                   ...prev,
-                  slug: normalizeSlugInput(e.target.value),
+                  slug: normalizeSlugInput(
+                    e.target.value,
+                    PRODUCT_SLUG_MAX_LENGTH,
+                  ),
                 }));
               }}
               required

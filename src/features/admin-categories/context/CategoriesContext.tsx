@@ -35,6 +35,10 @@ import { usePendingActionGuard } from "@/lib/hooks/usePendingActionGuard";
 import { useToggleList } from "@/lib/hooks/useToggleList";
 import { normalizeCategoryIconKey } from "@/lib/icons/category-icons";
 
+const CATEGORY_SLUG_MAX_LENGTH = 255;
+const SUBCATEGORY_SLUG_MAX_LENGTH = 255;
+const ATTRIBUTE_SLUG_MAX_LENGTH = 100;
+
 type CategoriesContextValue = {
   searchTerm: string;
   setSearchTerm: (value: string) => void;
@@ -293,7 +297,7 @@ export function CategoriesProvider({
       slug:
         editMode?.type === "category" || categorySlugEdited
           ? prev.slug
-          : generateSlug(value),
+          : generateSlug(value, CATEGORY_SLUG_MAX_LENGTH),
     }));
   };
 
@@ -302,7 +306,7 @@ export function CategoriesProvider({
       if (!prev.slug) return prev;
       return { ...prev, slug: [] };
     });
-    const nextSlug = normalizeSlugInput(value);
+    const nextSlug = normalizeSlugInput(value, CATEGORY_SLUG_MAX_LENGTH);
     setCategoryForm((prev) => ({
       ...prev,
       slug: nextSlug,
@@ -321,7 +325,7 @@ export function CategoriesProvider({
       slug:
         editMode?.type === "subcategory" || subcategorySlugEdited
           ? prev.slug
-          : generateSlug(value),
+          : generateSlug(value, SUBCATEGORY_SLUG_MAX_LENGTH),
     }));
   };
 
@@ -330,7 +334,7 @@ export function CategoriesProvider({
       if (!prev.slug) return prev;
       return { ...prev, slug: [] };
     });
-    const nextSlug = normalizeSlugInput(value);
+    const nextSlug = normalizeSlugInput(value, SUBCATEGORY_SLUG_MAX_LENGTH);
     setSubcategoryForm((prev) => ({
       ...prev,
       slug: nextSlug,
@@ -346,7 +350,9 @@ export function CategoriesProvider({
     setNewAttributeForm((prev) => ({
       ...prev,
       name: value,
-      slug: newAttributeSlugEdited ? prev.slug : generateSlug(value),
+      slug: newAttributeSlugEdited
+        ? prev.slug
+        : generateSlug(value, ATTRIBUTE_SLUG_MAX_LENGTH),
     }));
   };
 
@@ -355,7 +361,7 @@ export function CategoriesProvider({
       if (!prev.slug) return prev;
       return { ...prev, slug: [] };
     });
-    const nextSlug = normalizeSlugInput(value);
+    const nextSlug = normalizeSlugInput(value, ATTRIBUTE_SLUG_MAX_LENGTH);
     setNewAttributeForm((prev) => ({
       ...prev,
       slug: nextSlug,
@@ -421,7 +427,9 @@ export function CategoriesProvider({
       return;
     }
 
-    const nextSlug = generateSlug(rawLabel) || generateSlug(rawValue);
+    const nextSlug =
+      generateSlug(rawLabel, ATTRIBUTE_SLUG_MAX_LENGTH) ||
+      generateSlug(rawValue, ATTRIBUTE_SLUG_MAX_LENGTH);
     const duplicate = newAttributeForm.values.some(
       (item) => item.slug === nextSlug,
     );

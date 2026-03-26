@@ -371,8 +371,15 @@ export function StepReview() {
                           })),
                         })),
                       };
-
-                await toast.promise(saveWizardProductAction(payload), {
+                await toast.promise(
+                  (async () => {
+                    const response = await saveWizardProductAction(payload);
+                    if (!response.ok) {
+                      throw new Error(response.message);
+                    }
+                    return response;
+                  })(),
+                  {
                   pending: "Se salveaza produsul...",
                   success: "Produsul a fost salvat cu succes.",
                   error: {
@@ -385,7 +392,8 @@ export function StepReview() {
                     autoClose: 12000,
                     closeOnClick: false,
                   },
-                });
+                  },
+                );
                 router.push("/dashboard/produse/vizualizare");
               } catch {
                 // Error feedback is already handled by toast.promise.

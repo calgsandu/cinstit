@@ -33,7 +33,7 @@ import {
   VARIANT_NAME_MAX_LENGTH,
   VARIANT_SKU_MAX_LENGTH,
   VARIANT_SLUG_MAX_LENGTH,
-} from "@/lib/constants/catalog-field-limits";
+} from "@/features/admin-products/validation";
 
 type AttributeModalTarget =
   | { scope: "common"; attribute?: VariantAttribute }
@@ -78,10 +78,23 @@ export function StepVariants() {
 
       const errors: string[] = [];
       if (!variant.name.trim()) errors.push("Numele variantei este obligatoriu.");
+      if (variant.name.trim().length > VARIANT_NAME_MAX_LENGTH) {
+        errors.push(
+          `Numele variantei depaseste limita de ${VARIANT_NAME_MAX_LENGTH} caractere.`,
+        );
+      }
       if (!slugPattern.test(variant.slug.trim())) {
         errors.push("Slug-ul variantei este invalid (litere mici, cifre, cratime).");
       }
+      if (variant.slug.trim().length > VARIANT_SLUG_MAX_LENGTH) {
+        errors.push(
+          `Slug-ul variantei depaseste limita de ${VARIANT_SLUG_MAX_LENGTH} caractere.`,
+        );
+      }
       if (!variant.sku.trim()) errors.push("SKU este obligatoriu.");
+      if (variant.sku.trim().length > VARIANT_SKU_MAX_LENGTH) {
+        errors.push(`SKU depaseste limita de ${VARIANT_SKU_MAX_LENGTH} caractere.`);
+      }
       if (variant.prices.length === 0) errors.push("Adauga cel putin un pret.");
       if (duplicatePriceTypes.size > 0) errors.push("Tipurile de pret trebuie sa fie unice.");
       if (invalidPriceIds.size > 0) errors.push("Toate preturile trebuie sa fie mai mari ca 0.");
@@ -90,9 +103,15 @@ export function StepVariants() {
         variantId: variant.id,
         variantLabel: variant.name?.trim() ? variant.name : `Varianta ${index + 1}`,
         errors,
-        invalidName: !variant.name.trim(),
-        invalidSlug: !slugPattern.test(variant.slug.trim()),
-        invalidSku: !variant.sku.trim(),
+        invalidName:
+          !variant.name.trim() ||
+          variant.name.trim().length > VARIANT_NAME_MAX_LENGTH,
+        invalidSlug:
+          !slugPattern.test(variant.slug.trim()) ||
+          variant.slug.trim().length > VARIANT_SLUG_MAX_LENGTH,
+        invalidSku:
+          !variant.sku.trim() ||
+          variant.sku.trim().length > VARIANT_SKU_MAX_LENGTH,
         invalidPriceIds,
         duplicatePriceTypes,
       };
@@ -294,7 +313,9 @@ export function StepVariants() {
                   />
                   {showVariantErrors && variantValidation.invalidName && (
                     <p className="mt-2 text-sm text-red-600">
-                      Numele variantei este obligatoriu.
+                      {!variant.name.trim()
+                        ? "Numele variantei este obligatoriu."
+                        : `Numele variantei depaseste limita de ${VARIANT_NAME_MAX_LENGTH} caractere.`}
                     </p>
                   )}
                 </div>
@@ -333,7 +354,9 @@ export function StepVariants() {
                   </p>
                   {showVariantErrors && variantValidation.invalidSlug && (
                     <p className="mt-2 text-sm text-red-600">
-                      Slug invalid. Foloseste litere mici, cifre si cratime.
+                      {variant.slug.trim().length > VARIANT_SLUG_MAX_LENGTH
+                        ? `Slug-ul depaseste limita de ${VARIANT_SLUG_MAX_LENGTH} caractere.`
+                        : "Slug invalid. Foloseste litere mici, cifre si cratime."}
                     </p>
                   )}
                 </div>
@@ -369,7 +392,9 @@ export function StepVariants() {
                   </p>
                   {showVariantErrors && variantValidation.invalidSku && (
                     <p className="mt-2 text-sm text-red-600">
-                      SKU este obligatoriu.
+                      {!variant.sku.trim()
+                        ? "SKU este obligatoriu."
+                        : `SKU-ul depaseste limita de ${VARIANT_SKU_MAX_LENGTH} caractere.`}
                     </p>
                   )}
                 </div>

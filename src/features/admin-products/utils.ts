@@ -1,13 +1,12 @@
 import type { Pret, TipPret } from "./types";
-import { generateSlug as generateSharedSlug } from "@/lib/utils/slug";
-import { ATTRIBUTE_SLUG_MAX_LENGTH } from "@/lib/constants/catalog-field-limits";
-
-const truncateSlug = (value: string, maxLength: number) => {
-  if (value.length <= maxLength) return value;
-
-  const trimmed = value.slice(0, maxLength).replace(/-+$/g, "");
-  return trimmed || value.slice(0, maxLength);
-};
+import {
+  generateSlug as generateSharedSlug,
+  truncateSlug,
+} from "@/lib/utils/slug";
+import {
+  ATTRIBUTE_SLUG_MAX_LENGTH,
+  VARIANT_SKU_MAX_LENGTH,
+} from "@/features/admin-products/validation";
 
 export function formatDate(value: string) {
   return new Date(value).toLocaleString("ro-RO", {
@@ -55,8 +54,8 @@ export function overlaps(
   return a0 <= b1 && b0 <= a1;
 }
 
-export function generateSlug(text: string) {
-  return generateSharedSlug(text);
+export function generateSlug(text: string, maxLength?: number) {
+  return generateSharedSlug(text, maxLength);
 }
 
 export function generateAttributeSlug(text: string) {
@@ -66,12 +65,7 @@ export function generateAttributeSlug(text: string) {
 export function generateAttributeValueSlug(label: string, value: string) {
   const normalizedLabel = label.trim();
   const normalizedValue = value.trim();
-  const slugSource =
-    normalizedLabel &&
-    normalizedValue &&
-    normalizedLabel.toLowerCase() !== normalizedValue.toLowerCase()
-      ? `${normalizedLabel} ${normalizedValue}`
-      : normalizedLabel || normalizedValue;
+  const slugSource = normalizedLabel || normalizedValue;
 
   return truncateSlug(generateSharedSlug(slugSource), ATTRIBUTE_SLUG_MAX_LENGTH);
 }
@@ -151,5 +145,8 @@ export function generateSku(brandName: string, text: string) {
   }
 
   const body = parts.filter(Boolean).join("-");
-  return [brandCode, body].filter(Boolean).join("-");
+  return truncateSlug(
+    [brandCode, body].filter(Boolean).join("-"),
+    VARIANT_SKU_MAX_LENGTH,
+  );
 }

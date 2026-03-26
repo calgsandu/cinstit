@@ -372,7 +372,10 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                       slug:
                         editingBrand || slugEdited
                           ? prev.slug
-                          : generateSlug(event.target.value),
+                          : generateSlug(
+                              event.target.value,
+                              BRAND_SLUG_MAX_LENGTH,
+                            ),
                     }));
                   }}
                   className={cn(
@@ -397,7 +400,10 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                 <input
                   value={form.slug}
                   onChange={(event) => {
-                    const nextSlug = normalizeSlugInput(event.target.value);
+                    const nextSlug = normalizeSlugInput(
+                      event.target.value,
+                      BRAND_SLUG_MAX_LENGTH,
+                    );
                     setFieldErrors((prev) => ({ ...prev, slug: [] }));
                     setForm((prev) => ({ ...prev, slug: nextSlug }));
                     setSlugEdited(nextSlug.trim() !== "");

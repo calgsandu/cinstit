@@ -2130,7 +2130,10 @@ function VariantModal({
               onChange={(e) =>
                 setForm((prev) => ({
                   ...prev,
-                  slug: normalizeSlugInput(e.target.value),
+                  slug: normalizeSlugInput(
+                    e.target.value,
+                    VARIANT_SLUG_MAX_LENGTH,
+                  ),
                 }))
               }
             />

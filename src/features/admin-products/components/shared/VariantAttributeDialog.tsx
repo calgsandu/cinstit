@@ -24,7 +24,7 @@ import {
   ATTRIBUTE_SLUG_MAX_LENGTH,
   ATTRIBUTE_VALUE_LABEL_MAX_LENGTH,
   ATTRIBUTE_VALUE_MAX_LENGTH,
-} from "@/lib/constants/catalog-field-limits";
+} from "@/features/admin-products/validation";
 
 type VariantAttributeDialogProps = {
   attributeOptions: VariantAttributeOption[];
@@ -239,12 +239,18 @@ export function VariantAttributeDialog({
           event.preventDefault();
           if (isSubmitting) return;
 
-          const normalizedAttributeSlug = normalizeSlugInput(attributeSlug);
+          const normalizedAttributeSlug = normalizeSlugInput(
+            attributeSlug,
+            ATTRIBUTE_SLUG_MAX_LENGTH,
+          );
           const normalizedConcreteValue = normalizeConcreteValue(
             value,
             effectiveValueType,
           );
-          const normalizedValueSlug = normalizeSlugInput(valueSlug);
+          const normalizedValueSlug = normalizeSlugInput(
+            valueSlug,
+            ATTRIBUTE_SLUG_MAX_LENGTH,
+          );
 
           if (attributeSource === "existing") {
             if (!attributeId) {
@@ -504,7 +510,10 @@ export function VariantAttributeDialog({
                     maxLength={ATTRIBUTE_SLUG_MAX_LENGTH}
                     onChange={(event) => {
                       const nextSlug = generateAttributeSlug(
-                        normalizeSlugInput(event.target.value),
+                        normalizeSlugInput(
+                          event.target.value,
+                          ATTRIBUTE_SLUG_MAX_LENGTH,
+                        ),
                       );
                       setAttributeSlug(nextSlug);
                       setAttributeSlugEdited(nextSlug.trim() !== "");
@@ -674,7 +683,10 @@ export function VariantAttributeDialog({
                     maxLength={ATTRIBUTE_SLUG_MAX_LENGTH}
                     onChange={(event) => {
                       const nextSlug = generateAttributeSlug(
-                        normalizeSlugInput(event.target.value),
+                        normalizeSlugInput(
+                          event.target.value,
+                          ATTRIBUTE_SLUG_MAX_LENGTH,
+                        ),
                       );
                       setValueSlug(nextSlug);
                       setValueSlugEdited(nextSlug.trim() !== "");

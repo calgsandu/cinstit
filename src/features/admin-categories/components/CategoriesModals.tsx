@@ -847,8 +847,8 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                     <p className="mt-1 text-[11px] text-cinstit-brown/60">
                       Slug automat:{" "}
                       <span className="font-mono">
-                        {generateSlug(newAttributeForm.valueLabelInput.trim()) ||
-                          generateSlug(newAttributeForm.valueInput.trim()) ||
+                        {generateSlug(newAttributeForm.valueLabelInput.trim(), 100) ||
+                          generateSlug(newAttributeForm.valueInput.trim(), 100) ||
                           "—"}
                       </span>
                     </p>

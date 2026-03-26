@@ -15,7 +15,7 @@ import {
   PRODUCT_META_TITLE_MAX_LENGTH,
   PRODUCT_NAME_MAX_LENGTH,
   PRODUCT_SLUG_MAX_LENGTH,
-} from "@/lib/constants/catalog-field-limits";
+} from "@/features/admin-products/validation";
 
 type BrandSelectWithCreateProps = {
   value: string;
@@ -287,12 +287,14 @@ export function StepProduct() {
 
   const handleProductNameChange = (value: string) => {
     actions.setProductName(value);
-    if (!state.productSlugEdited) actions.setProductSlug(generateSlug(value));
+    if (!state.productSlugEdited) {
+      actions.setProductSlug(generateSlug(value, PRODUCT_SLUG_MAX_LENGTH));
+    }
     if (!metaTitleEdited) actions.setProductMetaTitle(value);
   };
 
   const handleProductSlugChange = (value: string) => {
-    const nextSlug = normalizeSlugInput(value);
+    const nextSlug = normalizeSlugInput(value, PRODUCT_SLUG_MAX_LENGTH);
     actions.setProductSlug(nextSlug);
     actions.setProductSlugEdited(nextSlug.trim() !== "");
   };
