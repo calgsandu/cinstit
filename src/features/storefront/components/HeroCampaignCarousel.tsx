@@ -213,9 +213,8 @@ export default function HeroCampaignCarousel({
                   <div key={campaign.id} className="min-w-0 flex-[0_0_100%]">
                     <div
                       className={cn(
-                        "relative aspect-[4/5] min-h-[32rem] sm:aspect-[16/13.8] md:aspect-[16/12] lg:aspect-[16/9.2] xl:aspect-[16/8.8]",
-                        variant === "secondary" &&
-                          "min-h-[22rem] sm:aspect-[16/11.6] md:aspect-[16/9.8] lg:aspect-[16/7.7] xl:aspect-[16/7.3]",
+                        "relative aspect-[4/5] min-h-[32rem] md:min-h-0 md:aspect-[16/9]",
+                        variant === "secondary" && "min-h-[22rem]",
                       )}
                     >
                       <CampaignSlide campaign={campaign} priority={index === 0} />

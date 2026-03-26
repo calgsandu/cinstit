@@ -171,7 +171,7 @@ function CampaignHeroPreview({ campaign }: { campaign: HeroCampaign }) {
 
   return (
     <div className="relative overflow-hidden rounded-[1.7rem] border border-cinstit-brown/10 bg-cinstit-highlight/20">
-      <div className="relative aspect-[16/10] overflow-hidden">
+      <div className="relative aspect-[16/9] overflow-hidden">
         {desktopPreviewUrl ? (
           <Image
             src={desktopPreviewUrl}
@@ -747,7 +747,7 @@ export function HeroCampaignsAdminClient({
                 <div>
                   <p className="font-semibold text-cinstit-brown">Imagine desktop</p>
                   <p className="text-xs text-cinstit-browndeschis/68">
-                    Banner afisat pe ecrane mari.
+                    Banner afisat pe ecrane mari. Ideal: 1920 x 1080 px.
                   </p>
                 </div>
                 <label className={cn(adminSecondaryButtonClass, "cursor-pointer px-4 py-2.5 text-xs")}>
@@ -770,7 +770,7 @@ export function HeroCampaignsAdminClient({
 
               {form.desktopImageUrl ? (
                 <div className="space-y-3">
-                  <div className="relative aspect-[16/6] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
+                  <div className="relative aspect-[16/9] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
                     <Image
                       src={form.desktopImageUrl}
                       alt="Preview desktop"
@@ -807,7 +807,7 @@ export function HeroCampaignsAdminClient({
                 <div>
                   <p className="font-semibold text-cinstit-brown">Imagine mobil</p>
                   <p className="text-xs text-cinstit-browndeschis/68">
-                    Banner afisat pe telefon. Daca lipseste, se foloseste imaginea desktop.
+                    Banner afisat pe telefon. Ideal: 1080 x 1350 px. Daca lipseste, se foloseste imaginea desktop.
                   </p>
                 </div>
                 <label className={cn(adminSecondaryButtonClass, "cursor-pointer px-4 py-2.5 text-xs")}>
@@ -830,7 +830,7 @@ export function HeroCampaignsAdminClient({
 
               {form.mobileImageUrl ? (
                 <div className="space-y-3">
-                  <div className="relative mx-auto aspect-[3/4] w-full max-w-[12rem] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
+                  <div className="relative mx-auto aspect-[4/5] w-full max-w-[12rem] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
                     <Image
                       src={form.mobileImageUrl}
                       alt="Preview mobil"
