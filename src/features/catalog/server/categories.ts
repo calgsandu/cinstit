@@ -579,18 +579,23 @@ export const hardDeleteCategory = async (id: number) => {
 
     const ids = subcategoryIds.map((item) => item.id);
 
-    if (ids.length > 0) {
-      const usage = await tx
-        .select({ total: count(produse.id) })
-        .from(produse)
-        .where(inArray(produse.subcategorieId, ids));
-      const linkedProducts = Number(usage[0]?.total ?? 0);
+    const usage = await tx
+      .select({ total: count(produse.id) })
+      .from(produse)
+      .where(
+        ids.length > 0
+          ? sql`${produse.categorieId} = ${parsedId} OR ${produse.subcategorieId} IN (${sql.join(
+              ids,
+              sql`, `,
+            )})`
+          : eq(produse.categorieId, parsedId),
+      );
+    const linkedProducts = Number(usage[0]?.total ?? 0);
 
-      if (linkedProducts > 0) {
-        throw new Error(
-          "Categoria are subcategorii folosite de produse si nu poate fi stearsa definitiv.",
-        );
-      }
+    if (linkedProducts > 0) {
+      throw new Error(
+        "Categoria este folosita de produse si nu poate fi stearsa definitiv.",
+      );
     }
 
     if (ids.length > 0) {

@@ -822,7 +822,7 @@ export const getProductsListData = async (): Promise<Product[]> => {
       metaTitle: produse.metaTitle,
       metaDescription: produse.metaDescription,
       deletedAt: produse.deletedAt,
-      categoryId: categorii.id,
+      categoryId: produse.categorieId,
       categoryName: categorii.nume,
       subcategoryId: subcategorii.id,
       subcategoryName: subcategorii.nume,
@@ -838,7 +838,7 @@ export const getProductsListData = async (): Promise<Product[]> => {
     )
     .leftJoin(
       categorii,
-      and(eq(categorii.id, subcategorii.categorieId), isNull(categorii.deletedAt)),
+      and(eq(categorii.id, produse.categorieId), isNull(categorii.deletedAt)),
     )
     .leftJoin(branduri, eq(branduri.id, produse.brandId))
     .orderBy(desc(produse.createdAt));
@@ -1003,7 +1003,7 @@ export const getProductsListPageData = async ({
         metaTitle: produse.metaTitle,
         metaDescription: produse.metaDescription,
         deletedAt: produse.deletedAt,
-        categoryId: categorii.id,
+        categoryId: produse.categorieId,
         categoryName: categorii.nume,
         subcategoryId: subcategorii.id,
         subcategoryName: subcategorii.nume,
@@ -1019,7 +1019,7 @@ export const getProductsListPageData = async ({
       )
       .leftJoin(
         categorii,
-        and(eq(categorii.id, subcategorii.categorieId), isNull(categorii.deletedAt)),
+        and(eq(categorii.id, produse.categorieId), isNull(categorii.deletedAt)),
       )
       .leftJoin(branduri, eq(branduri.id, produse.brandId))
       .orderBy(desc(produse.createdAt))
@@ -1456,6 +1456,7 @@ export const saveWizardProduct = async (payload: SaveWizardPayload) => {
       const [createdProduct] = await tx
         .insert(produse)
         .values({
+          categorieId: input.product.categoryId,
           nume: input.product.name.trim(),
           descriere: input.product.description?.trim() || null,
           metaTitle: input.product.metaTitle?.trim() || null,
@@ -2035,6 +2036,7 @@ export const updateProductBasic = async (payload: {
   const [updated] = await db
     .update(produse)
     .set({
+      categorieId: input.categoryId,
       nume: input.name.trim(),
       slug: input.slug.trim(),
       descriere: input.description?.trim() || null,
@@ -2246,7 +2248,7 @@ export const getRecommendedProductsForVariantIds = async ({
     )
     .leftJoin(
       categorii,
-      and(eq(categorii.id, subcategorii.categorieId), isNull(categorii.deletedAt)),
+      and(eq(categorii.id, produse.categorieId), isNull(categorii.deletedAt)),
     )
     .where(
       and(
@@ -2285,7 +2287,7 @@ export const getRecommendedProductsForVariantIds = async ({
     )
     .leftJoin(
       categorii,
-      and(eq(categorii.id, subcategorii.categorieId), isNull(categorii.deletedAt)),
+      and(eq(categorii.id, produse.categorieId), isNull(categorii.deletedAt)),
     )
     .where(
       and(

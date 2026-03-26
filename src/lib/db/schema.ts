@@ -523,6 +523,7 @@ export const produse = pgTable(
   {
     id: serial().primaryKey().notNull(),
     brandId: integer("brand_id"),
+    categorieId: integer("categorie_id"),
     subcategorieId: integer("subcategorie_id"),
     nume: varchar({ length: PRODUCT_NAME_MAX_LENGTH }).notNull(),
     descriere: text(),
@@ -537,12 +538,18 @@ export const produse = pgTable(
   },
   (table) => [
     index("produse_brand_id_idx").on(table.brandId),
+    index("produse_categorie_id_idx").on(table.categorieId),
     index("produse_subcategorie_id_idx").on(table.subcategorieId),
     foreignKey({
       columns: [table.brandId],
       foreignColumns: [branduri.id],
       name: "produse_brand_id_branduri_id_fk",
     }).onDelete("set null"),
+    foreignKey({
+      columns: [table.categorieId],
+      foreignColumns: [categorii.id],
+      name: "produse_categorie_id_categorii_id_fk",
+    }).onDelete("restrict"),
     foreignKey({
       columns: [table.subcategorieId],
       foreignColumns: [subcategorii.id],

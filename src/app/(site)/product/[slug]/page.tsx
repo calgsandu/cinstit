@@ -56,7 +56,7 @@ const getVariantMeta = cache(async (slug: string) => {
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
     .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .leftJoin(categorii, eq(categorii.id, subcategorii.categorieId))
+    .leftJoin(categorii, eq(categorii.id, produse.categorieId))
     .leftJoin(branduri, eq(branduri.id, produse.brandId))
     .where(
       and(
