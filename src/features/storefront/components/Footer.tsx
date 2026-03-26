@@ -16,15 +16,15 @@ function Footer() {
   const currentYear = new Date().getFullYear();
   const socialLinks = [
     {
-      href: "https://www.facebook.com/cinstit",
+      href: "https://www.facebook.com/profile.php?id=61553780970686",
       icon: Facebook,
     },
     {
-      href: "https://www.instagram.com/cinstit",
+      href: "https://www.instagram.com/cinstit.md/",
       icon: Instagram,
     },
     {
-      href: "https://www.youtube.com/@cinstit",
+      href: "https://www.youtube.com/@GOJAN.OFICIAL",
       icon: Youtube,
     },
   ] as const;
