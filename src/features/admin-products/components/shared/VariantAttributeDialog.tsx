@@ -641,7 +641,7 @@ export function VariantAttributeDialog({
                         setValueSlug(
                           generateAttributeValueSlug(
                             nextLabel.trim(),
-                            normalizeConcreteValue(value, effectiveValueType),
+                            "",
                           ),
                         );
                       }
@@ -660,14 +660,17 @@ export function VariantAttributeDialog({
                       const nextValue = event.target.value;
                       setValue(nextValue);
                       if (!valueSlugEdited) {
+                        const nextAutoSlug = valueLabel.trim()
+                          ? generateAttributeValueSlug(valueLabel.trim(), "")
+                          : generateAttributeValueSlug(
+                              "",
+                              normalizeConcreteValue(
+                                nextValue,
+                                effectiveValueType,
+                              ),
+                            );
                         setValueSlug(
-                          generateAttributeValueSlug(
-                            valueLabel.trim(),
-                            normalizeConcreteValue(
-                              nextValue,
-                              effectiveValueType,
-                            ),
-                          ),
+                          nextAutoSlug,
                         );
                       }
                     }}
