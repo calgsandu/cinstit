@@ -11,10 +11,17 @@ type ProductsPageProps = {
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
   const resolvedSearchParams = searchParams ? await searchParams : {};
   const page = parsePageParam(resolvedSearchParams.page);
-  const { items, pagination } = await getProductsListPageData({
+  const { items, pagination, categories, subcategories } = await getProductsListPageData({
     page,
     pageSize: ADMIN_PAGE_SIZE,
   });
 
-  return <ProductsListClient products={items} pagination={pagination} />;
+  return (
+    <ProductsListClient
+      products={items}
+      pagination={pagination}
+      categories={categories}
+      subcategories={subcategories}
+    />
+  );
 }

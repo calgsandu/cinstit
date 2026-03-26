@@ -94,6 +94,16 @@ export type Product = {
   variants: ProductVariant[];
 };
 
+export type ProductCategoryOption = {
+  id: string;
+  name: string;
+};
+
+export type ProductSubcategoryMap = Record<
+  string,
+  { id: string; name: string }[]
+>;
+
 export type BrandOption = { id: string; name: string; logoUrl?: string | null };
 
 export type AdminBrand = {

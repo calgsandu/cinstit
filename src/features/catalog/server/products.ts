@@ -353,6 +353,8 @@ const saveWizardPayloadSchema = z.discriminatedUnion("mode", [
 ]);
 const updateProductBasicSchema = z.object({
   productId: positiveIdSchema,
+  categoryId: positiveIdSchema,
+  subcategoryId: optionalPositiveIdSchema,
   name: productNameSchema,
   slug: productSlugSchema,
   description: descriptionSchema,
@@ -974,7 +976,12 @@ export const getProductsListPageData = async ({
 }: {
   page?: number;
   pageSize?: number;
-} = {}): Promise<PaginatedData<Product>> => {
+} = {}): Promise<
+  PaginatedData<Product> & {
+    categories: { id: string; name: string }[];
+    subcategories: Record<string, { id: string; name: string }[]>;
+  }
+> => {
   const input = parseOrThrow(paginationInputSchema, { page, pageSize });
   const [countRow] = await db
     .select({ total: sql<number>`count(*)` })
@@ -986,45 +993,75 @@ export const getProductsListPageData = async ({
     totalItems,
   });
 
-  const productRows = await db
-    .select({
-      id: produse.id,
-      slug: produse.slug,
-      nume: produse.nume,
-      descriere: produse.descriere,
-      metaTitle: produse.metaTitle,
-      metaDescription: produse.metaDescription,
-      deletedAt: produse.deletedAt,
-      categoryId: categorii.id,
-      categoryName: categorii.nume,
-      subcategoryId: subcategorii.id,
-      subcategoryName: subcategorii.nume,
-      brandName: branduri.nume,
-    })
-    .from(produse)
-    .leftJoin(
-      subcategorii,
-      and(
-        eq(subcategorii.id, produse.subcategorieId),
-        isNull(subcategorii.deletedAt),
-      ),
-    )
-    .leftJoin(
-      categorii,
-      and(eq(categorii.id, subcategorii.categorieId), isNull(categorii.deletedAt)),
-    )
-    .leftJoin(branduri, eq(branduri.id, produse.brandId))
-    .orderBy(desc(produse.createdAt))
-    .limit(pagination.pageSize)
-    .offset(pagination.offset);
+  const [productRows, categoriesRows, subcategoriesRows] = await Promise.all([
+    db
+      .select({
+        id: produse.id,
+        slug: produse.slug,
+        nume: produse.nume,
+        descriere: produse.descriere,
+        metaTitle: produse.metaTitle,
+        metaDescription: produse.metaDescription,
+        deletedAt: produse.deletedAt,
+        categoryId: categorii.id,
+        categoryName: categorii.nume,
+        subcategoryId: subcategorii.id,
+        subcategoryName: subcategorii.nume,
+        brandName: branduri.nume,
+      })
+      .from(produse)
+      .leftJoin(
+        subcategorii,
+        and(
+          eq(subcategorii.id, produse.subcategorieId),
+          isNull(subcategorii.deletedAt),
+        ),
+      )
+      .leftJoin(
+        categorii,
+        and(eq(categorii.id, subcategorii.categorieId), isNull(categorii.deletedAt)),
+      )
+      .leftJoin(branduri, eq(branduri.id, produse.brandId))
+      .orderBy(desc(produse.createdAt))
+      .limit(pagination.pageSize)
+      .offset(pagination.offset),
+    db
+      .select({ id: categorii.id, name: categorii.nume })
+      .from(categorii)
+      .where(isNull(categorii.deletedAt))
+      .orderBy(categorii.nume),
+    db
+      .select({
+        id: subcategorii.id,
+        name: subcategorii.nume,
+        categoryId: subcategorii.categorieId,
+      })
+      .from(subcategorii)
+      .where(isNull(subcategorii.deletedAt))
+      .orderBy(subcategorii.nume),
+  ]);
 
   const items = ensurePaginatedWindow(
     await buildProductsFromRows(productRows),
     pagination,
   );
+  const subcategories = subcategoriesRows.reduce<
+    Record<string, { id: string; name: string }[]>
+  >((acc, row) => {
+    const key = String(row.categoryId);
+    const bucket = acc[key] ?? [];
+    bucket.push({ id: String(row.id), name: row.name });
+    acc[key] = bucket;
+    return acc;
+  }, {});
 
   return {
     items,
+    categories: categoriesRows.map((row) => ({
+      id: String(row.id),
+      name: row.name,
+    })),
+    subcategories,
     pagination: {
       page: pagination.page,
       pageSize: pagination.pageSize,
@@ -1954,6 +1991,8 @@ export const hardDeleteVariant = async (variantId: number) => {
 
 export const updateProductBasic = async (payload: {
   productId: number;
+  categoryId: number;
+  subcategoryId?: number;
   name: string;
   slug: string;
   description?: string;
@@ -1962,6 +2001,37 @@ export const updateProductBasic = async (payload: {
 }) => {
   const input = parseOrThrow(updateProductBasicSchema, payload);
   await ensureUniqueProductSlug(input.slug, input.productId);
+  const [categoryRow] = await db
+    .select({ id: categorii.id, deletedAt: categorii.deletedAt })
+    .from(categorii)
+    .where(eq(categorii.id, input.categoryId))
+    .limit(1);
+
+  if (!categoryRow || categoryRow.deletedAt) {
+    throw new Error("Categoria selectata nu este valida.");
+  }
+
+  let subcategoryId: number | null = null;
+  if (typeof input.subcategoryId === "number") {
+    const [subcategoryRow] = await db
+      .select({
+        id: subcategorii.id,
+        deletedAt: subcategorii.deletedAt,
+        categoryId: subcategorii.categorieId,
+      })
+      .from(subcategorii)
+      .where(eq(subcategorii.id, input.subcategoryId))
+      .limit(1);
+
+    if (!subcategoryRow || subcategoryRow.deletedAt) {
+      throw new Error("Subcategoria selectata nu este valida.");
+    }
+    if (subcategoryRow.categoryId !== input.categoryId) {
+      throw new Error("Subcategoria selectata nu apartine categoriei alese.");
+    }
+    subcategoryId = subcategoryRow.id;
+  }
+
   const [updated] = await db
     .update(produse)
     .set({
@@ -1970,6 +2040,7 @@ export const updateProductBasic = async (payload: {
       descriere: input.description?.trim() || null,
       metaTitle: input.metaTitle?.trim() || null,
       metaDescription: input.metaDescription?.trim() || null,
+      subcategorieId: subcategoryId,
     })
     .where(and(eq(produse.id, input.productId), isNull(produse.deletedAt)))
     .returning({ id: produse.id });

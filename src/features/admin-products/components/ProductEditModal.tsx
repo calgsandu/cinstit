@@ -1,7 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import type { Product } from "@/features/admin-products/types";
+import { useMemo, useState } from "react";
+import type {
+  Product,
+  ProductCategoryOption,
+  ProductSubcategoryMap,
+} from "@/features/admin-products/types";
 import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 import {
   AdminFormField,
@@ -9,6 +13,7 @@ import {
   adminPrimaryButtonClass,
   adminSecondaryButtonClass,
 } from "@/components/admin/admin-ui";
+import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { cn } from "@/lib/utils";
 import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
 import {
@@ -29,9 +34,13 @@ import {
 
 type ProductEditModalProps = {
   product: Product;
+  categories: ProductCategoryOption[];
+  subcategories: ProductSubcategoryMap;
   onClose: () => void;
   onSubmit: (payload: {
     productId: number;
+    categoryId: number;
+    subcategoryId?: number;
     name: string;
     slug: string;
     description?: string;
@@ -42,10 +51,14 @@ type ProductEditModalProps = {
 
 export function ProductEditModal({
   product,
+  categories,
+  subcategories,
   onClose,
   onSubmit,
 }: ProductEditModalProps) {
   const [form, setForm] = useState(() => ({
+    categoryId: product.categoryId,
+    subcategoryId: product.subcategoryId,
     name: product.name,
     slug: product.slug ?? generateSlug(product.name, PRODUCT_SLUG_MAX_LENGTH),
     description: product.description ?? "",
@@ -54,11 +67,17 @@ export function ProductEditModal({
   }));
   const [isSaving, setSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const categoryError = getAdminFieldError(fieldErrors, "categoryId");
+  const subcategoryError = getAdminFieldError(fieldErrors, "subcategoryId");
   const nameError = getAdminFieldError(fieldErrors, "name");
   const slugError = getAdminFieldError(fieldErrors, "slug");
   const descriptionError = getAdminFieldError(fieldErrors, "description");
   const metaTitleError = getAdminFieldError(fieldErrors, "metaTitle");
   const metaDescriptionError = getAdminFieldError(fieldErrors, "metaDescription");
+  const availableSubcategories = useMemo(
+    () => (form.categoryId ? (subcategories[form.categoryId] ?? []) : []),
+    [form.categoryId, subcategories],
+  );
 
   return (
     <AccessibleDialog
@@ -77,6 +96,10 @@ export function ProductEditModal({
                   updateProductSchema,
                   {
                     productId: product.dbId,
+                    categoryId: Number(form.categoryId),
+                    subcategoryId: form.subcategoryId
+                      ? Number(form.subcategoryId)
+                      : undefined,
                     name: form.name.trim(),
                     slug: form.slug.trim(),
                     description: form.description.trim() || undefined,
@@ -102,6 +125,67 @@ export function ProductEditModal({
             })().catch(() => null);
           }}
         >
+          <div className="grid gap-4 md:grid-cols-2">
+            <AdminFormField
+              label="Categorie"
+              htmlFor="product-edit-category"
+              required
+              error={categoryError}
+            >
+              <AdminDropdown
+                value={form.categoryId}
+                onChange={(value) => {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    categoryId: [],
+                    subcategoryId: [],
+                  }));
+                  setForm((prev) => ({
+                    ...prev,
+                    categoryId: value,
+                    subcategoryId: "",
+                  }));
+                }}
+                options={categories.map((category) => ({
+                  value: category.id,
+                  label: category.name,
+                }))}
+                placeholder="Alege categoria"
+                buttonClassName={cn(
+                  categoryError &&
+                    "border-red-400 focus:border-red-500 focus:ring-red-100",
+                )}
+              />
+            </AdminFormField>
+
+            <AdminFormField
+              label="Subcategorie"
+              htmlFor="product-edit-subcategory"
+              error={subcategoryError}
+            >
+              <AdminDropdown
+                value={form.subcategoryId}
+                onChange={(value) => {
+                  setFieldErrors((prev) => ({ ...prev, subcategoryId: [] }));
+                  setForm((prev) => ({ ...prev, subcategoryId: value }));
+                }}
+                options={[
+                  { value: "", label: "Fara subcategorie" },
+                  ...availableSubcategories.map((subcategory) => ({
+                    value: subcategory.id,
+                    label: subcategory.name,
+                  })),
+                ]}
+                placeholder="Alege subcategoria"
+                disabled={!form.categoryId}
+                buttonClassName={cn(
+                  subcategoryError &&
+                    "border-red-400 focus:border-red-500 focus:ring-red-100",
+                )}
+              />
+            </AdminFormField>
+          </div>
+
           <AdminFormField
             label="Nume produs"
             htmlFor="product-edit-name"
@@ -238,7 +322,12 @@ export function ProductEditModal({
             <button
               type="submit"
               className={adminPrimaryButtonClass}
-              disabled={isSaving || !form.name.trim() || !form.slug.trim()}
+              disabled={
+                isSaving ||
+                !form.categoryId ||
+                !form.name.trim() ||
+                !form.slug.trim()
+              }
             >
               {isSaving ? "Se salveaza..." : "Salveaza modificarile"}
             </button>

@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import type {
   Product,
+  ProductCategoryOption,
+  ProductSubcategoryMap,
   ProductVariant,
 } from "@/features/admin-products/types";
 import {
@@ -47,6 +49,8 @@ const IMAGE_BLUR_PLACEHOLDER =
 
 type ProductsListClientProps = {
   products: Product[];
+  categories: ProductCategoryOption[];
+  subcategories: ProductSubcategoryMap;
   pagination: {
     page: number;
     pageSize: number;
@@ -57,6 +61,8 @@ type ProductsListClientProps = {
 
 export function ProductsListClient({
   products,
+  categories: categoryOptions,
+  subcategories: subcategoryOptionsMap,
   pagination,
 }: ProductsListClientProps) {
   const router = useRouter();
@@ -91,12 +97,12 @@ export function ProductsListClient({
     return a.status === "Activ" ? -1 : 1;
   });
 
-  const categories = useMemo(() => {
+  const categoryNames = useMemo(() => {
     const unique = new Set(sortedProducts.map((p) => p.category));
     return Array.from(unique).sort((a, b) => a.localeCompare(b, "ro"));
   }, [sortedProducts]);
 
-  const subcategories = useMemo(() => {
+  const subcategoryNames = useMemo(() => {
     const pool = selectedCategory
       ? sortedProducts.filter((p) => p.category === selectedCategory)
       : sortedProducts;
@@ -214,7 +220,7 @@ export function ProductsListClient({
               }}
               options={[
                 { value: "", label: "Toate" },
-                ...categories.map((category) => ({
+                ...categoryNames.map((category) => ({
                   value: category,
                   label: category,
                 })),
@@ -239,7 +245,7 @@ export function ProductsListClient({
               disabled={!selectedCategory}
               options={[
                 { value: "", label: "Toate" },
-                ...subcategories.map((subcategory) => ({
+                ...subcategoryNames.map((subcategory) => ({
                   value: subcategory,
                   label: subcategory,
                 })),
@@ -702,6 +708,8 @@ export function ProductsListClient({
         {editingProduct && (
           <ProductEditModal
             product={editingProduct}
+            categories={categoryOptions}
+            subcategories={subcategoryOptionsMap}
             onClose={() => setEditingProduct(null)}
             onSubmit={async (payload) => {
               try {

@@ -87,6 +87,8 @@ export const wizardFieldLabelMap: Record<string, string> = {
 
 export const productFieldLabelMap: Record<string, string> = {
   productId: "Produs",
+  categoryId: "Produs > Categorie",
+  subcategoryId: "Produs > Subcategorie",
   name: "Produs > Nume",
   slug: "Produs > Slug",
   description: "Produs > Descriere",
@@ -283,6 +285,8 @@ export const saveWizardSchema = z.object({
 
 export const updateProductSchema = z.object({
   productId: positiveNumber,
+  categoryId: positiveNumber,
+  subcategoryId: positiveNumber.optional(),
   name: nonEmptyString.max(PRODUCT_NAME_MAX_LENGTH),
   slug: slugString.max(PRODUCT_SLUG_MAX_LENGTH),
   description: z.string().trim().max(PRODUCT_DESCRIPTION_MAX_LENGTH).optional(),
@@ -292,6 +296,14 @@ export const updateProductSchema = z.object({
     .trim()
     .max(PRODUCT_META_DESCRIPTION_MAX_LENGTH)
     .optional(),
+}).superRefine((input, ctx) => {
+  if (typeof input.subcategoryId === "number" && !input.categoryId) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Categoria este obligatorie.",
+      path: ["categoryId"],
+    });
+  }
 });
 
 export const deleteProductSchema = z.object({ productId: positiveNumber });
