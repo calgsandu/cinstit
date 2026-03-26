@@ -28,6 +28,7 @@ import { companyProfile } from "@/lib/site/compliance";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 import { safeJsonLd } from "@/lib/utils/normalizers";
 import { getPriceSnapshot } from "@/lib/utils/price";
+import { defaultSocialImage } from "@/lib/site/organization-json-ld";
 
 export const revalidate = 300;
 
@@ -72,6 +73,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description,
       url: `/categorie/${slug}`,
       type: "website",
+      siteName: companyProfile.siteName,
+      locale: "ro_RO",
+      images: [
+        {
+          url: defaultSocialImage,
+          width: 1200,
+          height: 630,
+          alt: meta.name,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [defaultSocialImage],
     },
   };
 }

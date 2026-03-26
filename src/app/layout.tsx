@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Anton, DM_Sans } from "next/font/google";
+import { companyProfile } from "@/lib/site/compliance";
 import "./globals.css";
 
 const anton = Anton({
@@ -14,10 +15,12 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(companyProfile.websiteUrl),
   title: {
-    default: "Cinstit",
-    template: "%s | Cinstit",
+    default: companyProfile.siteName,
+    template: `%s | ${companyProfile.siteName}`,
   },
+  applicationName: companyProfile.siteName,
   manifest: "/site.webmanifest",
   icons: {
     icon: [

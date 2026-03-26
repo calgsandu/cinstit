@@ -8,12 +8,27 @@ import {
 } from "@/features/catalog";
 import { getHeroCampaignById } from "@/features/admin-campaigns/server";
 import { searchProductSuggestions } from "@/features/catalog/server";
+import { companyProfile } from "@/lib/site/compliance";
+import {
+  defaultSocialImage,
+} from "@/lib/site/organization-json-ld";
 
 type SearchPageProps = {
   searchParams?: Promise<{
     q?: string;
     campanie?: string;
   }>;
+};
+
+const buildSearchCanonical = (query: string, campaignId: string) => {
+  if (!query) return "/cauta";
+
+  const params = new URLSearchParams({ q: query });
+  if (campaignId) {
+    params.set("campanie", campaignId);
+  }
+
+  return `/cauta?${params.toString()}`;
 };
 
 export async function generateMetadata({
@@ -23,19 +38,44 @@ export async function generateMetadata({
   const query = resolvedSearchParams.q?.trim() ?? "";
   const campaignId = resolvedSearchParams.campanie?.trim() ?? "";
   const campaign = campaignId ? await getHeroCampaignById(campaignId) : null;
-
-  if (query.length < 2) {
-    return {
-      title: "Cautare produse",
-      description: "Cauta rapid produse si vezi toate rezultatele relevante.",
-    };
-  }
+  const title =
+    campaign?.name ??
+    (query.length >= 2 ? `Rezultate pentru ${query}` : "Cautare produse");
+  const description = campaign
+    ? `Vezi selectia de produse pentru campania ${campaign.name}.`
+    : query.length >= 2
+    ? `Vezi toate produsele gasite pentru cautarea ${query}.`
+    : "Cauta rapid produse si vezi toate rezultatele relevante.";
+  const canonical = buildSearchCanonical(query, campaignId);
 
   return {
-    title: campaign?.name ?? `Rezultate pentru ${query}`,
-    description: campaign
-      ? `Vezi selectia de produse pentru campania ${campaign.name}.`
-      : `Vezi toate produsele gasite pentru cautarea ${query}.`,
+    title,
+    description,
+    alternates: {
+      canonical,
+    },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      type: "website",
+      siteName: companyProfile.siteName,
+      locale: "ro_RO",
+      images: [
+        {
+          url: defaultSocialImage,
+          width: 1200,
+          height: 630,
+          alt: companyProfile.siteName,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [defaultSocialImage],
+    },
   };
 }
 

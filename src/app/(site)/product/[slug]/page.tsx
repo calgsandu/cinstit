@@ -28,6 +28,7 @@ import { companyProfile } from "@/lib/site/compliance";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 import { safeJsonLd } from "@/lib/utils/normalizers";
 import { getPriceSnapshot } from "@/lib/utils/price";
+import { defaultSocialImage } from "@/lib/site/organization-json-ld";
 
 export const revalidate = 300;
 
@@ -97,9 +98,33 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description,
       url: `/product/${slug}`,
       type: "website",
+      siteName: companyProfile.siteName,
+      locale: "ro_RO",
       ...(firstImage?.url
-        ? { images: [{ url: firstImage.url, alt: displayName }] }
-        : {}),
+        ? {
+            images: [
+              {
+                url: firstImage.url,
+                alt: displayName,
+              },
+            ],
+          }
+        : {
+            images: [
+              {
+                url: defaultSocialImage,
+                width: 1200,
+                height: 630,
+                alt: displayName,
+              },
+            ],
+          }),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [firstImage?.url ?? defaultSocialImage],
     },
   };
 }
@@ -423,7 +448,10 @@ export default async function ProductPage({ params }: PageProps) {
             name: product.title,
             description: product.description,
             image: product.images,
+            url: `${companyProfile.websiteUrl}/product/${product.slug}`,
+            ...(details.varianta.sku ? { sku: details.varianta.sku } : {}),
             ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+            ...(variantMeta.categoryName ? { category: variantMeta.categoryName } : {}),
             offers: {
               "@type": "Offer",
               price: product.price,
