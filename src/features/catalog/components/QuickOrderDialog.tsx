@@ -162,9 +162,13 @@ export default function QuickOrderDialog({
       <div className="space-y-5 p-6">
         <div className="rounded-[1.35rem] border border-cinstit-brown/8 bg-white/75 p-4">
           <p className="text-sm font-semibold text-cinstit-browndeschis/74">Produs selectat</p>
-          <div className="mt-2 flex items-center justify-between gap-4">
-            <h3 className="text-lg font-bold text-cinstit-brown">{product.title}</h3>
-            <span className="text-2xl font-black text-cinstit-brown">{product.price} LEI</span>
+          <div className="mt-2 flex items-start justify-between gap-4">
+            <h3 className="min-w-0 flex-1 text-lg font-bold text-cinstit-brown">
+              {product.title}
+            </h3>
+            <span className="flex-none whitespace-nowrap text-2xl font-black text-cinstit-brown">
+              {product.price} LEI
+            </span>
           </div>
         </div>
 
