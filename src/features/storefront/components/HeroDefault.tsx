@@ -119,10 +119,6 @@ export default function HeroDefault() {
         <div className="mx-auto grid items-center gap-10 lg:grid-cols-[minmax(0,1.06fr)_minmax(430px,0.94fr)] lg:gap-16 xl:grid-cols-[minmax(0,1.02fr)_minmax(500px,0.98fr)] xl:gap-20">
           <div className="relative z-10 text-left">
             <div className="w-full max-w-none space-y-5 sm:space-y-7 md:space-y-8 lg:max-w-[52rem]">
-              <p className="section-kicker text-cinstit-brown/80">
-                Cinstit, retailer nou din Republica Moldova
-              </p>
-
               <h1 className="section-title max-w-none leading-[0.98] tracking-[0.008em] text-cinstit-brown [text-wrap:balance] sm:max-w-none sm:leading-[0.96] md:max-w-none md:leading-[0.98] md:tracking-[0.01em] lg:max-w-[18ch] lg:leading-[1.01] lg:tracking-[0.012em] xl:max-w-[19ch]">
                 Internet-magazin pentru casă, familie și business.
               </h1>
@@ -132,11 +128,6 @@ export default function HeroDefault() {
                   Cinstit adună într-un singur loc electronică, electrocasnice,
                   casă și gradină, auto, sport, pet shop și alte categorii
                   esențiale pentru fiecare zi.
-                </p>
-                <p className="text-[1.04rem] leading-8 sm:text-[1.08rem] sm:leading-8">
-                  Suntem un brand nou din Republica Moldova, construit pentru
-                  cumpărături simple, selecție clară și oferte relevante pentru
-                  familie, hobby și business.
                 </p>
               </div>
 
