@@ -20,6 +20,7 @@ import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
 import type { AdminBrand } from "@/features/admin-products/types";
 import {
   createBrandAction,
+  hardDeleteBrandAction,
   restoreBrandAction,
   softDeleteBrandAction,
   updateBrandAction,
@@ -321,30 +322,58 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                     Sterge
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setConfirmState({
-                        title: "Restaureaza brandul",
-                        description: `Brandul ${brand.name} va redeveni activ in admin si storefront.`,
-                        confirmLabel: "Restaureaza",
-                        onConfirm: async () => {
-                          await toast.promise(
-                            restoreBrandAction({ brandId: Number(brand.id) }),
-                            createAdminToastOptions(
-                              "Se restaureaza brandul...",
-                              "Brand restaurat.",
-                              "Brandul nu a putut fi restaurat.",
-                            ),
-                          );
-                        },
-                      })
-                    }
-                    className="inline-flex items-center gap-2 rounded-full bg-cinstit-main px-4 py-2 text-sm font-bold text-cinstit-brown"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    Restaureaza
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmState({
+                          title: "Restaureaza brandul",
+                          description: `Brandul ${brand.name} va redeveni activ in admin si storefront.`,
+                          confirmLabel: "Restaureaza",
+                          onConfirm: async () => {
+                            await toast.promise(
+                              restoreBrandAction({ brandId: Number(brand.id) }),
+                              createAdminToastOptions(
+                                "Se restaureaza brandul...",
+                                "Brand restaurat.",
+                                "Brandul nu a putut fi restaurat.",
+                              ),
+                            );
+                          },
+                        })
+                      }
+                      className="inline-flex items-center gap-2 rounded-full bg-cinstit-main px-4 py-2 text-sm font-bold text-cinstit-brown"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      Restaureaza
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmState({
+                          title: "Sterge definitiv brandul",
+                          description: `Brandul ${brand.name} va fi sters complet din sistem si nu va mai putea fi restaurat.`,
+                          confirmLabel: "Sterge definitiv",
+                          tone: "danger",
+                          onConfirm: async () => {
+                            await toast.promise(
+                              hardDeleteBrandAction({ brandId: Number(brand.id) }),
+                              createAdminToastOptions(
+                                "Se sterge definitiv brandul...",
+                                "Brand sters definitiv.",
+                                "Brandul nu a putut fi sters definitiv.",
+                              ),
+                            );
+                          },
+                        })
+                      }
+                      className="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-2 text-sm font-bold text-red-600"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Sterge definitiv
+                    </button>
+                  </>
                 )}
               </div>
             </article>

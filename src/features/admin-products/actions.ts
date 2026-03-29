@@ -6,6 +6,7 @@ import {
   createBrand,
   adjustVariantStock,
   closeVariantPrice,
+  hardDeleteBrand,
   hardDeleteVariant,
   deleteVariantAttribute,
   deleteVariantImage,
@@ -278,6 +279,18 @@ export const restoreBrandAction = async (payload: unknown) => {
     rateLimitKey: String(input.brandId),
   });
   const result = await restoreBrand(input.brandId);
+  revalidateProducts();
+  return { ok: true as const, brandId: result.id };
+};
+
+export const hardDeleteBrandAction = async (payload: unknown) => {
+  const input = parseOrThrow(brandIdSchema, payload);
+  await mutationGuard.enforce({
+    action: "hardDeleteBrand",
+    payload: input,
+    rateLimitKey: String(input.brandId),
+  });
+  const result = await hardDeleteBrand(input.brandId);
   revalidateProducts();
   return { ok: true as const, brandId: result.id };
 };

@@ -970,6 +970,36 @@ export const restoreBrand = async (brandId: number) => {
   return { id: updated.id };
 };
 
+export const hardDeleteBrand = async (brandId: number) => {
+  try {
+    const [deleted] = await db
+      .delete(branduri)
+      .where(and(eq(branduri.id, brandId), sql`${branduri.deletedAt} is not null`))
+      .returning({ id: branduri.id });
+
+    if (!deleted) {
+      throw new Error(
+        "Brandul trebuie sa fie dezactivat inainte de stergerea definitiva.",
+      );
+    }
+
+    return { id: deleted.id };
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as { code?: string }).code === "23503"
+    ) {
+      throw new Error(
+        "Brandul nu poate fi sters definitiv deoarece este folosit de produse existente.",
+      );
+    }
+
+    throw error;
+  }
+};
+
 export const getProductsListPageData = async ({
   page = 1,
   pageSize = 10,
