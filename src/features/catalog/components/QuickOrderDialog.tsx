@@ -26,6 +26,9 @@ export default function QuickOrderDialog({
   onClose,
   product,
 }: QuickOrderDialogProps) {
+  const inputClassName =
+    "w-full rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-3 text-cinstit-brown outline-none transition focus:border-cinstit-brown/30";
+  const labelClassName = "mb-2 block text-sm font-semibold text-cinstit-brown";
   const [data, setData] = useState<QuickDialogData | null>(null);
   const [loadingData, setLoadingData] = useState(true);
   const [addressMode, setAddressMode] = useState<"saved" | "manual">("manual");
@@ -184,7 +187,7 @@ export default function QuickOrderDialog({
                 <input
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
+                  className={inputClassName}
                   type="email"
                   placeholder="nume@exemplu.md"
                 />
@@ -194,8 +197,8 @@ export default function QuickOrderDialog({
                 <input
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
-                  className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
-                  placeholder="+373 6X XXX XXX"
+                  className={inputClassName}
+                  placeholder="+373 XX XXX XXX"
                 />
               </label>
             </div>
@@ -207,7 +210,7 @@ export default function QuickOrderDialog({
               <input
                 value={clientName}
                 onChange={(event) => setClientName(event.target.value)}
-                className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
+                className={inputClassName}
                 placeholder="Nume și prenume"
               />
             </label>
@@ -255,7 +258,7 @@ export default function QuickOrderDialog({
                         ) ?? null;
                       applySavedAddress(nextAddress, data.customer?.name ?? "");
                     }}
-                    className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
+                    className={inputClassName}
                   >
                     {data.addresses.map((address) => (
                       <option key={address.id} value={address.id}>
@@ -264,31 +267,52 @@ export default function QuickOrderDialog({
                     ))}
                   </select>
                 ) : (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <input
-                      value={oras}
-                      onChange={(event) => setOras(event.target.value)}
-                      placeholder="Oraș"
-                      className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
-                    />
-                    <input
-                      value={strada}
-                      onChange={(event) => setStrada(event.target.value)}
-                      placeholder="Stradă"
-                      className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
-                    />
-                    <input
-                      value={regiune}
-                      onChange={(event) => setRegiune(event.target.value)}
-                      placeholder="Regiune"
-                      className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
-                    />
-                    <input
-                      value={codPostal}
-                      onChange={(event) => setCodPostal(event.target.value)}
-                      placeholder="Cod poștal"
-                      className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
-                    />
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <label className="block">
+                      <span className={labelClassName}>Oraș</span>
+                      <input
+                        value={oras}
+                        onChange={(event) => setOras(event.target.value)}
+                        placeholder="ex. Chișinău"
+                        className={inputClassName}
+                      />
+                    </label>
+                    <label className="block">
+                      <span className={labelClassName}>Regiune</span>
+                      <input
+                        value={regiune}
+                        onChange={(event) => setRegiune(event.target.value)}
+                        placeholder="ex. mun. Chișinău"
+                        className={inputClassName}
+                      />
+                    </label>
+                    <label className="block sm:col-span-2">
+                      <span className={labelClassName}>Stradă</span>
+                      <input
+                        value={strada}
+                        onChange={(event) => setStrada(event.target.value)}
+                        placeholder="ex. str. Ștefan cel Mare 1, ap. 5"
+                        className={inputClassName}
+                      />
+                    </label>
+                    <label className="block">
+                      <span className={labelClassName}>Cod poștal</span>
+                      <input
+                        value={codPostal}
+                        onChange={(event) => setCodPostal(event.target.value)}
+                        placeholder="ex. MD-2001"
+                        className={inputClassName}
+                      />
+                    </label>
+                    <label className="block">
+                      <span className={labelClassName}>Țară</span>
+                      <input
+                        value={tara}
+                        onChange={(event) => setTara(event.target.value)}
+                        placeholder="MD"
+                        className={inputClassName}
+                      />
+                    </label>
                   </div>
                 )}
 
@@ -301,31 +325,52 @@ export default function QuickOrderDialog({
                 ) : null}
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <input
-                  value={oras}
-                  onChange={(event) => setOras(event.target.value)}
-                  placeholder="Oraș"
-                  className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
-                />
-                <input
-                  value={strada}
-                  onChange={(event) => setStrada(event.target.value)}
-                  placeholder="Stradă"
-                  className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
-                />
-                <input
-                  value={regiune}
-                  onChange={(event) => setRegiune(event.target.value)}
-                  placeholder="Regiune"
-                  className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
-                />
-                <input
-                  value={codPostal}
-                  onChange={(event) => setCodPostal(event.target.value)}
-                  placeholder="Cod poștal"
-                  className="w-full rounded-[1rem] border border-cinstit-brown/10 bg-white px-4 py-3"
-                />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <label className="block">
+                  <span className={labelClassName}>Oraș</span>
+                  <input
+                    value={oras}
+                    onChange={(event) => setOras(event.target.value)}
+                    placeholder="ex. Chișinău"
+                    className={inputClassName}
+                  />
+                </label>
+                <label className="block">
+                  <span className={labelClassName}>Regiune</span>
+                  <input
+                    value={regiune}
+                    onChange={(event) => setRegiune(event.target.value)}
+                    placeholder="ex. mun. Chișinău"
+                    className={inputClassName}
+                  />
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className={labelClassName}>Stradă</span>
+                  <input
+                    value={strada}
+                    onChange={(event) => setStrada(event.target.value)}
+                    placeholder="ex. str. Ștefan cel Mare 1, ap. 5"
+                    className={inputClassName}
+                  />
+                </label>
+                <label className="block">
+                  <span className={labelClassName}>Cod poștal</span>
+                  <input
+                    value={codPostal}
+                    onChange={(event) => setCodPostal(event.target.value)}
+                    placeholder="ex. MD-2001"
+                    className={inputClassName}
+                  />
+                </label>
+                <label className="block">
+                  <span className={labelClassName}>Țară</span>
+                  <input
+                    value={tara}
+                    onChange={(event) => setTara(event.target.value)}
+                    placeholder="MD"
+                    className={inputClassName}
+                  />
+                </label>
               </div>
             )}
 

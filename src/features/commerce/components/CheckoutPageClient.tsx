@@ -228,7 +228,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 className="w-full rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-3 text-cinstit-brown outline-none transition focus:border-cinstit-brown/30"
-                placeholder="+373 6X XXX XXX"
+                placeholder="+373 XX XXX XXX"
               />
             </label>
 
