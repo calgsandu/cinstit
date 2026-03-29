@@ -548,8 +548,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
       <Reveal delay={0.12} className="space-y-5 xl:sticky xl:top-24 xl:self-start">
         <section className="overflow-hidden rounded-[2rem] border border-cinstit-brown/8 bg-white/70">
           <div className="border-b border-cinstit-brown/8 px-5 py-5">
-            <p className="section-kicker text-cinstit-browndeschis/72">Sumar comandă</p>
-            <h2 className="mt-2 text-2xl font-semibold text-cinstit-brown">
+            <h2 className="text-2xl font-semibold text-cinstit-brown">
               Ce trimiți la plată
             </h2>
           </div>
