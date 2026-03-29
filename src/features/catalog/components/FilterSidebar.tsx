@@ -7,6 +7,8 @@ import type {
   CategoryBrandOption,
 } from "@/features/catalog/components/CategoryPageClient";
 
+const DEFAULT_VISIBLE_FILTER_SECTIONS = 6;
+
 export interface Filters {
   priceRange: { min: number; max: number };
   brands: string[];
@@ -48,20 +50,73 @@ const FilterSidebar = ({
   minPrice,
   maxPrice,
 }: FilterSidebarProps) => {
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
-    price: true,
-    productState: true,
-    subcategories: true,
-    brand: true,
-  });
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
 
   const attributeById = useMemo(
     () => new Map(availableAttributes.map((attribute) => [attribute.id, attribute])),
     [availableAttributes],
   );
 
+  const defaultExpandedSections = useMemo(() => {
+    const orderedSections = ["price", "productState"];
+
+    if (showSubcategoryFilter && availableSubcategories.length > 0) {
+      orderedSections.push("subcategories");
+    }
+
+    if (availableBrands.length > 0) {
+      orderedSections.push("brand");
+    }
+
+    for (const attribute of availableAttributes) {
+      orderedSections.push(`attribute-${attribute.id}`);
+    }
+
+    return new Set(orderedSections.slice(0, DEFAULT_VISIBLE_FILTER_SECTIONS));
+  }, [availableAttributes, availableBrands.length, availableSubcategories.length, showSubcategoryFilter]);
+
   const toggleSection = (section: string) => {
-    setExpandedSections((prev) => ({ ...prev, [section]: !(prev[section] ?? true) }));
+    setExpandedSections((prev) => {
+      const current =
+        prev[section] ??
+        (hasActiveFilters.has(section) || defaultExpandedSections.has(section));
+      return { ...prev, [section]: !current };
+    });
+  };
+
+  const hasActiveFilters = new Set<string>();
+
+  if (filters.priceRange.min !== minPrice || filters.priceRange.max !== maxPrice) {
+    hasActiveFilters.add("price");
+  }
+
+  if (filters.onlyNew || filters.onlyTop || filters.onlyDiscounted) {
+    hasActiveFilters.add("productState");
+  }
+
+  if (filters.subcategories.length > 0) {
+    hasActiveFilters.add("subcategories");
+  }
+
+  if (filters.brands.length > 0) {
+    hasActiveFilters.add("brand");
+  }
+
+  Object.entries(filters.attributeValues).forEach(([attributeId, values]) => {
+    if (values.length > 0) {
+      hasActiveFilters.add(`attribute-${attributeId}`);
+    }
+  });
+
+  Object.keys(filters.attributeRanges).forEach((attributeId) => {
+    hasActiveFilters.add(`attribute-${attributeId}`);
+  });
+
+  const isSectionExpanded = (section: string) => {
+    const explicitValue = expandedSections[section];
+    if (explicitValue != null) return explicitValue;
+    if (hasActiveFilters.has(section)) return true;
+    return defaultExpandedSections.has(section);
   };
 
   const handlePriceChange = (type: "min" | "max", value: string) => {
@@ -196,9 +251,9 @@ const FilterSidebar = ({
           className="mb-3 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
         >
           <span>Preț</span>
-          {expandedSections.price ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+          {isSectionExpanded("price") ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
         </button>
-        {expandedSections.price && (
+        {isSectionExpanded("price") && (
           <div className="space-y-4 overflow-hidden rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-4">
             <div className="px-1">
               <div className="relative h-2 rounded-full bg-cinstit-main/70">
@@ -266,13 +321,13 @@ const FilterSidebar = ({
           className="mb-3 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
         >
           <span>Tip produs</span>
-          {expandedSections.productState ? (
-            <ChevronUp className="h-5 w-5" />
-          ) : (
-            <ChevronDown className="h-5 w-5" />
-          )}
-        </button>
-        {expandedSections.productState && (
+            {isSectionExpanded("productState") ? (
+              <ChevronUp className="h-5 w-5" />
+            ) : (
+              <ChevronDown className="h-5 w-5" />
+            )}
+          </button>
+        {isSectionExpanded("productState") && (
           <div className="space-y-2 rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-3">
             <label className="flex cursor-pointer items-center gap-2 rounded-xl p-2 transition-colors hover:bg-cinstit-main/35">
               <input
@@ -320,13 +375,13 @@ const FilterSidebar = ({
             className="mb-3 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
           >
             <span>Subcategorii</span>
-            {expandedSections.subcategories ? (
+            {isSectionExpanded("subcategories") ? (
               <ChevronUp className="h-5 w-5" />
             ) : (
               <ChevronDown className="h-5 w-5" />
             )}
           </button>
-          {expandedSections.subcategories && (
+          {isSectionExpanded("subcategories") && (
             <div className="max-h-64 space-y-2 overflow-y-auto rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-3">
               {availableSubcategories.map((subcategory) => (
                 <label
@@ -354,9 +409,9 @@ const FilterSidebar = ({
             className="mb-3 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
           >
             <span>Brand</span>
-            {expandedSections.brand ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+            {isSectionExpanded("brand") ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
           </button>
-          {expandedSections.brand && (
+          {isSectionExpanded("brand") && (
             <div className="max-h-64 space-y-2 overflow-y-auto rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-3">
               {availableBrands.map((brand) => (
                 <label
@@ -379,7 +434,7 @@ const FilterSidebar = ({
 
       {availableAttributes.map((attribute) => {
         const sectionKey = `attribute-${attribute.id}`;
-        const isExpanded = expandedSections[sectionKey] ?? true;
+        const isExpanded = isSectionExpanded(sectionKey);
 
         return (
           <div key={attribute.id}>

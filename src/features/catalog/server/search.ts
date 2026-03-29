@@ -26,7 +26,7 @@ export type SearchSuggestion = {
   subcategory: string;
 };
 
-const MAX_CANDIDATES = 24;
+const MAX_CANDIDATES = 96;
 const DEFAULT_LIMIT = 6;
 const MAX_RESULTS = 48;
 
@@ -36,6 +36,13 @@ const normalizeText = (value: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
     .trim();
+
+const tokenizeText = (value: string) =>
+  normalizeText(value)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+const unique = <T,>(items: T[]) => Array.from(new Set(items));
 
 const levenshteinDistance = (left: string, right: string) => {
   if (left === right) return 0;
@@ -63,6 +70,50 @@ const levenshteinDistance = (left: string, right: string) => {
   return previous[right.length];
 };
 
+const getAllowedDistance = (value: string) => {
+  if (value.length <= 4) return 1;
+  if (value.length <= 8) return 2;
+  return 3;
+};
+
+const getTokenMatchScore = (queryToken: string, candidateToken: string) => {
+  if (!queryToken || !candidateToken) return 0;
+  if (queryToken === candidateToken) return 36;
+
+  const sharedPrefixLength = (() => {
+    let index = 0;
+    while (
+      index < queryToken.length &&
+      index < candidateToken.length &&
+      queryToken[index] === candidateToken[index]
+    ) {
+      index += 1;
+    }
+    return index;
+  })();
+
+  let score = 0;
+
+  if (candidateToken.startsWith(queryToken) || queryToken.startsWith(candidateToken)) {
+    score = Math.max(score, 28);
+  } else if (candidateToken.includes(queryToken) || queryToken.includes(candidateToken)) {
+    score = Math.max(score, 20);
+  }
+
+  if (sharedPrefixLength >= Math.min(3, queryToken.length, candidateToken.length)) {
+    score = Math.max(score, 18 + sharedPrefixLength * 2);
+  }
+
+  const distance = levenshteinDistance(queryToken, candidateToken);
+  const allowedDistance = Math.max(getAllowedDistance(queryToken), getAllowedDistance(candidateToken));
+
+  if (distance <= allowedDistance) {
+    score = Math.max(score, 30 - distance * 6);
+  }
+
+  return score;
+};
+
 const getFuzzyScore = (
   query: string,
   tokens: string[],
@@ -85,9 +136,14 @@ const getFuzzyScore = (
     normalizeText(candidate.slug),
     normalizeText(candidate.sku ?? ""),
   ].filter(Boolean);
+  const fieldTokens = unique(
+    fields.flatMap((field) => field.split(/[^\p{L}\p{N}]+/u).filter(Boolean)),
+  );
   const primary = fields[0] ?? "";
   const secondary = fields[1] ?? "";
   let score = 0;
+  let matchedTokens = 0;
+  let strongMatches = 0;
 
   if (primary === query) score += 300;
   if (secondary === query) score += 220;
@@ -97,11 +153,26 @@ const getFuzzyScore = (
   if (secondary.includes(query)) score += 90;
 
   for (const token of tokens) {
+    let bestTokenScore = 0;
+
     if (primary.startsWith(token)) score += 45;
     if (secondary.startsWith(token)) score += 32;
     if (primary.includes(token)) score += 24;
     if (secondary.includes(token)) score += 20;
     if (fields.some((field) => field.includes(token))) score += 10;
+
+    for (const fieldToken of fieldTokens) {
+      bestTokenScore = Math.max(bestTokenScore, getTokenMatchScore(token, fieldToken));
+    }
+
+    if (bestTokenScore >= 18) {
+      matchedTokens += 1;
+      score += bestTokenScore;
+    }
+
+    if (bestTokenScore >= 26) {
+      strongMatches += 1;
+    }
   }
 
   const nearestDistance = [primary, secondary]
@@ -125,6 +196,23 @@ const getFuzzyScore = (
     cursor += 1;
   }
 
+  const minimumMatchedTokens =
+    tokens.length <= 1 ? 1 : Math.max(1, Math.ceil(tokens.length * 0.6));
+
+  if (matchedTokens < minimumMatchedTokens) {
+    return 0;
+  }
+
+  if (!primary.includes(query) && !secondary.includes(query)) {
+    if (tokens.length === 1 && strongMatches === 0 && score < 72) {
+      return 0;
+    }
+
+    if (tokens.length > 1 && strongMatches === 0 && score < 96) {
+      return 0;
+    }
+  }
+
   return score;
 };
 
@@ -135,21 +223,39 @@ export async function searchProductSuggestions(
   const normalizedQuery = normalizeText(rawQuery);
   if (normalizedQuery.length < 2) return [];
 
-  const tokens = normalizedQuery.split(/\s+/).filter(Boolean).slice(0, 5);
+  const tokens = unique(tokenizeText(normalizedQuery)).slice(0, 5);
   if (tokens.length === 0) return [];
 
-  const searchConditions = tokens.flatMap((token) => {
-    const likeToken = `%${token}%`;
-    return [
-      sql`lower(${varianteProduse.nume}) like ${likeToken}`,
-      sql`lower(${produse.nume}) like ${likeToken}`,
-      sql`lower(coalesce(${branduri.nume}, '')) like ${likeToken}`,
-      sql`lower(${categorii.nume}) like ${likeToken}`,
-      sql`lower(${subcategorii.nume}) like ${likeToken}`,
-      sql`lower(${varianteProduse.slug}) like ${likeToken}`,
-      sql`lower(coalesce(${varianteProduse.sku}, '')) like ${likeToken}`,
-    ];
-  });
+  const prefixTokens = unique(
+    tokens
+      .filter((token) => token.length >= 3)
+      .map((token) => token.slice(0, Math.min(3, token.length))),
+  );
+
+  const searchConditions = [
+    ...tokens.flatMap((token) => {
+      const likeToken = `%${token}%`;
+      return [
+        sql`lower(${varianteProduse.nume}) like ${likeToken}`,
+        sql`lower(${produse.nume}) like ${likeToken}`,
+        sql`lower(coalesce(${branduri.nume}, '')) like ${likeToken}`,
+        sql`lower(${categorii.nume}) like ${likeToken}`,
+        sql`lower(${subcategorii.nume}) like ${likeToken}`,
+        sql`lower(${varianteProduse.slug}) like ${likeToken}`,
+        sql`lower(coalesce(${varianteProduse.sku}, '')) like ${likeToken}`,
+      ];
+    }),
+    ...prefixTokens.flatMap((token) => {
+      const likeToken = `%${token}%`;
+      return [
+        sql`lower(${varianteProduse.nume}) like ${likeToken}`,
+        sql`lower(${produse.nume}) like ${likeToken}`,
+        sql`lower(coalesce(${branduri.nume}, '')) like ${likeToken}`,
+        sql`lower(${varianteProduse.slug}) like ${likeToken}`,
+        sql`lower(coalesce(${varianteProduse.sku}, '')) like ${likeToken}`,
+      ];
+    }),
+  ];
 
   const candidateRows = await db
     .select({
