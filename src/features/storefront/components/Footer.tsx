@@ -18,14 +18,17 @@ function Footer() {
     {
       href: "https://www.facebook.com/profile.php?id=61553780970686",
       icon: Facebook,
+      label: "Facebook",
     },
     {
       href: "https://www.instagram.com/cinstit.md/",
       icon: Instagram,
+      label: "Instagram",
     },
     {
       href: "https://www.youtube.com/@GOJAN.OFICIAL",
       icon: Youtube,
+      label: "YouTube",
     },
   ] as const;
 
@@ -50,10 +53,16 @@ function Footer() {
                         key={item.href}
                         href={item.href}
                         target="_blank"
-                        rel="noreferrer"
-                        className="text-cinstit-browndeschis hover:text-cinstit-brown"
+                        rel="noopener noreferrer"
+                        aria-label={item.label}
+                        className="group relative inline-flex items-center justify-center"
                       >
-                        <Icon size={20} />
+                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent bg-white/55 text-cinstit-browndeschis shadow-[0_16px_30px_-24px_rgba(78,31,0,0.28)] transition hover:bg-cinstit-main/35 hover:text-cinstit-brown group-focus-visible:bg-cinstit-main/35 group-focus-visible:text-cinstit-brown">
+                          <Icon size={20} />
+                        </span>
+                        <span className="pointer-events-none absolute top-full z-10 mt-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                          {item.label}
+                        </span>
                       </a>
                     );
                   })}

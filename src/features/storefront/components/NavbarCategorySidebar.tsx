@@ -61,6 +61,8 @@ export default function NavbarCategorySidebar({
                 </h2>
                 <button
                   onClick={closeSidebar}
+                  type="button"
+                  aria-label="Închide categoriile"
                   className="rounded-full bg-cinstit-brown/10 p-1 transition"
                 >
                   <X className="h-6 w-6 text-cinstit-brown" />
