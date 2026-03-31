@@ -139,27 +139,47 @@ function AssetBadges({ campaign }: { campaign: HeroCampaign }) {
   );
 }
 
-function CampaignPreview({ campaign }: { campaign: HeroCampaign }) {
-  const previewUrl = campaign.desktopImageUrl ?? campaign.mobileImageUrl;
-  if (!previewUrl) {
-    return (
-      <div className="flex h-14 w-20 items-center justify-center rounded-2xl border border-dashed border-cinstit-brown/15 bg-cinstit-highlight/18 text-cinstit-brown/45">
-        <Images className="h-5 w-5" />
-      </div>
-    );
-  }
+function CampaignAssetPreview({
+  label,
+  kind,
+  imageUrl,
+  fallbackText,
+}: {
+  label: string;
+  kind: "desktop" | "mobile";
+  imageUrl?: string | null;
+  fallbackText: string;
+}) {
+  const aspectClass = kind === "desktop" ? "aspect-[16/9]" : "aspect-[4/5]";
+  const sizeHint = kind === "desktop" ? "260px" : "180px";
 
   return (
-    <div className="relative h-14 w-20 overflow-hidden rounded-2xl border border-cinstit-brown/10 bg-white">
-      <Image
-        src={previewUrl}
-        alt={campaign.name}
-        fill
-        sizes="80px"
-        placeholder="blur"
-        blurDataURL={imageBlurPlaceholder}
-        className="object-cover"
-      />
+    <div className="rounded-[1.2rem] border border-cinstit-brown/10 bg-white p-3">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
+        {label}
+      </p>
+      <div
+        className={cn(
+          "mt-3 relative overflow-hidden rounded-[1rem] border border-cinstit-brown/10 bg-cinstit-highlight/18",
+          aspectClass,
+        )}
+      >
+        {imageUrl ? (
+          <Image
+            src={imageUrl}
+            alt={label}
+            fill
+            sizes={sizeHint}
+            placeholder="blur"
+            blurDataURL={imageBlurPlaceholder}
+            className="object-cover"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center px-4 text-center text-sm text-cinstit-browndeschis/64">
+            {fallbackText}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -531,13 +551,73 @@ export function HeroCampaignsAdminClient({
             </div>
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid gap-5 xl:grid-cols-2">
             {filteredCampaigns.map((campaign) => (
               <article
                 key={campaign.id}
                 className="overflow-hidden rounded-[1.9rem] border border-cinstit-brown/12 bg-white p-4 md:p-5"
               >
                 <CampaignHeroPreview campaign={campaign} />
+
+                <div className="mt-4 rounded-[1.15rem] border border-cinstit-brown/10 bg-cinstit-highlight/18 px-4 py-3.5">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
+                    Link campanie
+                  </p>
+                  <p className="mt-2 break-words text-sm leading-6 text-cinstit-browndeschis/78">
+                    {campaign.href ?? "Fara link. Bannerul este doar vizual."}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-start justify-between gap-3 rounded-[1.15rem] border border-cinstit-brown/10 bg-white px-4 py-3.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-lg font-bold text-cinstit-brown">
+                      {campaign.name}
+                    </p>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center rounded-full bg-cinstit-highlight/35 px-3 py-1 text-xs font-semibold text-cinstit-brown">
+                    Ordine {campaign.sortOrder}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-[1.15rem] border border-cinstit-brown/10 bg-cinstit-highlight/18 px-4 py-3.5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
+                      Data start
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/78">
+                      {new Intl.DateTimeFormat("ro-RO", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }).format(new Date(campaign.startsAt))}
+                    </p>
+                  </div>
+                  <div className="rounded-[1.15rem] border border-cinstit-brown/10 bg-cinstit-highlight/18 px-4 py-3.5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
+                      Data sfarsit
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/78">
+                      {new Intl.DateTimeFormat("ro-RO", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }).format(new Date(campaign.endsAt))}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid gap-3 lg:grid-cols-2">
+                  <CampaignAssetPreview
+                    label="Imagine desktop"
+                    kind="desktop"
+                    imageUrl={campaign.desktopImageUrl ?? campaign.mobileImageUrl}
+                    fallbackText="Nu exista imagine desktop."
+                  />
+                  <CampaignAssetPreview
+                    label="Imagine mobil"
+                    kind="mobile"
+                    imageUrl={campaign.mobileImageUrl ?? campaign.desktopImageUrl}
+                    fallbackText="Nu exista imagine mobil."
+                  />
+                </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   <AssetBadges campaign={campaign} />
@@ -548,34 +628,12 @@ export function HeroCampaignsAdminClient({
                   ) : null}
                 </div>
 
-                <div className="mt-4 grid gap-3 rounded-[1.35rem] border border-cinstit-brown/10 bg-cinstit-highlight/18 p-3 sm:grid-cols-2">
-                  <div className="flex items-start gap-3">
-                    <CampaignPreview campaign={campaign} />
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
-                    Preview rapid
-                  </p>
-                  <p className="mt-1 text-sm text-cinstit-browndeschis/78">
-                    Hero desktop sau fallback mobil.
-                  </p>
-                </div>
-              </div>
-              <div className="rounded-[1.1rem] border border-cinstit-brown/10 bg-white px-3 py-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
-                  Interval
-                </p>
-                <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/78">
-                  {formatDateRange(campaign.startsAt, campaign.endsAt)}
-                </p>
-              </div>
-            </div>
-
-                <div className="mt-4 rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-highlight/18 px-3 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
-                    Link campanie
-                  </p>
-                  <p className="mt-2 break-all text-sm leading-6 text-cinstit-browndeschis/78">
-                    {campaign.href ?? "Fara link. Bannerul este doar vizual."}
+                <div className="mt-4 rounded-[1.15rem] border border-cinstit-brown/10 bg-cinstit-highlight/18 px-4 py-3.5">
+                  <p className="text-sm font-semibold text-cinstit-brown">
+                    Campania {campaign.isEnabled ? "este activa" : "este dezactivata"} si{" "}
+                    {campaign.isEnabled
+                      ? "poate aparea in hero in intervalul selectat."
+                      : "nu va aparea in hero pana nu este activata din nou."}
                   </p>
                 </div>
 
@@ -624,10 +682,37 @@ export function HeroCampaignsAdminClient({
         <AccessibleDialog
           title={editingCampaign ? "Editeaza campania" : "Campanie noua"}
           onClose={closeDialog}
-          panelClassName="max-w-3xl"
+          panelClassName="max-w-4xl"
           titleClassName="font-anton"
         >
           <div className="grid gap-4 p-6 md:grid-cols-2">
+            <div className="md:col-span-2">
+              <AdminFormField
+                label="Link destinatie"
+                htmlFor="campaign-href"
+                error={hrefError}
+                counter={`${form.href.length}/${CAMPAIGN_LINK_MAX_LENGTH}`}
+              >
+                <input
+                  id="campaign-href"
+                  value={form.href}
+                  onChange={(event) => {
+                    setFieldErrors((prev) => ({ ...prev, href: [] }));
+                    setForm((current) => ({ ...current, href: event.target.value }));
+                  }}
+                  className={cn(
+                    adminInputClass,
+                    hrefError && "border-red-400 focus:border-red-500 focus:ring-red-100",
+                  )}
+                  placeholder="/catalog?categorie=telefoane sau https://..."
+                />
+                <p className="mt-2 text-xs text-cinstit-browndeschis/68">
+                  Poti folosi un path intern cu filtre sau un URL complet. Daca il lasi
+                  gol, bannerul nu va fi clickabil.
+                </p>
+              </AdminFormField>
+            </div>
+
             <AdminFormField
               label="Nume campanie"
               htmlFor="campaign-name"
@@ -648,31 +733,6 @@ export function HeroCampaignsAdminClient({
                 )}
                 placeholder="Ex: Campanie de primavara"
               />
-            </AdminFormField>
-
-            <AdminFormField
-              label="Link destinatie"
-              htmlFor="campaign-href"
-              error={hrefError}
-              counter={`${form.href.length}/${CAMPAIGN_LINK_MAX_LENGTH}`}
-            >
-              <input
-                id="campaign-href"
-                value={form.href}
-                onChange={(event) => {
-                  setFieldErrors((prev) => ({ ...prev, href: [] }));
-                  setForm((current) => ({ ...current, href: event.target.value }));
-                }}
-                className={cn(
-                  adminInputClass,
-                  hrefError && "border-red-400 focus:border-red-500 focus:ring-red-100",
-                )}
-                placeholder="/catalog?categorie=telefoane sau https://..."
-              />
-              <p className="mt-2 text-xs text-cinstit-browndeschis/68">
-                Poti folosi un path intern cu filtre sau un URL complet. Daca il lasi
-                gol, bannerul nu va fi clickabil.
-              </p>
             </AdminFormField>
 
             <AdminFormField
@@ -742,124 +802,126 @@ export function HeroCampaignsAdminClient({
               />
             </AdminFormField>
 
-            <div className="space-y-3 rounded-[1.4rem] border border-cinstit-brown/10 bg-white px-4 py-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="font-semibold text-cinstit-brown">Imagine desktop</p>
-                  <p className="text-xs text-cinstit-browndeschis/68">
-                    Banner afisat pe ecrane mari. Ideal: 1920 x 1080 px.
-                  </p>
+            <div className="grid gap-4 md:col-span-2 xl:grid-cols-2">
+              <div className="space-y-3 rounded-[1.4rem] border border-cinstit-brown/10 bg-white px-4 py-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-cinstit-brown">Imagine desktop</p>
+                    <p className="text-xs text-cinstit-browndeschis/68">
+                      Banner afisat pe ecrane mari. Ideal: 1920 x 1080 px.
+                    </p>
+                  </div>
+                  <label className={cn(adminSecondaryButtonClass, "cursor-pointer px-4 py-2.5 text-xs")}>
+                    <Upload className="h-4 w-4" />
+                    {uploadingField === "desktop" ? "Se incarca..." : "Upload"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingField !== null}
+                      onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        await handleUpload(file, "desktop");
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
                 </div>
-                <label className={cn(adminSecondaryButtonClass, "cursor-pointer px-4 py-2.5 text-xs")}>
-                  <Upload className="h-4 w-4" />
-                  {uploadingField === "desktop" ? "Se incarca..." : "Upload"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    disabled={uploadingField !== null}
-                    onChange={async (event) => {
-                      const file = event.target.files?.[0];
-                      if (!file) return;
-                      await handleUpload(file, "desktop");
-                      event.target.value = "";
-                    }}
-                  />
-                </label>
+
+                {form.desktopImageUrl ? (
+                  <div className="space-y-3">
+                    <div className="relative aspect-[16/9] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
+                      <Image
+                        src={form.desktopImageUrl}
+                        alt="Preview desktop"
+                        fill
+                        sizes="(max-width: 1280px) 100vw, 520px"
+                        placeholder="blur"
+                        blurDataURL={imageBlurPlaceholder}
+                        className="object-cover"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((current) => ({ ...current, desktopImageUrl: "" }))
+                      }
+                      className={cn(adminGhostButtonClass, "gap-1.5")}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Scoate imaginea
+                    </button>
+                  </div>
+                ) : (
+                  <div className="rounded-[1.2rem] border border-dashed border-cinstit-brown/16 bg-cinstit-highlight/18 px-4 py-6 text-center text-sm text-cinstit-browndeschis/68">
+                    Nu exista imagine desktop.
+                  </div>
+                )}
+                {desktopImageError ? (
+                  <p className="text-sm text-red-600">{desktopImageError}</p>
+                ) : null}
               </div>
 
-              {form.desktopImageUrl ? (
-                <div className="space-y-3">
-                  <div className="relative aspect-[16/9] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
-                    <Image
-                      src={form.desktopImageUrl}
-                      alt="Preview desktop"
-                      fill
-                      sizes="(max-width: 768px) 100vw, 50vw"
-                      placeholder="blur"
-                      blurDataURL={imageBlurPlaceholder}
-                      className="object-cover"
-                    />
+              <div className="space-y-3 rounded-[1.4rem] border border-cinstit-brown/10 bg-white px-4 py-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-cinstit-brown">Imagine mobil</p>
+                    <p className="text-xs text-cinstit-browndeschis/68">
+                      Banner afisat pe telefon. Ideal: 1080 x 1350 px. Daca lipseste, se foloseste imaginea desktop.
+                    </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setForm((current) => ({ ...current, desktopImageUrl: "" }))
-                    }
-                    className={cn(adminGhostButtonClass, "gap-1.5")}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Scoate imaginea
-                  </button>
+                  <label className={cn(adminSecondaryButtonClass, "cursor-pointer px-4 py-2.5 text-xs")}>
+                    <Upload className="h-4 w-4" />
+                    {uploadingField === "mobile" ? "Se incarca..." : "Upload"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingField !== null}
+                      onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        await handleUpload(file, "mobile");
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
                 </div>
-              ) : (
-                <div className="rounded-[1.2rem] border border-dashed border-cinstit-brown/16 bg-cinstit-highlight/18 px-4 py-6 text-center text-sm text-cinstit-browndeschis/68">
-                  Nu exista imagine desktop.
-                </div>
-              )}
-              {desktopImageError ? (
-                <p className="text-sm text-red-600">{desktopImageError}</p>
-              ) : null}
-            </div>
 
-            <div className="space-y-3 rounded-[1.4rem] border border-cinstit-brown/10 bg-white px-4 py-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="font-semibold text-cinstit-brown">Imagine mobil</p>
-                  <p className="text-xs text-cinstit-browndeschis/68">
-                    Banner afisat pe telefon. Ideal: 1080 x 1350 px. Daca lipseste, se foloseste imaginea desktop.
-                  </p>
-                </div>
-                <label className={cn(adminSecondaryButtonClass, "cursor-pointer px-4 py-2.5 text-xs")}>
-                  <Upload className="h-4 w-4" />
-                  {uploadingField === "mobile" ? "Se incarca..." : "Upload"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    disabled={uploadingField !== null}
-                    onChange={async (event) => {
-                      const file = event.target.files?.[0];
-                      if (!file) return;
-                      await handleUpload(file, "mobile");
-                      event.target.value = "";
-                    }}
-                  />
-                </label>
+                {form.mobileImageUrl ? (
+                  <div className="space-y-3">
+                    <div className="relative mx-auto aspect-[4/5] w-full max-w-[15rem] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
+                      <Image
+                        src={form.mobileImageUrl}
+                        alt="Preview mobil"
+                        fill
+                        sizes="240px"
+                        placeholder="blur"
+                        blurDataURL={imageBlurPlaceholder}
+                        className="object-cover"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((current) => ({ ...current, mobileImageUrl: "" }))
+                      }
+                      className={cn(adminGhostButtonClass, "gap-1.5")}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Scoate imaginea
+                    </button>
+                  </div>
+                ) : (
+                  <div className="rounded-[1.2rem] border border-dashed border-cinstit-brown/16 bg-cinstit-highlight/18 px-4 py-6 text-center text-sm text-cinstit-browndeschis/68">
+                    Nu exista imagine mobil.
+                  </div>
+                )}
+                {mobileImageError ? (
+                  <p className="text-sm text-red-600">{mobileImageError}</p>
+                ) : null}
               </div>
-
-              {form.mobileImageUrl ? (
-                <div className="space-y-3">
-                  <div className="relative mx-auto aspect-[4/5] w-full max-w-[12rem] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
-                    <Image
-                      src={form.mobileImageUrl}
-                      alt="Preview mobil"
-                      fill
-                      sizes="192px"
-                      placeholder="blur"
-                      blurDataURL={imageBlurPlaceholder}
-                      className="object-cover"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setForm((current) => ({ ...current, mobileImageUrl: "" }))
-                    }
-                    className={cn(adminGhostButtonClass, "gap-1.5")}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Scoate imaginea
-                  </button>
-                </div>
-              ) : (
-                <div className="rounded-[1.2rem] border border-dashed border-cinstit-brown/16 bg-cinstit-highlight/18 px-4 py-6 text-center text-sm text-cinstit-browndeschis/68">
-                  Nu exista imagine mobil.
-                </div>
-              )}
-              {mobileImageError ? (
-                <p className="text-sm text-red-600">{mobileImageError}</p>
-              ) : null}
             </div>
 
             <label className="flex items-center gap-3 rounded-[1.4rem] border border-cinstit-brown/10 bg-white px-4 py-4 text-sm font-semibold text-cinstit-brown md:col-span-2">
