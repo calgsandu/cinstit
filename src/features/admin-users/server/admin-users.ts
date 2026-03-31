@@ -100,6 +100,11 @@ const usersTableColumnsCache = new Map<
 
 const quoteIdentifier = (value: string) => `"${value.replaceAll('"', '""')}"`;
 
+const getColumnRef = (columns: Set<string>, candidates: string[]) => {
+  const columnName = candidates.find((candidate) => columns.has(candidate));
+  return columnName ? `u.${quoteIdentifier(columnName)}` : null;
+};
+
 const splitTableName = (value: string) => {
   if (value.includes(".")) {
     const [schemaName, tableName] = value.split(".", 2);
@@ -236,33 +241,48 @@ const queryUsersTable = async (
   }
 
   const idExpr = "u.id::text";
-  const emailExpr = has("email")
-    ? "u.email::text"
+  const emailColumn = getColumnRef(columns, ["email"]);
+  const nameColumn = getColumnRef(columns, ["name"]);
+  const emailVerifiedColumn = getColumnRef(columns, [
+    "email_verified",
+    "emailVerified",
+  ]);
+  const createdAtColumn = getColumnRef(columns, ["created_at", "createdAt"]);
+  const updatedAtColumn = getColumnRef(columns, ["updated_at", "updatedAt"]);
+  const lastSignInColumn = getColumnRef(columns, [
+    "last_sign_in_at",
+    "lastSignInAt",
+  ]);
+  const lastLoginColumn = getColumnRef(columns, ["last_login_at", "lastLoginAt"]);
+  const deletedAtColumn = getColumnRef(columns, ["deleted_at", "deletedAt"]);
+
+  const emailExpr = emailColumn
+    ? `${emailColumn}::text`
     : has("raw_json")
       ? "nullif(u.raw_json->>'email', '')"
       : "null";
-  const nameExpr = has("name")
-    ? "nullif(u.name::text, '')"
+  const nameExpr = nameColumn
+    ? `nullif(${nameColumn}::text, '')`
     : has("raw_json")
       ? "nullif(u.raw_json->>'name', '')"
       : "null";
   const roleExpr = "coalesce(nullif(lower(uss.role::text), ''), 'user')";
   const bannedExpr = "coalesce(uss.banned, false)";
-  const emailVerifiedExpr = has("email_verified")
-    ? "coalesce(u.email_verified::boolean, false)"
+  const emailVerifiedExpr = emailVerifiedColumn
+    ? `coalesce(${emailVerifiedColumn}::boolean, false)`
     : has("raw_json")
       ? "coalesce((u.raw_json->>'email_verified')::boolean, false)"
       : "false";
-  const createdAtExpr = has("created_at") ? "u.created_at" : "now()";
-  const updatedAtExpr = has("updated_at") ? "u.updated_at" : createdAtExpr;
-  const lastLoginExpr = has("last_sign_in_at")
-    ? "u.last_sign_in_at"
-    : has("last_login_at")
-      ? "u.last_login_at"
+  const createdAtExpr = createdAtColumn ?? "null";
+  const updatedAtExpr = updatedAtColumn ?? createdAtExpr;
+  const lastLoginExpr = lastSignInColumn
+    ? lastSignInColumn
+    : lastLoginColumn
+      ? lastLoginColumn
       : "null";
   const conditions: string[] = [`${emailExpr} is not null`];
-  if (has("deleted_at")) {
-    conditions.push("u.deleted_at is null");
+  if (deletedAtColumn) {
+    conditions.push(`${deletedAtColumn} is null`);
   }
 
   const params: unknown[] = [];
@@ -288,8 +308,8 @@ const queryUsersTable = async (
 
   const whereClause =
     conditions.length > 0 ? `where ${conditions.join(" and ")}` : "";
-  const orderByClause = has("created_at")
-    ? "order by u.created_at desc"
+  const orderByClause = createdAtColumn
+    ? `order by ${createdAtColumn} desc`
     : "order by u.id";
   let totalItems = 0;
   if (userId) {
