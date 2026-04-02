@@ -1,14 +1,20 @@
 "use server";
 
+import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { abonatiNewsletter } from "@/lib/db/schema";
+import {
+  NEWSLETTER_CONSENT_SOURCE,
+  NEWSLETTER_CONSENT_TEXT_VERSION,
+} from "@/lib/notifications/newsletter-compliance";
 import { sendNewsletterWelcomeEmail } from "@/lib/notifications/newsletter-welcome";
 import {
   createPublicMutationGuard,
   PublicMutationError,
 } from "@/lib/security/public-mutation";
+import { getRequestFingerprint } from "@/lib/security/client-request";
 
 const newsletterMutationGuard = createPublicMutationGuard({
   scope: "newsletter",
@@ -39,6 +45,9 @@ export const subscribeToNewsletterAction = async (input: { email: string }) => {
     }
 
     const email = parsed.data.email.trim().toLowerCase();
+    const requestHeaders = await headers();
+    const fingerprint = getRequestFingerprint(requestHeaders);
+    const consentCapturedAt = new Date().toISOString();
 
     const result = await newsletterMutationGuard.run(
       {
@@ -52,14 +61,54 @@ export const subscribeToNewsletterAction = async (input: { email: string }) => {
           .select({
             id: abonatiNewsletter.id,
             welcomeEmailSentAt: abonatiNewsletter.welcomeEmailSentAt,
+            unsubscribedAt: abonatiNewsletter.unsubscribedAt,
           })
           .from(abonatiNewsletter)
           .where(eq(abonatiNewsletter.email, email))
           .limit(1);
 
-        if (existingSubscriber) {
+        if (existingSubscriber && !existingSubscriber.unsubscribedAt) {
           return {
             type: "already-subscribed" as const,
+          };
+        }
+
+        if (existingSubscriber?.unsubscribedAt) {
+          await db
+            .update(abonatiNewsletter)
+            .set({
+              subscribedAt: consentCapturedAt,
+              consentSource: NEWSLETTER_CONSENT_SOURCE,
+              consentTextVersion: NEWSLETTER_CONSENT_TEXT_VERSION,
+              consentIpHash: fingerprint.ipHash,
+              consentUserAgent: fingerprint.userAgent,
+              unsubscribedAt: null,
+              unsubscribeSource: null,
+              welcomeEmailSentAt: null,
+            })
+            .where(eq(abonatiNewsletter.id, existingSubscriber.id));
+
+          const emailResult = await sendNewsletterWelcomeEmail({
+            to: email,
+          });
+
+          if (!emailResult.delivered) {
+            return {
+              type: "subscribed" as const,
+              welcomeEmailDelivered: false,
+            };
+          }
+
+          await db
+            .update(abonatiNewsletter)
+            .set({
+              welcomeEmailSentAt: new Date().toISOString(),
+            })
+            .where(eq(abonatiNewsletter.id, existingSubscriber.id));
+
+          return {
+            type: "subscribed" as const,
+            welcomeEmailDelivered: true,
           };
         }
 
@@ -67,6 +116,11 @@ export const subscribeToNewsletterAction = async (input: { email: string }) => {
           .insert(abonatiNewsletter)
           .values({
             email,
+            subscribedAt: consentCapturedAt,
+            consentSource: NEWSLETTER_CONSENT_SOURCE,
+            consentTextVersion: NEWSLETTER_CONSENT_TEXT_VERSION,
+            consentIpHash: fingerprint.ipHash,
+            consentUserAgent: fingerprint.userAgent,
           })
           .onConflictDoNothing()
           .returning({ id: abonatiNewsletter.id });

@@ -85,6 +85,18 @@ export const abonatiNewsletter = pgTable(
   {
     id: serial().primaryKey().notNull(),
     email: varchar({ length: 255 }).notNull(),
+    subscribedAt: timestamp("subscribed_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow().notNull(),
+    consentSource: varchar("consent_source", { length: 100 })
+      .default("site_newsletter_form")
+      .notNull(),
+    consentTextVersion: varchar("consent_text_version", { length: 80 })
+      .default("newsletter-v1")
+      .notNull(),
+    consentIpHash: varchar("consent_ip_hash", { length: 64 }),
+    consentUserAgent: varchar("consent_user_agent", { length: 512 }),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
@@ -93,6 +105,11 @@ export const abonatiNewsletter = pgTable(
       withTimezone: true,
       mode: "string",
     }),
+    unsubscribedAt: timestamp("unsubscribed_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+    unsubscribeSource: varchar("unsubscribe_source", { length: 100 }),
   },
   (table) => [uniqueIndex("abonati_newsletter_email_unique").on(table.email)],
 );

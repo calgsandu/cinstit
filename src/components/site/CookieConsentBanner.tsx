@@ -11,9 +11,10 @@ export function CookieConsentBanner() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    const show = () => setVisible(true);
     try {
       if (!localStorage.getItem(STORAGE_KEY)) {
-        setVisible(true);
+        show();
       }
     } catch {
       // localStorage unavailable (private browsing, etc.)
@@ -43,7 +44,8 @@ export function CookieConsentBanner() {
           type="button"
           onClick={() => save("necessary")}
           className="shrink-0 rounded-full p-1 text-cinstit-browndeschis/60 transition hover:bg-cinstit-secondary hover:text-cinstit-brown"
-          aria-label="Inchide"
+          aria-label="Inchide (accepta doar cookie-urile necesare)"
+          title="Inchide (accepta doar cookie-urile necesare)"
         >
           <X className="h-4 w-4" />
         </button>

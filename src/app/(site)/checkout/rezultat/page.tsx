@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import CheckoutResultView from "@/features/commerce/components/CheckoutResultView";
+import { CheckoutResultView } from "@/features/commerce";
 import { getCheckoutResultData } from "@/features/commerce/server";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 

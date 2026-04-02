@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import WishlistPageContent from "@/features/commerce/components/WishlistPageContent";
+import { WishlistPageContent } from "@/features/commerce";
 import { getRecommendedProductsForVariantIds } from "@/features/catalog/server";
 import { getWishlistSnapshot } from "@/features/commerce/server";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";

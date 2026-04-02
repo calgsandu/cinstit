@@ -21,9 +21,11 @@
   "include": [
     "tests/auth/**/*.ts",
     "tests/auth/**/*.d.ts",
+    "tests/helpers/**/*.ts",
     "middleware.ts",
     "src/app/auth/callback/route.ts",
     "src/app/auth/google/start/route.ts",
+    "src/lib/server/neon-auth-dev-cookies.ts",
     "src/features/storefront/lib/auth-dialog.ts",
     "src/features/storefront/server/auth.ts"
   ]

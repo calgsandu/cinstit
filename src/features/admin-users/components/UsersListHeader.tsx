@@ -1,9 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { StatChip } from "@/components/admin/StatChip";
 import { useUsersList } from "@/features/admin-users/context/UsersListContext";
-import { adminSubtitleClass, adminTitleClass } from "@/components/admin/admin-ui";
+import {
+  adminSecondaryButtonClass,
+  adminSubtitleClass,
+  adminTitleClass,
+} from "@/components/admin/admin-ui";
 
 type UsersListHeaderProps = {
   titleClassName: string;
@@ -21,6 +26,14 @@ export function UsersListHeader({ titleClassName }: UsersListHeaderProps) {
         <p className={adminSubtitleClass}>
           Gestioneaza clientii, rolurile si activitatea
         </p>
+        <div className="mt-4">
+          <Link
+            href="/dashboard/newsletter"
+            className={cn(adminSecondaryButtonClass, "w-full sm:w-auto")}
+          >
+            Vezi newsletter
+          </Link>
+        </div>
       </div>
 
       <div className="col-span-12 lg:col-span-7">

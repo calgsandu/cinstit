@@ -50,3 +50,7 @@ next-env.d.ts
 certificates
 
 .claude
+# playwright
+.tmp-e2e/
+playwright-report/
+test-results/

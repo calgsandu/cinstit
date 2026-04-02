@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
-import { getAccountData } from "@/features/account/server/account";
+import { getAccountData } from "@/features/account";
 
 export const dynamic = "force-dynamic";
 

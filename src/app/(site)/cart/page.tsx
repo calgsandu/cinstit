@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import CartPageContent from "@/features/commerce/components/CartPageContent";
+import { CartPageContent } from "@/features/commerce";
 import { getWishlistSnapshot } from "@/features/commerce/server";
 import { getRecommendedProductsForVariantIds } from "@/features/catalog/server";
 import { getCartSnapshot } from "@/features/commerce/server";

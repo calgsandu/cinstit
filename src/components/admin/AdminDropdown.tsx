@@ -99,10 +99,10 @@ export function AdminDropdown({
 
   useEffect(() => {
     const mql = window.matchMedia("(max-width: 640px)");
-    setIsMobile(mql.matches);
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mql.addEventListener("change", handler);
-    return () => mql.removeEventListener("change", handler);
+    const handler = (e: Pick<MediaQueryListEvent, "matches">) => setIsMobile(e.matches);
+    mql.addEventListener("change", handler as (e: MediaQueryListEvent) => void);
+    handler({ matches: mql.matches });
+    return () => mql.removeEventListener("change", handler as (e: MediaQueryListEvent) => void);
   }, []);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);

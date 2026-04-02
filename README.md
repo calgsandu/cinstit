@@ -126,11 +126,18 @@ GET  /api/search/suggestions           — sugestii căutare produse
 ## Scripturi utile
 
 ```bash
+pnpm security:static        # baseline static: typecheck, deps, secret scan, repo controls
+pnpm test:auth             # suita auth/OAuth/middleware
 pnpm test:security          # type-check + teste securitate
+pnpm security:e2e          # validare dinamică Playwright
+pnpm audit:secrets         # verifică fișiere sensibile în git și istoric
+pnpm audit:inventory       # afișează inventory-ul de suprafețe și env vars
 pnpm audit:deps             # audit dependențe npm
 pnpm remediate:checkout     # remediază checkout-uri blocate
 pnpm user:promote-admin     # promovează un utilizator la admin
 ```
+
+Documentația și workbook-ul pentru audit sunt în `docs/security/`.
 
 ---
 

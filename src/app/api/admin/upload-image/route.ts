@@ -604,10 +604,7 @@ export async function POST(request: Request) {
       message: error instanceof Error ? error.message : "unknown_error",
     });
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Nu s-a putut procesa upload-ul imaginii.",
-      },
+      { error: "Nu s-a putut procesa upload-ul imaginii." },
       { status: 500 },
     );
   }

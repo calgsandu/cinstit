@@ -1,18 +1,18 @@
 import { companyProfile } from "../site/compliance";
 import { sendTransactionalEmail } from "../server/resend";
 import { buildEmailShell } from "./email-shell";
+import { buildNewsletterUnsubscribeUrl } from "./newsletter-compliance";
 
 export type NewsletterWelcomePayload = {
   to: string;
 };
 
-const unsubscribeUrl = `mailto:${companyProfile.supportEmail}?subject=${encodeURIComponent(
-  `Dezabonare newsletter ${companyProfile.siteName}`,
-)}`;
-
 export const buildNewsletterWelcomeEmail = (
   payload: NewsletterWelcomePayload,
-) => ({
+) => {
+  const unsubscribeUrl = buildNewsletterUnsubscribeUrl(payload.to);
+
+  return {
   subject: `Bine ai venit in newsletter-ul ${companyProfile.siteName}`,
   text: [
     "Salut!",
@@ -72,7 +72,8 @@ export const buildNewsletterWelcomeEmail = (
       </div>
     `,
   }),
-});
+  };
+};
 
 export const sendNewsletterWelcomeEmail = async (
   payload: NewsletterWelcomePayload,

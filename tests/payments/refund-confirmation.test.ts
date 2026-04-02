@@ -23,6 +23,6 @@ test("buildRefundConfirmationEmail includes order, refund amount and items", () 
   assert.match(email.text, /Suma rambursata/);
   assert.match(email.text, /Espressor/);
   assert.match(email.html, /a fost rambursata/);
-  assert.match(email.html, /abcd\.png/);
+  assert.match(email.html, /logo\.png/);
   assert.match(email.html, /image\.png/);
 });

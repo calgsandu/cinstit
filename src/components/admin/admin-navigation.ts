@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Home,
+  Mail,
   Images,
   ListChecksIcon,
   Plus,
@@ -55,6 +56,11 @@ export const adminNavItems: AdminNavItem[] = [
     label: "Utilizatori",
     href: "/dashboard/utilizatori",
     icon: Users,
+  },
+  {
+    label: "Newsletter",
+    href: "/dashboard/newsletter",
+    icon: Mail,
   },
 ];
 

@@ -54,7 +54,8 @@ type Args = Parameters<Handler>;
 
 function wrap(handler: Handler): Handler {
   return (async (...args: Args) => {
-    let [request, ...rest] = args as [NextRequest, ...unknown[]];
+    let [request] = args as [NextRequest, ...unknown[]];
+    const rest = (args as [NextRequest, ...unknown[]]).slice(1);
 
     // ── REQUEST: inject __Secure- aliases so the library finds dev cookies ──
     if (IS_DEV) {

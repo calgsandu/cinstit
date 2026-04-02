@@ -141,6 +141,41 @@
       "when": 1742650000000,
       "tag": "0019_partial_refund_status",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1774150200000,
+      "tag": "0020_storefront_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1774150260000,
+      "tag": "0021_optional_subcategory",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1774150320000,
+      "tag": "0022_catalog_field_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1774150380000,
+      "tag": "0023_product_category",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1774150440000,
+      "tag": "0024_newsletter_compliance",
+      "breakpoints": true
     }
   ]
 }

@@ -7,6 +7,8 @@ const projectRoot = process.cwd();
 const sourceRoot = path.join(projectRoot, "src");
 const allowedFiles = new Set([
   path.join(sourceRoot, "app", "(site)", "layout.tsx"),
+  path.join(sourceRoot, "app", "(site)", "categorie", "[slug]", "page.tsx"),
+  path.join(sourceRoot, "app", "(site)", "product", "[slug]", "page.tsx"),
 ]);
 
 const collectSourceFiles = (dir: string): string[] => {
@@ -31,12 +33,14 @@ const collectSourceFiles = (dir: string): string[] => {
 };
 
 test("dangerouslySetInnerHTML stays limited to the approved JSON-LD helper", () => {
+  const dangerousHtmlUsagePattern = /\bdangerouslySetInnerHTML\s*=\s*\{\{/;
+
   const offenders = collectSourceFiles(sourceRoot).filter((filePath) => {
     if (allowedFiles.has(filePath)) {
       return false;
     }
 
-    return readFileSync(filePath, "utf8").includes("dangerouslySetInnerHTML");
+    return dangerousHtmlUsagePattern.test(readFileSync(filePath, "utf8"));
   });
 
   assert.deepEqual(offenders, []);

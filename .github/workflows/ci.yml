@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Type check
+        run: pnpm exec tsc -p tsconfig.json --noEmit
+
+      - name: Build
+        run: pnpm build
+        env:
+          # Stub values for build-time env validation — real secrets are injected at runtime
+          DATABASE_URL: "postgresql://stub:stub@localhost:5432/stub"
+          NEON_AUTH_COOKIE_SECRET: "stub-cookie-secret-32-chars-minimum-x"
+          NEON_AUTH_BASE_URL: "https://stub.neon.tech"
+          NEXT_PUBLIC_NEON_AUTH_BASE_URL: "https://stub.neon.tech"
+          MAIB_PROJECT_ID: "stub"
+          MAIB_PROJECT_SECRET: "stub"
+          MAIB_SIGNATURE_KEY: "stub-signature-key-32-chars-minimum-x"
+          PAYMENT_RESULT_TOKEN_SECRET: "stub-payment-result-token-secret-32ch"
+          GUEST_CART_TOKEN_SECRET: "stub-guest-cart-token-secret-32chars-x"
+          MAIB_RECONCILE_SECRET: "stub-reconcile-secret-32-chars-minimum"
+          MAIB_OPERATIONS_SECRET: "stub-operations-secret-32-chars-min-xx"
+          RESEND_API_KEY: "re_stub"
+          CLOUDINARY_CLOUD_NAME: "stub"
+          CLOUDINARY_API_KEY: "stub"
+          CLOUDINARY_API_SECRET: "stub"
+          APP_URL: "https://stub.example.com"
+          NEXT_PUBLIC_APP_URL: "https://stub.example.com"
+          NEXT_TELEMETRY_DISABLED: "1"

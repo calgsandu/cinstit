@@ -47,11 +47,14 @@ export function GuestCodVerificationPanel({
     }
 
     if (!verifiedEmail || normalizedEmail !== verifiedEmail) {
-      onVerificationTokenChange("");
-      setVerificationId(null);
-      setCode("");
-      setExpiresAt(null);
-      setStatusMessage(null);
+      const reset = () => {
+        onVerificationTokenChange("");
+        setVerificationId(null);
+        setCode("");
+        setExpiresAt(null);
+        setStatusMessage(null);
+      };
+      reset();
     }
   }, [normalizedEmail, onVerificationTokenChange, verificationToken, verifiedEmail]);
 
