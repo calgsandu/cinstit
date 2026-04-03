@@ -62,7 +62,10 @@ function CampaignSlide({
           priority={priority}
           placeholder="blur"
           blurDataURL={imageBlurPlaceholder}
-          className={cn("hidden object-cover md:block", mobileUrl && "md:block")}
+          className={cn(
+            "hidden object-cover object-center md:block",
+            mobileUrl && "md:block",
+          )}
         />
       ) : null}
       {mobileUrl ? (
@@ -74,7 +77,7 @@ function CampaignSlide({
           priority={priority}
           placeholder="blur"
           blurDataURL={imageBlurPlaceholder}
-          className="object-cover md:hidden"
+          className="object-cover object-center md:hidden"
         />
       ) : null}
       {!mobileUrl && desktopUrl ? (
@@ -86,7 +89,7 @@ function CampaignSlide({
           priority={priority}
           placeholder="blur"
           blurDataURL={imageBlurPlaceholder}
-          className="object-cover md:hidden"
+          className="object-cover object-center md:hidden"
         />
       ) : null}
       {!desktopUrl && mobileUrl ? (
@@ -98,7 +101,7 @@ function CampaignSlide({
           priority={priority}
           placeholder="blur"
           blurDataURL={imageBlurPlaceholder}
-          className="hidden object-cover md:block"
+          className="hidden object-cover object-center md:block"
         />
       ) : null}
     </div>
