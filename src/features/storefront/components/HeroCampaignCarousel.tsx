@@ -52,7 +52,7 @@ function CampaignSlide({
   }
 
   const content = (
-    <div className="relative h-full w-full overflow-hidden rounded-[2rem] bg-cinstit-main">
+    <div className="relative h-full w-full overflow-hidden rounded-[2rem] bg-cinstit-secondary">
       {desktopUrl ? (
         <Image
           src={desktopUrl}
@@ -206,7 +206,7 @@ export default function HeroCampaignCarousel({
             variant === "secondary" && "bg-white/92",
           )}
         >
-          <div className="overflow-hidden rounded-[inherit] bg-cinstit-secondary">
+          <div className="overflow-hidden rounded-[inherit] bg-[#f8f4e1]">
             <div ref={emblaRef} className="overflow-hidden">
               <div className="flex">
                 {campaigns.map((campaign, index) => (

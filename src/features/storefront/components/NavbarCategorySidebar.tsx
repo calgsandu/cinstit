@@ -69,9 +69,9 @@ export default function NavbarCategorySidebar({
                 </button>
               </div>
 
-              <div className="relative flex-1 overflow-y-auto p-4">
+              <div className="relative flex-1 overflow-y-auto overflow-x-hidden">
                 <div
-                  className={`absolute inset-0 w-full p-4 transition-transform duration-300 ${
+                  className={`absolute inset-0 box-border overflow-x-hidden p-4 transition-transform duration-300 ${
                     activeCategory
                       ? "pointer-events-none -translate-x-full opacity-0"
                       : "translate-x-0 opacity-100"
@@ -107,7 +107,7 @@ export default function NavbarCategorySidebar({
                 </div>
 
                 <div
-                  className={`absolute inset-0 w-full p-4 transition-transform duration-300 ${
+                  className={`absolute inset-0 box-border overflow-x-hidden p-4 transition-transform duration-300 ${
                     activeCategory
                       ? "translate-x-0 opacity-100"
                       : "pointer-events-none translate-x-full opacity-0"
