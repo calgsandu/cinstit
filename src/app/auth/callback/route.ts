@@ -26,6 +26,7 @@ const IS_DEV = process.env.NODE_ENV !== "production";
 const NEON_AUTH_URL = (
   process.env.NEON_AUTH_BASE_URL || process.env.NEON_AUTH_URL
 )?.trim();
+const APP_URL = process.env.APP_URL?.trim();
 const SECURE_PFX = "__Secure-neon-auth.";
 const DEV_PFX = "neon-auth.";
 
@@ -79,13 +80,14 @@ async function exchangeVerifier(
 
   const upstreamUrl = new URL(`${NEON_AUTH_URL}/get-session`);
   upstreamUrl.searchParams.set("neon_auth_session_verifier", verifier);
+  const publicOrigin = APP_URL || new URL(request.url).origin;
 
   try {
     const res = await fetch(upstreamUrl.toString(), {
       method: "GET",
       headers: {
         Cookie: neonCookies,
-        Origin: new URL(request.url).origin,
+        Origin: publicOrigin,
         "x-neon-auth-middleware": "true",
       },
       cache: "no-store",
@@ -131,6 +133,7 @@ export async function GET(request: NextRequest) {
   const redirectTo = sanitizeRedirectTo(
     request.nextUrl.searchParams.get(AUTH_REDIRECT_QUERY_PARAM),
   );
+  const publicOrigin = APP_URL || new URL(request.url).origin;
 
   const verifier = request.nextUrl.searchParams.get("neon_auth_session_verifier");
 
@@ -161,7 +164,7 @@ export async function GET(request: NextRequest) {
     await finalizeAuthenticatedSession(userId);
 
     // Build redirect response with session cookies from Neon
-    const response = NextResponse.redirect(new URL(redirectTo, request.url));
+    const response = NextResponse.redirect(new URL(redirectTo, publicOrigin));
     const setCookies =
       typeof neonRes.headers.getSetCookie === "function"
         ? neonRes.headers.getSetCookie()

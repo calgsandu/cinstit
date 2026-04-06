@@ -19,6 +19,7 @@ const IS_DEV = process.env.NODE_ENV !== "production";
 const NEON_AUTH_URL = (
   process.env.NEON_AUTH_BASE_URL || process.env.NEON_AUTH_URL
 )?.trim();
+const APP_URL = process.env.APP_URL?.trim();
 const SECURE_PFX = "__Secure-neon-auth.";
 const DEV_PFX = "neon-auth.";
 
@@ -53,11 +54,11 @@ export async function GET(request: NextRequest) {
   const redirectTo = sanitizeRedirectTo(
     request.nextUrl.searchParams.get(AUTH_REDIRECT_QUERY_PARAM),
   );
-  const origin = new URL(request.url).origin;
-  const callbackUrl = new URL(buildAuthCallbackPath(redirectTo), request.url);
+  const publicOrigin = APP_URL || new URL(request.url).origin;
+  const callbackUrl = new URL(buildAuthCallbackPath(redirectTo), publicOrigin);
   const errorUrl = new URL(
     buildAuthDialogHomePath({ error: "google", mode: "sign-in", redirectTo }),
-    request.url,
+    publicOrigin,
   );
 
   // Call Neon Auth directly (not through the /api/auth proxy).
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        Origin: origin,
+        Origin: publicOrigin,
         Cookie: neonCookiesFromRequest(request),
         "x-neon-auth-middleware": "true",
       },
