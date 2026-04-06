@@ -32,6 +32,7 @@ export default async function CheckoutResultPage({
     orderId: params.orderId,
     accessToken: params.token,
     viewerId,
+    stateHint: params.state,
   });
 
   return (

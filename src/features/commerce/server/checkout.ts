@@ -1751,13 +1751,37 @@ const cleanupExpiredActivePayment = async (payment: ActivePaymentSummary | null)
           message: error instanceof Error ? error.message : "unknown_error",
         },
       });
-      return payment;
     }
 
     const refreshedPayment = await loadPaymentSummaryById(payment.paymentId);
-    return refreshedPayment && isActivePaymentStatus(refreshedPayment.status)
-      ? refreshedPayment
-      : null;
+    if (!refreshedPayment || !isActivePaymentStatus(refreshedPayment.status)) {
+      return null;
+    }
+
+    // Sesiunea MAIB a expirat dar sync-ul nu a returnat un status terminal.
+    // Forțăm anularea locală pentru a nu lăsa plata în așteptare la infinit.
+    await db.transaction(async (tx) => {
+      await markPaymentAsCancelledTx(tx, {
+        paymentId: payment.paymentId,
+        orderId: payment.orderId,
+        orderPublicId,
+        checkoutOwnerId: (
+          await tx
+            .select({ checkoutOwnerId: comenzi.checkoutOwnerId })
+            .from(comenzi)
+            .where(eq(comenzi.id, payment.orderId))
+            .limit(1)
+        )[0]?.checkoutOwnerId,
+        nextStatus: "expirata",
+        gatewayStatus: refreshedPayment.gatewayStatus ?? "TIMEOUT",
+        gatewayStatusCode: null,
+        gatewayStatusMessage:
+          "Sesiunea MAIB a expirat, iar sincronizarea nu a returnat un status terminal. Plata a fost anulată automat.",
+        source: "local",
+      });
+    });
+
+    return null;
   }
 
   await db.transaction(async (tx) => {
@@ -3295,6 +3319,7 @@ export const getCheckoutResultData = async (args: {
   accessToken?: string | null;
   viewerId?: string | null;
   syncIfPending?: boolean;
+  stateHint?: string | null;
 }): Promise<{
   orderId: number;
   orderPublicId: string | null;
@@ -3386,6 +3411,17 @@ export const getCheckoutResultData = async (args: {
     syncIfPending
   ) {
     await syncMaibPaymentByProviderPayId(row.providerPayId);
+
+    // Când MAIB redirecționează la failUrl, API-ul MAIB poate întârzia
+    // reflectarea statusului FAILED. Reîncercăm sync-ul după o pauză scurtă.
+    if (args.stateHint === "failed") {
+      const afterFirstSync = await loadPaymentSummaryById(row.paymentId!);
+      if (afterFirstSync && isActivePaymentStatus(afterFirstSync.status)) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        await syncMaibPaymentByProviderPayId(row.providerPayId);
+      }
+    }
+
     return getCheckoutResultData({
       ...args,
       syncIfPending: false,
