@@ -78,6 +78,14 @@ const resolveMeta = (status?: string | null) => {
   }
 };
 
+const failedRedirectMeta = {
+  icon: XCircle,
+  title: "Plata nu a fost finalizată",
+  copy:
+    "MAIB a întors această încercare pe fluxul de eșec. Dacă banca încă procesează confirmarea server-side, statusul local se va actualiza automat după reconciliere.",
+  boxClass: "border-rose-300 bg-rose-50/80 text-rose-900",
+};
+
 type CheckoutResultViewProps = {
   data: CheckoutResultData;
   stateHint?: string | null;
@@ -118,6 +126,10 @@ export default function CheckoutResultView({
 
   const paymentStatus = data.paymentStatus ?? null;
   const isCashOnDelivery = data.paymentMethod === "cash_on_delivery";
+  const isFailedRedirect =
+    !isCashOnDelivery &&
+    stateHint === "failed" &&
+    isPendingStatus(paymentStatus);
   const meta = isCashOnDelivery
     ? {
         icon: Clock3,
@@ -125,9 +137,12 @@ export default function CheckoutResultView({
         copy: "Ai ales plata la livrare. Comanda poate fi procesată fără redirect către MAIB.",
         boxClass: "border-amber-300 bg-amber-50/80 text-amber-950",
       }
+    : isFailedRedirect
+      ? failedRedirectMeta
     : resolveMeta(paymentStatus);
   const showSuccessRedirectNotice =
     !isCashOnDelivery && stateHint === "success" && paymentStatus !== "reusita";
+  const showFailedRedirectNotice = isFailedRedirect;
   const shouldAutoRefresh =
     Boolean(data.providerPayId) && isPendingStatus(paymentStatus);
   const StatusIcon = meta.icon;
@@ -166,6 +181,16 @@ export default function CheckoutResultView({
             <section className="rounded-[1.5rem] border border-amber-300 bg-amber-50/80 px-5 py-4 text-sm leading-6 text-amber-950">
               Pagina de succes a fost deschisă din browser, însă sistemul încă așteaptă confirmarea
               finală de la MAIB. Comanda nu este tratată ca plătită până la confirmarea server-side.
+            </section>
+          </Reveal>
+        ) : null}
+
+        {showFailedRedirectNotice ? (
+          <Reveal delay={0.06}>
+            <section className="rounded-[1.5rem] border border-rose-300 bg-rose-50/80 px-5 py-4 text-sm leading-6 text-rose-950">
+              Redirect-ul MAIB a indicat o plată nereușită, dar confirmarea server-to-server nu a
+              actualizat încă rândul local. Nu tratăm comanda ca plătită; poți reveni în coș și
+              încerca din nou.
             </section>
           </Reveal>
         ) : null}

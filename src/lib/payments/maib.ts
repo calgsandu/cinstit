@@ -581,6 +581,21 @@ export const shouldReleaseReservationForMaibFailure = (args: {
   }
 
   const normalizedPath = args.path.startsWith("/") ? args.path : `/${args.path}`;
+  const firstError = args.payload?.errors?.[0];
+  const normalizedError = `${firstError?.errorCode ?? ""} ${
+    firstError?.errorMessage ?? ""
+  }`.toLowerCase();
+
+  if (
+    normalizedPath.startsWith("/pay-info/") &&
+    args.payload?.ok === false &&
+    (normalizedError.includes("payment is not active") ||
+      normalizedError.includes("payment_not_active") ||
+      normalizedError.includes("not active"))
+  ) {
+    return true;
+  }
+
   return normalizedPath === "/pay" && args.payload?.ok === false;
 };
 
