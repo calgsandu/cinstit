@@ -838,6 +838,35 @@ const loadPaymentSummaryById = async (paymentId: number): Promise<ActivePaymentS
   return mapPaymentSummary(row);
 };
 
+const loadPaymentSummaryByProviderPayId = async (
+  providerPayId: string,
+): Promise<ActivePaymentSummary | null> => {
+  const [row] = await db
+    .select({
+      paymentId: plati.id,
+      orderId: comenzi.id,
+      orderPublicId: comenzi.publicId,
+      provider: plati.provider,
+      method: plati.metoda,
+      payUrl: plati.payUrl,
+      providerPayId: plati.providerPayId,
+      status: plati.status,
+      gatewayStatus: plati.gatewayStatus,
+      total: plati.valoare,
+      currency: plati.currency,
+      createdAt: plati.createdAt,
+      expiresAt: plati.expiresAt,
+      lastSyncedAt: plati.lastSyncedAt,
+    })
+    .from(plati)
+    .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
+    .where(eq(plati.providerPayId, providerPayId))
+    .orderBy(desc(plati.createdAt))
+    .limit(1);
+
+  return mapPaymentSummary(row);
+};
+
 const loadActivePaymentSummary = async (
   checkoutOwnerId: string,
 ): Promise<ActivePaymentSummary | null> => {
@@ -1754,6 +1783,93 @@ const cleanupExpiredActivePayment = async (payment: ActivePaymentSummary | null)
   return null;
 };
 
+const resolveSyncFailureTerminalStatus = (
+  error: unknown,
+): {
+  nextStatus: "esuat" | "expirata";
+  gatewayStatus: string;
+  gatewayStatusCode: string | null;
+  gatewayStatusMessage: string;
+  rawPayload: string | null;
+} | null => {
+  if (!(error instanceof MaibApiError) || !error.safeToReleaseReservation) {
+    return null;
+  }
+
+  const normalizedMessage = error.message.toLowerCase();
+  const nextStatus =
+    error.httpStatus === 404 ||
+    normalizedMessage.includes("not found") ||
+    normalizedMessage.includes("nu a putut returna")
+      ? "expirata"
+      : "esuat";
+
+  const gatewayStatus =
+    nextStatus === "expirata"
+      ? "TIMEOUT"
+      : error.maibErrorCode?.trim() || "FAILED";
+
+  return {
+    nextStatus,
+    gatewayStatus,
+    gatewayStatusCode: error.maibErrorCode ?? null,
+    gatewayStatusMessage: error.message,
+    rawPayload: serializeMaibPayloadForStorage(
+      error.details ?? {
+        stage: "sync_lookup_failed",
+        message: error.message,
+        httpStatus: error.httpStatus,
+        maibErrorCode: error.maibErrorCode ?? null,
+      },
+    ),
+  };
+};
+
+const finalizeTerminalSyncFailure = async (
+  providerPayId: string,
+  failure: NonNullable<ReturnType<typeof resolveSyncFailureTerminalStatus>>,
+) => {
+  const summary = await loadPaymentSummaryByProviderPayId(providerPayId);
+  if (!summary || !isActivePaymentStatus(summary.status)) {
+    return null;
+  }
+
+  const payment = await loadOrderPaymentDetails(summary.paymentId);
+  const orderPublicId = payment?.orderPublicId;
+  if (!payment || !orderPublicId) {
+    return null;
+  }
+
+  await db.transaction(async (tx) => {
+    await markPaymentAsCancelledTx(tx, {
+      paymentId: payment.paymentId,
+      orderId: payment.orderId,
+      orderPublicId,
+      checkoutOwnerId: payment.checkoutOwnerId,
+      nextStatus: failure.nextStatus,
+      gatewayStatus: failure.gatewayStatus,
+      gatewayStatusCode: failure.gatewayStatusCode,
+      gatewayStatusMessage: failure.gatewayStatusMessage,
+      source: "sync",
+    });
+
+    await tx
+      .update(plati)
+      .set({
+        raspunsRaw: failure.rawPayload,
+        lastSyncedAt: sql`now()`,
+      })
+      .where(eq(plati.id, payment.paymentId));
+  });
+
+  return {
+    paymentId: payment.paymentId,
+    orderPublicId,
+    status: failure.nextStatus as InternalPaymentStatus,
+    note: "cancelled" as MaibGatewayUpdateNote,
+  };
+};
+
 const resolveActivePaymentSummary = async (payment: ActivePaymentSummary | null) => {
   const cleaned = await cleanupExpiredActivePayment(payment);
   if (!cleaned || !shouldSyncActivePayment(cleaned)) {
@@ -1985,7 +2101,7 @@ const resolveExistingCheckoutAttempt = async (args: {
     const existingSummary = await loadPaymentSummaryById(existingPayment.paymentId);
     const reconciledExistingPayment =
       existingSummary && isActivePaymentStatus(existingSummary.status)
-        ? await cleanupExpiredActivePayment(existingSummary)
+        ? await resolveActivePaymentSummary(existingSummary)
         : existingSummary;
 
     if (
@@ -2028,7 +2144,7 @@ const resolveExistingCheckoutAttempt = async (args: {
     );
   }
 
-  const activePayment = await cleanupExpiredActivePayment(
+  const activePayment = await resolveActivePaymentSummary(
     await loadActivePaymentSummary(args.checkoutOwnerId),
   );
   if (
@@ -2873,7 +2989,33 @@ export const handleMaibCallback = async (args: {
 };
 
 export const syncMaibPaymentByProviderPayId = async (providerPayId: string) => {
-  const paymentInfo = await getMaibPaymentInfo(providerPayId);
+  let paymentInfo: Awaited<ReturnType<typeof getMaibPaymentInfo>>;
+
+  try {
+    paymentInfo = await getMaibPaymentInfo(providerPayId);
+  } catch (error) {
+    const terminalFailure = resolveSyncFailureTerminalStatus(error);
+    if (!terminalFailure) {
+      throw error;
+    }
+
+    const cancelledOutcome = await finalizeTerminalSyncFailure(
+      providerPayId,
+      terminalFailure,
+    );
+
+    if (cancelledOutcome) {
+      logOperationalOutcome({
+        source: "sync",
+        outcome: cancelledOutcome,
+      });
+      await sendPaymentCancelledNotificationsIfNeeded(cancelledOutcome.paymentId);
+      return cancelledOutcome;
+    }
+
+    throw error;
+  }
+
   const rawPayload = JSON.stringify(paymentInfo);
   const outcome = await processGatewayUpdate({
     providerPayId: paymentInfo.payId,
