@@ -89,10 +89,13 @@ async function isSessionValid(cookieHeader: string): Promise<boolean> {
 // CSP
 // ---------------------------------------------------------------------------
 
-function buildCSP(nonce: string): string {
+function buildCSP(nonce: string, request: NextRequest): string {
   const cloudinaryOrigin = process.env.CLOUDINARY_CLOUD_NAME?.trim()
     ? "https://res.cloudinary.com"
     : null;
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const isHttpsRequest =
+    forwardedProto === "https" || request.nextUrl.protocol === "https:";
 
   const imgSrc = ["'self'", "data:", "blob:", ...(cloudinaryOrigin ? [cloudinaryOrigin] : [])].join(" ");
 
@@ -126,7 +129,7 @@ function buildCSP(nonce: string): string {
     `connect-src ${connectSrc}`,
     "font-src 'self' data:",
     `frame-src ${frameSrc}`,
-    ...(IS_PRODUCTION ? ["upgrade-insecure-requests"] : []),
+    ...(IS_PRODUCTION && isHttpsRequest ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
 
@@ -147,7 +150,7 @@ const redirectTarget = (r: NextRequest) =>
 
 export default async function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const csp = buildCSP(nonce);
+  const csp = buildCSP(nonce, request);
 
   // Inject __Secure- cookie aliases for dev
   const patched = withSecureAliases(request);
