@@ -17,14 +17,21 @@ COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Build-time env stubs (real values are injected at runtime via env vars)
-# next.config.ts reads some env vars at build time for CSP/image origins —
-# set non-empty stubs so the build doesn't crash on missing optional vars.
+# Build-time args for NEXT_PUBLIC_* — set these in Coolify's "Build Arguments"
+# so they get inlined into the client bundle at build time.
+ARG NEXT_PUBLIC_APP_URL=https://stub.app.local
+ARG NEXT_PUBLIC_SITE_URL=https://stub.app.local
+ARG NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
+
+# Promote ARGs to ENVs so Next.js can inline them at build time
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+ENV NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=$NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+
+# Server-only build stubs (real values injected at runtime via env vars)
 ENV NEON_AUTH_BASE_URL=https://stub.neon-auth.local
 ENV NEON_AUTH_COOKIE_SECRET=stub-cookie-secret-32-chars-minimum
 ENV APP_URL=https://stub.app.local
-ENV NEXT_PUBLIC_APP_URL=https://stub.app.local
-ENV NEXT_PUBLIC_SITE_URL=https://stub.app.local
 
 RUN pnpm build
 
