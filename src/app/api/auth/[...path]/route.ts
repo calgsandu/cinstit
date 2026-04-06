@@ -54,20 +54,28 @@ type Args = Parameters<Handler>;
 
 function wrap(handler: Handler): Handler {
   return (async (...args: Args) => {
-    let [request] = args as unknown as [NextRequest, ...unknown[]];
-    const rest = (args as unknown as [NextRequest, ...unknown[]]).slice(1);
+    const incomingRequest = args[0] as Request;
+    const rest = args.slice(1) as unknown[];
+    let request: Request = incomingRequest;
+    const nextRequest =
+      incomingRequest instanceof NextRequest
+        ? incomingRequest
+        : new NextRequest(incomingRequest);
 
     // ── REQUEST: inject __Secure- aliases so the library finds dev cookies ──
     if (IS_DEV) {
-      const raw = request.headers.get("cookie") ?? "";
+      const raw = nextRequest.headers.get("cookie") ?? "";
       if (raw.includes(DEV_PFX)) {
-        const h = new Headers(request.headers);
+        const h = new Headers(nextRequest.headers);
         h.set("cookie", injectSecureAliases(raw));
-        request = new NextRequest(request, { headers: h });
+        request = new NextRequest(nextRequest, { headers: h });
       }
     }
 
-    const response = await handler(request, ...rest);
+    const response = await (handler as (...handlerArgs: unknown[]) => Promise<Response>)(
+      request,
+      ...rest,
+    );
 
     // ── RESPONSE: strip __Secure- prefix so the browser can store them ──
     if (!IS_DEV) return response;
