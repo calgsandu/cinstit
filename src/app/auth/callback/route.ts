@@ -30,13 +30,15 @@ const APP_URL = process.env.APP_URL?.trim();
 const SECURE_PFX = "__Secure-neon-auth.";
 const DEV_PFX = "neon-auth.";
 
-const sessionError = (request: NextRequest, redirectTo: string) =>
-  NextResponse.redirect(
+const sessionError = (request: NextRequest, redirectTo: string) => {
+  const origin = APP_URL || new URL(request.url).origin;
+  return NextResponse.redirect(
     new URL(
       buildAuthDialogHomePath({ error: "session", mode: "sign-in", redirectTo }),
-      request.url,
+      origin,
     ),
   );
+};
 
 /**
  * Extract only neon-auth cookies from the cookie header and convert them

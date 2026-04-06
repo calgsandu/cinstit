@@ -23,13 +23,15 @@ const APP_URL = process.env.APP_URL?.trim();
 const SECURE_PFX = "__Secure-neon-auth.";
 const DEV_PFX = "neon-auth.";
 
-const errorRedirect = (request: NextRequest, redirectTo: string) =>
-  NextResponse.redirect(
+const errorRedirect = (request: NextRequest, redirectTo: string) => {
+  const origin = APP_URL || new URL(request.url).origin;
+  return NextResponse.redirect(
     new URL(
       buildAuthDialogHomePath({ error: "google", mode: "sign-in", redirectTo }),
-      request.url,
+      origin,
     ),
   );
+};
 
 /** Map neon-auth.* browser cookies → __Secure-neon-auth.* for Neon backend. */
 function neonCookiesFromRequest(request: NextRequest): string {
