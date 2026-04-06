@@ -67,7 +67,10 @@ function wrap(handler: Handler): Handler {
       }
     }
 
-    const response = await handler(request, ...rest);
+    const response = await (handler as (...handlerArgs: unknown[]) => Promise<Response>)(
+      request,
+      ...rest,
+    );
 
     // ── RESPONSE: strip __Secure- prefix so the browser can store them ──
     if (!IS_DEV) return response;
