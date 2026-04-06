@@ -1,3 +1,4 @@
+export { default as ActivePaymentBanner } from "./components/ActivePaymentBanner";
 export { default as CartPageContent } from "./components/CartPageContent";
 export { default as CommercePageLoading } from "./components/CommercePageLoading";
 export { default as CheckoutPageContent } from "./components/CheckoutPageContent";

@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { AccountDashboardClient, getAccountData } from "@/features/account";
+import { ActivePaymentBanner } from "@/features/commerce";
+import { getCheckoutActivePayment } from "@/features/commerce/server/checkout";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 import { buildAuthDialogHomePath } from "@/features/storefront/lib/auth-dialog";
@@ -24,9 +26,10 @@ export default async function AccountPage() {
     );
   }
 
-  const [account, adminUser] = await Promise.all([
+  const [account, adminUser, activePayment] = await Promise.all([
     getAccountData(userId),
     getAuthenticatedAdminUser(),
+    getCheckoutActivePayment(userId),
   ]);
   if (!account) {
     redirect(
@@ -57,6 +60,15 @@ export default async function AccountPage() {
       </section>
 
       <section className="site-container py-10 md:py-14">
+        {activePayment?.payUrl ? (
+          <div className="mb-6">
+            <ActivePaymentBanner
+              activePayment={activePayment}
+              title="Ai o sesiune de plată activă asociată contului tău."
+              description="Poți relua imediat plata ultimei comenzi fără să reiei checkout-ul de la zero."
+            />
+          </div>
+        ) : null}
         <AccountDashboardClient account={account} isAdmin={Boolean(adminUser)} />
       </section>
     </main>

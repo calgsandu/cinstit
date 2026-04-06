@@ -114,6 +114,8 @@ type ActivePaymentSummary = {
   expiresAt: string | null;
 };
 
+export type CheckoutActivePaymentSummary = ActivePaymentSummary;
+
 const activePaymentStatuses: InternalPaymentStatus[] = [
   "initiata",
   "in_asteptare",
@@ -2415,6 +2417,9 @@ export const getCheckoutPageData = async (
     guestCashOnDeliveryEnabled: isGuestCashOnDeliveryEnabled(),
   };
 };
+
+export const getCheckoutActivePayment = async (checkoutOwnerId: string) =>
+  cleanupExpiredActivePayment(await loadActivePaymentSummary(checkoutOwnerId));
 
 export const getQuickCheckoutDialogData = async (
   checkoutOwnerId: string,

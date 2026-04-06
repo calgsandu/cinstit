@@ -4,6 +4,7 @@ import { CartPageContent } from "@/features/commerce";
 import { getWishlistSnapshot } from "@/features/commerce/server";
 import { getRecommendedProductsForVariantIds } from "@/features/catalog/server";
 import { getCartSnapshot } from "@/features/commerce/server";
+import { getCheckoutActivePayment } from "@/features/commerce/server/checkout";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 import type { Metadata } from "next";
@@ -20,6 +21,9 @@ export default async function CartPage() {
   const [snapshot, wishlistSnapshot] = userId
     ? await Promise.all([getCartSnapshot(userId), getWishlistSnapshot(userId)])
     : [{ items: [], subtotal: 0, totalQuantity: 0 }, { items: [] }];
+  const activePayment = userId
+    ? await getCheckoutActivePayment(userId)
+    : null;
   const recommendations = await getRecommendedProductsForVariantIds({
     sourceVariantIds: snapshot.items.map((item) => item.variantId),
     wishlistedVariantIds: new Set(
@@ -47,7 +51,11 @@ export default async function CartPage() {
       </div>
 
       <div className="site-container py-10 md:py-14">
-        <CartPageContent snapshot={snapshot} recommendations={recommendations} />
+        <CartPageContent
+          snapshot={snapshot}
+          recommendations={recommendations}
+          activePayment={activePayment}
+        />
       </div>
     </div>
   );

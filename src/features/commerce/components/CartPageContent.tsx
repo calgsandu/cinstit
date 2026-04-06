@@ -3,7 +3,9 @@ import Image from "next/image";
 import { AlertTriangle, ArrowLeft, CreditCard, ShoppingCart } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { ProductRecommendations, type HomeTopProduct } from "@/features/catalog";
+import ActivePaymentBanner from "@/features/commerce/components/ActivePaymentBanner";
 import type { CartSnapshot } from "@/features/commerce/server/cart";
+import type { CheckoutActivePaymentSummary } from "@/features/commerce/server/checkout";
 import CartClearButton from "@/features/commerce/components/CartClearButton";
 import CartItemControls from "@/features/commerce/components/CartItemControls";
 
@@ -14,11 +16,13 @@ const formatPrice = (price: number) => {
 type CartPageContentProps = {
   snapshot: CartSnapshot;
   recommendations?: HomeTopProduct[];
+  activePayment?: CheckoutActivePaymentSummary | null;
 };
 
 export default function CartPageContent({
   snapshot,
   recommendations = [],
+  activePayment = null,
 }: CartPageContentProps) {
   const hasItems = snapshot.items.length > 0;
   const total = snapshot.subtotal;
@@ -44,6 +48,12 @@ export default function CartPageContent({
 
               <CartClearButton />
             </Reveal>
+
+            {activePayment?.payUrl ? (
+              <Reveal delay={0.04} className="mb-6">
+                <ActivePaymentBanner activePayment={activePayment} />
+              </Reveal>
+            ) : null}
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-8">
               <div className="space-y-4">
