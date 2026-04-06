@@ -112,6 +112,7 @@ type ActivePaymentSummary = {
   currency: string | null;
   createdAt: string | null;
   expiresAt: string | null;
+  lastSyncedAt: string | null;
 };
 
 export type CheckoutActivePaymentSummary = ActivePaymentSummary;
@@ -790,6 +791,7 @@ const mapPaymentSummary = (row: {
   currency: string | null;
   createdAt: string | null;
   expiresAt: string | null;
+  lastSyncedAt: string | null;
 } | null | undefined): ActivePaymentSummary | null =>
   row
     ? {
@@ -806,6 +808,7 @@ const mapPaymentSummary = (row: {
         currency: row.currency,
         createdAt: row.createdAt,
         expiresAt: row.expiresAt,
+        lastSyncedAt: row.lastSyncedAt,
       }
     : null;
 
@@ -825,6 +828,7 @@ const loadPaymentSummaryById = async (paymentId: number): Promise<ActivePaymentS
       currency: plati.currency,
       createdAt: plati.createdAt,
       expiresAt: plati.expiresAt,
+      lastSyncedAt: plati.lastSyncedAt,
     })
     .from(plati)
     .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
@@ -852,6 +856,7 @@ const loadActivePaymentSummary = async (
       currency: plati.currency,
       createdAt: plati.createdAt,
       expiresAt: plati.expiresAt,
+      lastSyncedAt: plati.lastSyncedAt,
     })
     .from(plati)
     .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
@@ -887,6 +892,7 @@ const loadActivePaymentSummaryTx = async (
       currency: plati.currency,
       createdAt: plati.createdAt,
       expiresAt: plati.expiresAt,
+      lastSyncedAt: plati.lastSyncedAt,
     })
     .from(plati)
     .innerJoin(comenzi, eq(comenzi.id, plati.comandaId))
@@ -907,6 +913,28 @@ const isExpired = (value?: string | null) => {
   if (!value) return false;
   const expiresAt = new Date(value).getTime();
   return Number.isFinite(expiresAt) && expiresAt <= Date.now();
+};
+
+const ACTIVE_PAYMENT_SYNC_WINDOW_MS = 45_000;
+
+const shouldSyncActivePayment = (payment: ActivePaymentSummary | null) => {
+  if (!payment?.providerPayId || !isActivePaymentStatus(payment.status)) {
+    return false;
+  }
+
+  if (isExpired(payment.expiresAt)) {
+    return true;
+  }
+
+  const lastSyncedAt = payment.lastSyncedAt
+    ? new Date(payment.lastSyncedAt).getTime()
+    : 0;
+
+  if (!Number.isFinite(lastSyncedAt) || lastSyncedAt <= 0) {
+    return true;
+  }
+
+  return Date.now() - lastSyncedAt >= ACTIVE_PAYMENT_SYNC_WINDOW_MS;
 };
 
 const loadOrderPaymentDetails = async (paymentId: number) => {
@@ -1726,6 +1754,33 @@ const cleanupExpiredActivePayment = async (payment: ActivePaymentSummary | null)
   return null;
 };
 
+const resolveActivePaymentSummary = async (payment: ActivePaymentSummary | null) => {
+  const cleaned = await cleanupExpiredActivePayment(payment);
+  if (!cleaned || !shouldSyncActivePayment(cleaned)) {
+    return cleaned;
+  }
+
+  try {
+    await syncMaibPaymentByProviderPayId(cleaned.providerPayId!);
+  } catch (error) {
+    logMaibOperationalEvent({
+      event: "active_payment_sync_failed",
+      severity: "error",
+      meta: {
+        paymentId: cleaned.paymentId,
+        providerPayId: cleaned.providerPayId,
+        message: error instanceof Error ? error.message : "unknown_error",
+      },
+    });
+    return cleaned;
+  }
+
+  const refreshedPayment = await loadPaymentSummaryById(cleaned.paymentId);
+  return refreshedPayment && isActivePaymentStatus(refreshedPayment.status)
+    ? refreshedPayment
+    : null;
+};
+
 const purgeStoredPaymentArtifacts = async () => {
   const retentionDays = getMaibPayloadRetentionDays();
   const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
@@ -2396,7 +2451,7 @@ export const getCheckoutPageData = async (
   const [cart, addresses, activePayment, authUser] = await Promise.all([
     getCartSnapshot(checkoutOwnerId),
     loadCheckoutAddresses(authUserId),
-    cleanupExpiredActivePayment(await loadActivePaymentSummary(checkoutOwnerId)),
+    resolveActivePaymentSummary(await loadActivePaymentSummary(checkoutOwnerId)),
     authUserId ? getNeonUserById(authUserId) : Promise.resolve(null),
   ]);
 
@@ -2419,7 +2474,7 @@ export const getCheckoutPageData = async (
 };
 
 export const getCheckoutActivePayment = async (checkoutOwnerId: string) =>
-  cleanupExpiredActivePayment(await loadActivePaymentSummary(checkoutOwnerId));
+  resolveActivePaymentSummary(await loadActivePaymentSummary(checkoutOwnerId));
 
 export const getQuickCheckoutDialogData = async (
   checkoutOwnerId: string,
