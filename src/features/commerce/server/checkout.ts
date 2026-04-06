@@ -3410,16 +3410,29 @@ export const getCheckoutResultData = async (args: {
     activePaymentStatuses.includes(paymentStatus) &&
     syncIfPending
   ) {
-    await syncMaibPaymentByProviderPayId(row.providerPayId);
+    try {
+      await syncMaibPaymentByProviderPayId(row.providerPayId);
 
-    // Când MAIB redirecționează la failUrl, API-ul MAIB poate întârzia
-    // reflectarea statusului FAILED. Reîncercăm sync-ul după o pauză scurtă.
-    if (args.stateHint === "failed") {
-      const afterFirstSync = await loadPaymentSummaryById(row.paymentId!);
-      if (afterFirstSync && isActivePaymentStatus(afterFirstSync.status)) {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        await syncMaibPaymentByProviderPayId(row.providerPayId);
+      // Când MAIB redirecționează la failUrl, API-ul MAIB poate întârzia
+      // reflectarea statusului FAILED. Reîncercăm sync-ul după o pauză scurtă.
+      if (args.stateHint === "failed") {
+        const afterFirstSync = await loadPaymentSummaryById(row.paymentId!);
+        if (afterFirstSync && isActivePaymentStatus(afterFirstSync.status)) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          await syncMaibPaymentByProviderPayId(row.providerPayId);
+        }
       }
+    } catch (error) {
+      logMaibOperationalEvent({
+        event: "checkout_result_sync_failed",
+        severity: "error",
+        meta: {
+          paymentId: row.paymentId,
+          providerPayId: row.providerPayId,
+          stateHint: args.stateHint ?? null,
+          message: error instanceof Error ? error.message : "unknown_error",
+        },
+      });
     }
 
     return getCheckoutResultData({
