@@ -81,7 +81,7 @@ export default function ProductCard({
       )}
 
       <Link href={`/product/${slug}`} className="flex h-full flex-col">
-        <div className="mb-4 flex min-h-[220px] items-center justify-center rounded-[1.35rem] bg-cinstit-secondary px-4 py-4 sm:min-h-[232px]">
+        <div className="mb-4 flex min-h-[220px] items-center justify-center rounded-[1.35rem] bg-white px-4 py-4 sm:min-h-[232px]">
           <div className="relative h-[208px] w-full sm:h-[224px]">
             <Image
               src={image}
