@@ -1,6 +1,13 @@
-import { CreditCard, RotateCcw, Truck } from "lucide-react";
+import { CreditCard, RotateCcw, Truck, type LucideIcon } from "lucide-react";
 
-const trustItems = [
+type TrustItem = {
+  icon: LucideIcon;
+  title: string;
+  accent: string;
+  description: string;
+};
+
+const trustItems: TrustItem[] = [
   {
     icon: Truck,
     title: "Livrare rapidă și clară",
@@ -23,6 +30,44 @@ const trustItems = [
       "Dacă produsul nu ți se potrivește, procesul de retur rămâne clar, rapid și ușor de urmărit.",
   },
 ];
+
+const cardTitleClass =
+  "min-w-0 text-[1.4rem] font-semibold leading-tight text-cinstit-brown";
+const iconBoxClass =
+  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white";
+const iconClass = "h-5 w-5";
+
+function TrustCard({
+  item,
+  isWide,
+}: {
+  item: TrustItem;
+  isWide?: boolean;
+}) {
+  const Icon = item.icon;
+
+  return (
+    <article
+      className={`relative overflow-hidden rounded-[1.75rem] border border-cinstit-brown/12 bg-[#fff7df] px-5 py-6 shadow-[0_28px_52px_-38px_rgba(78,31,0,0.28)] ${
+        isWide ? "md:col-span-2 md:px-6 md:py-6" : ""
+      }`}
+    >
+      <div className="pointer-events-none absolute right-4 top-5 h-16 w-16 rounded-full bg-white/18 blur-2xl" />
+      {isWide ? (
+        <div className="pointer-events-none absolute -right-6 bottom-0 h-32 w-32 rounded-full border-[10px] border-cinstit-main/14" />
+      ) : null}
+      <div className="mb-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3.5">
+        <div className={`${iconBoxClass} ${item.accent}`}>
+          <Icon className={iconClass} />
+        </div>
+        <h3 className={cardTitleClass}>{item.title}</h3>
+      </div>
+      <p className="text-[0.95rem] leading-7 text-cinstit-browndeschis/88 sm:text-[0.97rem]">
+        {item.description}
+      </p>
+    </article>
+  );
+}
 
 export default function HomeTrustStrip() {
   return (
@@ -75,57 +120,30 @@ export default function HomeTrustStrip() {
       <div className="site-container relative">
         <div className="grid gap-6 lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.22fr)] lg:items-stretch lg:gap-8 xl:gap-10">
           <div className="relative flex h-full items-center overflow-hidden px-2 py-3 lg:px-1 lg:py-2">
-            <div className="max-w-[34rem] space-y-6 lg:max-w-[36rem]">
+            <div className="w-full space-y-6">
               <div className="flex items-center gap-3">
                 <span className="h-1.5 w-14 rounded-full bg-cinstit-brown/20" />
                 <span className="h-2.5 w-2.5 rounded-full bg-cinstit-red/55" />
               </div>
-              <h2 className="section-title max-w-[10ch] [text-wrap:balance]">
+              <h2 className="font-anton text-[3.1rem] leading-[0.9] text-cinstit-brown sm:text-[4.35rem] lg:text-[4.75rem] lg:leading-[0.95]">
                 De ce să ne alegi pe noi
               </h2>
-              <p className="section-copy max-w-[33ch] text-cinstit-brown/92">
-                Construim o experiență simplă, clară și serioasă, de la alegerea
-                produsului până la livrare, plată și eventual retur.
+              <p className="section-copy text-cinstit-brown/92">
+                Construim o experiență simplă, clară și serioasă, de la alegerea produsului până la livrare, plată și eventual retur.
               </p>
             </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 md:gap-6">
-          {trustItems.map((item, index) => {
-            const Icon = item.icon;
-
-            return (
-              <article
-                key={item.title}
-                className={`relative overflow-hidden rounded-[1.75rem] border border-cinstit-brown/12 bg-[#fff7df] px-5 py-6 shadow-[0_28px_52px_-38px_rgba(78,31,0,0.28)] ${
-                  index === 2 ? "md:col-span-2 md:grid md:grid-cols-[auto_minmax(0,1fr)] md:items-start md:gap-5 md:px-6 md:py-6" : ""
-                }`}
-              >
-                <div className="pointer-events-none absolute right-4 top-5 h-16 w-16 rounded-full bg-white/18 blur-2xl" />
-                {index === 2 ? (
-                  <div className="pointer-events-none absolute -right-6 bottom-0 h-32 w-32 rounded-full border-[10px] border-cinstit-main/14" />
-                ) : null}
-                <div className={`mb-4 flex items-center gap-3.5 ${index === 2 ? "md:mb-0 md:pt-1" : ""}`}>
-                  <div className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white ${item.accent} ${index === 2 ? "md:h-14 md:w-14" : ""}`}>
-                    <Icon className={index === 2 ? "h-6 w-6" : "h-5 w-5"} />
-                  </div>
-                  <h3 className={`font-semibold leading-tight tracking-[-0.02em] text-cinstit-brown ${index === 2 ? "text-[1.48rem] md:hidden" : "text-[1.4rem]"}`}>
-                    {item.title}
-                  </h3>
-                </div>
-                <div className={index === 2 ? "md:block" : ""}>
-                  {index === 2 ? (
-                    <h3 className="hidden text-[1.55rem] font-semibold leading-tight tracking-[-0.02em] text-cinstit-brown md:block">
-                      {item.title}
-                    </h3>
-                  ) : null}
-                  <p className={`text-[0.97rem] leading-7 text-cinstit-browndeschis/88 ${index === 2 ? "max-w-[48ch] md:mt-2" : "max-w-[28ch]"}`}>
-                    {item.description}
-                  </p>
-                </div>
-              </article>
-            );
-          })}
+            {trustItems.map((item, index) => {
+              return (
+                <TrustCard
+                  key={item.title}
+                  item={item}
+                  isWide={index === 2}
+                />
+              );
+            })}
           </div>
         </div>
       </div>
