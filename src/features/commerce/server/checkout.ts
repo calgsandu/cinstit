@@ -20,6 +20,7 @@ import {
 import { logMaibOperationalEvent } from "@/lib/payments/maib-operations";
 import {
   createCheckoutResultAccessToken,
+  isCheckoutResultAccessTokenStateBound,
   verifyCheckoutResultAccessToken,
 } from "@/lib/payments/checkout-result-access";
 import {
@@ -1921,6 +1922,46 @@ const finalizeFailedRedirectPayment = async (paymentId: number) => {
   return true;
 };
 
+const finalizeSuccessfulRedirectPayment = async (paymentId: number) => {
+  const payment = await loadOrderPaymentDetails(paymentId);
+  const orderPublicId = payment?.orderPublicId;
+  const paymentStatus = payment?.paymentStatus as InternalPaymentStatus | null;
+
+  if (
+    !payment ||
+    !orderPublicId ||
+    payment.orderStatus === "anulata" ||
+    !isActivePaymentStatus(paymentStatus)
+  ) {
+    return false;
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(comenzi)
+      .set({ status: "platita" })
+      .where(eq(comenzi.id, payment.orderId));
+
+    await tx
+      .update(plati)
+      .set({
+        status: "reusita",
+        gatewayStatus: "OK",
+        gatewayStatusCode: "BROWSER_SUCCESS_REDIRECT",
+        gatewayStatusMessage:
+          "MAIB a redirecționat clientul prin okUrl semnat, iar plata era încă activă local după sincronizare.",
+        processedAt: sql`now()`,
+        lastSyncedAt: sql`now()`,
+      })
+      .where(eq(plati.id, payment.paymentId));
+  });
+
+  await sendPaymentConfirmationEmailIfNeeded(payment.paymentId);
+  await sendAdminOrderNotificationEmailIfNeeded(payment.paymentId);
+
+  return true;
+};
+
 const resolveActivePaymentSummary = async (payment: ActivePaymentSummary | null) => {
   const cleaned = await cleanupExpiredActivePayment(payment);
   if (!cleaned || !shouldSyncActivePayment(cleaned)) {
@@ -2072,6 +2113,7 @@ const buildCheckoutResultUrl = (args: {
     paymentId: args.paymentId,
     orderPublicId: args.orderPublicId,
     paymentCreatedAt: args.paymentCreatedAt,
+    state: args.state ?? null,
   });
   const params = new URLSearchParams({
     orderId: args.orderPublicId,
@@ -3424,7 +3466,10 @@ export const getCheckoutResultData = async (args: {
       paymentId: row.paymentId,
       orderPublicId: row.orderPublicId ?? "",
       paymentCreatedAt: row.paymentCreatedAt,
+      state: args.stateHint ?? null,
     });
+  const hasValidStateBoundAccessToken =
+    hasValidAccessToken && isCheckoutResultAccessTokenStateBound(accessToken);
 
   if (!isOwnedByViewer && !hasValidAccessToken) {
     return null;
@@ -3440,13 +3485,36 @@ export const getCheckoutResultData = async (args: {
     try {
       await syncMaibPaymentByProviderPayId(row.providerPayId);
 
-      // Când MAIB redirecționează la failUrl, API-ul MAIB poate întârzia
-      // reflectarea statusului FAILED. Reîncercăm sync-ul după o pauză scurtă.
-      if (args.stateHint === "failed") {
-        const afterFirstSync = await loadPaymentSummaryById(row.paymentId!);
-        if (afterFirstSync && isActivePaymentStatus(afterFirstSync.status)) {
-          await new Promise((resolve) => setTimeout(resolve, 2000));
+      // După redirect MAIB, pay-info poate rămâne în urmă câteva secunde
+      // pentru wallet flows. Reîncercăm înainte să apelăm fallback-ul local.
+      const retryDelays =
+        args.stateHint === "success"
+          ? [1500, 2500]
+          : args.stateHint === "failed"
+            ? [2000]
+            : [];
+
+      for (const retryDelay of retryDelays) {
+        const afterSync = await loadPaymentSummaryById(row.paymentId!);
+        if (!afterSync || !isActivePaymentStatus(afterSync.status)) {
+          break;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, retryDelay));
+        try {
           await syncMaibPaymentByProviderPayId(row.providerPayId);
+        } catch (error) {
+          logMaibOperationalEvent({
+            event: "checkout_result_retry_sync_failed",
+            severity: "error",
+            meta: {
+              paymentId: row.paymentId,
+              providerPayId: row.providerPayId,
+              stateHint: args.stateHint ?? null,
+              message: error instanceof Error ? error.message : "unknown_error",
+            },
+          });
+          break;
         }
       }
     } catch (error) {
@@ -3460,6 +3528,28 @@ export const getCheckoutResultData = async (args: {
           message: error instanceof Error ? error.message : "unknown_error",
         },
       });
+    }
+
+    if (
+      args.stateHint === "success" &&
+      typeof row.paymentId === "number" &&
+      hasValidStateBoundAccessToken
+    ) {
+      const afterSync = await loadPaymentSummaryById(row.paymentId);
+      if (afterSync && isActivePaymentStatus(afterSync.status)) {
+        const finalized = await finalizeSuccessfulRedirectPayment(row.paymentId);
+        if (finalized) {
+          logMaibOperationalEvent({
+            event: "checkout_result_success_redirect_finalized",
+            severity: "warn",
+            meta: {
+              paymentId: row.paymentId,
+              providerPayId: row.providerPayId,
+              orderPublicId: row.orderPublicId,
+            },
+          });
+        }
+      }
     }
 
     if (args.stateHint === "failed" && typeof row.paymentId === "number") {

@@ -131,6 +131,7 @@ export function VariantDetailsClient({
   const [priceModal, setPriceModal] = useState<{
     mode: "create" | "edit";
     price?: Pret;
+    defaultTip?: TipPret;
   } | null>(null);
   const [stockModalOpen, setStockModalOpen] = useState(false);
   const [isStockHistoryOpen, setStockHistoryOpen] = useState(false);
@@ -562,7 +563,7 @@ export function VariantDetailsClient({
                         return;
                       }
                       setPriceFieldErrors({});
-                      setPriceModal({ mode: "create" });
+                      setPriceModal({ mode: "create", defaultTip: "standard" });
                     }}
                     className="flex-1 px-4 py-2.5 rounded-full bg-cinstit-brown text-cinstit-secondary font-semibold flex items-center justify-center gap-2 text-sm hover:bg-cinstit-browndeschis transition-colors"
                   >
@@ -572,12 +573,47 @@ export function VariantDetailsClient({
                     type="button"
                     onClick={() => {
                       setPriceFieldErrors({});
-                      setPriceModal({ mode: "create" });
+                      setPriceModal({ mode: "create", defaultTip: "promo" });
                     }}
                     className="flex-1 px-4 py-2.5 rounded-full border-2 border-cinstit-brown/40 text-cinstit-brown font-semibold flex items-center justify-center gap-2 text-sm hover:border-cinstit-brown transition-colors"
                   >
                     <Plus className="w-4 h-4" /> Promotie noua
                   </button>
+                  {pretActiv && pretActiv.tip !== "standard" ? (
+                    <button
+                      type="button"
+                      disabled={isActionPending(getClosePriceKey(pretActiv.id))}
+                      onClick={() => {
+                        const actionKey = getClosePriceKey(pretActiv.id);
+                        void runGuarded(actionKey, async () => {
+                          const snapshot = await toast
+                            .promise(
+                              closeVariantPriceAction({
+                                variantId,
+                                priceId: pretActiv.id,
+                              }),
+                              createAdminToastOptions(
+                                "Se opreste promotia...",
+                                "Promotia a fost oprita.",
+                                "Nu s-a putut opri promotia.",
+                              ),
+                            )
+                            .catch(() => null);
+
+                          if (!snapshot) return null;
+
+                          setDetalii(snapshot);
+                          return snapshot;
+                        });
+                      }}
+                      className="flex-1 px-4 py-2.5 rounded-full border-2 border-red-200 text-red-600 font-semibold flex items-center justify-center gap-2 text-sm hover:bg-red-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      {isActionPending(getClosePriceKey(pretActiv.id))
+                        ? "Se opreste..."
+                        : "Opreste promotia"}
+                    </button>
+                  ) : null}
                 </div>
               </div>
 
@@ -847,6 +883,7 @@ export function VariantDetailsClient({
           <PriceModal
             mode={priceModal.mode}
             price={priceModal.price}
+            defaultTip={priceModal.defaultTip}
             fieldErrors={priceFieldErrors}
             isSubmitting={isActionPending(savePriceActionKey)}
             onClose={() => {
@@ -1484,9 +1521,19 @@ type PriceFormValues = {
   validPana?: string;
 };
 
+const toDateTimeLocalValue = (value?: string | null) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const offsetMs = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+};
+
 function PriceModal({
   mode,
   price,
+  defaultTip = "standard",
   fieldErrors = {},
   isSubmitting = false,
   onClose,
@@ -1494,17 +1541,20 @@ function PriceModal({
 }: {
   mode: "create" | "edit";
   price?: Pret;
+  defaultTip?: TipPret;
   fieldErrors?: FieldErrors;
   isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: PriceFormValues) => void;
 }) {
   const [form, setForm] = useState<PriceFormValues>(() => ({
-    tip: price?.tip ?? "standard",
+    tip: price?.tip ?? defaultTip,
     valoare: price?.valoare ?? 0,
     valuta: price?.valuta ?? "MDL",
-    validDin: price?.validDin ?? new Date().toISOString().slice(0, 16),
-    validPana: price?.validPana ?? "",
+    validDin:
+      toDateTimeLocalValue(price?.validDin) ||
+      toDateTimeLocalValue(new Date().toISOString()),
+    validPana: toDateTimeLocalValue(price?.validPana),
   }));
   const valueError = getAdminFieldError(fieldErrors, "valoare");
   const currencyError = getAdminFieldError(fieldErrors, "valuta");

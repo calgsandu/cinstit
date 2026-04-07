@@ -2683,9 +2683,39 @@ export const closeVariantPrice = async (priceId: number, variantId: number) => {
     z.object({ priceId: positiveIdSchema, variantId: positiveIdSchema }),
     { priceId, variantId },
   );
+  const [price] = await db
+    .select({
+      validDin: preturi.validDin,
+      validPana: preturi.validPana,
+    })
+    .from(preturi)
+    .where(
+      and(
+        eq(preturi.id, parsed.priceId),
+        eq(preturi.variantaProdusId, parsed.variantId),
+      ),
+    )
+    .limit(1);
+
+  if (!price) {
+    throw new Error("Pretul nu a fost gasit sau nu poate fi inchis.");
+  }
+
+  const now = new Date();
+  const validFrom = price.validDin ? new Date(price.validDin) : now;
+  const validUntil = price.validPana ? new Date(price.validPana) : null;
+  const closeAt =
+    validUntil &&
+    Number.isFinite(validUntil.getTime()) &&
+    validUntil.getTime() <= now.getTime()
+      ? validUntil
+      : Number.isFinite(validFrom.getTime()) && validFrom.getTime() > now.getTime()
+        ? validFrom
+        : now;
+
   const [closed] = await db
     .update(preturi)
-    .set({ validPana: nowIso() })
+    .set({ validPana: closeAt.toISOString() })
     .where(
       and(
         eq(preturi.id, parsed.priceId),
