@@ -1894,6 +1894,33 @@ const finalizeTerminalSyncFailure = async (
   };
 };
 
+const finalizeFailedRedirectPayment = async (paymentId: number) => {
+  const payment = await loadOrderPaymentDetails(paymentId);
+  const orderPublicId = payment?.orderPublicId;
+  const paymentStatus = payment?.paymentStatus as InternalPaymentStatus | null;
+
+  if (!payment || !orderPublicId || !isActivePaymentStatus(paymentStatus)) {
+    return false;
+  }
+
+  await db.transaction(async (tx) => {
+    await markPaymentAsCancelledTx(tx, {
+      paymentId: payment.paymentId,
+      orderId: payment.orderId,
+      orderPublicId,
+      checkoutOwnerId: payment.checkoutOwnerId,
+      nextStatus: "esuat",
+      gatewayStatus: "FAILED",
+      gatewayStatusCode: "BROWSER_FAIL_REDIRECT",
+      gatewayStatusMessage:
+        "MAIB a redirecționat clientul prin failUrl, iar plata era încă activă local după sincronizare.",
+      source: "local",
+    });
+  });
+
+  return true;
+};
+
 const resolveActivePaymentSummary = async (payment: ActivePaymentSummary | null) => {
   const cleaned = await cleanupExpiredActivePayment(payment);
   if (!cleaned || !shouldSyncActivePayment(cleaned)) {
@@ -3433,6 +3460,24 @@ export const getCheckoutResultData = async (args: {
           message: error instanceof Error ? error.message : "unknown_error",
         },
       });
+    }
+
+    if (args.stateHint === "failed" && typeof row.paymentId === "number") {
+      const afterSync = await loadPaymentSummaryById(row.paymentId);
+      if (afterSync && isActivePaymentStatus(afterSync.status)) {
+        const finalized = await finalizeFailedRedirectPayment(row.paymentId);
+        if (finalized) {
+          logMaibOperationalEvent({
+            event: "checkout_result_failed_redirect_finalized",
+            severity: "warn",
+            meta: {
+              paymentId: row.paymentId,
+              providerPayId: row.providerPayId,
+              orderPublicId: row.orderPublicId,
+            },
+          });
+        }
+      }
     }
 
     return getCheckoutResultData({
