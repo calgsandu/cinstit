@@ -198,19 +198,19 @@ export default function HeroCampaignCarousel({
         )}
       >
         {variant === "primary" ? (
-          <div className="mb-4 flex flex-col gap-3 sm:mb-5 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <h2 className="font-anton text-[clamp(1.9rem,4vw,3.5rem)] leading-[0.95] tracking-[0.01em] text-cinstit-brown">
+          <div className="mb-6 flex flex-col gap-5 md:mb-8 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-2xl space-y-4 text-left">
+              <h2 className="section-title text-[clamp(2.4rem,6vw,5rem)]">
                 Campanii active
               </h2>
-              <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-cinstit-browndeschis/72 sm:text-[0.95rem]">
+              <p className="section-copy max-w-[38rem]">
                 Oferte selectate, produse promovate și reduceri active într-un singur loc.
               </p>
             </div>
             {activeCampaignHref ? (
               <Link
                 href={activeCampaignHref}
-                className="inline-flex w-fit shrink-0 items-center justify-center rounded-full border border-cinstit-brown/14 bg-white px-6 py-3 text-sm font-bold text-cinstit-brown shadow-[0_16px_34px_-28px_rgba(78,31,0,0.4)] transition-colors hover:bg-cinstit-secondary/55 sm:px-8 sm:text-base"
+                className="inline-flex w-full shrink-0 items-center justify-center rounded-full border border-cinstit-brown/15 bg-white px-5 py-3 text-sm font-semibold text-cinstit-brown shadow-[0_14px_30px_-24px_rgba(78,31,0,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/95 hover:shadow-[0_22px_40px_-22px_rgba(78,31,0,0.42)] md:w-auto"
                 {...(activeCampaignHrefIsExternal ? { target: "_blank", rel: "noreferrer" } : {})}
               >
                 Vezi campania
