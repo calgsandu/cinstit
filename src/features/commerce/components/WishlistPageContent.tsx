@@ -2,10 +2,10 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import {
+  ProductCard,
   ProductRecommendations,
   type HomeTopProduct,
 } from "@/features/catalog";
-import StorefrontProductCard from "@/features/catalog/components/StorefrontProductCard";
 import type { WishlistSnapshot } from "@/features/commerce/server/wishlist";
 import WishlistClearButton from "@/features/commerce/components/WishlistClearButton";
 
@@ -51,10 +51,10 @@ export default function WishlistPageContent({
               </div>
             </Reveal>
 
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 2xl:grid-cols-4">
               {snapshot.items.map((item, index) => (
                 <div key={item.variantId}>
-                  <StorefrontProductCard
+                  <ProductCard
                     product={{
                       id: String(item.variantId),
                       title: item.title,

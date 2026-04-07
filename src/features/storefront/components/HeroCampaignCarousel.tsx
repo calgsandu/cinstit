@@ -77,7 +77,7 @@ function CampaignSlide({
           priority={priority}
           placeholder="blur"
           blurDataURL={imageBlurPlaceholder}
-          className="object-cover object-center md:hidden"
+          className="object-cover object-[50%_50%] md:hidden"
         />
       ) : null}
       {!mobileUrl && desktopUrl ? (
@@ -89,7 +89,7 @@ function CampaignSlide({
           priority={priority}
           placeholder="blur"
           blurDataURL={imageBlurPlaceholder}
-          className="object-cover object-center md:hidden"
+          className="object-cover object-[50%_50%] md:hidden"
         />
       ) : null}
       {!desktopUrl && mobileUrl ? (
@@ -200,7 +200,7 @@ export default function HeroCampaignCarousel({
         {variant === "primary" ? (
           <div className="mb-6 flex flex-col gap-5 md:mb-8 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl space-y-4 text-left">
-              <h2 className="section-title text-[clamp(2.4rem,6vw,5rem)]">
+              <h2 className="font-anton text-[clamp(2rem,4.2vw,3.25rem)] leading-[0.95] tracking-[0.01em] text-cinstit-brown [text-wrap:balance]">
                 Campanii active
               </h2>
               <p className="section-copy max-w-[38rem]">

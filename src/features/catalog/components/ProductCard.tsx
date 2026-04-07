@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { ShoppingCart, Zap, Heart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   addToCartAction,
   toggleWishlistAction,
@@ -28,6 +29,7 @@ type ProductCardProps = {
   product: HomeTopProduct;
   priority?: boolean;
   onWishlistChange?: (isWishlisted: boolean) => void;
+  refreshOnWishlistChange?: boolean;
   animationIndex?: number;
 };
 
@@ -35,6 +37,7 @@ export default function ProductCard({
   product,
   priority = false,
   onWishlistChange,
+  refreshOnWishlistChange = false,
   animationIndex = 0,
 }: ProductCardProps) {
   const { title, description, price, oldPrice, image, isNew, isDiscounted, slug } = product;
@@ -44,6 +47,7 @@ export default function ProductCard({
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
   const [isQuickOrderOpen, setIsQuickOrderOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
   void animationIndex;
 
   useEffect(() => {
@@ -73,6 +77,9 @@ export default function ProductCard({
         const result = await toggleWishlistAction(variantId, isWishlisted);
         setIsWishlisted(result.isWishlisted);
         onWishlistChange?.(result.isWishlisted);
+        if (refreshOnWishlistChange) {
+          router.refresh();
+        }
       } catch {}
     });
   };
@@ -92,7 +99,7 @@ export default function ProductCard({
         >
           <Heart size={18} className={isWishlisted ? "fill-current sm:h-5 sm:w-5" : "sm:h-5 sm:w-5"} />
         </button>
-        <span className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 hidden -translate-x-1/2 whitespace-nowrap rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover/wishlist:opacity-100 sm:block">
+        <span className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover/wishlist:opacity-100 group-focus-within/wishlist:opacity-100">
           {isWishlisted ? "În Favorite" : "Adaugă la Favorite"}
         </span>
       </div>
