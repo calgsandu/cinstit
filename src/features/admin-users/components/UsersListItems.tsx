@@ -257,7 +257,7 @@ function UserExpanded({ user, ordersList }: UserExpandedProps) {
         </div>
         <div className="bg-white rounded-xl p-4 border border-cinstit-brown/10">
           <h3 className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60 font-semibold mb-3">
-            Wishlist
+            Favorite
           </h3>
           <div className="space-y-2">
             {wishlist.length === 0 && (

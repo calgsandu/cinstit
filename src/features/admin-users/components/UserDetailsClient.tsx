@@ -286,7 +286,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
               <h3
                 className={cn("text-lg text-cinstit-brown mb-4", "font-anton")}
               >
-                Wishlist
+                Favorite
               </h3>
               <div className="space-y-3">
                 {wishlist.length === 0 && (
@@ -330,7 +330,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                           {name}
                         </p>
                         <p className="text-xs text-cinstit-brown/60">
-                          Wishlist
+                          Favorite
                         </p>
                       </div>
                     </Link>

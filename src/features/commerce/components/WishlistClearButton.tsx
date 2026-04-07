@@ -17,7 +17,7 @@ export default function WishlistClearButton() {
         setError(null);
         router.refresh();
       } catch {
-        setError("Nu am putut goli wishlist-ul.");
+        setError("Nu am putut goli lista de favorite.");
       }
     });
   };

@@ -14,7 +14,7 @@ export default function ProductRecommendations({
   if (visibleProducts.length === 0) return null;
 
   return (
-    <section className="relative overflow-hidden">
+    <section className="relative overflow-visible">
       <div className="pointer-events-none absolute inset-0 pattern-dots opacity-35" />
       <div className="pointer-events-none absolute left-[5%] top-10 h-16 w-16 rounded-full border-[7px] border-cinstit-main/18" />
       <div className="pointer-events-none absolute right-[8%] top-14 h-3 w-14 rounded-full bg-cinstit-red/20" />
@@ -22,8 +22,8 @@ export default function ProductRecommendations({
       <div className="pointer-events-none absolute left-[22%] bottom-8 h-3 w-12 rounded-full bg-cinstit-main/28" />
 
       <MotionProvider>
-        <div className="relative rounded-[1.75rem] border border-cinstit-brown/10 bg-[#fffaf0] px-5 py-7 sm:px-7 sm:py-8">
-          <Reveal className="mb-7 w-full max-w-none space-y-4 text-left">
+        <div className="relative py-7 sm:py-8">
+          <Reveal className="mb-10 w-full max-w-none space-y-4 text-left md:mb-12">
             <p className="section-kicker text-cinstit-browndeschis/80">
               Din aceeași categorie
             </p>

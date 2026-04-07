@@ -529,7 +529,7 @@ export default function CategoryPageClient({
           fill="currentColor"
         />
       </svg>
-      <div className="relative overflow-hidden border-b border-cinstit-brown/8 bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
+      <div className="relative overflow-hidden bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
         <div className="pointer-events-none absolute left-[4%] top-16 h-14 w-14 rounded-full border-[8px] border-cinstit-main/26" />
         <div className="pointer-events-none absolute right-[7%] top-28 h-4 w-16 rounded-full bg-cinstit-red/22" />
         <div className="pointer-events-none absolute left-[8%] bottom-10 h-12 w-12 rounded-full bg-cinstit-blue/8" />
@@ -549,7 +549,7 @@ export default function CategoryPageClient({
           />
         </svg>
 
-        <div className="site-container relative py-8 sm:py-10 md:py-12">
+        <div className="site-container relative pt-8 pb-3 sm:pt-10 sm:pb-4 md:pt-12 md:pb-5">
           <Reveal>
             <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
             {breadcrumbItems.map((item, index) => (
@@ -614,7 +614,7 @@ export default function CategoryPageClient({
         </div>
       </div>
 
-      <div className="site-container pt-5 pb-3 md:pt-7 md:pb-14">
+      <div className="site-container pt-0 pb-3 md:pb-14">
         {showBrandStrip && data.brands.length > 0 && (
           <div className="mb-6 md:mb-8">
             <BrandLogoStrip

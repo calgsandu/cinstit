@@ -32,20 +32,10 @@ export default function CartPageContent({
       <>
         {hasItems ? (
           <>
-            <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-5">
-              <div className="max-w-[54rem] space-y-4">
-                <p className="section-kicker text-cinstit-browndeschis/78">
-                  Comandă în pregătire
-                </p>
-                <h1 className="font-anton text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
-                  Coșul Meu
-                </h1>
-                <p className="max-w-[56ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
-                  Verifică produsele selectate, ajustează cantitățile și continuă spre
-                  finalizarea comenzii.
-                </p>
-              </div>
-
+            <Reveal className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
+              <p className="section-kicker text-cinstit-browndeschis/78">
+                Produse în coș
+              </p>
               <CartClearButton />
             </Reveal>
 
@@ -64,7 +54,7 @@ export default function CartPageContent({
                     className={`rounded-[1.75rem] border p-4 sm:p-5 ${!item.inStock ? "border-red-200/60 bg-red-50/40" : "border-cinstit-brown/8 bg-white/45"}`}
                   >
                     <Link href={`/product/${item.slug}`} className="grid gap-4 md:grid-cols-[8.5rem_minmax(0,1fr)] xl:grid-cols-[9.5rem_minmax(0,1fr)_10rem] xl:gap-5">
-                      <div className="relative rounded-[1.35rem] bg-cinstit-secondary/75 p-3 sm:p-4">
+                      <div className="relative rounded-[1.35rem] bg-white p-3 sm:p-4">
                         {!item.inStock && (
                           <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[1.35rem] bg-white/60">
                             <span className="rounded-full bg-red-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-red-600">
@@ -204,7 +194,7 @@ export default function CartPageContent({
             ) : null}
           </>
         ) : (
-          <Reveal className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
+          <Reveal className="px-6 py-16 text-center">
             <ShoppingCart className="mx-auto mb-6 h-20 w-20 text-cinstit-browndeschis/75" />
             <p className="mb-4 text-3xl font-bold text-cinstit-brown">
               Coșul tău este gol

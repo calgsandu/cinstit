@@ -25,29 +25,15 @@ export default function WishlistPageContent({
       <>
         {hasItems ? (
           <>
-            <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-5">
-              <div className="max-w-[50rem] space-y-4">
-                <p className="section-kicker text-cinstit-browndeschis/78">
-                  Favorite salvate
-                </p>
-                <h1 className="font-anton text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
-                  Listă Favorite
-                </h1>
-                <p className="max-w-[54ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
-                  Păstrează aici produsele pe care vrei să le compari, să le urmărești
-                  sau să le comanzi mai târziu.
-                </p>
-              </div>
-
-              <WishlistClearButton />
-            </Reveal>
-
-            <Reveal delay={0.06} className="mb-6 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
+            <Reveal delay={0.06} className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/78">
                 Produse salvate
               </p>
-              <div className="rounded-full bg-cinstit-highlight/45 px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
-                {snapshot.items.length} {snapshot.items.length === 1 ? "produs" : "produse"} în listă
+              <div className="flex flex-wrap items-center gap-3">
+                <WishlistClearButton />
+                <div className="rounded-full bg-cinstit-highlight/45 px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
+                  {snapshot.items.length} {snapshot.items.length === 1 ? "produs" : "produse"} în listă
+                </div>
               </div>
             </Reveal>
 
@@ -74,13 +60,13 @@ export default function WishlistPageContent({
             </div>
 
             {recommendations.length > 0 ? (
-              <div className="mt-12">
+              <div className="mt-16 md:mt-20">
                 <ProductRecommendations products={recommendations} />
               </div>
             ) : null}
           </>
         ) : (
-          <Reveal className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-6 py-16 text-center">
+          <Reveal className="px-6 py-16 text-center">
             <Heart className="mx-auto mb-6 h-20 w-20 text-cinstit-browndeschis/75" />
             <p className="mb-4 text-3xl font-bold text-cinstit-brown">
               Lista ta de Favorite este goală

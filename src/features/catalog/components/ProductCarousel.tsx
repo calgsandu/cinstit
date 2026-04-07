@@ -55,7 +55,7 @@ export default function ProductCarousel({ topproducts }: ProductCarouselProps) {
   return (
     <div className="relative overflow-visible">
       <div
-        className="-mx-5 overflow-hidden px-5 pb-14 cursor-grab active:cursor-grabbing sm:-mx-6 sm:px-6 sm:pb-16"
+        className="-mx-5 overflow-hidden px-5 pb-4 cursor-grab active:cursor-grabbing sm:-mx-6 sm:px-6 sm:pb-5"
         ref={emblaRef}
       >
         <div className="flex gap-3 py-4 sm:gap-4 md:gap-5 xl:gap-6">
@@ -76,7 +76,7 @@ export default function ProductCarousel({ topproducts }: ProductCarouselProps) {
         </div>
       </div>
 
-      <div className="mt-6 flex justify-center gap-4">
+      <div className="mt-2 flex justify-center gap-4">
         <NavigationButton
           onClick={scrollPrev}
           disabled={!prevBtnEnabled}
@@ -124,7 +124,7 @@ function NavigationButton({
         )}
       </button>
       {!disabled ? (
-        <span className="pointer-events-none absolute top-full z-10 mt-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover:opacity-100">
+        <span className="pointer-events-none absolute top-full z-10 mt-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
           {label}
         </span>
       ) : null}

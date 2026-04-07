@@ -98,7 +98,7 @@ const getOrCreateWishlistId = async (userId: string) => {
     .limit(1);
 
   if (!retried) {
-    throw new Error("Nu s-a putut initializa wishlist-ul pentru merge.");
+    throw new Error("Nu s-a putut initializa lista de favorite pentru merge.");
   }
 
   return retried.id;
