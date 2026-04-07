@@ -58,15 +58,15 @@ export default function ProductCarousel({ topproducts }: ProductCarouselProps) {
         className="-mx-5 overflow-hidden px-5 pb-14 cursor-grab active:cursor-grabbing sm:-mx-6 sm:px-6 sm:pb-16"
         ref={emblaRef}
       >
-        <div className="flex gap-4 py-4 md:gap-5 xl:gap-6">
+        <div className="flex gap-3 py-4 sm:gap-4 md:gap-5 xl:gap-6">
           {topproducts.map((product, index) => (
             <div
               key={product.id}
               className="
                 min-w-0
-                flex-[0_0_calc(100%-0rem)]
-                min-[500px]:flex-[0_0_calc(50%-0.5rem)]
-                min-[800px]:flex-[0_0_calc((100%-2rem)/3)]
+                flex-[0_0_calc(50%-0.375rem)]
+                sm:flex-[0_0_calc(50%-0.5rem)]
+                md:flex-[0_0_calc((100%-2rem)/3)]
                 2xl:flex-[0_0_calc((100%-4.5rem)/4)]
               "
             >
@@ -109,7 +109,7 @@ function NavigationButton({
         onClick={onClick}
         disabled={disabled}
         aria-label={label}
-        className={`inline-flex h-14 w-14 items-center justify-center rounded-full border border-cinstit-brown/10 bg-white/94 text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.32)] transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30
+        className={`inline-flex h-11 w-11 items-center justify-center rounded-full border border-cinstit-brown/10 bg-white/94 text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.32)] transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:h-14 sm:w-14
           ${
             disabled
               ? "cursor-not-allowed opacity-35"
@@ -118,9 +118,9 @@ function NavigationButton({
         `}
       >
         {direction === "left" ? (
-          <ChevronLeft className="h-6 w-6" />
+          <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
         ) : (
-          <ChevronRight className="h-6 w-6" />
+          <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
         )}
       </button>
       {!disabled ? (

@@ -198,7 +198,7 @@ function Newsletter() {
                 disabled={isPending}
                 className="inline-flex w-full items-center justify-center rounded-full bg-cinstit-brown px-7 py-3 text-sm font-bold text-cinstit-secondary shadow-[0_18px_36px_-24px_rgba(78,31,0,0.58)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-cinstit-browndeschis hover:shadow-[0_26px_44px_-22px_rgba(78,31,0,0.62)]"
               >
-                {isPending ? "Se proceseaza..." : "Aboneaza-ma"}
+                {isPending ? "Se procesează..." : "Aboneaza-mă"}
               </button>
 
               <p className="text-xs leading-6 text-cinstit-brown/65">

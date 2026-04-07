@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { ShoppingCart, Zap, Heart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -46,6 +46,16 @@ export default function ProductCard({
   const [isPending, startTransition] = useTransition();
   void animationIndex;
 
+  useEffect(() => {
+    if (!isAddedToCart) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setIsAddedToCart(false);
+    }, 5000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [isAddedToCart]);
+
   const handleAddToCart = () => {
     if (!Number.isInteger(variantId) || variantId <= 0) return;
     startTransition(async () => {
@@ -68,7 +78,25 @@ export default function ProductCard({
   };
 
   return (
-    <div className="group relative flex h-full min-w-[220px] w-full flex-col overflow-visible rounded-[1.5rem] border border-cinstit-brown/7 bg-white px-5 pb-5 pt-4 shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:border-cinstit-brown/12 hover:shadow-[0_30px_60px_-28px_rgba(78,31,0,0.36)]">
+    <div className="group relative flex h-full min-w-0 w-full flex-col overflow-visible rounded-[1.25rem] border border-cinstit-brown/7 bg-white px-3 pb-4 pt-3 shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:border-cinstit-brown/12 hover:shadow-[0_30px_60px_-28px_rgba(78,31,0,0.36)] sm:min-w-[220px] sm:rounded-[1.5rem] sm:px-5 sm:pb-5 sm:pt-4">
+      <div className="group/wishlist absolute left-3 top-3 z-20 sm:left-4 sm:top-4">
+        <button
+          onClick={handleAddToWishlist}
+          disabled={isPending}
+          className={`flex h-9 w-9 items-center justify-center rounded-full shadow-[0_14px_26px_-20px_rgba(78,31,0,0.45)] transition-colors disabled:opacity-60 sm:h-12 sm:w-12 ${
+            isWishlisted
+              ? "bg-red-50 text-red-600"
+              : "border border-cinstit-brown/10 bg-white/92 text-cinstit-browndeschis"
+          }`}
+          aria-label={isWishlisted ? "Scoate din Favorite" : "Adaugă la Favorite"}
+        >
+          <Heart size={18} className={isWishlisted ? "fill-current sm:h-5 sm:w-5" : "sm:h-5 sm:w-5"} />
+        </button>
+        <span className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 hidden -translate-x-1/2 whitespace-nowrap rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover/wishlist:opacity-100 sm:block">
+          {isWishlisted ? "În Favorite" : "Adaugă la Favorite"}
+        </span>
+      </div>
+
       {isNew && inStock && (
         <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-main px-3 py-1 text-xs font-bold tracking-[0.14em] text-cinstit-brown">
           NOU
@@ -81,8 +109,8 @@ export default function ProductCard({
       )}
 
       <Link href={`/product/${slug}`} className="flex h-full flex-col">
-        <div className="mb-4 flex min-h-[220px] items-center justify-center rounded-[1.35rem] bg-white px-4 py-4 sm:min-h-[232px]">
-          <div className="relative h-[208px] w-full sm:h-[224px]">
+        <div className="mb-3 flex min-h-[136px] items-center justify-center rounded-[1rem] bg-white px-2 py-3 sm:mb-4 sm:min-h-[232px] sm:rounded-[1.35rem] sm:px-4 sm:py-4">
+          <div className="relative h-[126px] w-full sm:h-[224px]">
             <Image
               src={image}
               alt={title}
@@ -94,41 +122,41 @@ export default function ProductCard({
           </div>
         </div>
 
-        <div className="mb-6 px-1">
-          <div className="mb-3 space-y-1">
-            <h3 className="line-clamp-2 text-[1.12rem] font-semibold leading-[1.35] tracking-[-0.015em] text-cinstit-browndeschis transition-colors group-hover:text-cinstit-brown sm:text-[1.35rem]">
+        <div className="mb-4 px-0.5 sm:mb-6 sm:px-1">
+          <div className="mb-2 space-y-1 sm:mb-3">
+            <h3 className="line-clamp-2 text-[0.95rem] font-semibold leading-[1.25] tracking-[-0.015em] text-cinstit-browndeschis transition-colors group-hover:text-cinstit-brown sm:text-[1.35rem] sm:leading-[1.35]">
               {title}
             </h3>
             {description ? (
-              <p className="line-clamp-2 text-[0.8rem] leading-[1.45] text-cinstit-browndeschis/60 sm:text-[0.85rem]">
+              <p className="line-clamp-2 text-[0.72rem] leading-[1.35] text-cinstit-browndeschis/60 sm:text-[0.85rem] sm:leading-[1.45]">
                 {description}
               </p>
             ) : null}
           </div>
           <div className="flex items-end justify-between gap-4">
-            <div className="flex min-h-[4.5rem] flex-col justify-end gap-1">
+            <div className="flex min-h-[3.2rem] flex-col justify-end gap-1 sm:min-h-[4.5rem]">
               {isDiscounted && oldPrice ? (
-                <span className="text-[0.92rem] font-medium text-cinstit-browndeschis/58 line-through">
+                <span className="text-[0.78rem] font-medium text-cinstit-browndeschis/58 line-through sm:text-[0.92rem]">
                   {oldPrice} LEI
                 </span>
               ) : null}
               <span
-                className={`text-[2.1rem] font-black leading-none tracking-[-0.04em] sm:text-[2.4rem] ${
+                className={`text-[1.6rem] font-black leading-none tracking-[-0.04em] sm:text-[2.4rem] ${
                   isDiscounted && oldPrice ? "text-cinstit-red" : "text-cinstit-brown"
                 }`}
               >
-                {price} <span className="text-[0.92rem] font-bold tracking-[0.02em] sm:text-[1rem]">LEI</span>
+                {price} <span className="text-[0.72rem] font-bold tracking-[0.02em] sm:text-[1rem]">LEI</span>
               </span>
             </div>
           </div>
         </div>
       </Link>
 
-      <div className="mt-auto flex items-center gap-2.5">
+      <div className="mt-auto flex items-center gap-2 sm:gap-2.5">
         <button
           onClick={handleAddToCart}
           disabled={isPending || !inStock}
-          className={`flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3.5 py-3 text-[1rem] font-bold transition-colors ${
+          className={`flex min-h-11 min-w-0 flex-[1_1_auto] items-center justify-center gap-1.5 rounded-full px-3 py-2.5 text-[0.9rem] font-bold transition-colors sm:min-h-12 sm:gap-2 sm:px-5 sm:py-3 sm:text-[1rem] ${
             !inStock
               ? "cursor-not-allowed bg-cinstit-brown/15 text-cinstit-brown/40"
               : isAddedToCart
@@ -144,31 +172,13 @@ export default function ProductCard({
           <button
             type="button"
             onClick={() => setIsQuickOrderOpen(true)}
-            className="flex h-12 w-12 items-center justify-center rounded-full border border-cinstit-brown/12 bg-cinstit-main/14 text-cinstit-brown transition-colors hover:bg-cinstit-main/24"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-cinstit-brown/12 bg-cinstit-main/14 text-cinstit-brown transition-colors hover:bg-cinstit-main/24 sm:h-12 sm:w-12"
             aria-label="Comandă instant"
           >
-            <Zap size={20} />
+            <Zap size={18} className="sm:h-5 sm:w-5" />
           </button>
           <span className="pointer-events-none absolute top-full left-1/2 z-20 mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover/quick:opacity-100">
             Comandă instant
-          </span>
-        </div>
-
-        <div className="group/wishlist relative shrink-0">
-          <button
-            onClick={handleAddToWishlist}
-            disabled={isPending}
-            className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors disabled:opacity-60 ${
-              isWishlisted
-                ? "bg-red-50 text-red-600 hover:bg-red-100"
-                : "border border-cinstit-brown/10 bg-cinstit-secondary/72 text-cinstit-browndeschis hover:bg-red-50 hover:text-cinstit-red"
-            }`}
-            aria-label={isWishlisted ? "Scoate din Favorite" : "Adaugă la Favorite"}
-          >
-            <Heart size={20} className={isWishlisted ? "fill-current" : ""} />
-          </button>
-          <span className="pointer-events-none absolute top-full left-1/2 z-20 mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover/wishlist:opacity-100">
-            {isWishlisted ? "În Favorite" : "Adaugă la Favorite"}
           </span>
         </div>
       </div>

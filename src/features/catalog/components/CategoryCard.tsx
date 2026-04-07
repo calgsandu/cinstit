@@ -110,14 +110,14 @@ const CategoryCard = ({
 
   return (
     <Link href={`/categorie/${category.slug}`} className="group block h-full">
-      <div className="flex h-full min-h-[392px] w-full flex-col rounded-[1.5rem] bg-white p-6 shadow-[0_20px_42px_-34px_rgba(78,31,0,0.28)] transition-shadow duration-300 group-hover:shadow-[0_24px_46px_-32px_rgba(78,31,0,0.32)]">
-        <div className="aspect-square w-full rounded-[1.25rem] bg-[#ebe5d4] p-4 transition-colors duration-300 group-hover:bg-[#e7dfcb] sm:p-5">
-          <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[1rem]">
+      <div className="flex h-full min-h-[236px] w-full flex-col rounded-[1.2rem] bg-white p-3 shadow-[0_20px_42px_-34px_rgba(78,31,0,0.28)] transition-shadow duration-300 group-hover:shadow-[0_24px_46px_-32px_rgba(78,31,0,0.32)] sm:min-h-[320px] sm:rounded-[1.35rem] sm:p-5 md:min-h-[392px] md:rounded-[1.5rem] md:p-6">
+        <div className="aspect-square w-full rounded-[1rem] bg-white p-2.5 transition-colors duration-300 group-hover:bg-white sm:rounded-[1.15rem] sm:p-4 md:rounded-[1.25rem] md:p-5">
+          <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[0.85rem] sm:rounded-[1rem]">
             {mode === "icon" ? (
-              <div className="flex h-[76%] w-[76%] items-center justify-center rounded-[1.25rem] bg-white/45 text-cinstit-brown shadow-[0_14px_24px_-24px_rgba(78,31,0,0.28)]">
+              <div className="flex h-[76%] w-[76%] items-center justify-center rounded-[1rem] bg-white/45 text-cinstit-brown shadow-[0_14px_24px_-24px_rgba(78,31,0,0.28)] sm:rounded-[1.25rem]">
                 <CategoryIconGlyph
                   icon={category.icon}
-                  className="h-28 w-28 sm:h-32 sm:w-32"
+                  className="h-16 w-16 sm:h-24 sm:w-24 md:h-32 md:w-32"
                 />
               </div>
             ) : (
@@ -135,16 +135,16 @@ const CategoryCard = ({
           </div>
         </div>
 
-        <div className="mt-5 flex min-h-[124px] flex-col">
-          <p className="line-clamp-2 text-left text-[1.6rem] font-semibold leading-tight text-cinstit-brown">
+        <div className="mt-3 flex min-h-[78px] flex-col sm:mt-4 sm:min-h-[108px] md:mt-5 md:min-h-[124px]">
+          <p className="line-clamp-2 text-left text-[1rem] font-semibold leading-tight text-cinstit-brown sm:text-[1.32rem] md:text-[1.6rem]">
             {category.name}
           </p>
           {category.metaDescription?.trim() ? (
-            <p className="mt-4 line-clamp-2 min-h-12 text-left text-sm leading-6 text-cinstit-browndeschis/78">
+            <p className="mt-2 line-clamp-2 min-h-9 text-left text-[0.72rem] leading-4 text-cinstit-browndeschis/78 sm:mt-3 sm:min-h-10 sm:text-[0.82rem] sm:leading-5 md:mt-4 md:min-h-12 md:text-sm md:leading-6">
               {category.metaDescription.trim()}
             </p>
           ) : (
-            <div className="mt-4 min-h-12" aria-hidden="true" />
+            <div className="mt-2 min-h-9 sm:mt-3 sm:min-h-10 md:mt-4 md:min-h-12" aria-hidden="true" />
           )}
         </div>
       </div>

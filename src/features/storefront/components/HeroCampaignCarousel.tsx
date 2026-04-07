@@ -136,6 +136,10 @@ export default function HeroCampaignCarousel({
     skipSnaps: false,
   });
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const activeCampaign = campaigns[selectedIndex] ?? campaigns[0];
+  const activeCampaignHref = activeCampaign ? getCampaignHref(activeCampaign) : null;
+  const activeCampaignHrefIsExternal =
+    activeCampaignHref ? /^https?:\/\//i.test(activeCampaignHref) : false;
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -189,9 +193,36 @@ export default function HeroCampaignCarousel({
       <div
         className={cn(
           "site-container relative pb-10 pt-14 sm:pb-12 sm:pt-16 md:pb-14 md:pt-18",
+          variant === "primary" && "pt-8 sm:pt-10 md:pt-12",
           variant === "secondary" && "pb-12 pt-4 sm:pb-14 sm:pt-6 md:pb-16 md:pt-8",
         )}
       >
+        {variant === "primary" ? (
+          <div className="mb-4 flex flex-col gap-3 sm:mb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="font-anton text-[clamp(1.9rem,4vw,3.5rem)] leading-[0.95] tracking-[0.01em] text-cinstit-brown">
+                Campanii active
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-cinstit-browndeschis/72 sm:text-[0.95rem]">
+                Oferte selectate, produse promovate și reduceri active într-un singur loc.
+              </p>
+            </div>
+            {activeCampaignHref ? (
+              <Link
+                href={activeCampaignHref}
+                className="inline-flex w-fit shrink-0 items-center justify-center rounded-full border border-cinstit-brown/14 bg-white px-6 py-3 text-sm font-bold text-cinstit-brown shadow-[0_16px_34px_-28px_rgba(78,31,0,0.4)] transition-colors hover:bg-cinstit-secondary/55 sm:px-8 sm:text-base"
+                {...(activeCampaignHrefIsExternal ? { target: "_blank", rel: "noreferrer" } : {})}
+              >
+                Vezi campania
+              </Link>
+            ) : (
+              <span className="inline-flex w-fit shrink-0 items-center justify-center rounded-full bg-cinstit-main/55 px-4 py-2 text-sm font-bold text-cinstit-brown">
+                Campanie activă
+              </span>
+            )}
+          </div>
+        ) : null}
+
         {variant === "secondary" ? (
           <div className="mb-4 sm:mb-5">
             <p className="section-kicker text-cinstit-brown/78">

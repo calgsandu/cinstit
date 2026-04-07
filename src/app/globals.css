@@ -3,7 +3,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-cinstit-main: #feba17;
+  --color-cinstit-main: rgb(254, 186, 23);
   --color-cinstit-secondary: #f8f4e1;
   --color-cinstit-brown: #4e1f00;
   --color-cinstit-browndeschis: #74512d;

@@ -167,7 +167,7 @@ async function Categories() {
           </Reveal>
         </div>
 
-        <div className="grid gap-x-6 gap-y-9 min-[500px]:grid-cols-2 min-[800px]:grid-cols-3 2xl:grid-cols-4 xl:gap-y-10">
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-7 md:grid-cols-3 md:gap-x-6 md:gap-y-9 2xl:grid-cols-4 xl:gap-y-10">
           {featuredCategories.map((category, index) => (
             <CategoryCard
               key={category.slug}
