@@ -17,6 +17,7 @@ import {
   CategoryIconGlyph,
   getCategoryIconLabel,
 } from "@/lib/icons/category-icons";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 import type {
   Category,
   Subcategory,
@@ -83,6 +84,9 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
     "hardDeleteCategory",
     category.id,
   );
+  const categoryImage = category.image
+    ? getCloudinaryImageProps(category.image, "adminThumb")
+    : null;
 
   return (
     <div
@@ -131,7 +135,7 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
             >
               {category.image ? (
                 <Image
-                  src={category.image}
+                  src={categoryImage?.src ?? category.image}
                   alt={category.name}
                   fill
                   sizes="(max-width: 768px) 56px, 64px"
@@ -139,6 +143,7 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
                   placeholder="blur"
                   blurDataURL={IMAGE_BLUR_PLACEHOLDER}
                   className="object-cover object-center"
+                  unoptimized={categoryImage?.unoptimized ?? false}
                 />
               ) : (
                 <CategoryIconGlyph

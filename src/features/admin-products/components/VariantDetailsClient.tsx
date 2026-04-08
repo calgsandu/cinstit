@@ -66,6 +66,7 @@ import {
 } from "@/features/admin-products/utils";
 import { usePendingActionGuard } from "@/features/admin-products/components/usePendingActionGuard";
 import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 import { normalizeSlugInput } from "@/lib/utils/slug";
 import Image from "next/image";
 import { toast } from "react-toastify";
@@ -1284,6 +1285,7 @@ function ImageCard({
   isDeleting?: boolean;
 }) {
   const disableActions = isSettingPrimary || isDeleting;
+  const imagePreview = getCloudinaryImageProps(imagine.url, "adminPreview");
 
   return (
     <div
@@ -1296,7 +1298,7 @@ function ImageCard({
     >
       <div className="relative w-full h-56 sm:h-72 rounded-xl bg-white overflow-hidden border border-cinstit-brown/10">
         <Image
-          src={imagine.url}
+          src={imagePreview.src}
           alt={imagine.alt}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 60vw, 40vw"
@@ -1304,6 +1306,7 @@ function ImageCard({
           placeholder="blur"
           blurDataURL={IMAGE_BLUR_PLACEHOLDER}
           className="object-contain bg-white"
+          unoptimized={imagePreview.unoptimized}
         />
       </div>
       <div className="mt-3 flex flex-col flex-1 min-w-0">

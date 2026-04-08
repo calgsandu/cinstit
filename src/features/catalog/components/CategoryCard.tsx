@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import type { Category } from "@/features/catalog/types";
 import { CategoryIconGlyph } from "@/lib/icons/category-icons";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 
 const FALLBACK_IMAGE = "/logoresized.png";
 
@@ -97,6 +99,12 @@ const CategoryCard = ({
     if (category.icon?.trim()) return "icon";
     return "logo";
   });
+
+  const displayImage = getCloudinaryImageProps(
+    mode === "image" ? (imageSrc ?? FALLBACK_IMAGE) : FALLBACK_IMAGE,
+    "categoryCard",
+  );
+  const isInlineImage = displayImage.src.startsWith("data:image/");
   void animationIndex;
 
   const onImageError = () => {
@@ -121,15 +129,14 @@ const CategoryCard = ({
                 />
               </div>
             ) : (
-              <img
-                src={
-                  mode === "image"
-                    ? (imageSrc ?? FALLBACK_IMAGE)
-                    : FALLBACK_IMAGE
-                }
+              <Image
+                src={displayImage.src}
                 alt={category.name}
-                className="h-[82%] w-[82%] object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                fill
+                sizes="(max-width: 640px) 41vw, (max-width: 768px) 50vw, (max-width: 1024px) 30vw, 25vw"
+                className="object-contain p-[9%] transition-transform duration-500 group-hover:scale-[1.03]"
                 onError={onImageError}
+                unoptimized={displayImage.unoptimized || isInlineImage}
               />
             )}
           </div>

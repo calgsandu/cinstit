@@ -1,8 +1,10 @@
 import { companyProfile } from "../site/compliance";
+import { getCloudinaryPresetImageUrl } from "../utils/cloudinary-image";
 
 const emailLogoUrl =
   process.env.EMAIL_LOGO_URL?.trim() ||
   `${companyProfile.websiteUrl.replace(/\/$/, "")}/logo.png`;
+const emailLogoDisplayUrl = getCloudinaryPresetImageUrl(emailLogoUrl, "adminThumb");
 
 export const toAbsoluteAssetUrl = (value: string) => {
   if (/^https?:\/\//i.test(value)) {
@@ -47,7 +49,7 @@ export const buildEmailShell = (args: {
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
                   <tr>
                     <td valign="middle" style="padding-right:12px;">
-                      <img src="${toAbsoluteAssetUrl(emailLogoUrl)}" alt="${companyProfile.siteName}" width="72" height="72" style="display:block;width:72px;max-width:72px;height:auto;object-fit:contain;" />
+                      <img src="${toAbsoluteAssetUrl(emailLogoDisplayUrl)}" alt="${companyProfile.siteName}" width="72" height="72" style="display:block;width:72px;max-width:72px;height:auto;object-fit:contain;" />
                     </td>
                     <td valign="middle">
                       <div style="font-size:28px;line-height:1.1;font-weight:800;color:#4e1f00;">Cinstit</div>
@@ -91,7 +93,7 @@ export const buildOrderItemsHtml = (args: {
       ${args.items
         .map((item) => {
           const imageUrl = item.imageUrl
-            ? toAbsoluteAssetUrl(item.imageUrl)
+            ? toAbsoluteAssetUrl(getCloudinaryPresetImageUrl(item.imageUrl, "emailThumb"))
             : toAbsoluteAssetUrl("/logoresized.png");
 
           return `

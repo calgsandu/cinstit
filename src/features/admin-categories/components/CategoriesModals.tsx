@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import {
   Check,
   Eye,
@@ -23,6 +24,7 @@ import {
   getCategoryIconLabel,
 } from "@/lib/icons/category-icons";
 import { getAdminFieldError } from "@/lib/admin/validation";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 
 const CATEGORY_NAME_MAX_LENGTH = 255;
 const CATEGORY_SLUG_MAX_LENGTH = 255;
@@ -143,6 +145,9 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
     newAttributeFieldErrors,
     "slug",
   );
+  const categoryPreviewImage = categoryForm.image
+    ? getCloudinaryImageProps(categoryForm.image, "adminPreview")
+    : null;
 
   return (
     <AccessibleDialog
@@ -231,11 +236,16 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                 )}
                 {categoryForm.image && (
                   <div className="rounded-xl overflow-hidden border border-cinstit-brown/20 bg-white p-2">
-                    <img
-                      src={categoryForm.image}
-                      alt="Preview categorie"
-                      className="w-full h-56 md:h-72 object-cover object-center rounded-lg"
-                    />
+                    <div className="relative h-56 w-full md:h-72">
+                      <Image
+                        src={categoryPreviewImage?.src ?? categoryForm.image}
+                        alt="Preview categorie"
+                        fill
+                        sizes="(max-width: 768px) 100vw, 720px"
+                        className="rounded-lg object-contain object-center"
+                        unoptimized={categoryPreviewImage?.unoptimized ?? false}
+                      />
+                    </div>
                   </div>
                 )}
               </div>

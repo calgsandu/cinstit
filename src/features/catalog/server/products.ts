@@ -2296,9 +2296,43 @@ export const getRecommendedProductsForVariantIds = async ({
     ),
   );
 
-  if (categorySlugs.length === 0) return [];
+  const sameCategoryCandidateRows =
+    categorySlugs.length > 0
+      ? await db
+          .select({
+            id: varianteProduse.id,
+            title: varianteProduse.nume,
+            slug: varianteProduse.slug,
+            isNew: varianteProduse.esteNou,
+            description: produse.descriere,
+          })
+          .from(varianteProduse)
+          .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+          .leftJoin(
+            subcategorii,
+            and(
+              eq(subcategorii.id, produse.subcategorieId),
+              isNull(subcategorii.deletedAt),
+            ),
+          )
+          .leftJoin(
+            categorii,
+            and(eq(categorii.id, produse.categorieId), isNull(categorii.deletedAt)),
+          )
+          .where(
+            and(
+              inArray(categorii.slug, categorySlugs),
+              not(inArray(varianteProduse.id, uniqueSourceVariantIds)),
+              isNull(varianteProduse.deletedAt),
+              isNull(produse.deletedAt),
+              eq(varianteProduse.esteActiva, true),
+            ),
+          )
+          .orderBy(desc(varianteProduse.esteTop), desc(varianteProduse.createdAt))
+          .limit(Math.max(limit * 3, 18))
+      : [];
 
-  const candidateRows = await db
+  const fallbackCandidateRows = await db
     .select({
       id: varianteProduse.id,
       title: varianteProduse.nume,
@@ -2309,27 +2343,32 @@ export const getRecommendedProductsForVariantIds = async ({
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
     .leftJoin(
-      subcategorii,
-      and(
-        eq(subcategorii.id, produse.subcategorieId),
-        isNull(subcategorii.deletedAt),
-      ),
-    )
-    .leftJoin(
       categorii,
       and(eq(categorii.id, produse.categorieId), isNull(categorii.deletedAt)),
     )
     .where(
       and(
-        inArray(categorii.slug, categorySlugs),
+        categorySlugs.length > 0
+          ? not(inArray(categorii.slug, categorySlugs))
+          : undefined,
         not(inArray(varianteProduse.id, uniqueSourceVariantIds)),
         isNull(varianteProduse.deletedAt),
         isNull(produse.deletedAt),
         eq(varianteProduse.esteActiva, true),
       ),
     )
-    .orderBy(desc(varianteProduse.esteTop), desc(varianteProduse.createdAt))
+    .orderBy(sql`random()`)
     .limit(Math.max(limit * 3, 18));
+
+  const candidateRows = [
+    ...sameCategoryCandidateRows,
+    ...fallbackCandidateRows.filter(
+      (item) =>
+        !sameCategoryCandidateRows.some(
+          (sameCategoryItem) => sameCategoryItem.id === item.id,
+        ),
+    ),
+  ];
 
   if (candidateRows.length === 0) return [];
 
@@ -2451,8 +2490,23 @@ export const getRecommendedProductsForVariantIds = async ({
       }
     });
 
-  return candidateRows
-    .filter((item) => (latestStockByVariant.get(item.id) ?? 0) > 0)
+  const minRecommendationCount = Math.min(limit, 7);
+  const sameCategoryInStockRows = sameCategoryCandidateRows.filter(
+    (item) => (latestStockByVariant.get(item.id) ?? 0) > 0,
+  );
+  const fallbackInStockRows = fallbackCandidateRows.filter(
+    (item) =>
+      (latestStockByVariant.get(item.id) ?? 0) > 0 &&
+      !sameCategoryCandidateRows.some(
+        (sameCategoryItem) => sameCategoryItem.id === item.id,
+      ),
+  );
+  const recommendationRows =
+    sameCategoryInStockRows.length < minRecommendationCount
+      ? [...sameCategoryInStockRows, ...fallbackInStockRows]
+      : sameCategoryInStockRows;
+
+  return recommendationRows
     .slice(0, limit)
     .map((item) => {
       const priceSnapshot = getRecommendationPriceSnapshot(

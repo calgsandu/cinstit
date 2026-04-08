@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { getCloudinaryPresetImageUrl } from "@/lib/utils/cloudinary-image";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
 import {
@@ -750,10 +751,13 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                             <div className="w-16 h-16 rounded-xl bg-cinstit-secondary/60 flex items-center justify-center overflow-hidden">
                               {item.varianta?.imagine ? (
                                 <Image
-                                  src={item.varianta.imagine}
+                                  src={getCloudinaryPresetImageUrl(item.varianta.imagine, "adminThumb")}
                                   alt={item.numeProdusSnapshot}
                                   width={64}
                                   height={64}
+                                  unoptimized={
+                                    getCloudinaryPresetImageUrl(item.varianta.imagine, "adminThumb") !== item.varianta.imagine
+                                  }
                                 />
                               ) : (
                                 <Package className="w-6 h-6 text-cinstit-brown/60" />
@@ -784,10 +788,13 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                             <div className="w-16 h-16 rounded-xl bg-cinstit-secondary/60 flex items-center justify-center overflow-hidden">
                               {item.varianta?.imagine ? (
                                 <Image
-                                  src={item.varianta.imagine}
+                                  src={getCloudinaryPresetImageUrl(item.varianta.imagine, "adminThumb")}
                                   alt={item.numeProdusSnapshot}
                                   width={64}
                                   height={64}
+                                  unoptimized={
+                                    getCloudinaryPresetImageUrl(item.varianta.imagine, "adminThumb") !== item.varianta.imagine
+                                  }
                                 />
                               ) : (
                                 <Package className="w-6 h-6 text-cinstit-brown/60" />

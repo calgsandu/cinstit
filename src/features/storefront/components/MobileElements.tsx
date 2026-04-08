@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthDialog } from "@/features/storefront/context/AuthDialogContext";
+import SmartTooltip from "@/components/site/SmartTooltip";
 
 type MobileElementsProps = {
   wishlistCount: number;
@@ -103,23 +104,26 @@ const MobileElements = ({
 
   return (
     <div ref={containerRef} className="flex items-center gap-1.5 text-cinstit-brown sm:gap-2 lg:hidden">
-      <button
-        type="button"
-        onClick={handleHamburgerMobile}
-        aria-label={hamburgerOpen ? "Inchide meniul" : "Deschide meniul"}
-        aria-pressed={hamburgerOpen}
-        className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:h-12 sm:w-12 ${
-          hamburgerOpen
-            ? "border-cinstit-brown/15 bg-cinstit-secondary shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] ring-2 ring-cinstit-brown/12"
-            : "border-transparent bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] hover:bg-cinstit-secondary/70"
-        }`}
-      >
-        {hamburgerOpen ? (
-          <X className="h-5 w-5 sm:h-6 sm:w-6" />
-        ) : (
-          <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
-        )}
-      </button>
+      <div className="group relative inline-flex items-center justify-center">
+        <button
+          type="button"
+          onClick={handleHamburgerMobile}
+          aria-label={hamburgerOpen ? "Inchide meniul" : "Deschide meniul"}
+          aria-pressed={hamburgerOpen}
+          className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:h-12 sm:w-12 ${
+            hamburgerOpen
+              ? "border-cinstit-brown/15 bg-cinstit-secondary shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] ring-2 ring-cinstit-brown/12"
+              : "border-transparent bg-white shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] hover:bg-cinstit-secondary/70"
+          }`}
+        >
+          {hamburgerOpen ? (
+            <X className="h-5 w-5 sm:h-6 sm:w-6" />
+          ) : (
+            <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
+          )}
+        </button>
+        {!hamburgerOpen ? <SmartTooltip>Meniu</SmartTooltip> : null}
+      </div>
       {mobileOverlayLayer}
     </div>
   );

@@ -12,6 +12,7 @@ import {
   setCartItemQuantityAction,
 } from "@/features/commerce/actions/cart";
 import type { CartSnapshot } from "@/features/commerce/types";
+import { getCloudinaryPresetImageUrl } from "@/lib/utils/cloudinary-image";
 
 const formatPrice = (price: number) => {
   return price.toLocaleString("ro-RO").replace(/,/g, " ");
@@ -116,11 +117,14 @@ export default function CartPageClient({
                     <div className="rounded-[1.35rem] bg-cinstit-secondary/75 p-3 sm:p-4">
                       <div className="relative mx-auto h-28 w-28 sm:h-32 sm:w-32">
                         <Image
-                          src={item.image}
+                          src={getCloudinaryPresetImageUrl(item.image, "cartThumb")}
                           alt={item.title}
                           fill
                           className="object-contain"
                           sizes="(max-width: 640px) 112px, 128px"
+                          unoptimized={
+                            getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
+                          }
                         />
                       </div>
                     </div>

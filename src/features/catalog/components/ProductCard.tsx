@@ -10,6 +10,8 @@ import {
   toggleWishlistAction,
 } from "@/features/commerce/actions/product";
 import QuickOrderDialog from "@/features/catalog/components/QuickOrderDialog";
+import SmartTooltip from "@/components/site/SmartTooltip";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 
 export type HomeTopProduct = {
   id: string;
@@ -43,6 +45,7 @@ export default function ProductCard({
   const { title, description, price, oldPrice, image, isNew, isDiscounted, slug } = product;
   const inStock = product.inStock !== false;
   const variantId = Number(product.id);
+  const cardImage = getCloudinaryImageProps(image, "productCard");
   const [isAddedToCart, setIsAddedToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
   const [isQuickOrderOpen, setIsQuickOrderOpen] = useState(false);
@@ -99,9 +102,9 @@ export default function ProductCard({
         >
           <Heart size={18} className={isWishlisted ? "fill-current sm:h-5 sm:w-5" : "sm:h-5 sm:w-5"} />
         </button>
-        <span className="pointer-events-none absolute left-0 top-full z-20 mt-2 whitespace-nowrap rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover/wishlist:opacity-100 group-focus-within/wishlist:opacity-100">
+        <SmartTooltip>
           {isWishlisted ? "În Favorite" : "Adaugă la Favorite"}
-        </span>
+        </SmartTooltip>
       </div>
 
       {isNew && inStock && (
@@ -119,12 +122,13 @@ export default function ProductCard({
         <div className="mb-3 flex min-h-[136px] items-center justify-center rounded-[1rem] bg-white px-2 py-3 sm:mb-4 sm:min-h-[232px] sm:rounded-[1.35rem] sm:px-4 sm:py-4">
           <div className="relative h-[126px] w-full sm:h-[224px]">
             <Image
-              src={image}
+              src={cardImage.src}
               alt={title}
               fill
               className={`object-contain object-center transition-transform duration-500 group-hover:scale-[1.03] ${!inStock ? "opacity-40 grayscale" : ""}`}
-              sizes="(max-width: 768px) 80vw, (max-width: 1200px) 33vw, 25vw"
+              sizes="(max-width: 640px) 50vw, (max-width: 1200px) 33vw, 25vw"
               priority={priority}
+              unoptimized={cardImage.unoptimized}
             />
           </div>
         </div>
@@ -184,9 +188,9 @@ export default function ProductCard({
           >
             <Zap size={18} className="sm:h-5 sm:w-5" />
           </button>
-          <span className="pointer-events-none absolute top-full left-1/2 z-20 mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover/quick:opacity-100">
+          <SmartTooltip>
             Comandă instant
-          </span>
+          </SmartTooltip>
         </div>
       </div>
 

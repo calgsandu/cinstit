@@ -8,6 +8,7 @@ import type { CartSnapshot } from "@/features/commerce/server/cart";
 import type { CheckoutActivePaymentSummary } from "@/features/commerce/server/checkout";
 import CartClearButton from "@/features/commerce/components/CartClearButton";
 import CartItemControls from "@/features/commerce/components/CartItemControls";
+import { getCloudinaryPresetImageUrl } from "@/lib/utils/cloudinary-image";
 
 const formatPrice = (price: number) => {
   return price.toLocaleString("ro-RO").replace(/,/g, " ");
@@ -64,11 +65,14 @@ export default function CartPageContent({
                         )}
                         <div className="relative mx-auto h-28 w-28 sm:h-32 sm:w-32">
                           <Image
-                            src={item.image}
+                            src={getCloudinaryPresetImageUrl(item.image, "cartThumb")}
                             alt={item.title}
                             fill
                             className={`object-contain ${!item.inStock ? "opacity-50 grayscale" : ""}`}
                             sizes="(max-width: 640px) 112px, 128px"
+                            unoptimized={
+                              getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
+                            }
                           />
                         </div>
                       </div>

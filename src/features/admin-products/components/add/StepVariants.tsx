@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import {
   Tag,
   Trash2,
@@ -18,6 +19,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { useAddProductWizard } from "@/features/admin-products/components/add/AddProductWizardContext";
 import { VariantAttributeDialog } from "@/features/admin-products/components/shared/VariantAttributeDialog";
@@ -680,11 +682,20 @@ export function StepVariants() {
                     >
                       <div className="relative w-20 h-20 self-center sm:self-auto bg-gray-200 rounded-lg flex items-center justify-center overflow-hidden border-2 border-cinstit-brown/20">
                         {image.url ? (
-                          <img
-                            src={image.url}
-                            alt={image.alt}
-                            className="w-full h-full object-cover"
-                          />
+                          (() => {
+                            const imagePreview = getCloudinaryImageProps(image.url, "adminThumb");
+
+                            return (
+                              <Image
+                                src={imagePreview.src}
+                                alt={image.alt}
+                                fill
+                                sizes="80px"
+                                className="object-cover"
+                                unoptimized={imagePreview.unoptimized}
+                              />
+                            );
+                          })()
                         ) : (
                           <ImageIcon className="w-8 h-8 text-gray-400" />
                         )}

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import type { CategoryBrandOption } from "@/features/catalog/components/CategoryPageClient";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 
 type BrandLogoStripProps = {
   brands: CategoryBrandOption[];
@@ -38,6 +39,9 @@ export default function BrandLogoStrip({
         <div className="flex min-w-max items-center gap-6 px-2 sm:gap-8">
           {repeatedBrands.map((brand, index) => {
             const isActive = activeBrands.includes(brand.name);
+            const logoImage = brand.logoUrl
+              ? getCloudinaryImageProps(brand.logoUrl, "brandLogo")
+              : null;
 
             return (
               <button
@@ -55,12 +59,13 @@ export default function BrandLogoStrip({
               >
                 {brand.logoUrl ? (
                   <Image
-                    src={brand.logoUrl}
+                    src={logoImage?.src ?? brand.logoUrl}
                     alt={brand.name}
                     width={150}
                     height={56}
                     sizes="(max-width: 640px) 140px, 160px"
                     className="h-auto max-h-8 w-auto max-w-[6.75rem] object-contain sm:max-h-9 sm:max-w-[7.5rem]"
+                    unoptimized={logoImage?.unoptimized ?? false}
                   />
                 ) : (
                   <span className="text-sm font-semibold sm:text-base">

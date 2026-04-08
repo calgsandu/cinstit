@@ -43,6 +43,7 @@ import {
 } from "@/lib/admin/toast";
 import { uploadImageFile } from "@/lib/client/upload-image";
 import { cn } from "@/lib/utils";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 import { heroCampaignSaveSchema } from "@/lib/validations/admin-actions";
 
 type HeroCampaignsAdminClientProps = {
@@ -152,6 +153,12 @@ function CampaignAssetPreview({
 }) {
   const aspectClass = kind === "desktop" ? "aspect-[16/9]" : "aspect-[4/5]";
   const sizeHint = kind === "desktop" ? "260px" : "180px";
+  const previewImage = imageUrl
+    ? getCloudinaryImageProps(
+        imageUrl,
+        kind === "desktop" ? "adminHeroDesktop" : "adminHeroMobile",
+      )
+    : null;
 
   return (
     <div className="rounded-[1.2rem] border border-cinstit-brown/10 bg-white p-3">
@@ -166,13 +173,14 @@ function CampaignAssetPreview({
       >
         {imageUrl ? (
           <Image
-            src={imageUrl}
+            src={previewImage?.src ?? imageUrl}
             alt={label}
             fill
             sizes={sizeHint}
             placeholder="blur"
             blurDataURL={imageBlurPlaceholder}
             className="object-cover"
+            unoptimized={previewImage?.unoptimized ?? false}
           />
         ) : (
           <div className="flex h-full items-center justify-center px-4 text-center text-sm text-cinstit-browndeschis/64">
@@ -188,19 +196,26 @@ function CampaignHeroPreview({ campaign }: { campaign: HeroCampaign }) {
   const desktopPreviewUrl = campaign.desktopImageUrl ?? campaign.mobileImageUrl;
   const mobilePreviewUrl = campaign.mobileImageUrl ?? campaign.desktopImageUrl;
   const hasAnyImage = Boolean(desktopPreviewUrl || mobilePreviewUrl);
+  const desktopPreviewImage = desktopPreviewUrl
+    ? getCloudinaryImageProps(desktopPreviewUrl, "adminHeroDesktop")
+    : null;
+  const mobilePreviewImage = mobilePreviewUrl
+    ? getCloudinaryImageProps(mobilePreviewUrl, "adminHeroMobile")
+    : null;
 
   return (
     <div className="relative overflow-hidden rounded-[1.7rem] border border-cinstit-brown/10 bg-cinstit-highlight/20">
       <div className="relative aspect-[16/9] overflow-hidden">
         {desktopPreviewUrl ? (
           <Image
-            src={desktopPreviewUrl}
+            src={desktopPreviewImage?.src ?? desktopPreviewUrl}
             alt={campaign.name}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             placeholder="blur"
             blurDataURL={imageBlurPlaceholder}
             className="object-cover"
+            unoptimized={desktopPreviewImage?.unoptimized ?? false}
           />
         ) : (
           <div className="flex h-full items-center justify-center text-cinstit-brown/45">
@@ -229,13 +244,14 @@ function CampaignHeroPreview({ campaign }: { campaign: HeroCampaign }) {
           {mobilePreviewUrl && hasAnyImage ? (
             <div className="relative hidden h-24 w-[4.6rem] shrink-0 overflow-hidden rounded-[1.1rem] border border-white/40 bg-white/10 sm:block">
               <Image
-                src={mobilePreviewUrl}
+                src={mobilePreviewImage?.src ?? mobilePreviewUrl}
                 alt={`${campaign.name} mobil`}
                 fill
                 sizes="74px"
                 placeholder="blur"
                 blurDataURL={imageBlurPlaceholder}
                 className="object-cover"
+                unoptimized={mobilePreviewImage?.unoptimized ?? false}
               />
               <div className="absolute inset-x-0 bottom-0 bg-[rgba(27,11,1,0.42)] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
                 Mobil
@@ -285,6 +301,12 @@ export function HeroCampaignsAdminClient({
   const startsAtError = getAdminFieldError(fieldErrors, "startsAt");
   const endsAtError = getAdminFieldError(fieldErrors, "endsAt");
   const sortOrderError = getAdminFieldError(fieldErrors, "sortOrder");
+  const formDesktopImage = form.desktopImageUrl
+    ? getCloudinaryImageProps(form.desktopImageUrl, "adminHeroDesktop")
+    : null;
+  const formMobileImage = form.mobileImageUrl
+    ? getCloudinaryImageProps(form.mobileImageUrl, "adminHeroMobile")
+    : null;
 
   const openCreate = () => {
     setEditingCampaign(null);
@@ -833,13 +855,14 @@ export function HeroCampaignsAdminClient({
                   <div className="space-y-3">
                     <div className="relative aspect-[16/9] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
                       <Image
-                        src={form.desktopImageUrl}
+                        src={formDesktopImage?.src ?? form.desktopImageUrl}
                         alt="Preview desktop"
                         fill
                         sizes="(max-width: 1280px) 100vw, 520px"
                         placeholder="blur"
                         blurDataURL={imageBlurPlaceholder}
                         className="object-cover"
+                        unoptimized={formDesktopImage?.unoptimized ?? false}
                       />
                     </div>
                     <button
@@ -893,13 +916,14 @@ export function HeroCampaignsAdminClient({
                   <div className="space-y-3">
                     <div className="relative mx-auto aspect-[4/5] w-full max-w-[15rem] overflow-hidden rounded-[1.2rem] border border-cinstit-brown/10 bg-cinstit-highlight/18">
                       <Image
-                        src={form.mobileImageUrl}
+                        src={formMobileImage?.src ?? form.mobileImageUrl}
                         alt="Preview mobil"
                         fill
                         sizes="240px"
                         placeholder="blur"
                         blurDataURL={imageBlurPlaceholder}
                         className="object-cover"
+                        unoptimized={formMobileImage?.unoptimized ?? false}
                       />
                     </div>
                     <button

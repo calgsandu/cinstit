@@ -4,6 +4,12 @@ import {
   getApprovedImageRemotePatterns,
   isApprovedImageUrl,
 } from "../../src/lib/security/media-sources";
+import {
+  cloudinaryImagePresets,
+  getCloudinaryImageProps,
+  getCloudinaryPresetImageUrl,
+  getCloudinaryTransformedImageUrl,
+} from "../../src/lib/utils/cloudinary-image";
 
 const withMediaEnv = (
   values: Partial<Record<"APP_URL" | "CLOUDINARY_CLOUD_NAME" | "NODE_ENV", string>>,
@@ -85,4 +91,84 @@ test("approved remote image patterns stay restricted to trusted hosts", () => {
       ]);
     },
   );
+});
+
+test("cloudinary product image urls can be transformed for catalog cards", () => {
+  assert.equal(
+    getCloudinaryTransformedImageUrl(
+      "https://res.cloudinary.com/dimpoje9p/image/upload/v1/catalog/product.png",
+      { width: 640, height: 640 },
+    ),
+    "https://res.cloudinary.com/dimpoje9p/image/upload/f_auto,q_auto,c_limit,w_640,h_640/v1/catalog/product.png",
+  );
+
+  assert.equal(
+    getCloudinaryTransformedImageUrl(
+      "https://res.cloudinary.com/dimpoje9p/image/upload/catalog/product.png",
+      { width: 640, height: 640 },
+    ),
+    "https://res.cloudinary.com/dimpoje9p/image/upload/f_auto,q_auto,c_limit,w_640,h_640/catalog/product.png",
+  );
+
+  assert.equal(
+    getCloudinaryTransformedImageUrl("/logoresized.png", { width: 640 }),
+    "/logoresized.png",
+  );
+
+  assert.equal(
+    getCloudinaryTransformedImageUrl("https://example.com/catalog/product.png", {
+      width: 640,
+    }),
+    "https://example.com/catalog/product.png",
+  );
+
+  assert.equal(
+    getCloudinaryTransformedImageUrl(
+      "https://res.cloudinary.com/dimpoje9p/image/upload/f_auto,q_auto,c_limit,w_1200/v1/catalog/product.png",
+      { width: 640, height: 640 },
+    ),
+    "https://res.cloudinary.com/dimpoje9p/image/upload/f_auto,q_auto,c_limit,w_640,h_640/v1/catalog/product.png",
+  );
+});
+
+test("cloudinary named image presets generate bounded transforms", () => {
+  const source = "https://res.cloudinary.com/dimpoje9p/image/upload/v1/catalog/product.png";
+
+  for (const [preset, options] of Object.entries(cloudinaryImagePresets)) {
+    const url = getCloudinaryPresetImageUrl(
+      source,
+      preset as keyof typeof cloudinaryImagePresets,
+    );
+
+    assert.match(url, /\/image\/upload\//);
+    assert.match(url, /f_auto/);
+    assert.match(url, /q_auto/);
+    assert.match(url, new RegExp(`w_${options.width}`));
+
+    if (options.height) {
+      assert.match(url, new RegExp(`h_${options.height}`));
+    }
+
+    if (options.crop) {
+      assert.match(url, new RegExp(options.crop));
+    }
+  }
+});
+
+test("cloudinary image props mark only transformed Cloudinary urls as unoptimized", () => {
+  assert.deepEqual(
+    getCloudinaryImageProps(
+      "https://res.cloudinary.com/dimpoje9p/image/upload/v1/catalog/product.png",
+      "productCard",
+    ),
+    {
+      src: "https://res.cloudinary.com/dimpoje9p/image/upload/f_auto,q_auto,c_limit,w_640,h_640/v1/catalog/product.png",
+      unoptimized: true,
+    },
+  );
+
+  assert.deepEqual(getCloudinaryImageProps("/logoresized.png", "productCard"), {
+    src: "/logoresized.png",
+    unoptimized: false,
+  });
 });

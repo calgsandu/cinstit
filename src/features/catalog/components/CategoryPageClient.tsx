@@ -549,7 +549,7 @@ export default function CategoryPageClient({
           />
         </svg>
 
-        <div className="site-container relative pt-8 pb-3 sm:pt-10 sm:pb-4 md:pt-12 md:pb-5">
+        <div className="site-container relative pt-8 pb-1 sm:pt-10 sm:pb-2 md:pt-12 md:pb-3">
           <Reveal>
             <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
             {breadcrumbItems.map((item, index) => (

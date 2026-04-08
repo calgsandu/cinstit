@@ -11,6 +11,7 @@ import {
   useProductSearch,
 } from "@/features/catalog/hooks/useProductSearch";
 import { useNavbar } from "@/features/storefront/context/NavbarContext";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 
 type OverlayPosition = {
   top: number;
@@ -306,22 +307,26 @@ const SearchInput = () => {
                             />
                           ))
                         ) : filteredItems.length > 0 ? (
-                          (searchOpen ? mobileVisibleItems : filteredItems).map((item) => (
-                            <Link
-                              key={item.id}
-                              href={`/product/${item.slug}`}
-                              onClick={closeOverlay}
-                              className="flex items-center gap-3 rounded-[1rem] border border-[#d8cfbc] bg-[#f8f4e8] px-3 py-3 transition hover:bg-white sm:gap-4 sm:px-4 lg:gap-4 lg:px-4"
-                            >
-                              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[0.85rem] bg-white sm:h-16 sm:w-16">
-                                <Image
-                                  src={item.image}
-                                  alt={item.title}
-                                  fill
-                                  className="object-contain p-2"
-                                  sizes="(max-width: 640px) 56px, 64px"
-                                />
-                              </div>
+                          (searchOpen ? mobileVisibleItems : filteredItems).map((item) => {
+                            const searchImage = getCloudinaryImageProps(item.image, "searchThumb");
+
+                            return (
+                              <Link
+                                key={item.id}
+                                href={`/product/${item.slug}`}
+                                onClick={closeOverlay}
+                                className="flex items-center gap-3 rounded-[1rem] border border-[#d8cfbc] bg-[#f8f4e8] px-3 py-3 transition hover:bg-white sm:gap-4 sm:px-4 lg:gap-4 lg:px-4"
+                              >
+                                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[0.85rem] bg-white sm:h-16 sm:w-16">
+                                  <Image
+                                    src={searchImage.src}
+                                    alt={item.title}
+                                    fill
+                                    className="object-contain p-2"
+                                    sizes="(max-width: 640px) 56px, 64px"
+                                    unoptimized={searchImage.unoptimized}
+                                  />
+                                </div>
 
                               <div className="min-w-0 flex-1">
                                 <div className="mb-1 flex items-center gap-2">
@@ -357,8 +362,9 @@ const SearchInput = () => {
                                   {formatSearchPrice(item.price)} lei
                                 </div>
                               </div>
-                            </Link>
-                          ))
+                              </Link>
+                            );
+                          })
                         ) : trimmedQuery.length >= 2 ? (
                           <div className="rounded-[1rem] bg-white/72 px-6 py-10 text-center text-base font-semibold text-cinstit-browndeschis/78">
                             Nu exista rezultate pentru &quot;{trimmedQuery}&quot;.

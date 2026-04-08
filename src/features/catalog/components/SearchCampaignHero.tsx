@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import type { HeroCampaign } from "@/features/admin-campaigns/types";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 
 type SearchCampaignHeroProps = {
   campaign: HeroCampaign;
@@ -66,6 +67,18 @@ export default function SearchCampaignHero({
   );
   const desktopUrl = campaign.desktopImageUrl ?? campaign.mobileImageUrl;
   const mobileUrl = campaign.mobileImageUrl ?? campaign.desktopImageUrl;
+  const desktopImage = desktopUrl
+    ? getCloudinaryImageProps(desktopUrl, "heroDesktop")
+    : null;
+  const mobileImage = mobileUrl
+    ? getCloudinaryImageProps(mobileUrl, "heroMobile")
+    : null;
+  const desktopAsMobileImage = desktopUrl
+    ? getCloudinaryImageProps(desktopUrl, "heroMobile")
+    : null;
+  const mobileAsDesktopImage = mobileUrl
+    ? getCloudinaryImageProps(mobileUrl, "heroDesktop")
+    : null;
 
   const segments = useMemo(
     () =>
@@ -102,46 +115,50 @@ export default function SearchCampaignHero({
           <div className="relative min-h-[20rem] overflow-hidden bg-cinstit-main/12 sm:min-h-[24rem] lg:min-h-[30rem]">
             {desktopUrl ? (
               <Image
-                src={desktopUrl}
+                src={desktopImage?.src ?? desktopUrl}
                 alt={campaign.name}
                 fill
                 sizes="(max-width: 1024px) 100vw, 65vw"
                 placeholder="blur"
                 blurDataURL={imageBlurPlaceholder}
                 className="hidden object-cover md:block"
+                unoptimized={desktopImage?.unoptimized ?? false}
               />
             ) : null}
             {mobileUrl ? (
               <Image
-                src={mobileUrl}
+                src={mobileImage?.src ?? mobileUrl}
                 alt={campaign.name}
                 fill
                 sizes="100vw"
                 placeholder="blur"
                 blurDataURL={imageBlurPlaceholder}
                 className="object-cover md:hidden"
+                unoptimized={mobileImage?.unoptimized ?? false}
               />
             ) : null}
             {!mobileUrl && desktopUrl ? (
               <Image
-                src={desktopUrl}
+                src={desktopAsMobileImage?.src ?? desktopUrl}
                 alt={campaign.name}
                 fill
                 sizes="100vw"
                 placeholder="blur"
                 blurDataURL={imageBlurPlaceholder}
                 className="object-cover md:hidden"
+                unoptimized={desktopAsMobileImage?.unoptimized ?? false}
               />
             ) : null}
             {!desktopUrl && mobileUrl ? (
               <Image
-                src={mobileUrl}
+                src={mobileAsDesktopImage?.src ?? mobileUrl}
                 alt={campaign.name}
                 fill
                 sizes="(max-width: 1024px) 100vw, 65vw"
                 placeholder="blur"
                 blurDataURL={imageBlurPlaceholder}
                 className="hidden object-cover md:block"
+                unoptimized={mobileAsDesktopImage?.unoptimized ?? false}
               />
             ) : null}
           </div>

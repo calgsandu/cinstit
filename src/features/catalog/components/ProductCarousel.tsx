@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import ProductCard, { type HomeTopProduct } from "./ProductCard";
+import SmartTooltip from "@/components/site/SmartTooltip";
 
 interface ProductCarouselProps {
   topproducts: HomeTopProduct[];
@@ -123,11 +124,7 @@ function NavigationButton({
           <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
         )}
       </button>
-      {!disabled ? (
-        <span className="pointer-events-none absolute top-full z-10 mt-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
-          {label}
-        </span>
-      ) : null}
+      {!disabled ? <SmartTooltip>{label}</SmartTooltip> : null}
     </div>
   );
 }

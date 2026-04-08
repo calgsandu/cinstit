@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProductImageLightbox from "@/features/catalog/components/ProductImageLightbox";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 
 type ProductImageGalleryProps = {
   title: string;
@@ -27,6 +28,7 @@ export default function ProductImageGallery({
   const safeSelectedIndex =
     images.length > 0 ? Math.min(selectedImage, images.length - 1) : 0;
   const mainSrc = images[safeSelectedIndex] ?? image;
+  const mainImage = getCloudinaryImageProps(mainSrc, "productGallery");
   const imageCount = images.length;
   const canNavigateImages = imageCount > 1;
 
@@ -97,12 +99,13 @@ export default function ProductImageGallery({
               aria-label="Deschide galeria imaginilor"
             >
               <Image
-                src={mainSrc}
+                src={mainImage.src}
                 alt={title}
                 fill
                 sizes="(max-width: 640px) 22rem, (max-width: 768px) 24rem, (max-width: 1024px) 42vw, (max-width: 1536px) 40vw, 38vw"
                 className="scale-[0.9] object-contain object-top px-2 pb-14 pt-1 sm:px-3 sm:pb-18 sm:pt-2 md:px-2.5 md:pb-16 md:pt-1.5 lg:px-3 lg:pb-18 lg:pt-2 xl:px-4 xl:pb-20"
                 priority
+                unoptimized={mainImage.unoptimized}
               />
             </button>
           </div>
@@ -132,31 +135,36 @@ export default function ProductImageGallery({
           {imageCount > 0 ? (
             <div className="absolute inset-x-0 bottom-4 flex justify-center px-3 sm:bottom-5 sm:px-4 md:bottom-4 md:px-2.5 lg:bottom-5 xl:bottom-6">
               <div className="inline-flex max-w-full snap-x snap-mandatory items-center justify-center gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-3 md:gap-2">
-                {images.map((img, idx) => (
-                  <button
-                    key={`${img}-${idx}`}
-                    ref={(element) => {
-                      thumbnailRefs.current[idx] = element;
-                    }}
-                    onClick={() => setSelectedImage(idx)}
-                    className={`relative h-15 w-15 shrink-0 snap-center overflow-hidden rounded-lg border bg-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:h-[4.25rem] sm:w-[4.25rem] md:h-[4.15rem] md:w-[4.15rem] lg:h-[4.5rem] lg:w-[4.5rem] ${
-                      safeSelectedIndex === idx
-                        ? "border-cinstit-brown/45 bg-white"
-                        : "border-cinstit-brown/10 hover:border-cinstit-brown/25"
-                    }`}
-                    aria-label={`Select image ${idx + 1}`}
-                    aria-pressed={safeSelectedIndex === idx}
-                    type="button"
-                  >
-                    <Image
-                      src={img}
-                      alt={`${title} ${idx + 1}`}
-                      fill
-                      sizes="(max-width: 640px) 64px, (max-width: 768px) 80px, 96px"
-                      className="object-contain p-2"
-                    />
-                  </button>
-                ))}
+                {images.map((img, idx) => {
+                  const thumbImage = getCloudinaryImageProps(img, "productGalleryThumb");
+
+                  return (
+                    <button
+                      key={`${img}-${idx}`}
+                      ref={(element) => {
+                        thumbnailRefs.current[idx] = element;
+                      }}
+                      onClick={() => setSelectedImage(idx)}
+                      className={`relative h-15 w-15 shrink-0 snap-center overflow-hidden rounded-lg border bg-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:h-[4.25rem] sm:w-[4.25rem] md:h-[4.15rem] md:w-[4.15rem] lg:h-[4.5rem] lg:w-[4.5rem] ${
+                        safeSelectedIndex === idx
+                          ? "border-cinstit-brown/45 bg-white"
+                          : "border-cinstit-brown/10 hover:border-cinstit-brown/25"
+                      }`}
+                      aria-label={`Select image ${idx + 1}`}
+                      aria-pressed={safeSelectedIndex === idx}
+                      type="button"
+                    >
+                      <Image
+                        src={thumbImage.src}
+                        alt={`${title} ${idx + 1}`}
+                        fill
+                        sizes="(max-width: 640px) 64px, (max-width: 768px) 80px, 96px"
+                        className="object-contain p-2"
+                        unoptimized={thumbImage.unoptimized}
+                      />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ) : null}

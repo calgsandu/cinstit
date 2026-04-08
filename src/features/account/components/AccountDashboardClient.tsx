@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { authClient } from "@/lib/auth-client";
+import { getCloudinaryPresetImageUrl } from "@/lib/utils/cloudinary-image";
 import {
   deleteAccountAction,
   deleteAccountAddressAction,
@@ -512,11 +513,14 @@ export function AccountDashboardClient({
                         <div className="relative h-14 w-14 overflow-hidden rounded-[1rem] border border-cinstit-brown/10 bg-white">
                           {item.image ? (
                             <Image
-                              src={item.image}
+                              src={getCloudinaryPresetImageUrl(item.image, "cartThumb")}
                               alt={item.name}
                               fill
                               className="object-contain p-1.5"
                               sizes="56px"
+                              unoptimized={
+                                getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
+                              }
                             />
                           ) : (
                             <div className="flex h-full items-center justify-center text-cinstit-brown/45">

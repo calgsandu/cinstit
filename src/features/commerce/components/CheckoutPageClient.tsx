@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
   ArrowRight,
-  ArrowLeft,
   Check,
   Banknote,
   CreditCard,
@@ -20,6 +19,7 @@ import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { startCheckoutAction } from "@/features/commerce/actions/checkout";
 import { PaymentAcceptanceStrip } from "@/components/site/PaymentAcceptanceStrip";
 import type { CheckoutPageData } from "@/features/commerce/types";
+import { getCloudinaryPresetImageUrl } from "@/lib/utils/cloudinary-image";
 
 const formatMoney = (value?: string | number | null, currency = "MDL") => {
   const numeric = Number(value ?? 0);
@@ -562,11 +562,14 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
                 >
                   <div className="relative h-16 w-16 overflow-hidden rounded-[1rem] bg-white/90">
                     <Image
-                      src={item.image}
+                      src={getCloudinaryPresetImageUrl(item.image, "cartThumb")}
                       alt={item.title}
                       fill
                       className="object-contain p-2"
                       sizes="64px"
+                      unoptimized={
+                        getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
+                      }
                     />
                   </div>
                   <div className="min-w-0 flex-1">

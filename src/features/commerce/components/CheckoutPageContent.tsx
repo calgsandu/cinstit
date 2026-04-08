@@ -4,6 +4,7 @@ import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import type { CheckoutPageData } from "@/features/commerce/server/checkout";
 import CheckoutFormClient from "@/features/commerce/components/CheckoutFormClient";
 import ActivePaymentBanner from "@/features/commerce/components/ActivePaymentBanner";
+import { getCloudinaryPresetImageUrl } from "@/lib/utils/cloudinary-image";
 
 const formatMoney = (value?: string | number | null, currency = "MDL") => {
   const numeric = Number(value ?? 0);
@@ -95,11 +96,14 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
                   >
                     <div className="relative h-16 w-16 overflow-hidden rounded-[1rem] bg-white/90">
                       <Image
-                        src={item.image}
+                        src={getCloudinaryPresetImageUrl(item.image, "cartThumb")}
                         alt={item.title}
                         fill
                         className="object-contain p-2"
                         sizes="64px"
+                        unoptimized={
+                          getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
+                        }
                       />
                     </div>
                     <div className="min-w-0 flex-1">

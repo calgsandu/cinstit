@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 
 type ProductImageLightboxProps = {
   isOpen: boolean;
@@ -39,6 +40,7 @@ export default function ProductImageLightbox({
   canNavigate,
 }: ProductImageLightboxProps) {
   if (!isOpen) return null;
+  const currentImage = getCloudinaryImageProps(currentSrc, "lightbox");
 
   const handleBackdropClick = () => {
     if (zoom > 1) {
@@ -131,13 +133,14 @@ export default function ProductImageLightbox({
           }}
         >
           <Image
-            src={currentSrc}
+            src={currentImage.src}
             alt={title}
             fill
             sizes="100vw"
             className="pointer-events-none select-none object-contain transition-transform duration-200"
             style={{ transform: `scale(${zoom})` }}
             priority
+            unoptimized={currentImage.unoptimized}
           />
         </div>
       </div>
@@ -148,27 +151,32 @@ export default function ProductImageLightbox({
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex max-w-full items-center gap-3 overflow-x-auto rounded-[1.4rem] border border-white/10 bg-white/8 px-4 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {images.map((img, idx) => (
-              <button
-                key={`${img}-lightbox-${idx}`}
-                type="button"
-                onClick={() => onSelectImage(idx)}
-                className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border transition ${
-                  currentIndex === idx
-                    ? "border-cinstit-main bg-white/18"
-                    : "border-white/10 bg-white/6 hover:bg-white/10"
-                }`}
-                aria-label={`Selectează imaginea ${idx + 1}`}
-              >
-                <Image
-                  src={img}
-                  alt={`${title} ${idx + 1}`}
-                  fill
-                  sizes="64px"
-                  className="object-contain p-1.5"
-                />
-              </button>
-            ))}
+            {images.map((img, idx) => {
+              const thumbImage = getCloudinaryImageProps(img, "productGalleryThumb");
+
+              return (
+                <button
+                  key={`${img}-lightbox-${idx}`}
+                  type="button"
+                  onClick={() => onSelectImage(idx)}
+                  className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border transition ${
+                    currentIndex === idx
+                      ? "border-cinstit-main bg-white/18"
+                      : "border-white/10 bg-white/6 hover:bg-white/10"
+                  }`}
+                  aria-label={`Selectează imaginea ${idx + 1}`}
+                >
+                  <Image
+                    src={thumbImage.src}
+                    alt={`${title} ${idx + 1}`}
+                    fill
+                    sizes="64px"
+                    className="object-contain p-1.5"
+                    unoptimized={thumbImage.unoptimized}
+                  />
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : null}

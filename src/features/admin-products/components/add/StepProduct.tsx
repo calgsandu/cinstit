@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { ChevronDown, ChevronRight, Plus, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
 import { useAddProductWizard } from "@/features/admin-products/components/add/AddProductWizardContext";
 import { generateSlug } from "@/features/admin-products/utils";
@@ -42,6 +44,9 @@ function BrandSelectWithCreate({
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const newBrandLogoImage = newBrandLogoUrl
+    ? getCloudinaryImageProps(newBrandLogoUrl, "brandLogo")
+    : null;
 
   useEffect(() => {
     if (!open) return;
@@ -169,11 +174,16 @@ function BrandSelectWithCreate({
               ) : null}
               {newBrandLogoUrl ? (
                 <div className="rounded-xl border border-cinstit-brown/15 bg-white p-3">
-                  <img
-                    src={newBrandLogoUrl}
+                  <div className="relative h-12 w-full">
+                  <Image
+                    src={newBrandLogoImage?.src ?? newBrandLogoUrl}
                     alt="Preview logo brand"
-                    className="h-12 w-auto max-w-full object-contain"
+                    fill
+                    sizes="320px"
+                    className="object-contain object-left"
+                    unoptimized={newBrandLogoImage?.unoptimized ?? false}
                   />
+                  </div>
                 </div>
               ) : null}
               <button

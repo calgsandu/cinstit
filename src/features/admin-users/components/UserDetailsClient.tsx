@@ -12,6 +12,7 @@ import {
   User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getCloudinaryPresetImageUrl } from "@/lib/utils/cloudinary-image";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
 import {
   banColors,
@@ -313,11 +314,14 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                       <div className="relative h-14 w-14 rounded-lg bg-cinstit-secondary overflow-hidden">
                         {image ? (
                           <Image
-                            src={image}
+                            src={getCloudinaryPresetImageUrl(image, "adminThumb")}
                             alt={name}
                             fill
                             sizes="56px"
                             className="object-cover"
+                            unoptimized={
+                              getCloudinaryPresetImageUrl(image, "adminThumb") !== image
+                            }
                           />
                         ) : (
                           <div className="h-full w-full flex items-center justify-center text-xs text-cinstit-brown/60">
@@ -367,11 +371,14 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                       <div className="relative h-14 w-14 rounded-lg bg-cinstit-secondary overflow-hidden">
                         {image ? (
                           <Image
-                            src={image}
+                            src={getCloudinaryPresetImageUrl(image, "adminThumb")}
                             alt={name}
                             fill
                             sizes="56px"
                             className="object-cover"
+                            unoptimized={
+                              getCloudinaryPresetImageUrl(image, "adminThumb") !== image
+                            }
                           />
                         ) : (
                           <div className="h-full w-full flex items-center justify-center text-xs text-cinstit-brown/60">
@@ -433,11 +440,14 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                   <div className="relative h-14 w-14 rounded-lg bg-cinstit-secondary overflow-hidden">
                     {order.previewImage ? (
                       <Image
-                        src={order.previewImage}
+                        src={getCloudinaryPresetImageUrl(order.previewImage, "adminThumb")}
                         alt={order.previewName}
                         fill
                         sizes="56px"
                         className="object-cover"
+                        unoptimized={
+                          getCloudinaryPresetImageUrl(order.previewImage, "adminThumb") !== order.previewImage
+                        }
                       />
                     ) : (
                       <div className="h-full w-full flex items-center justify-center text-xs text-cinstit-brown/60">

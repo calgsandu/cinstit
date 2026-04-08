@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import {
@@ -603,19 +604,24 @@ export function ProductsListClient({
                 {isExpanded && (
                   <div className="p-4 bg-cinstit-secondary/50 space-y-3">
                     <div className="space-y-2">
-                      {product.variants.map((variant) => (
-                        <Link
-                          key={variant.id}
-                          href={`/dashboard/produse/variante/${variant.id}`}
-                          className={cn(
-                            "block w-full rounded-2xl border p-4 md:p-5 transition-colors text-left",
-                            variant.status === "Inactiv"
-                              ? "bg-cinstit-secondary/40 border-cinstit-brown/10 opacity-70 grayscale hover:border-cinstit-brown/20"
-                              : variant.stock > 0
-                              ? "bg-white border-cinstit-brown/10 hover:border-cinstit-brown/30"
-                              : "bg-cinstit-secondary/40 border-cinstit-brown/10 opacity-70 grayscale hover:border-cinstit-brown/20",
-                          )}
-                        >
+                      {product.variants.map((variant) => {
+                        const variantImage = variant.image
+                          ? getCloudinaryImageProps(variant.image, "adminThumb")
+                          : null;
+
+                        return (
+                          <Link
+                            key={variant.id}
+                            href={`/dashboard/produse/variante/${variant.id}`}
+                            className={cn(
+                              "block w-full rounded-2xl border p-4 md:p-5 transition-colors text-left",
+                              variant.status === "Inactiv"
+                                ? "bg-cinstit-secondary/40 border-cinstit-brown/10 opacity-70 grayscale hover:border-cinstit-brown/20"
+                                : variant.stock > 0
+                                ? "bg-white border-cinstit-brown/10 hover:border-cinstit-brown/30"
+                                : "bg-cinstit-secondary/40 border-cinstit-brown/10 opacity-70 grayscale hover:border-cinstit-brown/20",
+                            )}
+                          >
                           <div className="flex items-start gap-3">
                             <div
                               className={cn(
@@ -627,7 +633,7 @@ export function ProductsListClient({
                             >
                               {variant.image ? (
                                 <Image
-                                  src={variant.image}
+                                  src={variantImage?.src ?? variant.image}
                                   alt={variant.name}
                                   width={64}
                                   height={64}
@@ -636,6 +642,7 @@ export function ProductsListClient({
                                   placeholder="blur"
                                   blurDataURL={IMAGE_BLUR_PLACEHOLDER}
                                   className="w-full h-full object-cover"
+                                  unoptimized={variantImage?.unoptimized ?? false}
                                 />
                               ) : (
                                 <span className="text-xs text-cinstit-brown/60 font-bold">
@@ -686,8 +693,9 @@ export function ProductsListClient({
                               </p>
                             </div>
                           </div>
-                        </Link>
-                      ))}
+                          </Link>
+                        );
+                      })}
                     </div>
 
                     {!isInactive && (

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PaymentAcceptanceStrip } from "@/components/site/PaymentAcceptanceStrip";
+import SmartTooltip from "@/components/site/SmartTooltip";
 import { companyProfile, complianceLinks } from "@/lib/site/compliance";
 import {
   Facebook,
@@ -60,9 +61,9 @@ function Footer() {
                         <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent bg-white/55 text-cinstit-browndeschis shadow-[0_16px_30px_-24px_rgba(78,31,0,0.28)] transition hover:bg-cinstit-main/35 hover:text-cinstit-brown group-focus-visible:bg-cinstit-main/35 group-focus-visible:text-cinstit-brown">
                           <Icon size={20} />
                         </span>
-                        <span className="pointer-events-none absolute top-full z-10 mt-2 rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown opacity-0 shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                        <SmartTooltip>
                           {item.label}
-                        </span>
+                        </SmartTooltip>
                       </a>
                     );
                   })}

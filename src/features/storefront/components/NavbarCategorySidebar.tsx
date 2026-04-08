@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { useNavbar } from "@/features/storefront/context/NavbarContext";
 import type { Category } from "@/features/catalog";
 import { CategoryIconGlyph } from "@/lib/icons/category-icons";
+import SmartTooltip from "@/components/site/SmartTooltip";
 
 export default function NavbarCategorySidebar({
   categories,
@@ -159,24 +160,29 @@ export default function NavbarCategorySidebar({
 
   return (
     <>
-      <button
-        onClick={toggleSidebar}
-        className={
-          compact
-            ? "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-white/94 px-4 text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.32)] transition hover:bg-cinstit-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 max-[560px]:w-12 max-[560px]:px-0"
-            : "flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-3 py-2 text-sm font-semibold text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] transition hover:bg-cinstit-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:px-6 sm:py-3 sm:text-base"
-        }
-      >
-        <Store className={compact ? "h-5 w-5" : "h-4 w-4 sm:h-6 sm:w-6"} />
+      <div className="group relative inline-flex items-center justify-center">
+        <button
+          onClick={toggleSidebar}
+          className={
+            compact
+              ? "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-white/94 px-4 text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.32)] transition hover:bg-cinstit-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 max-[560px]:w-12 max-[560px]:px-0"
+              : "flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-3 py-2 text-sm font-semibold text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.75)] transition hover:bg-cinstit-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:px-6 sm:py-3 sm:text-base"
+          }
+        >
+          <Store className={compact ? "h-5 w-5" : "h-4 w-4 sm:h-6 sm:w-6"} />
+          {compact ? (
+            <>
+              <span className="font-semibold max-[560px]:hidden">Categorii</span>
+              <span className="sr-only">Categorii</span>
+            </>
+          ) : (
+            <span>Categorii</span>
+          )}
+        </button>
         {compact ? (
-          <>
-            <span className="font-semibold max-[560px]:hidden">Categorii</span>
-            <span className="sr-only">Categorii</span>
-          </>
-        ) : (
-          <span>Categorii</span>
-        )}
-      </button>
+          <SmartTooltip className="min-[561px]:hidden">Categorii</SmartTooltip>
+        ) : null}
+      </div>
       {sidebarLayer}
     </>
   );

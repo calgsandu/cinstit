@@ -16,6 +16,7 @@ import {
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
 import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
 import { cn } from "@/lib/utils";
+import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 import { generateSlug, normalizeSlugInput } from "@/lib/utils/slug";
 import type { AdminBrand } from "@/features/admin-products/types";
 import {
@@ -94,6 +95,9 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
   const nameError = getAdminFieldError(fieldErrors, "name");
   const slugError = getAdminFieldError(fieldErrors, "slug");
   const logoError = getAdminFieldError(fieldErrors, "logoUrl");
+  const formLogoImage = form.logoUrl
+    ? getCloudinaryImageProps(form.logoUrl, "brandLogo")
+    : null;
 
   const openCreate = () => {
     setEditingBrand(null);
@@ -231,14 +235,19 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filteredBrands.map((brand) => (
-            <article
-              key={brand.id}
-              className={cn(
-                "rounded-2xl border-2 border-cinstit-brown/15 bg-white p-5",
-                !brand.isActive && "opacity-75",
-              )}
-            >
+          {filteredBrands.map((brand) => {
+            const logoImage = brand.logoUrl
+              ? getCloudinaryImageProps(brand.logoUrl, "brandLogo")
+              : null;
+
+            return (
+              <article
+                key={brand.id}
+                className={cn(
+                  "rounded-2xl border-2 border-cinstit-brown/15 bg-white p-5",
+                  !brand.isActive && "opacity-75",
+                )}
+              >
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate text-2xl text-cinstit-brown font-anton">
@@ -264,13 +273,14 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                 {brand.logoUrl ? (
                   <div className="relative h-16 w-full">
                     <Image
-                      src={brand.logoUrl}
+                      src={logoImage?.src ?? brand.logoUrl}
                       alt={brand.name}
                       fill
                       sizes="320px"
                       placeholder="blur"
                       blurDataURL={IMAGE_BLUR_PLACEHOLDER}
                       className="object-contain object-left"
+                      unoptimized={logoImage?.unoptimized ?? false}
                     />
                   </div>
                 ) : (
@@ -376,8 +386,9 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
                   </>
                 )}
               </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
 
         {isOpen ? (
@@ -555,11 +566,16 @@ export function AdminBrandsClient({ brands }: AdminBrandsClientProps) {
 
               {form.logoUrl ? (
                 <div className="rounded-xl border border-cinstit-brown/15 bg-white p-4">
-                  <img
-                    src={form.logoUrl}
+                  <div className="relative h-16 w-full">
+                  <Image
+                    src={formLogoImage?.src ?? form.logoUrl}
                     alt="Preview logo"
-                    className="h-16 w-auto max-w-full object-contain"
+                    fill
+                    sizes="320px"
+                    className="object-contain object-left"
+                    unoptimized={formLogoImage?.unoptimized ?? false}
                   />
+                  </div>
                 </div>
               ) : null}
 
