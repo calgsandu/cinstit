@@ -29,9 +29,9 @@ export default function WishlistPageContent({
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/78">
                 Produse salvate
               </p>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="ml-auto flex w-full items-center justify-between gap-3 sm:ml-0 sm:w-auto sm:justify-end">
                 <WishlistClearButton />
-                <div className="rounded-full bg-cinstit-highlight/45 px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">
+                <div className="shrink-0 rounded-full bg-cinstit-highlight/45 px-3 py-2 text-sm font-semibold text-cinstit-brown sm:px-4 sm:text-base">
                   {snapshot.items.length} {snapshot.items.length === 1 ? "produs" : "produse"} în listă
                 </div>
               </div>

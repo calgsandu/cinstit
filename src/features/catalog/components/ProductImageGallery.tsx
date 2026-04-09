@@ -4,18 +4,23 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProductImageLightbox from "@/features/catalog/components/ProductImageLightbox";
+import ProductWishlistButton from "@/features/catalog/components/ProductWishlistButton";
 import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 
 type ProductImageGalleryProps = {
   title: string;
   image: string;
   images: string[];
+  variantId?: number;
+  isWishlisted?: boolean;
 };
 
 export default function ProductImageGallery({
   title,
   image,
   images: initialImages,
+  variantId,
+  isWishlisted,
 }: ProductImageGalleryProps) {
   const images = useMemo(() => {
     const list = initialImages.length > 0 ? initialImages : [image];
@@ -90,24 +95,34 @@ export default function ProductImageGallery({
   return (
     <>
       <div className="space-y-5">
-        <div className="relative mx-auto w-full max-w-[22rem] overflow-hidden rounded-[1.25rem] bg-white p-1.5 sm:max-w-[24rem] sm:p-2.5 md:max-w-none md:p-2 lg:p-2 xl:p-3">
-          <div className="relative aspect-[351/427] w-full md:aspect-[351/404] xl:aspect-[351/390]">
-            <button
-              type="button"
-              onClick={() => openLightbox()}
-              className="absolute inset-0 cursor-zoom-in rounded-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25"
-              aria-label="Deschide galeria imaginilor"
-            >
-              <Image
-                src={mainImage.src}
-                alt={title}
-                fill
-                sizes="(max-width: 640px) 22rem, (max-width: 768px) 24rem, (max-width: 1024px) 42vw, (max-width: 1536px) 40vw, 38vw"
-                className="scale-[0.9] object-contain object-top px-2 pb-14 pt-1 sm:px-3 sm:pb-18 sm:pt-2 md:px-2.5 md:pb-16 md:pt-1.5 lg:px-3 lg:pb-18 lg:pt-2 xl:px-4 xl:pb-20"
-                priority
-                unoptimized={mainImage.unoptimized}
-              />
-            </button>
+        <div className="relative w-full overflow-hidden rounded-[1.25rem] bg-white p-1.5 sm:p-2.5 md:mx-auto md:max-w-[31rem] md:p-2 lg:max-w-none lg:p-2 xl:p-3">
+          {typeof variantId === "number" ? (
+            <ProductWishlistButton
+              variantId={variantId}
+              initiallyWishlisted={isWishlisted}
+              className="absolute left-4 top-4 z-20 h-11 w-11 bg-transparent shadow-none sm:left-5 sm:top-5 sm:h-12 sm:w-12"
+            />
+          ) : null}
+
+          <div className="relative flex h-[26.75rem] w-full items-center justify-center sm:h-[29.25rem] md:h-[31rem] xl:aspect-[351/390] xl:h-auto">
+            <div className="relative aspect-[351/427] w-full max-w-[22rem] sm:max-w-[24rem] md:h-[88%] md:w-[88%] md:max-w-[26rem] lg:h-full lg:w-full lg:max-w-none">
+              <button
+                type="button"
+                onClick={() => openLightbox()}
+                className="absolute inset-0 cursor-zoom-in rounded-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25"
+                aria-label="Deschide galeria imaginilor"
+              >
+                <Image
+                  src={mainImage.src}
+                  alt={title}
+                  fill
+                  sizes="(max-width: 640px) 22rem, (max-width: 768px) 24rem, (max-width: 1024px) 42vw, (max-width: 1536px) 40vw, 38vw"
+                  className="scale-[0.9] object-contain object-top px-2 pb-14 pt-1 sm:px-3 sm:pb-18 sm:pt-2 md:px-4 md:pb-14 md:pt-3 lg:px-3 lg:pb-18 lg:pt-2 xl:px-4 xl:pb-20"
+                  priority
+                  unoptimized={mainImage.unoptimized}
+                />
+              </button>
+            </div>
           </div>
 
           {canNavigateImages ? (

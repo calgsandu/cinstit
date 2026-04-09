@@ -57,17 +57,15 @@ export default function ProductSpecifications({
 
         {hasSpecifications ? (
           <dl className="relative mt-6 overflow-hidden rounded-[1.25rem] border border-cinstit-brown/8 bg-white">
-            {specifications!.map((spec, index) => (
+            {specifications!.map((spec) => (
               <div
                 key={`${spec.label}-${spec.value}`}
-                className={`grid gap-2 border-b border-cinstit-brown/8 px-4 py-4 last:border-none sm:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] sm:items-center sm:gap-8 sm:px-5 sm:py-5 ${
-                  index % 2 === 0 ? "bg-[#fff7e6]" : "bg-white"
-                }`}
+                className="grid gap-1 border-b border-cinstit-brown/8 px-4 py-3.5 last:border-none sm:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] sm:items-start sm:gap-8 sm:px-5 sm:py-4"
               >
-                <dt className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-browndeschis/85 sm:text-sm">
+                <dt className="text-[0.76rem] font-black uppercase tracking-[0.22em] text-cinstit-brown sm:text-sm">
                   {spec.label}
                 </dt>
-                <dd className="text-sm font-medium leading-7 text-cinstit-brown sm:text-base sm:text-right">
+                <dd className="text-[0.95rem] leading-6 text-cinstit-browndeschis/78 sm:text-[0.98rem] sm:leading-7 sm:text-right">
                   {spec.value}
                 </dd>
               </div>

@@ -50,11 +50,13 @@ export default function ProductContent({ product }: Props) {
   return (
     <MotionProvider>
       <div className="space-y-14 md:space-y-18 xl:space-y-24">
-      <section className="grid grid-cols-1 items-start gap-7 md:grid-cols-[minmax(0,46%)_minmax(0,54%)] md:gap-6 lg:grid-cols-[minmax(0,44%)_minmax(0,56%)] lg:gap-8 xl:grid-cols-[minmax(0,46%)_minmax(0,54%)] xl:gap-14">
+      <section className="grid grid-cols-1 items-start gap-7 md:gap-8 lg:grid-cols-[minmax(0,44%)_minmax(0,56%)] lg:gap-8 xl:grid-cols-[minmax(0,46%)_minmax(0,54%)] xl:gap-14">
         <ProductImageGallery
           title={product.title}
           image={product.image}
           images={product.images}
+          variantId={product.variantId}
+          isWishlisted={product.isWishlisted}
         />
 
         <Reveal delay={0.08} className="relative">

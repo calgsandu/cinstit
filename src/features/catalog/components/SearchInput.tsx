@@ -415,7 +415,7 @@ const SearchInput = () => {
             value={query}
             autoComplete="off"
             placeholder="Caută produsul dorit"
-            className="w-full bg-transparent text-cinstit-brown outline-none placeholder:text-cinstit-brown/45"
+            className="w-full bg-transparent text-sm text-cinstit-brown outline-none placeholder:text-sm placeholder:text-cinstit-brown/45 sm:text-base sm:placeholder:text-base"
             onFocus={() => {
               if (window.innerWidth < 1024) {
                 openSearchMobile();

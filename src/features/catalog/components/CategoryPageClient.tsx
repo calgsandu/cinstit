@@ -586,7 +586,7 @@ export default function CategoryPageClient({
           )}
 
           {!hasFixedSubcategory && data.category.subcategories.length > 0 && (
-            <Reveal delay={0.1} className="mt-8 flex flex-wrap gap-3">
+            <Reveal delay={0.1} className="mt-5 flex flex-wrap gap-2.5">
               {data.category.subcategories.map((subcategory) => {
                 const isSelected = filters.subcategories.includes(subcategory.slug);
                 return (
@@ -599,7 +599,7 @@ export default function CategoryPageClient({
                         subcategories: isSelected ? [] : [subcategory.slug],
                       }));
                     }}
-                    className={`inline-flex min-h-[3rem] items-center rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:text-base ${
+                    className={`inline-flex min-h-[2.5rem] items-center rounded-full border px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 ${
                       isSelected
                         ? "border-cinstit-brown bg-cinstit-highlight/45 text-cinstit-brown"
                         : "border-cinstit-brown/10 bg-white/65 text-cinstit-brown hover:border-cinstit-brown/30 hover:bg-white"
@@ -630,7 +630,7 @@ export default function CategoryPageClient({
           </div>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18.75rem_minmax(0,1fr)] xl:gap-8 2xl:grid-cols-[19.25rem_minmax(0,1fr)]">
+        <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18.75rem_minmax(0,1fr)] xl:gap-6 2xl:grid-cols-[19.25rem_minmax(0,1fr)]">
           <aside className="flex-shrink-0">
             <div className="lg:hidden">
               <button
@@ -673,7 +673,7 @@ export default function CategoryPageClient({
 
           <Reveal delay={0.08} className="min-w-0">
             <main className="min-w-0">
-            <div className="mb-6 rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-4 sm:p-5">
+            <div className="mb-4 rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-4 sm:p-5">
               <SortControls
                 sortBy={sortBy}
                 onSortChange={handleSortChange}
@@ -686,7 +686,7 @@ export default function CategoryPageClient({
               />
             </div>
 
-            <div className="mb-5 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-3">
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/78">
                 {selectionLabel}
               </p>

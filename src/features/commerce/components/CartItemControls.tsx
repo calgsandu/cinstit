@@ -7,15 +7,24 @@ import {
   removeCartItemAction,
   setCartItemQuantityAction,
 } from "@/features/commerce/actions/cart";
+import { cn } from "@/lib/utils";
+
+const formatPrice = (price: number) => {
+  return price.toLocaleString("ro-RO").replace(/,/g, " ");
+};
 
 type CartItemControlsProps = {
   variantId: number;
   quantity: number;
+  unitPrice: number;
+  controlsClassName?: string;
 };
 
 export default function CartItemControls({
   variantId,
   quantity,
+  unitPrice,
+  controlsClassName,
 }: CartItemControlsProps) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -48,39 +57,45 @@ export default function CartItemControls({
   };
 
   return (
-    <div className="mt-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex items-center gap-3 rounded-full border border-cinstit-brown/10 bg-cinstit-secondary/75 px-2 py-1">
+    <div className={cn("mt-5", controlsClassName)}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="shrink-0 whitespace-nowrap text-left text-[1.7rem] font-extrabold leading-none text-cinstit-brown sm:text-3xl">
+          {formatPrice(unitPrice * optimisticQty)} LEI
+        </p>
+
+        <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-cinstit-brown/10 bg-cinstit-secondary/75 px-1.5 py-1 sm:gap-3 sm:px-2">
+            <button
+              type="button"
+              onClick={() => updateQuantity(optimisticQty - 1)}
+              disabled={isPending || optimisticQty <= 1}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-cinstit-brown transition hover:bg-white disabled:opacity-60 sm:h-10 sm:w-10"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <span className="min-w-7 text-center text-sm font-bold text-cinstit-brown sm:min-w-[2.5rem] sm:text-base">
+              {optimisticQty}
+            </span>
+            <button
+              type="button"
+              onClick={() => updateQuantity(optimisticQty + 1)}
+              disabled={isPending}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-cinstit-brown transition hover:bg-white disabled:opacity-60 sm:h-10 sm:w-10"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => updateQuantity(optimisticQty - 1)}
-            disabled={isPending || optimisticQty <= 1}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-cinstit-brown transition hover:bg-white disabled:opacity-60"
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <span className="min-w-[2.5rem] text-center text-base font-bold text-cinstit-brown">
-            {optimisticQty}
-          </span>
-          <button
-            type="button"
-            onClick={() => updateQuantity(optimisticQty + 1)}
+            onClick={removeItem}
             disabled={isPending}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-cinstit-brown transition hover:bg-white disabled:opacity-60"
+            aria-label="Sterge produsul din cos"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-cinstit-brown/10 bg-white text-cinstit-red transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25 disabled:opacity-60 sm:h-12 sm:w-12"
           >
-            <Plus className="h-4 w-4" />
+            <Trash2 className="h-5 w-5" />
           </button>
         </div>
-
-        <button
-          type="button"
-          onClick={removeItem}
-          disabled={isPending}
-          className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-red transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25 disabled:opacity-60 sm:text-base"
-        >
-          <Trash2 className="h-4 w-4" />
-          <span>Sterge</span>
-        </button>
       </div>
 
       {error ? (

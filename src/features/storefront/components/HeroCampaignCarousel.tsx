@@ -14,8 +14,48 @@ type HeroCampaignCarouselProps = {
 };
 
 const AUTO_PLAY_MS = 5000;
+const COUNTDOWN_TICK_MS = 1000;
 const imageBlurPlaceholder =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+
+type CountdownSnapshot = {
+  days: string;
+  hours: string;
+  minutes: string;
+  seconds: string;
+  isExpired: boolean;
+};
+
+const getCountdownSnapshot = (
+  endsAt: string,
+  now = Date.now(),
+): CountdownSnapshot => {
+  const distance = new Date(endsAt).getTime() - now;
+
+  if (!Number.isFinite(distance) || distance <= 0) {
+    return {
+      days: "00",
+      hours: "00",
+      minutes: "00",
+      seconds: "00",
+      isExpired: true,
+    };
+  }
+
+  const totalSeconds = Math.floor(distance / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  return {
+    days: String(days).padStart(2, "0"),
+    hours: String(hours).padStart(2, "0"),
+    minutes: String(minutes).padStart(2, "0"),
+    seconds: String(seconds).padStart(2, "0"),
+    isExpired: false,
+  };
+};
 
 const getCampaignHref = (campaign: HeroCampaign) => {
   if (!campaign.href) return null;
@@ -41,9 +81,11 @@ const getCampaignHref = (campaign: HeroCampaign) => {
 function CampaignSlide({
   campaign,
   priority = false,
+  now,
 }: {
   campaign: HeroCampaign;
   priority?: boolean;
+  now: number;
 }) {
   const desktopUrl = campaign.desktopImageUrl ?? campaign.mobileImageUrl;
   const mobileUrl = campaign.mobileImageUrl ?? campaign.desktopImageUrl;
@@ -64,14 +106,41 @@ function CampaignSlide({
     return null;
   }
 
-  const content = (
-    <div className="relative h-full w-full overflow-hidden rounded-[2rem] bg-cinstit-secondary">
+  const countdown = getCountdownSnapshot(campaign.endsAt, now);
+  const segments = countdown.isExpired
+    ? []
+    : [
+        { label: "Zile", value: countdown.days },
+        { label: "Ore", value: countdown.hours },
+        { label: "Min", value: countdown.minutes },
+        { label: "Sec", value: countdown.seconds },
+      ];
+
+  const totalDuration =
+    new Date(campaign.endsAt).getTime() -
+    new Date(campaign.startsAt).getTime();
+  const elapsed = now - new Date(campaign.startsAt).getTime();
+  const progressPercent =
+    totalDuration > 0
+      ? Math.min(100, Math.max(0, (elapsed / totalDuration) * 100))
+      : 0;
+
+  const daysLeft = parseInt(countdown.days, 10);
+  const isUrgent = !countdown.isExpired && daysLeft < 3;
+
+  const formattedEndDate = new Intl.DateTimeFormat("ro-RO", {
+    day: "2-digit",
+    month: "short",
+  }).format(new Date(campaign.endsAt));
+
+  const imageContent = (
+    <>
       {desktopUrl ? (
         <Image
           src={desktopImage?.src ?? desktopUrl}
           alt={campaign.name}
           fill
-          sizes="100vw"
+          sizes="(max-width: 1024px) 100vw, 68vw"
           priority={priority}
           placeholder="blur"
           blurDataURL={imageBlurPlaceholder}
@@ -113,7 +182,7 @@ function CampaignSlide({
           src={mobileAsDesktopImage?.src ?? mobileUrl}
           alt={campaign.name}
           fill
-          sizes="100vw"
+          sizes="(max-width: 1024px) 100vw, 68vw"
           priority={priority}
           placeholder="blur"
           blurDataURL={imageBlurPlaceholder}
@@ -121,25 +190,125 @@ function CampaignSlide({
           unoptimized={mobileAsDesktopImage?.unoptimized ?? false}
         />
       ) : null}
-    </div>
+    </>
   );
 
   const campaignHref = getCampaignHref(campaign);
-
-  if (!campaignHref) {
-    return content;
-  }
-
   const isExternal = /^https?:\/\//i.test(campaignHref);
 
-  return (
+  const imageNode = (
+    <div className="relative overflow-hidden rounded-[1.55rem] bg-cinstit-secondary">
+      <div className="relative aspect-[4/5] md:aspect-[16/9]">
+        {imageContent}
+      </div>
+    </div>
+  );
+
+  const imageBlock = campaignHref ? (
     <Link
       href={campaignHref}
       className="block h-full w-full"
       {...(isExternal ? { target: "_blank", rel: "noreferrer" } : {})}
     >
-      {content}
+      {imageNode}
     </Link>
+  ) : (
+    imageNode
+  );
+
+  return (
+    <div className="grid gap-3 p-3 sm:gap-4 sm:p-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(16.5rem,0.54fr)] lg:items-stretch">
+      {imageBlock}
+
+      <div className="flex min-h-full">
+        <div className="relative flex w-full flex-col overflow-hidden rounded-[1.45rem] border border-cinstit-brown/10 bg-[#fbf7ea] px-5 py-5 sm:px-6 sm:py-6 lg:justify-center">
+          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-3 py-1.5 text-[0.62rem] font-black uppercase tracking-[0.18em] text-cinstit-browndeschis/58">
+            <span className="relative flex h-1.5 w-1.5 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            </span>
+            Campanie activă
+          </div>
+
+          <div className="relative mt-3.5 space-y-3">
+            <h3 className="line-clamp-3 text-xl font-black leading-[1.02] tracking-[-0.03em] text-cinstit-brown sm:text-[1.6rem]">
+              {campaign.name}
+            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="rounded-full bg-cinstit-main px-3 py-1.5 text-xs font-bold text-cinstit-brown">
+                pana pe {formattedEndDate}
+              </div>
+              <div className="rounded-full border border-cinstit-brown/10 bg-white px-3 py-1.5 text-xs font-semibold text-cinstit-browndeschis/68">
+                {countdown.isExpired
+                  ? "Campania s-a încheiat"
+                  : isUrgent
+                    ? "Ultimele zile!"
+                    : "Ofertă limitată"}
+              </div>
+            </div>
+          </div>
+
+          <div className="my-4 h-px bg-cinstit-brown/8" />
+
+          {!countdown.isExpired ? (
+            <div className="relative lg:my-auto">
+              <p className="mb-2.5 text-[0.58rem] font-bold uppercase tracking-[0.2em] text-cinstit-browndeschis/46">
+                Se termină în
+              </p>
+              <div className="grid grid-cols-4 gap-1.5">
+                {segments.map((segment) => (
+                  <div
+                    key={segment.label}
+                    className="flex min-w-0 flex-col items-center justify-center rounded-[0.78rem] border border-cinstit-brown/8 bg-white px-1 py-2.5 shadow-[0_10px_18px_-16px_rgba(78,31,0,0.28)] sm:rounded-[0.9rem] sm:py-3 lg:rounded-[0.95rem]"
+                  >
+                    <div className="text-[1.06rem] font-black leading-none tracking-[-0.04em] text-cinstit-brown sm:text-[1.34rem]">
+                      {segment.value}
+                    </div>
+                    <div className="mt-1 text-[0.4rem] font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/42 sm:mt-1.5 sm:text-[0.52rem]">
+                      {segment.label}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4">
+                <div className="overflow-hidden rounded-full bg-cinstit-brown/8">
+                  <div
+                    className="h-1 rounded-full bg-cinstit-main transition-all duration-500"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+                <div className="mt-1.5 flex justify-between">
+                  <span className="text-[0.5rem] font-medium text-cinstit-browndeschis/34">Start</span>
+                  <span className="text-[0.5rem] font-medium text-cinstit-browndeschis/34">Sfârșit</span>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="mt-auto pt-5">
+            {campaignHref ? (
+              <Link
+                href={campaignHref}
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-cinstit-main px-4 py-2.5 text-sm font-bold text-cinstit-brown transition hover:brightness-110 active:scale-[0.98]"
+                {...(isExternal ? { target: "_blank", rel: "noreferrer" } : {})}
+              >
+                Vezi campania
+                <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M3 8h10M9 4l4 4-4 4"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -153,10 +322,7 @@ export default function HeroCampaignCarousel({
     skipSnaps: false,
   });
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const activeCampaign = campaigns[selectedIndex] ?? campaigns[0];
-  const activeCampaignHref = activeCampaign ? getCampaignHref(activeCampaign) : null;
-  const activeCampaignHrefIsExternal =
-    activeCampaignHref ? /^https?:\/\//i.test(activeCampaignHref) : false;
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -189,6 +355,14 @@ export default function HeroCampaignCarousel({
     return () => window.clearInterval(intervalId);
   }, [campaigns.length, emblaApi]);
 
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setNow(Date.now());
+    }, COUNTDOWN_TICK_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   return (
     <section
       className={cn(
@@ -214,32 +388,6 @@ export default function HeroCampaignCarousel({
           variant === "secondary" && "pb-12 pt-4 sm:pb-14 sm:pt-6 md:pb-16 md:pt-8",
         )}
       >
-        {variant === "primary" ? (
-          <div className="mb-6 flex flex-col gap-5 md:mb-8 md:flex-row md:items-end md:justify-between">
-            <div className="max-w-2xl space-y-4 text-left">
-              <h2 className="font-anton text-[clamp(2rem,4.2vw,3.25rem)] leading-[0.95] tracking-[0.01em] text-cinstit-brown [text-wrap:balance]">
-                Campanii active
-              </h2>
-              <p className="section-copy max-w-[38rem]">
-                Oferte selectate, produse promovate și reduceri active într-un singur loc.
-              </p>
-            </div>
-            {activeCampaignHref ? (
-              <Link
-                href={activeCampaignHref}
-                className="inline-flex w-full shrink-0 items-center justify-center rounded-full border border-cinstit-brown/15 bg-white px-5 py-3 text-sm font-semibold text-cinstit-brown shadow-[0_14px_30px_-24px_rgba(78,31,0,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/95 hover:shadow-[0_22px_40px_-22px_rgba(78,31,0,0.42)] md:w-auto"
-                {...(activeCampaignHrefIsExternal ? { target: "_blank", rel: "noreferrer" } : {})}
-              >
-                Vezi campania
-              </Link>
-            ) : (
-              <span className="inline-flex w-fit shrink-0 items-center justify-center rounded-full bg-cinstit-main/55 px-4 py-2 text-sm font-bold text-cinstit-brown">
-                Campanie activă
-              </span>
-            )}
-          </div>
-        ) : null}
-
         {variant === "secondary" ? (
           <div className="mb-4 sm:mb-5">
             <p className="section-kicker text-cinstit-brown/78">
@@ -262,14 +410,11 @@ export default function HeroCampaignCarousel({
               <div className="flex">
                 {campaigns.map((campaign, index) => (
                   <div key={campaign.id} className="min-w-0 flex-[0_0_100%]">
-                    <div
-                      className={cn(
-                        "relative aspect-[4/5] min-h-[32rem] md:min-h-0 md:aspect-[16/9]",
-                        variant === "secondary" && "min-h-[22rem]",
-                      )}
-                    >
-                      <CampaignSlide campaign={campaign} priority={index === 0} />
-                    </div>
+                    <CampaignSlide
+                      campaign={campaign}
+                      priority={index === 0}
+                      now={now}
+                    />
                   </div>
                 ))}
               </div>

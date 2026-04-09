@@ -244,7 +244,7 @@ const FilterSidebar = ({
           </h2>
         </div>
       </div>
-      <div className="space-y-4">
+      <div className="space-y-3">
       <div>
         <button
           onClick={() => toggleSection("price")}
@@ -372,7 +372,7 @@ const FilterSidebar = ({
         <div>
           <button
             onClick={() => toggleSection("subcategories")}
-            className="mb-3 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
+            className="mb-2 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
           >
             <span>Subcategorii</span>
             {isSectionExpanded("subcategories") ? (
@@ -382,19 +382,19 @@ const FilterSidebar = ({
             )}
           </button>
           {isSectionExpanded("subcategories") && (
-            <div className="max-h-64 space-y-2 overflow-y-auto rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-3">
+            <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-2.5">
               {availableSubcategories.map((subcategory) => (
                 <label
                   key={subcategory.slug}
-                  className="flex cursor-pointer items-center gap-2 rounded-xl p-2 transition-colors hover:bg-cinstit-main/35"
+                  className="flex cursor-pointer items-center gap-2 rounded-xl p-1.5 transition-colors hover:bg-cinstit-main/35"
                 >
                   <input
                     type="checkbox"
                     checked={filters.subcategories.includes(subcategory.slug)}
                     onChange={() => handleSubcategoryToggle(subcategory.slug)}
-                    className="w-5 h-5 accent-cinstit-brown"
+                    className="h-4 w-4 accent-cinstit-brown"
                   />
-                  <span className="text-base font-semibold text-cinstit-brown">{subcategory.label}</span>
+                  <span className="text-sm font-semibold text-cinstit-brown">{subcategory.label}</span>
                 </label>
               ))}
             </div>

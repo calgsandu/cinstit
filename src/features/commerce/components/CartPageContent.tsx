@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { AlertTriangle, ArrowLeft, CreditCard, ShoppingCart } from "lucide-react";
+import { AlertTriangle, CreditCard, ShoppingCart } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { ProductRecommendations, type HomeTopProduct } from "@/features/catalog";
 import ActivePaymentBanner from "@/features/commerce/components/ActivePaymentBanner";
@@ -52,10 +52,16 @@ export default function CartPageContent({
                   <Reveal
                     key={item.variantId}
                     delay={Math.min(index * 0.045, 0.24)}
-                    className={`rounded-[1.75rem] border p-4 sm:p-5 ${!item.inStock ? "border-red-200/60 bg-red-50/40" : "border-cinstit-brown/8 bg-white/45"}`}
+                    className={`relative rounded-[1.75rem] border p-4 sm:p-5 ${!item.inStock ? "border-red-200/60 bg-red-50/40" : "border-cinstit-brown/8 bg-white/45"}`}
                   >
-                    <Link href={`/product/${item.slug}`} className="grid gap-4 md:grid-cols-[8.5rem_minmax(0,1fr)] xl:grid-cols-[9.5rem_minmax(0,1fr)_10rem] xl:gap-5">
-                      <div className="relative rounded-[1.35rem] bg-white p-3 sm:p-4">
+                    <Link
+                      href={`/product/${item.slug}`}
+                      aria-label={`Vezi produsul ${item.title}`}
+                      className="absolute inset-0 z-0 rounded-[1.75rem]"
+                    />
+
+                    <div className="pointer-events-none relative z-10 grid gap-4 md:grid-cols-[9rem_minmax(0,1fr)] md:items-center xl:grid-cols-[10rem_minmax(0,1fr)] xl:gap-6">
+                      <div className="relative flex h-56 w-full items-center justify-center overflow-hidden rounded-[1.25rem] border border-cinstit-brown/8 bg-white p-4 sm:h-60 md:h-auto md:aspect-square md:rounded-[1.35rem]">
                         {!item.inStock && (
                           <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[1.35rem] bg-white/60">
                             <span className="rounded-full bg-red-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-red-600">
@@ -63,13 +69,13 @@ export default function CartPageContent({
                             </span>
                           </div>
                         )}
-                        <div className="relative mx-auto h-28 w-28 sm:h-32 sm:w-32">
+                        <div className="relative aspect-square w-52 max-w-full sm:w-56 md:h-full md:w-full">
                           <Image
                             src={getCloudinaryPresetImageUrl(item.image, "cartThumb")}
                             alt={item.title}
                             fill
                             className={`object-contain ${!item.inStock ? "opacity-50 grayscale" : ""}`}
-                            sizes="(max-width: 640px) 112px, 128px"
+                            sizes="(max-width: 640px) 208px, (max-width: 768px) 224px, 160px"
                             unoptimized={
                               getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
                             }
@@ -77,65 +83,30 @@ export default function CartPageContent({
                         </div>
                       </div>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-start justify-between gap-3 xl:hidden">
-                          <div className="min-w-0 flex-1">
-                            <h3 className="line-clamp-2 text-[1.1rem] font-bold leading-snug text-cinstit-brown sm:text-xl">
-                              {item.title}
-                            </h3>
-                            {item.description ? (
-                              <p className="mt-0.5 line-clamp-2 text-[0.78rem] leading-[1.45] text-cinstit-browndeschis/60 sm:text-[0.85rem]">
-                                {item.description}
-                              </p>
-                            ) : null}
-                            {!item.inStock && (
-                              <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-red-600">
-                                <AlertTriangle size={14} />
-                                Produsul nu mai este în stoc
-                              </p>
-                            )}
-                            <p className="mt-2 text-2xl font-extrabold text-cinstit-brown sm:text-[2rem]">
-                              {formatPrice(item.price)} LEI
-                            </p>
-                          </div>
-
-                          <div className="rounded-[1.15rem] bg-cinstit-secondary/75 px-4 py-3 text-left sm:text-right">
-                            <p className="mb-1 text-sm text-cinstit-browndeschis">Subtotal</p>
-                            <p className="text-xl font-extrabold text-cinstit-brown sm:text-2xl">
-                              {formatPrice(item.lineTotal)} LEI
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="hidden xl:block">
-                          <h3 className="line-clamp-2 text-2xl font-bold leading-snug text-cinstit-brown">
-                            {item.title}
-                          </h3>
-                          {item.description ? (
-                            <p className="mt-1 line-clamp-2 text-[0.85rem] leading-[1.5] text-cinstit-browndeschis/60">
-                              {item.description}
-                            </p>
-                          ) : null}
-                          <p className="mt-2 text-[2rem] font-extrabold text-cinstit-brown">
-                            {formatPrice(item.price)} LEI
+                      <div className="min-w-0">
+                        <h3 className="line-clamp-2 text-[1.35rem] font-bold leading-snug text-cinstit-brown sm:text-2xl">
+                          {item.title}
+                        </h3>
+                        {item.description ? (
+                          <p className="mt-2 line-clamp-2 text-[0.85rem] leading-[1.55] text-cinstit-browndeschis/65 sm:text-[0.95rem]">
+                            {item.description}
                           </p>
-                        </div>
-                      </div>
-
-                      <div className="hidden xl:flex xl:flex-col xl:items-end xl:justify-between">
-                        <div className="rounded-[1.15rem] bg-cinstit-secondary/75 px-4 py-3 text-right">
-                          <p className="mb-1 text-sm text-cinstit-browndeschis">Subtotal</p>
-                          <p className="text-2xl font-extrabold text-cinstit-brown">
-                            {formatPrice(item.lineTotal)} LEI
+                        ) : null}
+                        {!item.inStock && (
+                          <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-red-600">
+                            <AlertTriangle size={14} />
+                            Produsul nu mai este în stoc
                           </p>
-                        </div>
-                      </div>
-                    </Link>
+                        )}
 
-                    <CartItemControls
-                      variantId={item.variantId}
-                      quantity={item.quantity}
-                    />
+                        <CartItemControls
+                          variantId={item.variantId}
+                          quantity={item.quantity}
+                          unitPrice={item.price}
+                          controlsClassName="pointer-events-auto relative z-20"
+                        />
+                      </div>
+                    </div>
                   </Reveal>
                 ))}
               </div>
@@ -172,21 +143,15 @@ export default function CartPageContent({
                     </div>
                   </div>
 
-                  <Link
-                    href="/checkout"
-                    className="mt-6 inline-flex min-h-[3.5rem] w-full items-center justify-center gap-2.5 rounded-full bg-cinstit-brown px-5 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
-                  >
-                    <CreditCard className="h-5 w-5 shrink-0" />
-                    Finalizează Comanda
-                  </Link>
-
-                  <Link
-                    href="/#categorii"
-                    className="mt-4 inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-5 py-3 text-base font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary"
-                  >
-                    <ArrowLeft className="h-4 w-4 shrink-0" />
-                    Continuă cumpărăturile
-                  </Link>
+                  <div className="mt-6 flex items-center gap-3">
+                    <Link
+                      href="/checkout"
+                      className="inline-flex min-h-[3.5rem] min-w-0 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-cinstit-brown px-4 py-4 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis sm:gap-2.5 sm:px-5 sm:text-lg"
+                    >
+                      <CreditCard className="h-5 w-5 shrink-0" />
+                      Finalizează Comanda
+                    </Link>
+                  </div>
                 </div>
               </Reveal>
             </div>

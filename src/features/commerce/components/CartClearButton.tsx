@@ -28,9 +28,9 @@ export default function CartClearButton() {
         type="button"
         onClick={handleClear}
         disabled={isPending}
-        className="inline-flex min-h-[3.25rem] items-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 disabled:opacity-60"
+        className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-full bg-cinstit-brown px-4 py-2.5 text-sm font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 disabled:opacity-60 sm:min-h-[3.25rem] sm:gap-2 sm:px-5 sm:py-3 sm:text-base"
       >
-        <Trash2 className="h-5 w-5" />
+        <Trash2 className="h-4 w-4 sm:h-5 sm:w-5" />
         <span>Goleste cosul</span>
       </button>
 
