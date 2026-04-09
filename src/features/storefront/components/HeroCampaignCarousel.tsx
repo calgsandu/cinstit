@@ -194,7 +194,7 @@ function CampaignSlide({
   );
 
   const campaignHref = getCampaignHref(campaign);
-  const isExternal = /^https?:\/\//i.test(campaignHref);
+  const isExternal = campaignHref ? /^https?:\/\//i.test(campaignHref) : false;
 
   const imageNode = (
     <div className="relative overflow-hidden rounded-[1.55rem] bg-cinstit-secondary">
