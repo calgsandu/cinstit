@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   Banknote,
@@ -12,8 +13,6 @@ import {
   LockKeyhole,
   MapPin,
   ShieldCheck,
-  Truck,
-  ShoppingCart,
 } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { startCheckoutAction } from "@/features/commerce/actions/checkout";
@@ -112,46 +111,8 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
 
   return (
     <MotionProvider>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-8">
-      <div className="space-y-6">
-        <Reveal>
-          <section className="relative overflow-hidden rounded-[2rem] border border-cinstit-brown/8 bg-white p-6 sm:p-8">
-          <div className="relative">
-            <p className="section-kicker text-cinstit-browndeschis/74">Checkout securizat</p>
-            <h1 className="mt-2 font-anton text-[clamp(2.3rem,5vw,4.8rem)] leading-[0.94] text-cinstit-brown">
-              Plata se face pe portalul securizat al băncii.
-            </h1>
-            <p className="mt-4 max-w-[58ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
-              Cardul tău nu trece prin aplicația noastră. Plata este confirmată direct de bancă.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-3 md:grid-cols-3 xl:gap-4">
-            <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white px-4 py-4">
-              <ShieldCheck className="h-5 w-5 text-cinstit-brown" />
-              <p className="mt-3 font-semibold text-cinstit-brown">Plată securizată</p>
-              <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
-                Plata ta este protejată și verificată de bancă.
-              </p>
-            </div>
-            <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white px-4 py-4">
-              <LockKeyhole className="h-5 w-5 text-cinstit-brown" />
-              <p className="mt-3 font-semibold text-cinstit-brown">Cardul tău este în siguranță</p>
-              <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
-                Noi nu avem acces la detaliile cardului tău.
-              </p>
-            </div>
-            <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-white px-4 py-4">
-              <Truck className="h-5 w-5 text-cinstit-brown" />
-              <p className="mt-3 font-semibold text-cinstit-brown">Produsele sunt rezervate</p>
-              <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/80">
-                Produsele rămân pentru tine în timpul plății.
-              </p>
-            </div>
-          </div>
-          </section>
-        </Reveal>
-
+      <div className="grid gap-1.5 sm:gap-2 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-8">
+      <div className="order-2 space-y-6 xl:order-1">
         {data.activePayment?.payUrl ? (
           <Reveal delay={0.06}>
             <section className="rounded-[1.75rem] border border-amber-300/70 bg-white p-5 sm:p-6">
@@ -191,15 +152,17 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
         ) : null}
 
         <Reveal delay={0.1}>
-          <section className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-6 sm:p-7">
-          <div className="flex items-start gap-4">
-            <MapPin className="mt-1 h-5 w-5 text-cinstit-brown/65" />
-            <div>
-              <p className="section-kicker text-cinstit-browndeschis/72">Date comandă</p>
-              <h2 className="text-2xl font-semibold text-cinstit-brown">
+          <section className="rounded-[2rem] border border-cinstit-brown/8 bg-white/60 p-5 sm:p-7">
+          <div className="flex items-start gap-3 sm:gap-4">
+            <MapPin className="mt-1 h-4 w-4 shrink-0 text-cinstit-brown/65 sm:h-5 sm:w-5" />
+            <div className="min-w-0">
+              <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/72 sm:section-kicker">
+                Date comandă
+              </p>
+              <h2 className="text-[clamp(1.85rem,5.8vw,2.2rem)] font-semibold leading-[1.02] text-cinstit-brown">
                 Contact și livrare
               </h2>
-              <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
+              <p className="mt-2 max-w-[28rem] text-sm leading-7 text-cinstit-browndeschis/82 sm:text-base sm:leading-6">
                 Completezi contactul pentru comandă și adresa de livrare. În pasul următor ești
                 redirecționat către portalul de plată.
               </p>
@@ -309,7 +272,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
                             </p>
                           </div>
                           {selected ? (
-                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-cinstit-brown text-cinstit-secondary">
+                            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cinstit-brown text-cinstit-secondary">
                               <Check className="h-4 w-4" />
                             </span>
                           ) : null}
@@ -405,7 +368,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
               </div>
 
               <label
-                className={`flex cursor-pointer items-start gap-4 rounded-[1.2rem] border px-4 py-4 transition ${
+                className={`grid cursor-pointer grid-cols-[auto_auto_1fr] items-start gap-x-3 gap-y-3 rounded-[1.2rem] border px-4 py-4 transition sm:gap-x-4 ${
                   paymentMethod === "card"
                     ? "border-cinstit-brown/22 bg-white shadow-[0_18px_36px_-30px_rgba(78,31,0,0.42)]"
                     : "border-cinstit-brown/10 bg-white/70"
@@ -418,27 +381,25 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
                   onChange={() => setPaymentMethod("card")}
                   className="mt-1 h-4 w-4 border-cinstit-brown/25 text-cinstit-brown"
                 />
-                <CreditCard className="mt-0.5 h-5 w-5 text-cinstit-brown/65" />
-                <div className="space-y-3">
-                  <div>
-                    <h4 className="text-lg font-semibold text-cinstit-brown">
+                <CreditCard className="mt-0.5 h-4.5 w-4.5 text-cinstit-brown/65 sm:h-5 sm:w-5" />
+                <div className="min-w-0">
+                    <h4 className="text-base font-semibold text-cinstit-brown sm:text-lg">
                       Plată cu card
                     </h4>
-                    <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
+                </div>
+                <div className="col-span-3 space-y-2 pl-0 sm:pl-8">
+                    <p className="text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
                       Plata cu cardul bancar pe portalul de plată securizat.
                     </p>
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-cinstit-browndeschis/70">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-cinstit-browndeschis/70 sm:text-xs sm:tracking-[0.14em]">
                       Metode și sisteme acceptate
                     </p>
                     <PaymentAcceptanceStrip compact />
-                  </div>
                 </div>
               </label>
 
               <label
-                className={`flex cursor-pointer items-start gap-4 rounded-[1.2rem] border px-4 py-4 transition ${
+                className={`grid cursor-pointer grid-cols-[auto_auto_1fr] items-start gap-x-3 gap-y-3 rounded-[1.2rem] border px-4 py-4 transition sm:gap-x-4 ${
                   paymentMethod === "cash_on_delivery"
                     ? "border-cinstit-brown/22 bg-white shadow-[0_18px_36px_-30px_rgba(78,31,0,0.42)]"
                     : "border-cinstit-brown/10 bg-white/70"
@@ -451,25 +412,25 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
                   onChange={() => setPaymentMethod("cash_on_delivery")}
                   className="mt-1 h-4 w-4 border-cinstit-brown/25 text-cinstit-brown"
                 />
-                <Banknote className="mt-0.5 h-5 w-5 text-cinstit-brown/65" />
-                <div>
-                  <h4 className="text-lg font-semibold text-cinstit-brown">
+                <Banknote className="mt-0.5 h-4.5 w-4.5 text-cinstit-brown/65 sm:h-5 sm:w-5" />
+                <div className="min-w-0">
+                  <h4 className="text-base font-semibold text-cinstit-brown sm:text-lg">
                     Plata la livrare
                   </h4>
-                  <p className="mt-1 text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
-                    Comanda se plasează imediat, iar plata se face când primești coletul.
-                  </p>
                 </div>
+                <p className="col-span-3 pl-0 text-sm leading-6 text-cinstit-browndeschis/82 sm:pl-8 sm:text-base">
+                  Comanda se plasează imediat, iar plata se face când primești coletul.
+                </p>
               </label>
 
-              <label className="flex items-start gap-3 rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-4 py-4 text-sm leading-6 text-cinstit-browndeschis/82">
+              <label className="block rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-4 py-4 text-[11px] leading-5 text-cinstit-browndeschis/82 sm:flex sm:items-start sm:gap-3 sm:text-sm sm:leading-6">
                 <input
                   type="checkbox"
                   checked={consent}
                   onChange={(event) => setConsent(event.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-cinstit-brown/25 text-cinstit-brown"
+                  className="float-left mt-0.5 mr-3 h-4 w-4 shrink-0 rounded border-cinstit-brown/25 text-cinstit-brown sm:float-none sm:mr-0"
                 />
-                <span>
+                <span className="block min-w-0">
                   Am citit și accept{" "}
                   <Link
                     href="/termeni-si-conditii"
@@ -505,47 +466,74 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
             </div>
           ) : null}
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="mt-6 flex items-center gap-3">
+            <Link
+              href="/cart"
+              className="inline-flex min-h-[3.85rem] shrink-0 items-center justify-center rounded-full border border-cinstit-brown/10 bg-white/92 px-4 py-3 text-cinstit-brown/88 transition hover:bg-cinstit-secondary sm:px-5"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+
             <button
               type="button"
               onClick={handleSubmit}
               disabled={isPending || (!data.cart.items.length && !data.activePayment?.payUrl)}
-              className="inline-flex min-h-[3.6rem] flex-1 items-center justify-center gap-2 rounded-full bg-cinstit-brown px-6 py-4 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis disabled:opacity-60"
+              className="inline-flex min-h-[3.85rem] flex-1 items-center justify-center gap-2 rounded-full bg-cinstit-main px-4 py-4 text-[15px] font-extrabold text-cinstit-brown shadow-[0_18px_40px_-26px_rgba(78,31,0,0.38)] transition hover:bg-cinstit-highlight hover:shadow-[0_22px_45px_-24px_rgba(78,31,0,0.42)] disabled:opacity-60 sm:px-6 sm:text-base"
             >
               {isPending ? (
                 <>
                   <LoaderCircle className="h-4 w-4 animate-spin" />
                   <span>
                     {paymentMethod === "card"
-                      ? "Pregătim plata cu cardul..."
-                      : "Plasăm comanda..."}
+                      ? "Se pregătește..."
+                      : "Se trimite..."}
                   </span>
                 </>
               ) : (
                 <>
-                  <span>
-                    {paymentMethod === "card"
-                      ? "Continuă cu plata cu cardul"
-                      : "Plasează comanda cu plata la livrare"}
-                  </span>
+                  {paymentMethod === "card" ? (
+                    <>
+                      <span className="sm:hidden">Continuă plata</span>
+                      <span className="hidden sm:inline">Continuă plata cu cardul</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="sm:hidden">Plasează comanda</span>
+                      <span className="hidden sm:inline">Plasează comanda la livrare</span>
+                    </>
+                  )}
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
             </button>
-
-            <Link
-              href="/cart"
-              className="inline-flex min-h-[3.4rem] items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-6 py-3 text-sm font-semibold text-cinstit-brown hover:bg-cinstit-secondary"
-            >
-              <ShoppingCart className="h-4 w-4" />
-              <span>Revino la coș</span>
-            </Link>
           </div>
+          </section>
+        </Reveal>
+
+        <Reveal delay={0.14} className="xl:hidden">
+          <section className="rounded-[1.75rem] border border-cinstit-brown/8 bg-[linear-gradient(150deg,rgba(78,31,0,0.94),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-secondary/70">
+              Protecție operațională
+            </p>
+            <ul className="mt-4 space-y-3 text-sm leading-6 text-cinstit-secondary/88">
+              <li className="flex gap-3">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Redirect-ul nu marchează comanda plătită fără confirmarea server-to-server.</span>
+              </li>
+              <li className="flex gap-3">
+                <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Evenimentele duplicate sunt procesate idempotent, fără facturi sau stoc dublat.</span>
+              </li>
+              <li className="flex gap-3">
+                <CreditCard className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Secretele portalului de plată rămân strict în backend și nu ajung în UI sau loguri.</span>
+              </li>
+            </ul>
           </section>
         </Reveal>
       </div>
 
-      <Reveal delay={0.12} className="space-y-5 xl:sticky xl:top-24 xl:self-start">
+      <Reveal delay={0.12} className="order-1 space-y-5 xl:order-2 xl:sticky xl:top-24 xl:self-start">
         <section className="overflow-hidden rounded-[2rem] border border-cinstit-brown/8 bg-white/70">
           <div className="border-b border-cinstit-brown/8 px-5 py-5">
             <h2 className="text-2xl font-semibold text-cinstit-brown">
@@ -613,7 +601,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
           </div>
         </section>
 
-        <section className="rounded-[1.75rem] border border-cinstit-brown/8 bg-[linear-gradient(150deg,rgba(78,31,0,0.94),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary">
+        <section className="hidden rounded-[1.75rem] border border-cinstit-brown/8 bg-[linear-gradient(150deg,rgba(78,31,0,0.94),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary xl:block">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-secondary/70">
             Protecție operațională
           </p>

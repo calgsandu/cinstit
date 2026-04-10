@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Plus, Minus, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { ProductRecommendations, type HomeTopProduct } from "@/features/catalog";
 import {
@@ -250,9 +250,10 @@ export default function CartPageClient({
 
                 <Link
                   href="/checkout"
-                  className="mt-6 inline-flex min-h-[3.5rem] w-full items-center justify-center rounded-full bg-cinstit-brown px-5 py-4 text-lg font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis"
+                  className="mt-6 inline-flex min-h-[3.5rem] w-full items-center justify-center gap-2 rounded-full bg-cinstit-main px-5 py-4 text-lg font-bold text-cinstit-brown transition hover:bg-cinstit-highlight"
                 >
                   Finalizează Comandă
+                  <ArrowRight className="h-5 w-5 shrink-0" />
                 </Link>
 
                 <Link

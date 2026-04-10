@@ -33,8 +33,8 @@ export default async function CheckoutPage() {
       <div className="pattern-confetti pointer-events-none absolute left-[8%] bottom-[16rem] h-16 w-16 rounded-[1.25rem] opacity-40" />
       <div className="pointer-events-none absolute right-[10%] bottom-[12rem] h-4 w-4 rounded-full bg-cinstit-blue/24" />
 
-      <section className="relative overflow-hidden border-b border-cinstit-brown/8 bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
-        <div className="site-container py-8 sm:py-10 md:py-12">
+      <section className="relative overflow-hidden bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
+        <div className="site-container relative pt-8 sm:pt-10 md:pt-12 pb-3 sm:pb-4 md:pb-5">
           <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
             <Link href="/" className="transition-colors hover:text-cinstit-brown">
               Acasă
@@ -49,7 +49,7 @@ export default async function CheckoutPage() {
         </div>
       </section>
 
-      <section className="site-container py-10 md:py-14">
+      <section className="site-container pb-10 md:pb-14 pt-0">
         <CheckoutPageContent data={data} />
       </section>
     </main>

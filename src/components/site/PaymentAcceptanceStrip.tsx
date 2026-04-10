@@ -39,9 +39,9 @@ function PaymentMark({
   if (!assetPath) {
     return (
       <span
-        className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] ${
+        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] sm:px-3 sm:py-1.5 sm:text-xs ${
           badgeClassByLabel[label]
-        } ${compact ? "text-[11px]" : ""}`}
+        }`}
       >
         {label}
       </span>
@@ -51,7 +51,7 @@ function PaymentMark({
   return (
     <span
       className={`inline-flex items-center justify-center rounded-full border border-cinstit-brown/12 bg-white ${
-        compact ? "px-2.5 py-1.5" : "px-3 py-2"
+        compact ? "px-1.5 py-0.75 sm:px-2.5 sm:py-1.5" : "px-2 py-1.25 sm:px-3 sm:py-2"
       }`}
     >
       <Image
@@ -59,7 +59,7 @@ function PaymentMark({
         alt={label}
         width={compact ? 56 : 80}
         height={compact ? 20 : 28}
-        className={compact ? "h-4.5 w-auto object-contain" : "h-5 w-auto object-contain"}
+        className={compact ? "h-3.5 w-auto object-contain sm:h-4.5" : "h-4 w-auto object-contain sm:h-5"}
       />
     </span>
   );

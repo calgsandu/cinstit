@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { AlertTriangle, CreditCard, ShoppingCart } from "lucide-react";
+import { AlertTriangle, ArrowRight, ShoppingCart } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import { ProductRecommendations, type HomeTopProduct } from "@/features/catalog";
 import ActivePaymentBanner from "@/features/commerce/components/ActivePaymentBanner";
@@ -146,10 +146,10 @@ export default function CartPageContent({
                   <div className="mt-6 flex items-center gap-3">
                     <Link
                       href="/checkout"
-                      className="inline-flex min-h-[3.5rem] min-w-0 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-cinstit-brown px-4 py-4 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis sm:gap-2.5 sm:px-5 sm:text-lg"
+                      className="inline-flex min-h-[3.5rem] min-w-0 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-cinstit-main px-4 py-4 text-base font-bold text-cinstit-brown transition hover:bg-cinstit-highlight sm:gap-2.5 sm:px-5 sm:text-lg"
                     >
-                      <CreditCard className="h-5 w-5 shrink-0" />
                       Finalizează Comanda
+                      <ArrowRight className="h-5 w-5 shrink-0" />
                     </Link>
                   </div>
                 </div>
