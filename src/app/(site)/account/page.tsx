@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { AccountDashboardClient, getAccountData } from "@/features/account";
+import { parseAccountSection } from "@/features/account/lib/account-sections";
 import { ActivePaymentBanner } from "@/features/commerce";
-import { getCheckoutActivePayment } from "@/features/commerce/server/checkout";
+import { getCheckoutActivePayment } from "@/features/commerce/server";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 import { buildAuthDialogHomePath } from "@/features/storefront/lib/auth-dialog";
@@ -15,7 +16,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AccountPage() {
+type AccountPageProps = {
+  searchParams?: Promise<{ tab?: string }>;
+};
+
+export default async function AccountPage({ searchParams }: AccountPageProps) {
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const initialSection = parseAccountSection(resolvedSearchParams.tab);
   const userId = await getAuthenticatedUserId();
   if (!userId) {
     redirect(
@@ -47,19 +54,19 @@ export default async function AccountPage() {
       <div className="pattern-confetti pointer-events-none absolute left-[10%] bottom-[18rem] h-16 w-16 rounded-[1.25rem] opacity-40" />
       <div className="pointer-events-none absolute right-[9%] bottom-[14rem] h-4 w-4 rounded-full bg-cinstit-blue/24" />
 
-      <section className="relative overflow-hidden border-b border-cinstit-brown/8 bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
-        <div className="site-container py-8 sm:py-10 md:py-12">
+      <section className="relative overflow-hidden bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
+        <div className="site-container py-5 sm:py-6 md:py-7">
           <p className="section-kicker text-cinstit-browndeschis/78">Contul meu</p>
-          <h1 className="font-anton text-[clamp(2.6rem,5.5vw,5.3rem)] leading-[0.95] tracking-[0.01em] text-cinstit-brown">
+          <h1 className="mt-2 font-anton text-[clamp(2.2rem,4.8vw,4.4rem)] leading-[0.96] tracking-[0.01em] text-cinstit-brown">
             Administrare cont
           </h1>
-          <p className="mt-3 max-w-[58ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
-            Gestioneaza datele personale, adresele de livrare si istoricul comenzilor.
+          <p className="mt-2 max-w-[54ch] text-sm leading-6 text-cinstit-browndeschis/84 sm:text-base">
+            Vezi comenzile trecute si actualizeaza rapid adresele, numele si datele contului.
           </p>
         </div>
       </section>
 
-      <section className="site-container py-10 md:py-14">
+      <section className="site-container py-6 sm:py-8 md:py-10">
         {activePayment?.payUrl ? (
           <div className="mb-6">
             <ActivePaymentBanner
@@ -69,7 +76,11 @@ export default async function AccountPage() {
             />
           </div>
         ) : null}
-        <AccountDashboardClient account={account} isAdmin={Boolean(adminUser)} />
+        <AccountDashboardClient
+          account={account}
+          isAdmin={Boolean(adminUser)}
+          initialSection={initialSection}
+        />
       </section>
     </main>
   );

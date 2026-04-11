@@ -33,6 +33,10 @@ import {
 } from "@/lib/utils/normalizers";
 import { ADMIN_PAGE_SIZE, buildPaginationMeta } from "@/lib/pagination";
 import { setUserSecurityBanState, upsertUserSecurityState } from "@/lib/server/user-security";
+import {
+  invalidateUserSessions,
+  unblockUserSessions,
+} from "@/lib/server/session-invalidation";
 
 type PaginatedUsersData = {
   users: AdminUser[];
@@ -843,6 +847,13 @@ export const setAdminUserRole = async (payload: {
     updatedBy: payload.updatedBy,
   });
 
+  // Invalidate sessions after role change so the user must re-authenticate
+  // with the new privilege level.
+  await invalidateUserSessions(
+    normalizedUserId,
+    `role_changed_to_${payload.role}`,
+  );
+
   return {
     id: updated.userId,
     role: updated.role,
@@ -867,6 +878,15 @@ export const setAdminUserBanned = async (payload: {
     banned: input.banned,
     updatedBy: payload.updatedBy,
   });
+
+  if (input.banned) {
+    // Immediately terminate all sessions for the banned user.
+    await invalidateUserSessions(normalizedUserId, "user_banned");
+  } else {
+    // User was unbanned — remove from the in-process blocklist so they
+    // can sign in again immediately.
+    unblockUserSessions(normalizedUserId);
+  }
 
   return {
     id: updated.userId,

@@ -560,7 +560,7 @@ export const deleteAccount = async (userId: string) => {
       setClauses.push("deleted_at = now()");
     }
     if (has("name")) {
-      setClauses.push("name = null");
+      setClauses.push(`name = 'Cont sters ' || substr(lower(id::text), 1, 8)`);
     }
     if (has("email")) {
       setClauses.push(`email = 'deleted_' || lower(id::text) || '@deleted.invalid'`);

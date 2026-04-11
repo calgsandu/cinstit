@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
   AlertTriangle,
   ArrowRight,
@@ -10,6 +11,7 @@ import {
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import type { CheckoutResultData } from "@/features/commerce/server/checkout";
 import CheckoutResultStatusClient from "@/features/commerce/components/CheckoutResultStatusClient";
+import { getCloudinaryPresetImageUrl } from "@/lib/utils/cloudinary-image";
 
 const formatMoney = (value?: string | number | null, currency = "MDL") => {
   const numeric = Number(value ?? 0);
@@ -47,7 +49,7 @@ const resolveMeta = (status?: string | null) => {
         icon: BadgeCheck,
         title: "Plata a fost confirmată",
         copy:
-          "Comanda este marcată plătită doar după confirmarea server-to-server de la MAIB.",
+          "Plata a fost confirmată, iar comanda ta este procesată în siguranță.",
         boxClass: "border-emerald-300 bg-emerald-50/80 text-emerald-900",
       };
     case "esuat":
@@ -62,17 +64,17 @@ const resolveMeta = (status?: string | null) => {
     case "suspecta":
       return {
         icon: AlertTriangle,
-        title: "Plata necesită verificare manuală",
+        title: "Plata are nevoie de o verificare suplimentară",
         copy:
-          "Am oprit automatizarea pentru că datele primite de la gateway trebuie verificate manual.",
+          "Am pus temporar comanda în verificare, iar echipa noastră va confirma situația cât mai curând.",
         boxClass: "border-amber-300 bg-amber-50/80 text-amber-950",
       };
     default:
       return {
         icon: Clock3,
-        title: "Verificăm în continuare răspunsul MAIB",
+        title: "Verificăm în continuare plata",
         copy:
-          "Redirect-ul browserului este doar UX. Dacă plata e încă în procesare, această pagină se reîmprospătează automat.",
+          "Dacă plata este încă în procesare, această pagină se actualizează automat în câteva momente.",
         boxClass: "border-sky-300 bg-sky-50/80 text-sky-950",
       };
   }
@@ -82,7 +84,7 @@ const failedRedirectMeta = {
   icon: XCircle,
   title: "Plata nu a fost finalizată",
   copy:
-    "MAIB a întors această încercare pe fluxul de eșec. Dacă banca încă procesează confirmarea server-side, statusul local se va actualiza automat după reconciliere.",
+    "Încercarea de plată nu a fost finalizată. Dacă procesarea este încă în curs, statusul se va actualiza automat.",
   boxClass: "border-rose-300 bg-rose-50/80 text-rose-900",
 };
 
@@ -134,7 +136,7 @@ export default function CheckoutResultView({
     ? {
         icon: Clock3,
         title: "Comanda a fost înregistrată",
-        copy: "Ai ales plata la livrare. Comanda poate fi procesată fără redirect către MAIB.",
+        copy: "Ai ales plata la livrare. Comanda a fost salvată și va fi achitată când ajunge la tine.",
         boxClass: "border-amber-300 bg-amber-50/80 text-amber-950",
       }
     : isFailedRedirect
@@ -153,25 +155,32 @@ export default function CheckoutResultView({
         <CheckoutResultStatusClient autoRefresh={shouldAutoRefresh} />
 
         <Reveal>
-          <section className={`rounded-[2rem] border p-6 sm:p-8 ${meta.boxClass}`}>
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-4">
-                <span className="inline-flex h-14 w-14 items-center justify-center rounded-[1.25rem] bg-white/75">
-                  <StatusIcon className="h-7 w-7" />
+          <section className={`rounded-[2rem] border p-5 sm:p-8 ${meta.boxClass}`}>
+            <div className="flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="grid grid-cols-[3rem_minmax(0,1fr)] gap-3 sm:flex sm:items-start sm:gap-4">
+                <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.1rem] bg-white/75 sm:h-14 sm:w-14 sm:rounded-[1.25rem]">
+                  <StatusIcon className="h-6 w-6 sm:h-7 sm:w-7" />
                 </span>
-                <div>
-                  <p className="section-kicker text-current/70">Rezultat checkout</p>
-                  <h1 className="mt-1 text-3xl font-semibold">{meta.title}</h1>
-                  <p className="mt-3 max-w-[56ch] text-sm leading-7 text-current/82 sm:text-base">
+                <div className="min-w-0">
+                  <p className="section-kicker text-current/70">Rezultat comandă</p>
+                  <h1 className="mt-1 max-w-[12ch] text-[clamp(2.15rem,8.8vw,3.05rem)] font-semibold leading-[0.96] sm:max-w-none">
+                    {meta.title}
+                  </h1>
+                  <p className="mt-2 max-w-[26ch] text-[13px] leading-5 text-current/78 sm:mt-3 sm:max-w-[56ch] sm:text-base sm:leading-7">
                     {meta.copy}
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-[1.2rem] bg-white/75 px-4 py-3 text-sm text-current/82">
-                <p>Comanda: {data.orderPublicId ?? "-"}</p>
+              <div className="hidden rounded-[1.2rem] bg-white/75 px-4 py-3 text-[13px] leading-6 text-current/82 sm:text-sm lg:block lg:min-w-[25rem]">
+                <p className="break-words">Comanda: {data.orderPublicId ?? "-"}</p>
                 <p>Status plată: {data.paymentStatus ?? "-"}</p>
               </div>
+            </div>
+
+            <div className="mt-3 rounded-[1.2rem] bg-white/75 px-4 py-3 text-[13px] leading-6 text-current/82 sm:hidden">
+              <p className="break-words">Comanda: {data.orderPublicId ?? "-"}</p>
+              <p>Status plată: {data.paymentStatus ?? "-"}</p>
             </div>
           </section>
         </Reveal>
@@ -179,8 +188,8 @@ export default function CheckoutResultView({
         {showSuccessRedirectNotice ? (
           <Reveal delay={0.06}>
             <section className="rounded-[1.5rem] border border-amber-300 bg-amber-50/80 px-5 py-4 text-sm leading-6 text-amber-950">
-              Pagina de succes a fost deschisă din browser, însă sistemul încă așteaptă confirmarea
-              finală de la MAIB. Comanda nu este tratată ca plătită până la confirmarea server-side.
+              Plata a fost trimisă, dar confirmarea finală nu a ajuns încă. Pagina se va actualiza
+              automat imediat ce comanda este confirmată ca plătită.
             </section>
           </Reveal>
         ) : null}
@@ -188,9 +197,8 @@ export default function CheckoutResultView({
         {showFailedRedirectNotice ? (
           <Reveal delay={0.06}>
             <section className="rounded-[1.5rem] border border-rose-300 bg-rose-50/80 px-5 py-4 text-sm leading-6 text-rose-950">
-              Redirect-ul MAIB a indicat o plată nereușită, dar confirmarea server-to-server nu a
-              actualizat încă rândul local. Nu tratăm comanda ca plătită; poți reveni în coș și
-              încerca din nou.
+              Plata nu a fost confirmată. Poți reveni în coș și încerca din nou, iar dacă procesarea
+              încă este în curs, statusul se va actualiza automat.
             </section>
           </Reveal>
         ) : null}
@@ -215,7 +223,7 @@ export default function CheckoutResultView({
                   <p className="mt-2 break-all text-sm font-semibold text-cinstit-brown">
                     {data.paymentMethod === "cash_on_delivery"
                       ? "Plata la livrare"
-                      : "Card bancar prin MAIB"}
+                      : "Card bancar"}
                   </p>
                 </div>
                 <div className="rounded-[1.3rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4">
@@ -228,7 +236,7 @@ export default function CheckoutResultView({
                 </div>
                 <div className="rounded-[1.3rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4">
                   <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/68">
-                    Status gateway
+                    Status plată
                   </p>
                   <p className="mt-2 text-base font-semibold text-cinstit-brown">
                     {isCashOnDelivery ? "Nu se aplică" : data.gatewayStatus ?? "-"}
@@ -274,17 +282,38 @@ export default function CheckoutResultView({
                     data.items.map((item) => (
                       <div
                         key={`${item.name}-${item.quantity}-${item.unitPrice}`}
-                        className="flex items-start justify-between gap-4 rounded-[1rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4"
+                        className="flex flex-col gap-4 rounded-[1rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4 sm:grid sm:grid-cols-[4.5rem_minmax(0,1fr)] md:grid-cols-[4.5rem_minmax(0,1fr)_11rem] md:items-center"
                       >
-                        <div>
-                          <p className="font-semibold text-cinstit-brown">{item.name}</p>
-                          <p className="mt-1 text-sm text-cinstit-browndeschis/76">
+                        <div className="relative h-[7rem] w-full overflow-hidden rounded-[1rem] border border-cinstit-brown/10 bg-white sm:h-[4.5rem] sm:w-[4.5rem] sm:rounded-[0.95rem]">
+                          {item.imageUrl ? (
+                            <Image
+                              src={getCloudinaryPresetImageUrl(item.imageUrl, "cartThumb")}
+                              alt={item.name}
+                              fill
+                              className="object-contain p-2.5 sm:p-2"
+                              sizes="(max-width: 639px) 260px, 72px"
+                              unoptimized={
+                                getCloudinaryPresetImageUrl(item.imageUrl, "cartThumb") !==
+                                item.imageUrl
+                              }
+                            />
+                          ) : null}
+                        </div>
+
+                        <div className="min-w-0 sm:self-center">
+                          <p className="text-[1.08rem] font-semibold leading-[1.4] text-cinstit-brown sm:text-base sm:leading-7">
+                            {item.name}
+                          </p>
+                          <p className="mt-1 text-[15px] text-cinstit-browndeschis/76 sm:text-sm">
                             {item.quantity} x {formatMoney(item.unitPrice, data.currency ?? "MDL")}
                           </p>
                         </div>
-                        <p className="text-sm font-bold text-cinstit-brown">
-                          {formatMoney(item.lineTotal, data.currency ?? "MDL")}
-                        </p>
+
+                        <div className="flex items-center justify-start sm:col-span-2 md:col-span-1 md:justify-center">
+                          <p className="text-[1.7rem] font-bold leading-none text-cinstit-brown sm:text-[1.75rem] md:text-[1.45rem]">
+                            {formatMoney(item.lineTotal, data.currency ?? "MDL")}
+                          </p>
+                        </div>
                       </div>
                     ))
                   ) : (
@@ -300,13 +329,13 @@ export default function CheckoutResultView({
           <Reveal delay={0.12} className="space-y-5">
             <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-[linear-gradient(155deg,rgba(78,31,0,0.94),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-secondary/72">
-                Sursă de adevăr
+                Ce urmează
               </p>
               <div className="mt-4 flex items-start gap-3 text-sm leading-6 text-cinstit-secondary/88">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
                 <p>
-                  Comanda nu devine plătită din redirect-ul browserului. Doar callback-ul MAIB
-                  validat și, la nevoie, verificarea server-to-server pot confirma plata.
+                  Statusul comenzii se actualizează automat imediat ce plata este confirmată sau,
+                  dacă ai ales plata la livrare, când comanda intră în procesare.
                 </p>
               </div>
             </div>
@@ -332,7 +361,7 @@ export default function CheckoutResultView({
                     href={data.payUrl}
                     className="inline-flex min-h-[3.3rem] items-center justify-center rounded-full border border-cinstit-brown/10 bg-cinstit-secondary px-5 py-3 text-sm font-semibold text-cinstit-brown hover:bg-white"
                   >
-                    Reia sesiunea MAIB
+                    Reia plata
                   </a>
                 ) : null}
               </div>

@@ -2117,6 +2117,7 @@ const buildCheckoutResultUrl = (args: {
   });
   const params = new URLSearchParams({
     orderId: args.orderPublicId,
+    paymentId: String(args.paymentId),
     token,
   });
 
@@ -3385,6 +3386,7 @@ export const runStaleCheckoutPaymentRemediation = async (args?: {
 export const getCheckoutResultData = async (args: {
   payId?: string | null;
   orderId?: string | null;
+  paymentId?: string | number | null;
   accessToken?: string | null;
   viewerId?: string | null;
   syncIfPending?: boolean;
@@ -3414,6 +3416,17 @@ export const getCheckoutResultData = async (args: {
 } | null> => {
   const orderId = normalizeNullable(args.orderId);
   const payId = normalizeNullable(args.payId);
+  const paymentId =
+    typeof args.paymentId === "number"
+      ? Number.isInteger(args.paymentId) && args.paymentId > 0
+        ? args.paymentId
+        : null
+      : (() => {
+          const normalized = normalizeNullable(args.paymentId);
+          if (!normalized) return null;
+          const parsed = Number.parseInt(normalized, 10);
+          return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+        })();
   const accessToken = normalizeNullable(args.accessToken);
   const viewerId = normalizeNullable(args.viewerId);
   const syncIfPending = args.syncIfPending ?? true;
@@ -3447,6 +3460,7 @@ export const getCheckoutResultData = async (args: {
     .leftJoin(plati, eq(plati.comandaId, comenzi.id))
     .where(
       or(
+        paymentId ? eq(plati.id, paymentId) : sql`false`,
         orderId ? eq(comenzi.publicId, orderId) : sql`false`,
         payId ? eq(plati.providerPayId, payId) : sql`false`,
       ),

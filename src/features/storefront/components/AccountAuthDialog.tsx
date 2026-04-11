@@ -257,42 +257,48 @@ export default function AccountAuthDialog({
   return createPortal(
     <div
       className="fixed inset-0 z-[140] bg-black/45 backdrop-blur-[2px]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
     >
-      <div className="flex min-h-dvh items-center justify-center p-4 sm:p-6">
+      <div
+        className="flex min-h-dvh items-center justify-center p-3 sm:p-6"
+        onMouseDown={(event) => {
+          if (panelRef.current?.contains(event.target as Node)) {
+            return;
+          }
+          onClose();
+        }}
+      >
         <div
           ref={panelRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="account-auth-title"
           tabIndex={-1}
-          className="relative w-full max-w-[29rem] rounded-[2rem] border border-cinstit-brown/10 bg-[#f7f0dd] p-6 text-cinstit-brown shadow-[0_40px_120px_-45px_rgba(78,31,0,0.45)] focus:outline-none sm:p-7"
+          onMouseDown={(event) => {
+            event.stopPropagation();
+          }}
+          className="relative w-full max-w-[29rem] rounded-[1.8rem] border border-cinstit-brown/10 bg-[#f7f0dd] p-4 text-cinstit-brown shadow-[0_40px_120px_-45px_rgba(78,31,0,0.45)] focus:outline-none sm:rounded-[2rem] sm:p-7"
         >
           <button
             type="button"
             onClick={onClose}
             aria-label="Inchide dialogul"
-            className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-cinstit-brown/10 bg-white/75 transition hover:bg-white"
+            className="absolute right-3 top-3 inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border border-cinstit-brown/10 bg-white/75 transition hover:bg-white sm:right-4 sm:top-4 sm:h-10 sm:w-10"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
 
-          <div className="space-y-5">
-            <div className="space-y-3 pr-10">
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/72">
+          <div className="space-y-3.5 sm:space-y-5">
+            <div className="space-y-2.5 pr-14 sm:space-y-3 sm:pr-10">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-cinstit-browndeschis/68 sm:text-sm sm:tracking-[0.16em]">
                 Cinstit Account
               </p>
               <h2
                 id="account-auth-title"
-                className="font-anton text-[2.5rem] leading-[0.92] tracking-[0.01em]"
+                className="font-anton text-[2rem] leading-[0.94] tracking-[0.005em] sm:text-[2.5rem] sm:tracking-[0.01em]"
               >
                 {mode === "sign-in" ? "Conectare" : "Creeaza cont"}
               </h2>
-              <p className="text-sm leading-6 text-cinstit-browndeschis/82">
+              <p className="max-w-[16rem] text-[13px] leading-5 text-cinstit-browndeschis/82 sm:max-w-none sm:text-sm sm:leading-6">
                 {subtitle}
               </p>
             </div>
@@ -304,7 +310,7 @@ export default function AccountAuthDialog({
                   setMode("sign-in");
                   resetFeedback();
                 }}
-                className={`rounded-full px-4 py-2.5 text-sm font-semibold transition ${
+                className={`rounded-full px-3 py-2 text-[13px] font-semibold transition sm:px-4 sm:py-2.5 sm:text-sm ${
                   mode === "sign-in"
                     ? "bg-cinstit-brown text-cinstit-secondary"
                     : "text-cinstit-brown hover:bg-cinstit-secondary"
@@ -318,7 +324,7 @@ export default function AccountAuthDialog({
                   setMode("sign-up");
                   resetFeedback();
                 }}
-                className={`rounded-full px-4 py-2.5 text-sm font-semibold transition ${
+                className={`rounded-full px-3 py-2 text-[13px] font-semibold transition sm:px-4 sm:py-2.5 sm:text-sm ${
                   mode === "sign-up"
                     ? "bg-cinstit-brown text-cinstit-secondary"
                     : "text-cinstit-brown hover:bg-cinstit-secondary"
@@ -328,12 +334,12 @@ export default function AccountAuthDialog({
               </button>
             </div>
 
-            <form className="space-y-4" onSubmit={handleEmailSubmit}>
+            <form className="space-y-3 sm:space-y-4" onSubmit={handleEmailSubmit}>
               {mode === "sign-up" ? (
                 <label className="block">
-                  <span className="mb-2 block text-sm font-semibold">Nume</span>
-                  <span className="flex items-center gap-3 rounded-[1.2rem] border border-cinstit-brown/10 bg-white/80 px-4 py-3 focus-within:border-cinstit-brown/20 focus-within:ring-2 focus-within:ring-cinstit-brown/12">
-                    <UserRound className="h-5 w-5 text-cinstit-brown/55" />
+                  <span className="mb-1.5 block text-[13px] font-semibold sm:mb-2 sm:text-sm">Nume</span>
+                  <span className="flex items-center gap-2.5 rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-3.5 py-2.5 focus-within:border-cinstit-brown/20 focus-within:ring-2 focus-within:ring-cinstit-brown/12 sm:gap-3 sm:rounded-[1.2rem] sm:px-4 sm:py-3">
+                    <UserRound className="h-4.5 w-4.5 text-cinstit-brown/55 sm:h-5 sm:w-5" />
                     <input
                       type="text"
                       value={name}
@@ -347,9 +353,9 @@ export default function AccountAuthDialog({
               ) : null}
 
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold">Email</span>
-                <span className="flex items-center gap-3 rounded-[1.2rem] border border-cinstit-brown/10 bg-white/80 px-4 py-3 focus-within:border-cinstit-brown/20 focus-within:ring-2 focus-within:ring-cinstit-brown/12">
-                  <Mail className="h-5 w-5 text-cinstit-brown/55" />
+                <span className="mb-1.5 block text-[13px] font-semibold sm:mb-2 sm:text-sm">Email</span>
+                <span className="flex items-center gap-2.5 rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-3.5 py-2.5 focus-within:border-cinstit-brown/20 focus-within:ring-2 focus-within:ring-cinstit-brown/12 sm:gap-3 sm:rounded-[1.2rem] sm:px-4 sm:py-3">
+                  <Mail className="h-4.5 w-4.5 text-cinstit-brown/55 sm:h-5 sm:w-5" />
                   <input
                     type="email"
                     value={email}
@@ -363,9 +369,9 @@ export default function AccountAuthDialog({
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold">Parola</span>
-                <span className="flex items-center gap-3 rounded-[1.2rem] border border-cinstit-brown/10 bg-white/80 px-4 py-3 focus-within:border-cinstit-brown/20 focus-within:ring-2 focus-within:ring-cinstit-brown/12">
-                  <Lock className="h-5 w-5 text-cinstit-brown/55" />
+                <span className="mb-1.5 block text-[13px] font-semibold sm:mb-2 sm:text-sm">Parola</span>
+                <span className="flex items-center gap-2.5 rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-3.5 py-2.5 focus-within:border-cinstit-brown/20 focus-within:ring-2 focus-within:ring-cinstit-brown/12 sm:gap-3 sm:rounded-[1.2rem] sm:px-4 sm:py-3">
+                  <Lock className="h-4.5 w-4.5 text-cinstit-brown/55 sm:h-5 sm:w-5" />
                   <input
                     type="password"
                     value={password}
@@ -387,8 +393,8 @@ export default function AccountAuthDialog({
                   <span className="mb-2 block text-sm font-semibold">
                     Confirma parola
                   </span>
-                  <span className="flex items-center gap-3 rounded-[1.2rem] border border-cinstit-brown/10 bg-white/80 px-4 py-3 focus-within:border-cinstit-brown/20 focus-within:ring-2 focus-within:ring-cinstit-brown/12">
-                    <Lock className="h-5 w-5 text-cinstit-brown/55" />
+                  <span className="flex items-center gap-2.5 rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-3.5 py-2.5 focus-within:border-cinstit-brown/20 focus-within:ring-2 focus-within:ring-cinstit-brown/12 sm:gap-3 sm:rounded-[1.2rem] sm:px-4 sm:py-3">
+                    <Lock className="h-4.5 w-4.5 text-cinstit-brown/55 sm:h-5 sm:w-5" />
                     <input
                       type="password"
                       value={confirmPassword}
@@ -401,7 +407,7 @@ export default function AccountAuthDialog({
                   </span>
                 </label>
               ) : (
-                <label className="flex items-center gap-2 text-sm text-cinstit-browndeschis/85">
+                <label className="flex items-center gap-2 text-[13px] text-cinstit-browndeschis/85 sm:text-sm">
                   <input
                     type="checkbox"
                     checked={rememberMe}
@@ -421,7 +427,7 @@ export default function AccountAuthDialog({
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex min-h-[3.6rem] w-full items-center justify-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 disabled:cursor-not-allowed disabled:opacity-70"
+                className="inline-flex min-h-[3.2rem] w-full items-center justify-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-[15px] font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 disabled:cursor-not-allowed disabled:opacity-70 sm:min-h-[3.6rem] sm:text-base"
               >
                 <span>
                   {pending === "email"
@@ -432,13 +438,13 @@ export default function AccountAuthDialog({
                       ? "Continuă"
                       : "Creează cont"}
                 </span>
-                <ArrowRight className="h-5 w-5" />
+                <ArrowRight className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </button>
             </form>
 
             <div className="relative">
               <div className="absolute inset-x-0 top-1/2 h-px bg-cinstit-brown/10" />
-              <span className="relative inline-block bg-[#f7f0dd] pr-3 text-sm font-semibold text-cinstit-browndeschis/78">
+              <span className="relative inline-block bg-[#f7f0dd] pr-3 text-[13px] font-semibold text-cinstit-browndeschis/78 sm:text-sm">
                 sau continuă cu
               </span>
             </div>
@@ -447,7 +453,7 @@ export default function AccountAuthDialog({
               type="button"
               onClick={handleGoogleSubmit}
               disabled={isPending}
-              className="inline-flex min-h-[3.6rem] w-full items-center justify-center gap-3 rounded-full border border-cinstit-brown/10 bg-white px-5 py-3 text-base font-semibold transition hover:bg-cinstit-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25 disabled:cursor-not-allowed disabled:opacity-70"
+              className="inline-flex min-h-[3.2rem] w-full items-center justify-center gap-3 rounded-full border border-cinstit-brown/10 bg-white px-5 py-3 text-[15px] font-semibold transition hover:bg-cinstit-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25 disabled:cursor-not-allowed disabled:opacity-70 sm:min-h-[3.6rem] sm:text-base"
             >
               <Image
                 src="/google.png"

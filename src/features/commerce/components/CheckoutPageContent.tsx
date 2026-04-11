@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { CreditCard, LockKeyhole, ShieldCheck } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import type { CheckoutPageData } from "@/features/commerce/server/checkout";
@@ -74,9 +75,10 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
             <div className="space-y-4 px-5 py-5">
               {data.cart.items.length > 0 ? (
                 data.cart.items.map((item) => (
-                  <div
+                  <Link
                     key={item.variantId}
-                    className="flex items-center gap-3 rounded-[1.25rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 p-3"
+                    href={`/product/${item.slug}`}
+                    className="flex items-center gap-3 rounded-[1.25rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 p-3 transition-colors hover:bg-cinstit-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25"
                   >
                     <div className="relative h-16 w-16 overflow-hidden rounded-[1rem] bg-white/90">
                       <Image
@@ -101,7 +103,7 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
                     <p className="text-sm font-bold text-cinstit-brown">
                       {formatMoney(item.lineTotal)}
                     </p>
-                  </div>
+                  </Link>
                 ))
               ) : (
                 <div className="rounded-[1.25rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4 text-sm leading-6 text-cinstit-browndeschis/80">

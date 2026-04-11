@@ -104,8 +104,10 @@ export default function PrivacyPolicyPage() {
           <p>Păstrăm datele pe următoarele perioade:</p>
           <ul className="list-inside list-disc space-y-1 pl-2">
             <li>
-              <strong>Date cont și adrese</strong> — pe durata existenței contului activ; șterse
-              la cerere sau la ștergerea contului;
+              <strong>Date cont și adrese</strong> — pe durata existenței contului activ;
+              eliminate sau anonimizate la cerere, în măsura permisă de lege, ori la
+              dezactivarea contului. Anumite date pot fi păstrate separat dacă există o
+              obligație legală de arhivare;
             </li>
             <li>
               <strong>Comenzi și date tranzacționale</strong> — minimum{" "}
@@ -164,17 +166,18 @@ export default function PrivacyPolicyPage() {
               incomplete direct din contul dvs.;
             </li>
             <li>
-              <strong>Dreptul la ștergere</strong> — puteți solicita ștergerea datelor personale
-              (cu excepția celor păstrate din obligație legală) din secțiunea Profil a contului
-              dvs. sau prin email;
-            </li>
-            <li>
-              <strong>Dreptul la portabilitate</strong> — puteți solicita exportul datelor dvs.
-              în format structurat (JSON) din secțiunea Profil a contului;
+              <strong>Dreptul de intervenție asupra datelor</strong> — puteți solicita
+              corectarea, actualizarea, blocarea sau eliminarea datelor prelucrate contrar
+              legii ori care nu mai sînt necesare scopului declarat, cu excepția celor pe care
+              sîntem obligați să le păstrăm potrivit legii;
             </li>
             <li>
               <strong>Dreptul la opoziție și restricționare</strong> — puteți solicita
-              încetarea sau limitarea prelucrării în anumite situații;
+              încetarea sau limitarea prelucrării în situațiile prevăzute de lege;
+            </li>
+            <li>
+              <strong>Exportul datelor contului</strong> — ca facilitate tehnică, puteți
+              descărca din secțiunea Profil o copie a datelor principale asociate contului dvs.;
             </li>
             <li>
               <strong>Dreptul de a depune o plângere</strong> — puteți sesiza Centrul Național

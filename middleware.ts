@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildAuthDialogHomePath } from "@/features/storefront/lib/auth-dialog";
+import { isUserSessionBlocked } from "@/lib/server/session-invalidation";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -66,9 +67,13 @@ function extractSessionToken(cookieHeader: string): string | null {
 // Session validation (direct Neon call — no library dependency)
 // ---------------------------------------------------------------------------
 
-async function isSessionValid(cookieHeader: string): Promise<boolean> {
+/**
+ * Validate the session and return the authenticated user ID, or null if the
+ * session is invalid or the user has been blocked via session invalidation.
+ */
+async function getValidSessionUserId(cookieHeader: string): Promise<string | null> {
   const token = extractSessionToken(cookieHeader);
-  if (!token || !NEON_AUTH_URL) return false;
+  if (!token || !NEON_AUTH_URL) return null;
   try {
     const res = await fetch(`${NEON_AUTH_URL}/get-session`, {
       headers: {
@@ -77,11 +82,18 @@ async function isSessionValid(cookieHeader: string): Promise<boolean> {
       },
       cache: "no-store",
     });
-    if (!res.ok) return false;
+    if (!res.ok) return null;
     const data = (await res.json()) as { user?: { id?: string } } | null;
-    return Boolean(data?.user?.id);
+    const userId = data?.user?.id?.trim();
+    if (!userId) return null;
+
+    // Check the in-process blocklist (populated when a user is banned or has
+    // their role changed — see session-invalidation.ts).
+    if (isUserSessionBlocked(userId)) return null;
+
+    return userId;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -161,9 +173,9 @@ export default async function middleware(request: NextRequest) {
   // ------------------------------------------------------------------
   if (isProtected(patched.nextUrl.pathname)) {
     const cookieHeader = patched.headers.get("cookie") ?? "";
-    const valid = await isSessionValid(cookieHeader);
+    const userId = await getValidSessionUserId(cookieHeader);
 
-    if (!valid) {
+    if (!userId) {
       const loginUrl = buildAuthDialogHomePath({
         mode: "sign-in",
         redirectTo: redirectTarget(request),

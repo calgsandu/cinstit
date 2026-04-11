@@ -17,6 +17,7 @@ type CheckoutResultPageProps = {
   searchParams: Promise<{
     payId?: string;
     orderId?: string;
+    paymentId?: string;
     state?: string;
     token?: string;
   }>;
@@ -30,6 +31,7 @@ export default async function CheckoutResultPage({
   const data = await getCheckoutResultData({
     payId: params.payId,
     orderId: params.orderId,
+    paymentId: params.paymentId,
     accessToken: params.token,
     viewerId,
     stateHint: params.state,
@@ -42,9 +44,9 @@ export default async function CheckoutResultPage({
       <div className="pattern-confetti pointer-events-none absolute right-[8%] bottom-[16rem] h-16 w-16 rounded-[1.25rem] opacity-40" />
       <div className="pointer-events-none absolute left-[10%] bottom-[12rem] h-4 w-4 rounded-full bg-cinstit-blue/24" />
 
-      <section className="relative overflow-hidden border-b border-cinstit-brown/8 bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
-        <div className="site-container py-8 sm:py-10 md:py-12">
-          <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
+      <section className="relative overflow-hidden bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
+        <div className="site-container py-8 sm:py-9 md:py-10">
+          <nav className="flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
             <Link href="/" className="transition-colors hover:text-cinstit-brown">
               Acasă
             </Link>
@@ -58,7 +60,7 @@ export default async function CheckoutResultPage({
         </div>
       </section>
 
-      <section className="site-container py-10 md:py-14">
+      <section className="site-container pb-10 pt-4 md:pb-14 md:pt-5">
         <CheckoutResultView data={data} stateHint={params.state} />
       </section>
     </main>

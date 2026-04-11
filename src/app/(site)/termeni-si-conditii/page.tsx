@@ -123,8 +123,10 @@ export default function TermsPage() {
             nr. 133/2011 privind protecția datelor cu caracter personal.
           </p>
           <p>
-            Clientul are dreptul de acces, rectificare, ștergere, portabilitate și opoziție
-            privind datele sale. Informații complete în{" "}
+            Clientul are dreptul de acces, rectificare, opoziție și alte drepturi aplicabile
+            conform legislației Republicii Moldova privind protecția datelor. Solicitările de
+            eliminare sau anonimizare se soluționează în limita obligațiilor legale de păstrare.
+            Informații complete în{" "}
             <Link href={complianceLinks.privacy} className="underline hover:text-cinstit-brown">
               Politica de confidențialitate
             </Link>

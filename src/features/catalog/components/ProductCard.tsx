@@ -49,6 +49,7 @@ export default function ProductCard({
   const [isAddedToCart, setIsAddedToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
   const [isQuickOrderOpen, setIsQuickOrderOpen] = useState(false);
+  const [suppressQuickOrderTooltip, setSuppressQuickOrderTooltip] = useState(false);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   void animationIndex;
@@ -182,26 +183,39 @@ export default function ProductCard({
         <div className="group/quick relative shrink-0">
           <button
             type="button"
-            onClick={() => setIsQuickOrderOpen(true)}
+            onClick={() => {
+              setSuppressQuickOrderTooltip(true);
+              setIsQuickOrderOpen(true);
+            }}
+            onPointerLeave={() => setSuppressQuickOrderTooltip(false)}
+            onBlur={() => {
+              if (!isQuickOrderOpen) {
+                setSuppressQuickOrderTooltip(false);
+              }
+            }}
             className="flex h-11 w-11 items-center justify-center rounded-full border border-cinstit-brown/12 bg-cinstit-main/14 text-cinstit-brown transition-colors hover:bg-cinstit-main/24 sm:h-12 sm:w-12"
             aria-label="Comandă instant"
           >
             <Zap size={18} className="sm:h-5 sm:w-5" />
           </button>
-          <SmartTooltip>
-            Comandă instant
-          </SmartTooltip>
+          {!isQuickOrderOpen && !suppressQuickOrderTooltip ? (
+            <SmartTooltip>Comandă instant</SmartTooltip>
+          ) : null}
         </div>
       </div>
 
       {isQuickOrderOpen ? (
         <QuickOrderDialog
           open={isQuickOrderOpen}
-          onClose={() => setIsQuickOrderOpen(false)}
+          onClose={() => {
+            setIsQuickOrderOpen(false);
+            setSuppressQuickOrderTooltip(true);
+          }}
           product={{
             variantId,
             title,
             price,
+            image,
           }}
         />
       ) : null}

@@ -169,7 +169,7 @@ export const deleteAccountAction = async () => {
   } catch (error) {
     return {
       success: false,
-      message: toSafeAccountMessage(error, "Nu am putut sterge contul."),
+      message: toSafeAccountMessage(error, "Nu am putut sterge datele contului."),
     };
   }
 };

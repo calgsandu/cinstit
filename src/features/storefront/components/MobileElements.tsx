@@ -50,6 +50,23 @@ const MobileElements = ({
     };
   }, [hamburgerOpen, updateOverlayTop]);
 
+  useEffect(() => {
+    if (!hamburgerOpen) return;
+
+    const handleViewportChange = () => {
+      if (window.innerWidth >= 1024) {
+        closeHamburgerMenu();
+      }
+    };
+
+    window.addEventListener("resize", handleViewportChange);
+    handleViewportChange();
+
+    return () => {
+      window.removeEventListener("resize", handleViewportChange);
+    };
+  }, [hamburgerOpen, closeHamburgerMenu]);
+
   const mobileOverlayLayer =
     canUseDOM && hamburgerOpen
       ? createPortal(
@@ -62,7 +79,7 @@ const MobileElements = ({
 
             {hamburgerOpen && (
               <div
-                className="fixed right-0 z-[60] w-[min(11.5rem,calc(100vw-0.25rem))] overflow-hidden rounded-bl-[1.75rem] border border-cinstit-brown/10 bg-cinstit-secondary/98 shadow-[0_20px_34px_-20px_rgba(78,31,0,0.35)] backdrop-blur-sm"
+                className="fixed right-0 z-[60] w-fit min-w-[9.75rem] max-w-[calc(100vw-0.25rem)] overflow-hidden rounded-bl-[1.75rem] border border-cinstit-brown/10 bg-cinstit-secondary/98 shadow-[0_20px_34px_-20px_rgba(78,31,0,0.35)] backdrop-blur-sm"
                 style={{ top: `${overlayTop}px` }}
               >
                 <div className="flex flex-col gap-0.5 p-2">
