@@ -98,6 +98,7 @@ export default function ProductDetails({
           variantId={product.variantId}
           title={product.title}
           price={priceNumber}
+          image={product.image}
           inStock={product.inStock}
         />
       </div>

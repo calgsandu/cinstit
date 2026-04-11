@@ -9,6 +9,7 @@ type ProductPurchaseActionsProps = {
   variantId: number;
   title: string;
   price: number;
+  image: string;
   inStock: boolean;
 };
 
@@ -16,6 +17,7 @@ export default function ProductPurchaseActions({
   variantId,
   title,
   price,
+  image,
   inStock,
 }: ProductPurchaseActionsProps) {
   const [isAddedToCart, setIsAddedToCart] = useState(false);
@@ -79,6 +81,7 @@ export default function ProductPurchaseActions({
             variantId,
             title,
             price,
+            image,
           }}
         />
       ) : null}
