@@ -54,3 +54,6 @@ certificates
 .tmp-e2e/
 playwright-report/
 test-results/
+
+.tmp
+scripts

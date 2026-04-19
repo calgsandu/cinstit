@@ -68,6 +68,7 @@ MAIB_OPERATIONS_SECRET=            # min 32 caractere, separat de reconcile
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
+CLOUDINARY_UPLOAD_PRESET=
 
 # Email
 RESEND_API_KEY=
@@ -92,6 +93,40 @@ vercel --prod
 ```
 
 Setează toate variabilele de mediu obligatorii în dashboard-ul Vercel.
+
+### Migrare Cloudinary
+
+Pentru mutarea completă a asset-urilor dintr-un cont Cloudinary în altul și rescrierea URL-urilor din baza de date:
+
+```bash
+CLOUDINARY_SOURCE_CLOUD_NAME=vechiul-cloud \
+CLOUDINARY_TARGET_CLOUD_NAME=noul-cloud \
+CLOUDINARY_TARGET_API_KEY=... \
+CLOUDINARY_TARGET_API_SECRET=... \
+pnpm cloudinary:migrate
+```
+
+Comanda rulează implicit în `dry-run` și scrie un raport JSON în `.tmp/cloudinary-migration/`.
+
+După ce verifici raportul, execută migrarea efectivă:
+
+```bash
+CLOUDINARY_SOURCE_CLOUD_NAME=vechiul-cloud \
+CLOUDINARY_TARGET_CLOUD_NAME=noul-cloud \
+CLOUDINARY_TARGET_API_KEY=... \
+CLOUDINARY_TARGET_API_SECRET=... \
+pnpm cloudinary:migrate --execute
+```
+
+După migrare, actualizează și env-urile aplicației pentru contul nou:
+
+```bash
+CLOUDINARY_CLOUD_NAME=noul-cloud
+CLOUDINARY_API_KEY=...
+CLOUDINARY_API_SECRET=...
+CLOUDINARY_UPLOAD_PRESET=
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=noul-cloud
+```
 
 ### Docker
 
