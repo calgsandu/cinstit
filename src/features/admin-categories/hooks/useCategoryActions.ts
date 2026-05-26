@@ -9,6 +9,8 @@ import {
   deleteSubcategoryAction,
   hardDeleteCategoryAction,
   hardDeleteSubcategoryAction,
+  moveCategoryOrderAction,
+  reorderSubcategoriesAction,
   restoreCategoryAction,
   restoreSubcategoryAction,
   saveCategoryAction,
@@ -552,6 +554,66 @@ export function useCategoryActions({
     })();
   };
 
+  const handleMoveCategoryOrder = (
+    categoryId: string,
+    direction: "up" | "down",
+  ) => {
+    if (isActionPending("reorderCategories", categoryId)) return;
+
+    void (async () => {
+      const reordered = await runWithPendingGuard(
+        "reorderCategories",
+        () =>
+          toast
+            .promise(
+              moveCategoryOrderAction({ categoryId, direction }),
+              createAdminToastOptions(
+                "Se muta categoria...",
+                "Ordinea categoriilor a fost salvata.",
+                "Nu s-a putut muta categoria.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        categoryId,
+      );
+
+      if (!reordered) return;
+
+      refreshPage();
+    })();
+  };
+
+  const handleReorderSubcategories = (
+    categoryId: string,
+    orderedIds: string[],
+  ) => {
+    if (isActionPending("reorderSubcategories", categoryId)) return;
+
+    void (async () => {
+      const reordered = await runWithPendingGuard(
+        "reorderSubcategories",
+        () =>
+          toast
+            .promise(
+              reorderSubcategoriesAction({ categoryId, orderedIds }),
+              createAdminToastOptions(
+                "Se salveaza ordinea subcategoriilor...",
+                "Ordinea subcategoriilor a fost salvata.",
+                "Nu s-a putut salva ordinea subcategoriilor.",
+              ),
+            )
+            .then(() => true)
+            .catch(() => false),
+        categoryId,
+      );
+
+      if (!reordered) return;
+
+      refreshPage();
+    })();
+  };
+
   return {
     handleCreateAttribute,
     toggleNewAttributeFlag,
@@ -565,5 +627,7 @@ export function useCategoryActions({
     handleRestoreSubcategory,
     handleHardDeleteCategory,
     handleHardDeleteSubcategory,
+    handleMoveCategoryOrder,
+    handleReorderSubcategories,
   };
 }

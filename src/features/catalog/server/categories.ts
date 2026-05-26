@@ -134,6 +134,7 @@ const upsertSubcategoryAttributesSchema = z.object({
   subcategoryId: positiveIdSchema,
   attributeIds: z.array(positiveIdSchema),
 });
+const reorderIdsSchema = z.array(positiveIdSchema).min(1).max(1000);
 const createAttributePayloadSchema = z.object({
   name: z.string().trim().min(1).max(ATTRIBUTE_NAME_MAX_LENGTH),
   slug: z.string().trim().min(1).max(ATTRIBUTE_SLUG_MAX_LENGTH).regex(slugPattern),
@@ -234,9 +235,27 @@ const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
     subcategories: subcategoriesByCategory.get(item.id) ?? [],
   }));
 
-  categories.sort((left, right) => left.name.localeCompare(right.name));
+  const categorySortOrder = new Map<number, number>(
+    categoryRows.map((item) => [item.id, item.sortOrder ?? 0]),
+  );
+  const subcategorySortOrderById = new Map<string, number>();
+  subcategoryRows.forEach((item) => {
+    subcategorySortOrderById.set(String(item.id), item.sortOrder ?? 0);
+  });
+
+  categories.sort((left, right) => {
+    const leftOrder = categorySortOrder.get(Number(left.id)) ?? 0;
+    const rightOrder = categorySortOrder.get(Number(right.id)) ?? 0;
+    if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+    return left.name.localeCompare(right.name);
+  });
   categories.forEach((category) => {
-    category.subcategories.sort((left, right) => left.name.localeCompare(right.name));
+    category.subcategories.sort((left, right) => {
+      const leftOrder = subcategorySortOrderById.get(left.id) ?? 0;
+      const rightOrder = subcategorySortOrderById.get(right.id) ?? 0;
+      if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+      return left.name.localeCompare(right.name);
+    });
   });
 
   return { categories, attributes };
@@ -270,7 +289,11 @@ export const getCategoriesPageDataPaginated = async ({
     db
       .select()
       .from(categorii)
-      .orderBy(asc(categorii.deletedAt), asc(categorii.nume))
+      .orderBy(
+        asc(categorii.deletedAt),
+        asc(categorii.sortOrder),
+        asc(categorii.nume),
+      )
       .limit(pagination.pageSize)
       .offset(pagination.offset),
     db.select().from(atribute).where(isNull(atribute.deletedAt)),
@@ -307,7 +330,8 @@ export const getCategoriesPageDataPaginated = async ({
   const subcategoryRows = await db
     .select()
     .from(subcategorii)
-    .where(inArray(subcategorii.categorieId, categoryIds));
+    .where(inArray(subcategorii.categorieId, categoryIds))
+    .orderBy(asc(subcategorii.sortOrder), asc(subcategorii.nume));
 
   const subcategoryIds = subcategoryRows.map((item) => item.id);
   const [links, productCounts] = subcategoryIds.length
@@ -677,6 +701,111 @@ export const upsertSubcategoryAttributes = async ({
         subcategorieId: input.subcategoryId,
         atributId: attributeId,
       })),
+    );
+  });
+};
+
+export const reorderCategories = async (orderedIds: number[]) => {
+  const ids = parseOrThrow(reorderIdsSchema, orderedIds);
+  const unique = Array.from(new Set(ids));
+  if (unique.length !== ids.length) {
+    throw new Error("Lista de categorii contine ID-uri duplicate.");
+  }
+
+  await db.transaction(async (tx) => {
+    const existing = await tx
+      .select({ id: categorii.id })
+      .from(categorii)
+      .where(inArray(categorii.id, unique));
+
+    if (existing.length !== unique.length) {
+      throw new Error("Una sau mai multe categorii nu au fost gasite.");
+    }
+
+    await Promise.all(
+      unique.map((categoryId, index) =>
+        tx
+          .update(categorii)
+          .set({ sortOrder: index })
+          .where(eq(categorii.id, categoryId)),
+      ),
+    );
+  });
+};
+
+export const moveCategoryOrder = async (
+  categoryId: number,
+  direction: "up" | "down",
+) => {
+  const parsedId = parseOrThrow(positiveIdSchema, categoryId);
+
+  await db.transaction(async (tx) => {
+    const all = await tx
+      .select({ id: categorii.id })
+      .from(categorii)
+      .orderBy(
+        asc(categorii.deletedAt),
+        asc(categorii.sortOrder),
+        asc(categorii.nume),
+      );
+
+    const idx = all.findIndex((row) => row.id === parsedId);
+    if (idx < 0) {
+      throw new Error("Categoria nu a fost gasita.");
+    }
+    const neighborIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (neighborIdx < 0 || neighborIdx >= all.length) {
+      return;
+    }
+
+    [all[idx], all[neighborIdx]] = [all[neighborIdx], all[idx]];
+
+    await Promise.all(
+      all.map((row, position) =>
+        tx
+          .update(categorii)
+          .set({ sortOrder: position })
+          .where(eq(categorii.id, row.id)),
+      ),
+    );
+  });
+};
+
+export const reorderSubcategories = async (
+  categoryId: number,
+  orderedIds: number[],
+) => {
+  const parsedCategoryId = parseOrThrow(positiveIdSchema, categoryId);
+  const ids = parseOrThrow(reorderIdsSchema, orderedIds);
+  const unique = Array.from(new Set(ids));
+  if (unique.length !== ids.length) {
+    throw new Error("Lista de subcategorii contine ID-uri duplicate.");
+  }
+
+  await db.transaction(async (tx) => {
+    const existing = await tx
+      .select({ id: subcategorii.id })
+      .from(subcategorii)
+      .where(
+        and(
+          inArray(subcategorii.id, unique),
+          eq(subcategorii.categorieId, parsedCategoryId),
+        ),
+      );
+
+    if (existing.length !== unique.length) {
+      throw new Error(
+        "Una sau mai multe subcategorii nu apartin categoriei sau nu exista.",
+      );
+    }
+
+    await Promise.all(
+      unique.map((subcategoryId, index) =>
+        tx
+          .update(subcategorii)
+          .set({ sortOrder: index })
+          .where(eq(subcategorii.id, subcategoryId)),
+      ),
     );
   });
 };

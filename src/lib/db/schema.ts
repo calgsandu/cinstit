@@ -409,6 +409,7 @@ export const subcategorii = pgTable(
     slug: varchar({ length: 255 }).notNull(),
     metaTitle: varchar("meta_title", { length: 255 }),
     metaDescription: varchar("meta_description", { length: 500 }),
+    sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
@@ -417,6 +418,10 @@ export const subcategorii = pgTable(
   },
   (table) => [
     index("subcategorii_categorie_id_idx").on(table.categorieId),
+    index("subcategorii_categorie_id_sort_order_idx").on(
+      table.categorieId,
+      table.sortOrder,
+    ),
     foreignKey({
       columns: [table.categorieId],
       foreignColumns: [categorii.id],
@@ -643,6 +648,7 @@ export const categorii = pgTable(
     imagine: text(),
     metaTitle: varchar("meta_title", { length: 255 }),
     metaDescription: varchar("meta_description", { length: 500 }),
+    sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
@@ -653,6 +659,7 @@ export const categorii = pgTable(
     uniqueIndex("categorii_slug_unique")
       .on(table.slug)
       .where(sql`${table.deletedAt} is null`),
+    index("categorii_sort_order_idx").on(table.sortOrder),
   ],
 );
 

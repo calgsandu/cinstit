@@ -43,7 +43,9 @@ export type CategoriesPendingAction =
   | "restoreCategory"
   | "restoreSubcategory"
   | "hardDeleteCategory"
-  | "hardDeleteSubcategory";
+  | "hardDeleteSubcategory"
+  | "reorderCategories"
+  | "reorderSubcategories";
 
 export type SetCategoryFormState = Dispatch<SetStateAction<CategoryFormState>>;
 export type SetSubcategoryFormState = Dispatch<

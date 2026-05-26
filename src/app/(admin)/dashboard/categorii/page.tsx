@@ -22,6 +22,7 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
     <CategoriesProvider
       initialCategories={categories}
       initialAttributes={attributes}
+      pagination={pagination}
     >
       <CategoriesShell pagination={pagination} />
     </CategoriesProvider>

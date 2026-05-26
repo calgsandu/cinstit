@@ -12,6 +12,9 @@ import {
   getCategoriesPageData,
   hardDeleteCategory,
   hardDeleteSubcategory,
+  moveCategoryOrder,
+  reorderCategories,
+  reorderSubcategories,
   restoreCategory,
   restoreSubcategory,
   updateCategory,
@@ -22,7 +25,10 @@ import {
   categoryAttributeCreateSchema,
   categorySaveSchema,
   idActionSchema,
+  moveCategoryOrderSchema,
   parseOrThrow,
+  reorderCategoriesSchema,
+  reorderSubcategoriesSchema,
   subcategoryAttributesSaveSchema,
   subcategorySaveSchema,
 } from "@/lib/validations/admin-actions";
@@ -339,4 +345,111 @@ export const createAttributeAction = async (payload: {
 
 export const deleteAttributeAction = async (attributeId: string) => {
   return runCategoryIdMutation("deleteAttribute", attributeId, deleteAttribute);
+};
+
+export const moveCategoryOrderAction = async (payload: {
+  categoryId: string;
+  direction: "up" | "down";
+}) => {
+  const input = validateAdminInput(moveCategoryOrderSchema, payload, {
+    summary: "Verifica mutarea categoriei:",
+    fieldMap: {
+      categoryId: "Categorie",
+      direction: "Directie",
+    },
+  });
+  return mutationGuard.runIdempotent(
+    {
+      action: "moveCategoryOrderAction",
+      payload: input,
+      rateLimitKey: String(input.categoryId),
+    },
+    async () => {
+      try {
+        await moveCategoryOrder(input.categoryId, input.direction);
+        logAction("moveCategoryOrder", "success", {
+          categoryId: input.categoryId,
+          direction: input.direction,
+        });
+        return getCategoriesSnapshot();
+      } catch (error) {
+        logAction("moveCategoryOrder", "error", {
+          categoryId: input.categoryId,
+          direction: input.direction,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
+};
+
+export const reorderCategoriesAction = async (payload: {
+  orderedIds: string[];
+}) => {
+  const input = validateAdminInput(reorderCategoriesSchema, payload, {
+    summary: "Verifica ordinea categoriilor:",
+    fieldMap: {
+      orderedIds: "Ordine categorii",
+    },
+  });
+  return mutationGuard.runIdempotent(
+    {
+      action: "reorderCategoriesAction",
+      payload: input,
+      rateLimitKey: "categories",
+    },
+    async () => {
+      try {
+        await reorderCategories(input.orderedIds);
+        logAction("reorderCategories", "success", {
+          count: input.orderedIds.length,
+        });
+        return getCategoriesSnapshot();
+      } catch (error) {
+        logAction("reorderCategories", "error", {
+          count: input.orderedIds.length,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
+};
+
+export const reorderSubcategoriesAction = async (payload: {
+  categoryId: string;
+  orderedIds: string[];
+}) => {
+  const input = validateAdminInput(reorderSubcategoriesSchema, payload, {
+    summary: "Verifica ordinea subcategoriilor:",
+    fieldMap: {
+      categoryId: "Categorie",
+      orderedIds: "Ordine subcategorii",
+    },
+  });
+  return mutationGuard.runIdempotent(
+    {
+      action: "reorderSubcategoriesAction",
+      payload: input,
+      rateLimitKey: String(input.categoryId),
+    },
+    async () => {
+      try {
+        await reorderSubcategories(input.categoryId, input.orderedIds);
+        logAction("reorderSubcategories", "success", {
+          categoryId: input.categoryId,
+          count: input.orderedIds.length,
+        });
+        return getCategoriesSnapshot();
+      } catch (error) {
+        logAction("reorderSubcategories", "error", {
+          categoryId: input.categoryId,
+          count: input.orderedIds.length,
+          message: error instanceof Error ? error.message : "unknown_error",
+        });
+        throw error;
+      }
+    },
+  );
 };

@@ -176,6 +176,13 @@
       "when": 1774150440000,
       "tag": "0024_newsletter_compliance",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1774150500000,
+      "tag": "0025_category_sort_order",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import {
+  ArrowDown,
+  ArrowUp,
   ChevronDown,
   ChevronUp,
   Edit3,
@@ -62,6 +64,9 @@ type CategoryCardProps = {
 
 function CategoryCard({ category, titleClassName }: CategoryCardProps) {
   const {
+    categories,
+    pagination,
+    searchTerm,
     expandedCategories,
     toggleCategory,
     openAddSubcategoryModal,
@@ -69,9 +74,22 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
     handleDeleteCategory,
     handleRestoreCategory,
     handleHardDeleteCategory,
+    moveCategory,
     isActionPending,
   } = useCategories();
 
+  const pageIndex = categories.findIndex((cat) => cat.id === category.id);
+  const globalIndex =
+    pageIndex >= 0 ? (pagination.page - 1) * pagination.pageSize + pageIndex : -1;
+  const isFiltering = searchTerm.trim().length > 0;
+  const isReorderPending = isActionPending("reorderCategories", category.id);
+  const canMoveUp =
+    !isFiltering && globalIndex > 0 && !isReorderPending;
+  const canMoveDown =
+    !isFiltering &&
+    globalIndex >= 0 &&
+    globalIndex < pagination.totalItems - 1 &&
+    !isReorderPending;
   const isExpanded = expandedCategories.includes(category.id);
   const isActive = category.isActive !== false;
   const totalProducts = category.subcategories.reduce(
@@ -195,6 +213,51 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
         </button>
 
         <div className="flex items-center gap-2 flex-wrap justify-end md:justify-normal">
+          <div
+            className="flex items-center gap-1"
+            title={
+              isFiltering
+                ? "Sterge cautarea pentru a reordona"
+                : undefined
+            }
+          >
+            <button
+              onClick={(event) => {
+                event.stopPropagation();
+                moveCategory(category.id, "up");
+              }}
+              disabled={!canMoveUp}
+              className={cn(
+                "p-2 rounded-full transition-colors",
+                isExpanded
+                  ? "hover:bg-cinstit-secondary/20 text-cinstit-secondary"
+                  : "hover:bg-cinstit-main text-cinstit-brown",
+                !canMoveUp && "opacity-30 cursor-not-allowed",
+              )}
+              aria-label="Muta categoria mai sus"
+              title="Muta mai sus"
+            >
+              <ArrowUp className="w-5 h-5" strokeWidth={2.5} />
+            </button>
+            <button
+              onClick={(event) => {
+                event.stopPropagation();
+                moveCategory(category.id, "down");
+              }}
+              disabled={!canMoveDown}
+              className={cn(
+                "p-2 rounded-full transition-colors",
+                isExpanded
+                  ? "hover:bg-cinstit-secondary/20 text-cinstit-secondary"
+                  : "hover:bg-cinstit-main text-cinstit-brown",
+                !canMoveDown && "opacity-30 cursor-not-allowed",
+              )}
+              aria-label="Muta categoria mai jos"
+              title="Muta mai jos"
+            >
+              <ArrowDown className="w-5 h-5" strokeWidth={2.5} />
+            </button>
+          </div>
           {isActive ? (
             <>
               <button
@@ -338,11 +401,13 @@ function SubcategoriesSection({ category }: SubcategoriesSectionProps) {
       ) : (
         <>
           <div className="space-y-3 md:hidden">
-            {category.subcategories.map((subcategory) => (
+            {category.subcategories.map((subcategory, index) => (
               <SubcategoryCard
                 key={subcategory.id}
                 categoryId={category.id}
                 subcategory={subcategory}
+                index={index}
+                total={category.subcategories.length}
               />
             ))}
           </div>
@@ -357,11 +422,13 @@ function SubcategoriesSection({ category }: SubcategoriesSectionProps) {
             </div>
 
             <div className="space-y-2">
-              {category.subcategories.map((subcategory) => (
+              {category.subcategories.map((subcategory, index) => (
                 <SubcategoryRow
                   key={subcategory.id}
                   categoryId={category.id}
                   subcategory={subcategory}
+                  index={index}
+                  total={category.subcategories.length}
                 />
               ))}
             </div>
@@ -385,18 +452,32 @@ function SubcategoriesSection({ category }: SubcategoriesSectionProps) {
 type SubcategoryRowProps = {
   categoryId: string;
   subcategory: Subcategory;
+  index: number;
+  total: number;
 };
 
-function SubcategoryCard({ categoryId, subcategory }: SubcategoryRowProps) {
+function SubcategoryCard({
+  categoryId,
+  subcategory,
+  index,
+  total,
+}: SubcategoryRowProps) {
   const {
     attributes,
+    searchTerm,
     openAttributesModal,
     openEditSubcategoryModal,
     handleDeleteSubcategory,
     handleRestoreSubcategory,
     handleHardDeleteSubcategory,
+    moveSubcategory,
     isActionPending,
   } = useCategories();
+  const isFiltering = searchTerm.trim().length > 0;
+  const isReorderPending = isActionPending("reorderSubcategories", categoryId);
+  const canMoveUp = !isFiltering && index > 0 && !isReorderPending;
+  const canMoveDown =
+    !isFiltering && index < total - 1 && !isReorderPending;
   const isActive = subcategory.isActive !== false;
   const isDeletingSubcategory = isActionPending(
     "deleteSubcategory",
@@ -503,6 +584,32 @@ function SubcategoryCard({ categoryId, subcategory }: SubcategoryRowProps) {
           </p>
           <div className="flex items-center gap-2 flex-wrap">
             <button
+              onClick={() => moveSubcategory(categoryId, subcategory.id, "up")}
+              disabled={!canMoveUp}
+              className={cn(
+                "p-2 rounded-lg bg-white hover:bg-cinstit-main text-cinstit-brown transition-colors border border-cinstit-brown/10",
+                !canMoveUp && "opacity-30 cursor-not-allowed",
+              )}
+              aria-label="Muta subcategoria mai sus"
+              title="Muta mai sus"
+            >
+              <ArrowUp className="w-4 h-4" strokeWidth={2.5} />
+            </button>
+            <button
+              onClick={() =>
+                moveSubcategory(categoryId, subcategory.id, "down")
+              }
+              disabled={!canMoveDown}
+              className={cn(
+                "p-2 rounded-lg bg-white hover:bg-cinstit-main text-cinstit-brown transition-colors border border-cinstit-brown/10",
+                !canMoveDown && "opacity-30 cursor-not-allowed",
+              )}
+              aria-label="Muta subcategoria mai jos"
+              title="Muta mai jos"
+            >
+              <ArrowDown className="w-4 h-4" strokeWidth={2.5} />
+            </button>
+            <button
               onClick={() => openAttributesModal(categoryId, subcategory)}
               disabled={!isActive}
               className="p-2 rounded-lg bg-white hover:bg-cinstit-main text-cinstit-brown transition-colors border border-cinstit-brown/10 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -561,16 +668,28 @@ function SubcategoryCard({ categoryId, subcategory }: SubcategoryRowProps) {
   );
 }
 
-function SubcategoryRow({ categoryId, subcategory }: SubcategoryRowProps) {
+function SubcategoryRow({
+  categoryId,
+  subcategory,
+  index,
+  total,
+}: SubcategoryRowProps) {
   const {
     attributes,
+    searchTerm,
     openAttributesModal,
     openEditSubcategoryModal,
     handleDeleteSubcategory,
     handleRestoreSubcategory,
     handleHardDeleteSubcategory,
+    moveSubcategory,
     isActionPending,
   } = useCategories();
+  const isFiltering = searchTerm.trim().length > 0;
+  const isReorderPending = isActionPending("reorderSubcategories", categoryId);
+  const canMoveUp = !isFiltering && index > 0 && !isReorderPending;
+  const canMoveDown =
+    !isFiltering && index < total - 1 && !isReorderPending;
   const isActive = subcategory.isActive !== false;
   const isDeletingSubcategory = isActionPending(
     "deleteSubcategory",
@@ -671,6 +790,30 @@ function SubcategoryRow({ categoryId, subcategory }: SubcategoryRowProps) {
         </span>
       </div>
       <div className="col-span-2 flex justify-center gap-1.5 flex-nowrap min-w-0">
+        <button
+          onClick={() => moveSubcategory(categoryId, subcategory.id, "up")}
+          disabled={!canMoveUp}
+          className={cn(
+            "p-2 rounded-lg hover:bg-cinstit-main text-cinstit-brown transition-colors",
+            !canMoveUp && "opacity-30 cursor-not-allowed",
+          )}
+          aria-label="Muta subcategoria mai sus"
+          title="Muta mai sus"
+        >
+          <ArrowUp className="w-4 h-4" strokeWidth={2.5} />
+        </button>
+        <button
+          onClick={() => moveSubcategory(categoryId, subcategory.id, "down")}
+          disabled={!canMoveDown}
+          className={cn(
+            "p-2 rounded-lg hover:bg-cinstit-main text-cinstit-brown transition-colors",
+            !canMoveDown && "opacity-30 cursor-not-allowed",
+          )}
+          aria-label="Muta subcategoria mai jos"
+          title="Muta mai jos"
+        >
+          <ArrowDown className="w-4 h-4" strokeWidth={2.5} />
+        </button>
         <button
           onClick={() => openAttributesModal(categoryId, subcategory)}
           disabled={!isActive}

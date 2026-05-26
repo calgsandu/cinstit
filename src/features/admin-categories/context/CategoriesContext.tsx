@@ -34,12 +34,14 @@ import {
 import { usePendingActionGuard } from "@/lib/hooks/usePendingActionGuard";
 import { useToggleList } from "@/lib/hooks/useToggleList";
 import { normalizeCategoryIconKey } from "@/lib/icons/category-icons";
+import type { PaginationView } from "@/lib/pagination";
 
 const CATEGORY_SLUG_MAX_LENGTH = 255;
 const SUBCATEGORY_SLUG_MAX_LENGTH = 255;
 const ATTRIBUTE_SLUG_MAX_LENGTH = 100;
 
 type CategoriesContextValue = {
+  pagination: PaginationView;
   searchTerm: string;
   setSearchTerm: (value: string) => void;
   expandedCategories: string[];
@@ -101,6 +103,12 @@ type CategoriesContextValue = {
   handleRestoreSubcategory: (subcategoryId: string) => void;
   handleHardDeleteCategory: (categoryId: string) => void;
   handleHardDeleteSubcategory: (subcategoryId: string) => void;
+  moveCategory: (categoryId: string, direction: "up" | "down") => void;
+  moveSubcategory: (
+    categoryId: string,
+    subcategoryId: string,
+    direction: "up" | "down",
+  ) => void;
   toggleAttribute: (attributeId: string) => void;
   getSelectedSubcategory: () => Subcategory | null;
   getSelectedCategory: () => Category | null;
@@ -114,12 +122,14 @@ const CategoriesContext = createContext<CategoriesContextValue | null>(null);
 type CategoriesProviderProps = {
   initialCategories: Category[];
   initialAttributes: Attribute[];
+  pagination: PaginationView;
   children: ReactNode;
 };
 
 export function CategoriesProvider({
   initialCategories,
   initialAttributes,
+  pagination,
   children,
 }: CategoriesProviderProps) {
   const router = useRouter();
@@ -480,6 +490,8 @@ export function CategoriesProvider({
     handleRestoreSubcategory,
     handleHardDeleteCategory,
     handleHardDeleteSubcategory,
+    handleMoveCategoryOrder,
+    handleReorderSubcategories,
   } = useCategoryActions({
     categoryForm,
     subcategoryForm,
@@ -500,6 +512,46 @@ export function CategoriesProvider({
     runWithPendingGuard,
     isActionPending,
   });
+
+  const moveCategory = (categoryId: string, direction: "up" | "down") => {
+    if (isActionPending("reorderCategories", categoryId)) return;
+    handleMoveCategoryOrder(categoryId, direction);
+  };
+
+  const moveSubcategory = (
+    categoryId: string,
+    subcategoryId: string,
+    direction: "up" | "down",
+  ) => {
+    if (isActionPending("reorderSubcategories", categoryId)) return;
+
+    const categoryIndex = categories.findIndex((cat) => cat.id === categoryId);
+    if (categoryIndex < 0) return;
+    const category = categories[categoryIndex];
+    const subIndex = category.subcategories.findIndex(
+      (sub) => sub.id === subcategoryId,
+    );
+    if (subIndex < 0) return;
+    const targetIndex = direction === "up" ? subIndex - 1 : subIndex + 1;
+    if (targetIndex < 0 || targetIndex >= category.subcategories.length) return;
+
+    const nextSubcategories = [...category.subcategories];
+    [nextSubcategories[subIndex], nextSubcategories[targetIndex]] = [
+      nextSubcategories[targetIndex],
+      nextSubcategories[subIndex],
+    ];
+    const nextCategories = [...categories];
+    nextCategories[categoryIndex] = {
+      ...category,
+      subcategories: nextSubcategories,
+    };
+    setCategories(nextCategories);
+
+    handleReorderSubcategories(
+      categoryId,
+      nextSubcategories.map((sub) => sub.id),
+    );
+  };
 
   const toggleAttribute = (attributeId: string) => {
     setSelectedAttributes((prev) =>
@@ -537,6 +589,7 @@ export function CategoriesProvider({
     newAttributeForm.values.length > 0;
 
   const value: CategoriesContextValue = {
+    pagination,
     searchTerm,
     setSearchTerm,
     expandedCategories,
@@ -591,6 +644,8 @@ export function CategoriesProvider({
     handleRestoreSubcategory,
     handleHardDeleteCategory,
     handleHardDeleteSubcategory,
+    moveCategory,
+    moveSubcategory,
     toggleAttribute,
     getSelectedSubcategory,
     getSelectedCategory,

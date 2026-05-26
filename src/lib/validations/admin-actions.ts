@@ -172,6 +172,26 @@ export const attributeValueSaveSchema = z.object({
 
 export const idActionSchema = positiveIdStringSchema;
 
+export const moveCategoryOrderSchema = z.object({
+  categoryId: positiveIdStringSchema,
+  direction: z.enum(["up", "down"], { message: "Directie invalida." }),
+});
+
+export const reorderCategoriesSchema = z.object({
+  orderedIds: z
+    .array(positiveIdStringSchema)
+    .min(1, "Lista este goala.")
+    .max(1000, "Prea multe categorii in lista."),
+});
+
+export const reorderSubcategoriesSchema = z.object({
+  categoryId: positiveIdStringSchema,
+  orderedIds: z
+    .array(positiveIdStringSchema)
+    .min(1, "Lista este goala.")
+    .max(1000, "Prea multe subcategorii in lista."),
+});
+
 const validDateTimeStringSchema = z
   .string()
   .trim()
