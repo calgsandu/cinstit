@@ -29,6 +29,7 @@
     "src/lib/security/media-sources.ts",
     "src/lib/security/sliding-window-rate-limit.ts",
     "src/lib/utils/cloudinary-image.ts",
-    "src/lib/server/guest-cart-token.ts"
+    "src/lib/server/guest-cart-token.ts",
+    "src/features/admin-products/image-manager-helpers.ts"
   ]
 }

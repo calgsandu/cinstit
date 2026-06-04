@@ -1,6 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import {
   createBrand,
@@ -10,6 +11,7 @@ import {
   hardDeleteVariant,
   deleteVariantAttribute,
   deleteVariantImage,
+  getSiblingVariantImages,
   hardDeleteProduct,
   restoreBrand,
   getVariantDetailsById,
@@ -689,6 +691,16 @@ export const deleteVariantImageAction = async (payload: unknown) => {
     });
     throw error;
   }
+};
+
+const siblingVariantImagesSchema = z.object({
+  variantId: z.coerce.number().int().positive("ID invalid."),
+});
+
+export const getSiblingVariantImagesAction = async (payload: unknown) => {
+  const input = parseOrThrow(siblingVariantImagesSchema, payload);
+  await assertAuthenticatedAdminUser();
+  return getSiblingVariantImages(input.variantId);
 };
 
 export const saveVariantAttributeAction = async (payload: unknown) => {
