@@ -2,6 +2,7 @@ import type { UltraProduct } from "@/features/admin-products/import/ultra-mappin
 
 export const ULTRA_PAGE_SIZE = 200; // limit=1000 is too slow on the Ultra API
 const MAX_429_RETRIES = 6;
+const MAX_AUTH_RETRIES = 5; // re-auth on 401 (token expiry mid-run)
 const RETRY_DELAY_MS = 60_000; // Ultra burst-limits; back off a minute on 429
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -80,6 +81,20 @@ export class UltraClient {
           `[ultra-client] 429 la offset ${offset}, astept ${RETRY_DELAY_MS / 1000}s (reincercare ${attempt + 1}/${MAX_429_RETRIES})...`,
         );
         await sleep(RETRY_DELAY_MS);
+        continue;
+      }
+
+      // Token expired/invalidated mid-run: re-authenticate and retry.
+      if (res.status === 401) {
+        if (attempt >= MAX_AUTH_RETRIES) {
+          throw new Error(
+            `GET /product: 401 persistent la offset ${offset} dupa ${attempt} re-autentificari.`,
+          );
+        }
+        console.warn(
+          `[ultra-client] 401 la offset ${offset}, re-autentificare (${attempt + 1}/${MAX_AUTH_RETRIES})...`,
+        );
+        await this.authenticate();
         continue;
       }
 
