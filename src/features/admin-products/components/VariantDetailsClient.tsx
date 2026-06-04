@@ -29,6 +29,11 @@ import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { VariantAttributeDialog } from "@/features/admin-products/components/shared/VariantAttributeDialog";
+import {
+  VariantImageManager,
+  type CopySource,
+} from "@/features/admin-products/components/shared/VariantImageManager";
+import { copyImagesFrom } from "@/features/admin-products/image-manager-helpers";
 import type {
   VariantaDetalii,
   Pret,
@@ -38,6 +43,7 @@ import type {
   TipPret,
   VariantAttribute,
   VariantAttributeOption,
+  VariantImage,
 } from "@/features/admin-products/types";
 import {
   motivLabels,
@@ -48,6 +54,7 @@ import {
   closeVariantPriceAction,
   deleteVariantAttributeAction,
   deleteVariantImageAction,
+  getSiblingVariantImagesAction,
   hardDeleteVariantDetailsAction,
   restoreVariantDetailsAction,
   saveVariantAttributeAction,
@@ -66,7 +73,6 @@ import {
 } from "@/features/admin-products/utils";
 import { usePendingActionGuard } from "@/features/admin-products/components/usePendingActionGuard";
 import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
-import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 import { normalizeSlugInput } from "@/lib/utils/slug";
 import Image from "next/image";
 import { toast } from "react-toastify";
@@ -95,9 +101,6 @@ import {
   variantPriceFieldLabelMap,
   variantPriceSchema,
 } from "@/features/admin-products/validation";
-
-const IMAGE_BLUR_PLACEHOLDER =
-  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 
 type VariantDetailsClientProps = {
   initialDetalii: VariantaDetalii;
@@ -158,6 +161,7 @@ export function VariantDetailsClient({
   const [priceFieldErrors, setPriceFieldErrors] = useState<FieldErrors>({});
   const [stockFieldErrors, setStockFieldErrors] = useState<FieldErrors>({});
   const [imageFieldErrors, setImageFieldErrors] = useState<FieldErrors>({});
+  const [copySources, setCopySources] = useState<CopySource[]>([]);
   const [variantFieldErrors, setVariantFieldErrors] = useState<FieldErrors>({});
   const { isActionPending, runGuarded } = usePendingActionGuard();
 
@@ -266,6 +270,128 @@ export function VariantDetailsClient({
         (a, b) => Number(b.estePrincipala) - Number(a.estePrincipala),
       )
     : [];
+
+  const managerImages: VariantImage[] = imaginiSortate.map((img) => ({
+    id: String(img.id),
+    url: img.url,
+    alt: img.alt,
+    isPrimary: img.estePrincipala,
+  }));
+
+  const persistNewImage = (url: string, alt: string, isPrimary: boolean) =>
+    toast
+      .promise(
+        saveVariantImageAction({ variantId, url, alt, isPrimary }),
+        createAdminToastOptions(
+          "Se adauga imaginea...",
+          "Imaginea a fost adaugata.",
+          "Nu s-a putut adauga imaginea.",
+        ),
+      )
+      .then((snapshot) => {
+        setDetalii(snapshot);
+        return snapshot;
+      })
+      .catch(() => null);
+
+  const handleAddMany = (uploaded: { url: string; alt: string }[]) => {
+    void (async () => {
+      const startEmpty = (detalii?.imagini.length ?? 0) === 0;
+      for (let i = 0; i < uploaded.length; i++) {
+        await persistNewImage(uploaded[i].url, uploaded[i].alt, startEmpty && i === 0);
+      }
+    })();
+  };
+
+  const handleUpdateImage = (imageId: string, updates: Partial<VariantImage>) => {
+    const current = imaginiSortate.find((img) => String(img.id) === imageId);
+    if (!current) return;
+    const nextAlt =
+      updates.alt !== undefined ? updates.alt.trim() || current.alt : current.alt;
+    void toast
+      .promise(
+        saveVariantImageAction({
+          variantId,
+          imageId: current.id,
+          url: updates.url ?? current.url,
+          alt: nextAlt,
+          isPrimary: updates.isPrimary ?? current.estePrincipala,
+        }),
+        createAdminToastOptions(
+          "Se actualizeaza imaginea...",
+          "Imaginea a fost actualizata.",
+          "Nu s-a putut actualiza imaginea.",
+        ),
+      )
+      .then((snapshot) => setDetalii(snapshot))
+      .catch(() => {});
+  };
+
+  const handleSetPrimaryImage = (imageId: string) => {
+    const current = imaginiSortate.find((img) => String(img.id) === imageId);
+    if (!current) return;
+    const actionKey = getSetPrimaryImageKey(current.id);
+    void runGuarded(actionKey, async () => {
+      const snapshot = await toast
+        .promise(
+          saveVariantImageAction({
+            variantId,
+            imageId: current.id,
+            url: current.url,
+            alt: current.alt,
+            isPrimary: true,
+          }),
+          createAdminToastOptions(
+            "Se actualizeaza imaginea principala...",
+            "Imaginea principala a fost actualizata.",
+            "Nu s-a putut seta imaginea principala.",
+          ),
+        )
+        .catch(() => null);
+      if (!snapshot) return null;
+      setDetalii(snapshot);
+      return snapshot;
+    });
+  };
+
+  const handleRequestCopySources = () => {
+    void (async () => {
+      try {
+        const siblings = await getSiblingVariantImagesAction({ variantId });
+        setCopySources(
+          siblings.map((sibling) => ({
+            id: String(sibling.variantId),
+            label: sibling.name || sibling.slug || "Varianta",
+            images: sibling.images,
+          })),
+        );
+      } catch {
+        setCopySources([]);
+      }
+    })();
+  };
+
+  const handleCopyImagesFrom = (sourceVariantId: string) => {
+    const source = copySources.find((item) => item.id === sourceVariantId);
+    if (!source) return;
+    void (async () => {
+      const existingCount = detalii?.imagini.length ?? 0;
+      const copied = copyImagesFrom(source.images, {
+        existingCount,
+        makeId: () => "tmp",
+        makeAlt: (oneBased) =>
+          generateVariantImageAlt(
+            detalii?.varianta.slug ||
+              detalii?.varianta.nume ||
+              "imagine-varianta",
+            existingCount + oneBased,
+          ),
+      });
+      for (let i = 0; i < copied.length; i++) {
+        await persistNewImage(copied[i].url, copied[i].alt, copied[i].isPrimary);
+      }
+    })();
+  };
 
   if (!detalii) {
     return (
@@ -769,80 +895,19 @@ export function VariantDetailsClient({
             title="Imagini"
             subtitle="Galerie varianta"
             icon={<ImageIcon className="w-5 h-5" />}
-            action={
-              <button
-                type="button"
-                onClick={() => {
-                  setImageFieldErrors({});
-                  setImageModal({
-                    mode: "create",
-                    suggestedAlt: generateVariantImageAlt(
-                      detalii?.varianta.slug || detalii?.varianta.nume || "imagine-varianta",
-                      imaginiSortate.length + 1,
-                    ),
-                  });
-                }}
-                className="flex items-center gap-2 text-xs md:text-sm font-semibold text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1.5 hover:border-cinstit-brown transition-colors"
-              >
-                <Plus className="w-3 h-3 md:w-4 md:h-4" /> Adauga
-              </button>
-            }
           >
-            <div className="grid items-stretch gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 sm:auto-rows-fr">
-              {imaginiSortate.map((imagine) => (
-                <ImageCard
-                  key={imagine.id}
-                  imagine={imagine}
-                  isSettingPrimary={isActionPending(
-                    getSetPrimaryImageKey(imagine.id),
-                  )}
-                  isDeleting={isActionPending(getDeleteImageKey(imagine.id))}
-                  onSetPrimary={() => {
-                    const actionKey = getSetPrimaryImageKey(imagine.id);
-                    void runGuarded(actionKey, async () => {
-                      const snapshot = await toast
-                        .promise(
-                          saveVariantImageAction({
-                            variantId,
-                            imageId: imagine.id,
-                            url: imagine.url,
-                            alt: imagine.alt,
-                            isPrimary: true,
-                          }),
-                          createAdminToastOptions(
-                            "Se actualizeaza imaginea principala...",
-                            "Imaginea principala a fost actualizata.",
-                            "Nu s-a putut seta imaginea principala.",
-                          ),
-                        )
-                        .catch(() => null);
-
-                      if (!snapshot) return null;
-
-                      setDetalii(snapshot);
-                      return snapshot;
-                    });
-                  }}
-                  onEdit={() => {
-                    setImageFieldErrors({});
-                    setImageModal({
-                      mode: "edit",
-                      image: imagine,
-                      suggestedAlt: generateVariantImageAlt(
-                        detalii?.varianta.slug || detalii?.varianta.nume || "imagine-varianta",
-                        imaginiSortate.findIndex((item) => item.id === imagine.id) + 1,
-                      ),
-                    });
-                  }}
-                  onDelete={() => handleDeleteImage(imagine.id)}
-                />
-              ))}
-              {imaginiSortate.length === 0 && (
-                <p className="text-sm text-cinstit-brown/60 col-span-full text-center py-8">
-                  Nu exista imagini inca.
-                </p>
-              )}
-            </div>
+            <VariantImageManager
+              images={managerImages}
+              variantName={detalii.varianta.nume}
+              variantSlug={detalii.varianta.slug}
+              copySources={copySources}
+              onRequestCopySources={handleRequestCopySources}
+              onAddMany={handleAddMany}
+              onUpdate={handleUpdateImage}
+              onRemove={(imageId) => handleDeleteImage(Number(imageId))}
+              onSetPrimary={handleSetPrimaryImage}
+              onCopyFrom={handleCopyImagesFrom}
+            />
           </Section>
 
           {/* Attributes Section */}
@@ -1265,94 +1330,6 @@ function Section({
       </header>
       {children}
     </section>
-  );
-}
-
-// Component: ImageCard
-function ImageCard({
-  imagine,
-  onSetPrimary,
-  onEdit,
-  onDelete,
-  isSettingPrimary = false,
-  isDeleting = false,
-}: {
-  imagine: ImagineProdus;
-  onSetPrimary: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-  isSettingPrimary?: boolean;
-  isDeleting?: boolean;
-}) {
-  const disableActions = isSettingPrimary || isDeleting;
-  const imagePreview = getCloudinaryImageProps(imagine.url, "adminPreview");
-
-  return (
-    <div
-      className={cn(
-        "h-full flex flex-col rounded-2xl border p-3",
-        imagine.estePrincipala
-          ? "border-cinstit-brown bg-cinstit-secondary/60"
-          : "border-cinstit-brown/10",
-      )}
-    >
-      <div className="relative w-full h-56 sm:h-72 rounded-xl bg-white overflow-hidden border border-cinstit-brown/10">
-        <Image
-          src={imagePreview.src}
-          alt={imagine.alt}
-          fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 60vw, 40vw"
-          quality={75}
-          placeholder="blur"
-          blurDataURL={IMAGE_BLUR_PLACEHOLDER}
-          className="object-contain bg-white"
-          unoptimized={imagePreview.unoptimized}
-        />
-      </div>
-      <div className="mt-3 flex flex-col flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-2 mb-1">
-          <p className="text-sm font-semibold text-cinstit-brown truncate">
-            {imagine.alt}
-          </p>
-          {imagine.estePrincipala && (
-            <span className="text-[10px] uppercase tracking-[0.3em] text-cinstit-brown/70 border border-cinstit-brown/40 rounded-full px-2 py-0.5 shrink-0">
-              PRINCIPALA
-            </span>
-          )}
-        </div>
-        <p className="text-xs text-cinstit-brown/60 truncate mb-2">
-          {imagine.url}
-        </p>
-        <div className="mt-auto flex flex-wrap gap-2">
-          {!imagine.estePrincipala && (
-            <button
-              type="button"
-              disabled={disableActions}
-              className="text-xs font-semibold text-cinstit-brown border border-cinstit-brown/40 rounded-full px-3 py-1 hover:bg-cinstit-main transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-              onClick={onSetPrimary}
-            >
-              {isSettingPrimary ? "Se seteaza..." : "Seteaza principala"}
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={disableActions}
-            className="text-xs text-cinstit-brown border border-cinstit-brown/30 rounded-full px-3 py-1 hover:bg-cinstit-highlight transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-            onClick={onEdit}
-          >
-            Editeaza
-          </button>
-          <button
-            type="button"
-            disabled={disableActions}
-            className="text-xs text-red-500 hover:text-red-600 disabled:opacity-60 disabled:cursor-not-allowed"
-            onClick={onDelete}
-          >
-            {isDeleting ? "Se sterge..." : "Sterge"}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 
