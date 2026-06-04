@@ -6,6 +6,10 @@ const APP_ORIGIN_ENV_KEYS = [
 
 const CLOUDINARY_HOSTNAME = "res.cloudinary.com";
 
+// External supplier CDNs whose images we display via next/image (e.g. products
+// imported from the Ultra B2B catalog, which hotlinks its own CDN).
+const EXTERNAL_IMAGE_HOSTNAMES = ["cdn-ultra.esempla.com"] as const;
+
 type RemoteImagePattern = {
   protocol: "https" | "http";
   hostname: string;
@@ -93,6 +97,14 @@ export const getApprovedImageRemotePatterns = (): RemoteImagePattern[] => {
       protocol: "https",
       hostname: CLOUDINARY_HOSTNAME,
       pathname: `/${cloudName}/**`,
+    });
+  }
+
+  for (const hostname of EXTERNAL_IMAGE_HOSTNAMES) {
+    patterns.set(`https://${hostname}`, {
+      protocol: "https",
+      hostname,
+      pathname: "/**",
     });
   }
 

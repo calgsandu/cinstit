@@ -1,0 +1,248 @@
+import { and, desc, eq, isNull } from "drizzle-orm";
+import { db } from "@/lib/db";
+import {
+  administrareStock,
+  branduri,
+  categorii,
+  imaginiProduse,
+  preturi,
+  produse,
+  subcategorii,
+  varianteProduse,
+} from "@/lib/db/schema";
+import { createBrand, adjustVariantStock } from "@/features/catalog/server";
+import type { MappedProduct } from "@/features/admin-products/import/ultra-mapping";
+
+export type ImportOutcome = "created" | "updated";
+
+async function ensureUniqueSlug(
+  table: typeof produse | typeof varianteProduse | typeof categorii | typeof subcategorii,
+  base: string,
+): Promise<string> {
+  let candidate = base || "item";
+  let suffix = 1;
+  for (;;) {
+    const rows = await db
+      .select({ id: table.id })
+      .from(table)
+      .where(eq(table.slug, candidate))
+      .limit(1);
+    if (rows.length === 0) return candidate;
+    suffix += 1;
+    candidate = `${base}-${suffix}`;
+  }
+}
+
+export async function findOrCreateBrand(
+  name: string | null,
+  slug: string | null,
+): Promise<number | null> {
+  if (!name || !slug) return null;
+  const [existing] = await db
+    .select({ id: branduri.id })
+    .from(branduri)
+    .where(and(eq(branduri.slug, slug), isNull(branduri.deletedAt)))
+    .limit(1);
+  if (existing) return existing.id;
+  const created = await createBrand({ name, slug });
+  return created.id;
+}
+
+export async function findOrCreateCategory(
+  name: string | null,
+  slug: string | null,
+): Promise<number | null> {
+  if (!name || !slug) return null;
+  const [existing] = await db
+    .select({ id: categorii.id })
+    .from(categorii)
+    .where(and(eq(categorii.slug, slug), isNull(categorii.deletedAt)))
+    .limit(1);
+  if (existing) return existing.id;
+  const uniqueSlug = await ensureUniqueSlug(categorii, slug);
+  const [created] = await db
+    .insert(categorii)
+    .values({ nume: name, slug: uniqueSlug })
+    .returning({ id: categorii.id });
+  if (!created) throw new Error(`Nu s-a putut crea categoria ${name}.`);
+  return created.id;
+}
+
+export async function findOrCreateSubcategory(
+  parentCategoryId: number,
+  name: string | null,
+  slug: string | null,
+): Promise<number | null> {
+  if (!name || !slug) return null;
+  const [existing] = await db
+    .select({ id: subcategorii.id })
+    .from(subcategorii)
+    .where(
+      and(
+        eq(subcategorii.categorieId, parentCategoryId),
+        eq(subcategorii.slug, slug),
+        isNull(subcategorii.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (existing) return existing.id;
+  const uniqueSlug = await ensureUniqueSlug(subcategorii, slug);
+  const [created] = await db
+    .insert(subcategorii)
+    .values({ categorieId: parentCategoryId, nume: name, slug: uniqueSlug })
+    .returning({ id: subcategorii.id });
+  if (!created) throw new Error(`Nu s-a putut crea subcategoria ${name}.`);
+  return created.id;
+}
+
+async function setStandardPrice(variantId: number, valoare: number) {
+  if (valoare <= 0) return; // preturi check requires valoare > 0
+  const value = String(valoare);
+  const [openPrice] = await db
+    .select({ id: preturi.id })
+    .from(preturi)
+    .where(
+      and(
+        eq(preturi.variantaProdusId, variantId),
+        eq(preturi.tip, "standard"),
+        isNull(preturi.validPana),
+      ),
+    )
+    .limit(1);
+  if (openPrice) {
+    await db
+      .update(preturi)
+      .set({ valoare: value, valuta: "MDL" })
+      .where(eq(preturi.id, openPrice.id));
+    return;
+  }
+  await db.insert(preturi).values({
+    variantaProdusId: variantId,
+    valoare: value,
+    valuta: "MDL",
+    tip: "standard",
+  });
+}
+
+async function setImportStock(variantId: number, targetQuantity: number) {
+  const [latest] = await db
+    .select({ stocActual: administrareStock.stocActual })
+    .from(administrareStock)
+    .where(eq(administrareStock.variantaProdusId, variantId))
+    .orderBy(desc(administrareStock.createdAt))
+    .limit(1);
+  const current = latest?.stocActual ?? 0;
+  const delta = targetQuantity - current;
+  if (delta === 0) return; // adjustVariantStock requires a non-zero delta
+  await adjustVariantStock({
+    variantId,
+    delta,
+    motiv: "import",
+    nota: "Import B2B Ultra",
+  });
+}
+
+async function insertImages(
+  variantId: number,
+  urls: string[],
+  altBase: string,
+) {
+  if (urls.length === 0) return;
+  await db.insert(imaginiProduse).values(
+    urls.map((url, index) => ({
+      variantaProdusId: variantId,
+      url,
+      alt: `${altBase} ${index + 1}`.slice(0, 255),
+      estePrincipala: index === 0,
+    })),
+  );
+}
+
+export async function upsertDraftProduct(
+  mapped: MappedProduct,
+): Promise<ImportOutcome> {
+  const brandId = await findOrCreateBrand(mapped.brandName, mapped.brandSlug);
+  const topCategoryId = await findOrCreateCategory(
+    mapped.topCategoryName,
+    mapped.topCategorySlug,
+  );
+  const subCategoryId = topCategoryId
+    ? await findOrCreateSubcategory(
+        topCategoryId,
+        mapped.subCategoryName,
+        mapped.subCategorySlug,
+      )
+    : null;
+
+  // Only match previously-imported (inactive) variants. This guarantees we
+  // never overwrite an existing ACTIVE Cinstit product that happens to share a
+  // numeric SKU with an Ultra ultra_code.
+  const [existingVariant] = await db
+    .select({ id: varianteProduse.id, produsId: varianteProduse.produsId })
+    .from(varianteProduse)
+    .where(
+      and(
+        eq(varianteProduse.sku, mapped.ultraCode),
+        eq(varianteProduse.esteActiva, false),
+        isNull(varianteProduse.deletedAt),
+      ),
+    )
+    .limit(1);
+
+  if (existingVariant) {
+    await db
+      .update(produse)
+      .set({
+        nume: mapped.productName,
+        descriere: mapped.description,
+        brandId,
+        categorieId: topCategoryId,
+        subcategorieId: subCategoryId,
+      })
+      .where(eq(produse.id, existingVariant.produsId));
+    await db
+      .update(varianteProduse)
+      .set({ nume: mapped.productName })
+      .where(eq(varianteProduse.id, existingVariant.id));
+    await setStandardPrice(existingVariant.id, mapped.priceMdl);
+    await setImportStock(existingVariant.id, mapped.quantity);
+    // Images left untouched on update (admin may have curated them).
+    return "updated";
+  }
+
+  const productSlug = await ensureUniqueSlug(produse, mapped.productSlug);
+  const [createdProduct] = await db
+    .insert(produse)
+    .values({
+      nume: mapped.productName,
+      slug: productSlug,
+      descriere: mapped.description,
+      brandId,
+      categorieId: topCategoryId,
+      subcategorieId: subCategoryId,
+    })
+    .returning({ id: produse.id });
+  if (!createdProduct) {
+    throw new Error(`Nu s-a putut crea produsul ${mapped.ultraCode}.`);
+  }
+
+  const variantSlug = await ensureUniqueSlug(varianteProduse, mapped.productSlug);
+  const [createdVariant] = await db
+    .insert(varianteProduse)
+    .values({
+      produsId: createdProduct.id,
+      nume: mapped.productName,
+      slug: variantSlug,
+      sku: mapped.ultraCode,
+      esteActiva: false, // draft
+    })
+    .returning({ id: varianteProduse.id });
+  if (!createdVariant) {
+    throw new Error(`Nu s-a putut crea varianta ${mapped.ultraCode}.`);
+  }
+
+  await setStandardPrice(createdVariant.id, mapped.priceMdl);
+  await setImportStock(createdVariant.id, mapped.quantity);
+  await insertImages(createdVariant.id, mapped.imageUrls, mapped.productName);
+  return "created";
+}
