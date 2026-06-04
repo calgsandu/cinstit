@@ -9,6 +9,7 @@ import {
 
 const cliArgs = process.argv.slice(2);
 const DRY_RUN = cliArgs.includes("--dry-run");
+const SKIP_EXISTING = cliArgs.includes("--skip-existing");
 const rateArg = cliArgs.find((a) => a.startsWith("--rate="))?.split("=")[1];
 const limitArg = cliArgs.find((a) => a.startsWith("--limit="))?.split("=")[1];
 const startOffsetArg = cliArgs
@@ -62,7 +63,8 @@ async function main() {
     `[ultra-import] ${DRY_RUN ? "DRY RUN" : "LIVE"} | base=${baseUrl}` +
       (maxProducts ? ` | limit=${maxProducts}` : "") +
       (startOffset ? ` | start-offset=${startOffset}` : "") +
-      (categories.length ? ` | categorii=${categories.length}` : ""),
+      (categories.length ? ` | categorii=${categories.length}` : "") +
+      (SKIP_EXISTING ? " | skip-existing" : ""),
   );
 
   await client.authenticate();
@@ -79,8 +81,11 @@ async function main() {
         stats.skipped += 1;
         return;
       }
-      const outcome = await upsertDraftProduct(mapped);
+      const outcome = await upsertDraftProduct(mapped, {
+        skipExisting: SKIP_EXISTING,
+      });
       if (outcome === "created") stats.created += 1;
+      else if (outcome === "skipped") stats.skipped += 1;
       else stats.updated += 1;
     } catch (error) {
       errors.push(
@@ -104,7 +109,7 @@ async function main() {
       }
       console.log(
         `[ultra-import] offset ${offset}${category ? ` (cat ${category})` : ""}: ` +
-          `+${batch.length} | total create=${stats.created} actualizate=${stats.updated} erori=${errors.length}`,
+          `+${batch.length} | total create=${stats.created} actualizate=${stats.updated} sarite=${stats.skipped} erori=${errors.length}`,
       );
       if (batch.length < ULTRA_PAGE_SIZE) break;
       offset += ULTRA_PAGE_SIZE;
@@ -125,7 +130,7 @@ async function main() {
   console.log(`  procesate:   ${stats.processed}`);
   console.log(`  create:      ${stats.created}`);
   console.log(`  actualizate: ${stats.updated}`);
-  if (DRY_RUN) console.log(`  (dry-run, nescrise): ${stats.skipped}`);
+  console.log(`  sarite:      ${stats.skipped}${DRY_RUN ? " (dry-run)" : ""}`);
   console.log(`  erori:       ${errors.length}`);
   console.log(`  requesturi API folosite: ${client.requestCount}`);
   if (errors.length > 0) {

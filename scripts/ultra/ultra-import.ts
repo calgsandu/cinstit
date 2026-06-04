@@ -13,7 +13,7 @@ import {
 import { createBrand, adjustVariantStock } from "@/features/catalog/server";
 import type { MappedProduct } from "@/features/admin-products/import/ultra-mapping";
 
-export type ImportOutcome = "created" | "updated";
+export type ImportOutcome = "created" | "updated" | "skipped";
 
 async function ensureUniqueSlug(
   table: typeof produse | typeof varianteProduse | typeof categorii | typeof subcategorii,
@@ -160,7 +160,28 @@ async function insertImages(
 
 export async function upsertDraftProduct(
   mapped: MappedProduct,
+  opts: { skipExisting?: boolean } = {},
 ): Promise<ImportOutcome> {
+  // Only match previously-imported (inactive) variants. This guarantees we
+  // never overwrite an existing ACTIVE Cinstit product that happens to share a
+  // numeric SKU with an Ultra ultra_code. Checked first so --skip-existing can
+  // resume a partial import cheaply (one indexed lookup, no write path).
+  const [existingVariant] = await db
+    .select({ id: varianteProduse.id, produsId: varianteProduse.produsId })
+    .from(varianteProduse)
+    .where(
+      and(
+        eq(varianteProduse.sku, mapped.ultraCode),
+        eq(varianteProduse.esteActiva, false),
+        isNull(varianteProduse.deletedAt),
+      ),
+    )
+    .limit(1);
+
+  if (existingVariant && opts.skipExisting) {
+    return "skipped";
+  }
+
   const brandId = await findOrCreateBrand(mapped.brandName, mapped.brandSlug);
   const topCategoryId = await findOrCreateCategory(
     mapped.topCategoryName,
@@ -173,21 +194,6 @@ export async function upsertDraftProduct(
         mapped.subCategorySlug,
       )
     : null;
-
-  // Only match previously-imported (inactive) variants. This guarantees we
-  // never overwrite an existing ACTIVE Cinstit product that happens to share a
-  // numeric SKU with an Ultra ultra_code.
-  const [existingVariant] = await db
-    .select({ id: varianteProduse.id, produsId: varianteProduse.produsId })
-    .from(varianteProduse)
-    .where(
-      and(
-        eq(varianteProduse.sku, mapped.ultraCode),
-        eq(varianteProduse.esteActiva, false),
-        isNull(varianteProduse.deletedAt),
-      ),
-    )
-    .limit(1);
 
   if (existingVariant) {
     await db
