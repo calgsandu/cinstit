@@ -1,22 +1,34 @@
 // Must be first: populates env before any module that reads it at import time.
 import "./ultra/load-env";
-import { UltraClient } from "./ultra/ultra-client";
+import { UltraClient, ULTRA_PAGE_SIZE } from "./ultra/ultra-client";
 import { upsertDraftProduct } from "./ultra/ultra-import";
-import { mapUltraProduct } from "@/features/admin-products/import/ultra-mapping";
+import {
+  mapUltraProduct,
+  type UltraProduct,
+} from "@/features/admin-products/import/ultra-mapping";
 
 const cliArgs = process.argv.slice(2);
 const DRY_RUN = cliArgs.includes("--dry-run");
 const rateArg = cliArgs.find((a) => a.startsWith("--rate="))?.split("=")[1];
 const limitArg = cliArgs.find((a) => a.startsWith("--limit="))?.split("=")[1];
+const startOffsetArg = cliArgs
+  .find((a) => a.startsWith("--start-offset="))
+  ?.split("=")[1];
 const categoriesArg = cliArgs
   .find((a) => a.startsWith("--categories="))
   ?.split("=")[1];
+
+// Small pause between pages: spaces out requests to avoid the burst 429 limit.
+const PAGE_DELAY_MS = 1500;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) throw new Error(`Lipseste ${name} din .env.local.`);
   return value;
 }
+
+type Stats = { created: number; updated: number; skipped: number; processed: number };
 
 async function main() {
   const baseUrl = requireEnv("ULTRA_API_BASE_URL");
@@ -36,6 +48,11 @@ async function main() {
     throw new Error("--limit trebuie sa fie un numar pozitiv.");
   }
 
+  const startOffset = startOffsetArg ? Number(startOffsetArg) : 0;
+  if (startOffsetArg && (!Number.isInteger(startOffset) || startOffset < 0)) {
+    throw new Error("--start-offset trebuie sa fie un numar >= 0.");
+  }
+
   const categories = categoriesArg
     ? categoriesArg.split(",").map((c) => c.trim()).filter(Boolean)
     : [];
@@ -44,46 +61,27 @@ async function main() {
   console.log(
     `[ultra-import] ${DRY_RUN ? "DRY RUN" : "LIVE"} | base=${baseUrl}` +
       (maxProducts ? ` | limit=${maxProducts}` : "") +
+      (startOffset ? ` | start-offset=${startOffset}` : "") +
       (categories.length ? ` | categorii=${categories.length}` : ""),
   );
 
   await client.authenticate();
   console.log(`[ultra-import] curs fallback USD->MDL = ${fallbackRate}`);
 
-  // Fetch by category when provided (dedupe by ultra_code), else whole catalog.
-  let products: Awaited<ReturnType<typeof client.fetchAllProducts>>;
-  if (categories.length > 0) {
-    const byCode = new Map<string, (typeof products)[number]>();
-    for (const category of categories) {
-      const batch = await client.fetchAllProducts({ maxProducts, category });
-      for (const product of batch) {
-        if (product?.ultra_code) byCode.set(product.ultra_code, product);
-      }
-      console.log(
-        `[ultra-import] categorie ${category}: ${batch.length} produse`,
-      );
-    }
-    products = [...byCode.values()];
-  } else {
-    products = await client.fetchAllProducts({ maxProducts });
-  }
-  console.log(`[ultra-import] produse de procesat: ${products.length}`);
-
-  let created = 0;
-  let updated = 0;
-  let skipped = 0;
+  const stats: Stats = { created: 0, updated: 0, skipped: 0, processed: 0 };
   const errors: string[] = [];
 
-  for (const product of products) {
+  const handleProduct = async (product: UltraProduct) => {
+    stats.processed += 1;
     try {
       const mapped = mapUltraProduct(product, fallbackRate);
       if (DRY_RUN) {
-        skipped += 1;
-        continue;
+        stats.skipped += 1;
+        return;
       }
       const outcome = await upsertDraftProduct(mapped);
-      if (outcome === "created") created += 1;
-      else updated += 1;
+      if (outcome === "created") stats.created += 1;
+      else stats.updated += 1;
     } catch (error) {
       errors.push(
         `${product?.ultra_code ?? "??"}: ${
@@ -91,19 +89,50 @@ async function main() {
         }`,
       );
     }
+  };
+
+  // Stream one category (or the whole catalog when category is undefined):
+  // fetch a page, write it, then fetch the next. This persists progress and
+  // spaces out requests so the burst 429 limit is not tripped.
+  const streamCategory = async (category?: string) => {
+    let offset = category ? 0 : startOffset;
+    for (;;) {
+      const batch = await client.fetchProductPage(offset, category);
+      for (const product of batch) {
+        await handleProduct(product);
+        if (maxProducts && stats.processed >= maxProducts) return;
+      }
+      console.log(
+        `[ultra-import] offset ${offset}${category ? ` (cat ${category})` : ""}: ` +
+          `+${batch.length} | total create=${stats.created} actualizate=${stats.updated} erori=${errors.length}`,
+      );
+      if (batch.length < ULTRA_PAGE_SIZE) break;
+      offset += ULTRA_PAGE_SIZE;
+      await sleep(PAGE_DELAY_MS);
+    }
+  };
+
+  if (categories.length > 0) {
+    for (const category of categories) {
+      await streamCategory(category);
+      if (maxProducts && stats.processed >= maxProducts) break;
+    }
+  } else {
+    await streamCategory(undefined);
   }
 
   console.log("\n[ultra-import] ===== RAPORT =====");
-  console.log(`  create:      ${created}`);
-  console.log(`  actualizate: ${updated}`);
-  if (DRY_RUN) console.log(`  (dry-run, nescrise): ${skipped}`);
+  console.log(`  procesate:   ${stats.processed}`);
+  console.log(`  create:      ${stats.created}`);
+  console.log(`  actualizate: ${stats.updated}`);
+  if (DRY_RUN) console.log(`  (dry-run, nescrise): ${stats.skipped}`);
   console.log(`  erori:       ${errors.length}`);
   console.log(`  requesturi API folosite: ${client.requestCount}`);
   if (errors.length > 0) {
     console.log("\n  Primele 20 erori:");
     for (const line of errors.slice(0, 20)) console.log(`   - ${line}`);
   }
-  process.exit(errors.length > 0 && created === 0 && updated === 0 ? 1 : 0);
+  process.exit(0);
 }
 
 main().catch((error) => {
