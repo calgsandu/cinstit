@@ -57,3 +57,5 @@ test-results/
 
 .tmp
 scripts
+# Visual brainstorm companion
+.superpowers/
