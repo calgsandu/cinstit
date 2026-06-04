@@ -3168,3 +3168,64 @@ export const deleteVariantAttribute = async (
     throw new Error("Legatura atributului nu a fost gasita sau este deja stearsa.");
   }
 };
+
+export type SiblingVariantImages = {
+  variantId: number;
+  name: string;
+  slug: string;
+  images: { url: string; alt: string }[];
+};
+
+export async function getSiblingVariantImages(
+  variantId: number,
+): Promise<SiblingVariantImages[]> {
+  const [current] = await db
+    .select({ produsId: varianteProduse.produsId })
+    .from(varianteProduse)
+    .where(eq(varianteProduse.id, variantId))
+    .limit(1);
+
+  if (!current) return [];
+
+  const siblings = await db
+    .select({
+      id: varianteProduse.id,
+      nume: varianteProduse.nume,
+      slug: varianteProduse.slug,
+    })
+    .from(varianteProduse)
+    .where(
+      and(
+        eq(varianteProduse.produsId, current.produsId),
+        ne(varianteProduse.id, variantId),
+        isNull(varianteProduse.deletedAt),
+      ),
+    );
+
+  if (siblings.length === 0) return [];
+
+  const siblingIds = siblings.map((s) => s.id);
+  const images = await db
+    .select({
+      variantaProdusId: imaginiProduse.variantaProdusId,
+      url: imaginiProduse.url,
+      alt: imaginiProduse.alt,
+    })
+    .from(imaginiProduse)
+    .where(inArray(imaginiProduse.variantaProdusId, siblingIds))
+    .orderBy(
+      desc(imaginiProduse.estePrincipala),
+      desc(imaginiProduse.createdAt),
+    );
+
+  return siblings
+    .map((s) => ({
+      variantId: s.id,
+      name: s.nume,
+      slug: s.slug,
+      images: images
+        .filter((img) => img.variantaProdusId === s.id)
+        .map((img) => ({ url: img.url, alt: img.alt })),
+    }))
+    .filter((s) => s.images.length > 0);
+}
