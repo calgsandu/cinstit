@@ -1,9 +1,9 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 import { AdminGrid, AdminPanel } from "@/components/admin/AdminShell";
@@ -52,6 +52,13 @@ type ProductsListClientProps = {
   products: Product[];
   categories: ProductCategoryOption[];
   subcategories: ProductSubcategoryMap;
+  brands: ProductCategoryOption[];
+  filters: {
+    category: string;
+    subcategory: string;
+    brand: string;
+    search: string;
+  };
   pagination: {
     page: number;
     pageSize: number;
@@ -64,16 +71,48 @@ export function ProductsListClient({
   products,
   categories: categoryOptions,
   subcategories: subcategoryOptionsMap,
+  brands: brandOptions,
+  filters,
   pagination,
 }: ProductsListClientProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [rows] = useSyncedState<Product[]>(products);
   const { items: expandedRows, toggleItem: toggleRow } = useToggleList<string>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string>("");
-  const [selectedBrand, setSelectedBrand] = useState<string>("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const deferredSearchQuery = useDeferredValue(searchQuery);
+
+  // Filters are driven by the URL (server-side filtering across ALL products).
+  const selectedCategory = filters.category;
+  const selectedSubcategory = filters.subcategory;
+  const selectedBrand = filters.brand;
+  const [searchInput, setSearchInput] = useState(filters.search);
+
+  const pushFilters = (
+    next: Partial<{ category: string; subcategory: string; brand: string; q: string }>,
+  ) => {
+    const params = new URLSearchParams();
+    const category = next.category ?? selectedCategory;
+    const subcategory = next.subcategory ?? selectedSubcategory;
+    const brand = next.brand ?? selectedBrand;
+    const q = (next.q ?? filters.search).trim();
+    if (category) params.set("category", category);
+    if (subcategory) params.set("subcategory", subcategory);
+    if (brand) params.set("brand", brand);
+    if (q) params.set("q", q);
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname);
+  };
+
+  // Debounced search → URL.
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      if (searchInput.trim() !== filters.search) {
+        pushFilters({ q: searchInput });
+      }
+    }, 400);
+    return () => clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput]);
+
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -93,65 +132,19 @@ export function ProductsListClient({
   const getTotalStock = (variants: ProductVariant[]) =>
     variants.reduce((acc, v) => acc + v.stock, 0);
 
+  // Server already filtered + paginated; just sort the current page active-first.
   const sortedProducts = [...rows].sort((a, b) => {
     if (a.status === b.status) return 0;
     return a.status === "Activ" ? -1 : 1;
   });
 
-  const categoryNames = useMemo(() => {
-    const unique = new Set(sortedProducts.map((p) => p.category));
-    return Array.from(unique).sort((a, b) => a.localeCompare(b, "ro"));
-  }, [sortedProducts]);
-
-  const subcategoryNames = useMemo(() => {
-    const pool = selectedCategory
-      ? sortedProducts.filter((p) => p.category === selectedCategory)
-      : sortedProducts;
-    const unique = new Set(pool.map((p) => p.subcategory));
-    return Array.from(unique).sort((a, b) => a.localeCompare(b, "ro"));
-  }, [sortedProducts, selectedCategory]);
-
-  const brands = useMemo(() => {
-    const pool = selectedCategory
-      ? sortedProducts.filter((p) => p.category === selectedCategory)
-      : sortedProducts;
-    const unique = new Set(pool.map((p) => p.brand));
-    return Array.from(unique).sort((a, b) => a.localeCompare(b, "ro"));
-  }, [sortedProducts, selectedCategory]);
-
-  const filteredProducts = useMemo(() => {
-    const q = deferredSearchQuery.trim().toLowerCase();
-    return sortedProducts.filter((product) => {
-      if (selectedCategory && product.category !== selectedCategory)
-        return false;
-      if (selectedSubcategory && product.subcategory !== selectedSubcategory)
-        return false;
-      if (selectedBrand && product.brand !== selectedBrand) return false;
-      if (!q) return true;
-      return (
-        product.name.toLowerCase().includes(q) ||
-        product.brand.toLowerCase().includes(q) ||
-        product.category.toLowerCase().includes(q) ||
-        product.subcategory.toLowerCase().includes(q) ||
-        product.variants.some((variant) => {
-          const hay = `${variant.name} ${variant.sku}`.toLowerCase();
-          return hay.includes(q);
-        })
-      );
-    });
-  }, [
-    sortedProducts,
-    selectedCategory,
-    selectedSubcategory,
-    selectedBrand,
-    deferredSearchQuery,
-  ]);
+  const subcategoryNamesForCategory = selectedCategory
+    ? subcategoryOptionsMap[selectedCategory] ?? []
+    : [];
 
   const handleClearFilters = () => {
-    setSearchQuery("");
-    setSelectedCategory("");
-    setSelectedSubcategory("");
-    setSelectedBrand("");
+    setSearchInput("");
+    router.push(pathname);
   };
 
   const openConfirm = (config: {
@@ -214,16 +207,18 @@ export function ProductsListClient({
             </span>
             <AdminDropdown
               value={selectedCategory}
-              onChange={(nextCategory) => {
-                setSelectedCategory(nextCategory);
-                setSelectedBrand("");
-                setSelectedSubcategory("");
-              }}
+              onChange={(nextCategory) =>
+                pushFilters({
+                  category: nextCategory,
+                  subcategory: "",
+                  brand: "",
+                })
+              }
               options={[
                 { value: "", label: "Toate" },
-                ...categoryNames.map((category) => ({
-                  value: category,
-                  label: category,
+                ...categoryOptions.map((category) => ({
+                  value: category.id,
+                  label: category.name,
                 })),
               ]}
               placeholder="Toate"
@@ -242,13 +237,15 @@ export function ProductsListClient({
             </span>
             <AdminDropdown
               value={selectedSubcategory}
-              onChange={setSelectedSubcategory}
+              onChange={(nextSubcategory) =>
+                pushFilters({ subcategory: nextSubcategory })
+              }
               disabled={!selectedCategory}
               options={[
                 { value: "", label: "Toate" },
-                ...subcategoryNames.map((subcategory) => ({
-                  value: subcategory,
-                  label: subcategory,
+                ...subcategoryNamesForCategory.map((subcategory) => ({
+                  value: subcategory.id,
+                  label: subcategory.name,
                 })),
               ]}
               placeholder="Toate"
@@ -267,10 +264,13 @@ export function ProductsListClient({
             </span>
             <AdminDropdown
               value={selectedBrand}
-              onChange={setSelectedBrand}
+              onChange={(nextBrand) => pushFilters({ brand: nextBrand })}
               options={[
                 { value: "", label: "Toate" },
-                ...brands.map((brand) => ({ value: brand, label: brand })),
+                ...brandOptions.map((brand) => ({
+                  value: brand.id,
+                  label: brand.name,
+                })),
               ]}
               placeholder="Toate"
               buttonClassName="rounded-full text-sm font-semibold bg-white"
@@ -289,8 +289,8 @@ export function ProductsListClient({
             id="products-search"
             type="text"
             placeholder="Cauta dupa nume, brand sau categorie..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             className={cn(adminInputClass, "rounded-full py-3 pl-12 pr-4 font-medium")}
           />
         </div>
@@ -304,7 +304,7 @@ export function ProductsListClient({
         />
 
         <div className="space-y-4 md:flex-1 md:overflow-y-auto md:pr-2">
-          {filteredProducts.length === 0 ? (
+          {sortedProducts.length === 0 ? (
             <EmptyState
               title="Nu exista produse pentru filtrele curente."
               description="Reseteaza filtrele pentru a vedea din nou toate produsele."
@@ -318,7 +318,7 @@ export function ProductsListClient({
                 </button>
               }
             />
-          ) : filteredProducts.map((product) => {
+          ) : sortedProducts.map((product) => {
             const isExpanded = expandedRows.includes(product.id);
             const totalStock = getTotalStock(product.variants);
             const isInactive = product.status === "Inactiv";
