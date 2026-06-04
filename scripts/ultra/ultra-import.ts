@@ -5,15 +5,12 @@ import {
   branduri,
   categorii,
   imaginiProduse,
+  preturi,
   produse,
   subcategorii,
   varianteProduse,
 } from "@/lib/db/schema";
-import {
-  createBrand,
-  saveVariantPrice,
-  adjustVariantStock,
-} from "@/features/catalog/server";
+import { createBrand, adjustVariantStock } from "@/features/catalog/server";
 import type { MappedProduct } from "@/features/admin-products/import/ultra-mapping";
 
 export type ImportOutcome = "created" | "updated";
@@ -100,12 +97,30 @@ export async function findOrCreateSubcategory(
 
 async function setStandardPrice(variantId: number, valoare: number) {
   if (valoare <= 0) return; // preturi check requires valoare > 0
-  await saveVariantPrice({
-    variantId,
-    tip: "standard",
-    valoare,
+  const value = String(valoare);
+  const [openPrice] = await db
+    .select({ id: preturi.id })
+    .from(preturi)
+    .where(
+      and(
+        eq(preturi.variantaProdusId, variantId),
+        eq(preturi.tip, "standard"),
+        isNull(preturi.validPana),
+      ),
+    )
+    .limit(1);
+  if (openPrice) {
+    await db
+      .update(preturi)
+      .set({ valoare: value, valuta: "MDL" })
+      .where(eq(preturi.id, openPrice.id));
+    return;
+  }
+  await db.insert(preturi).values({
+    variantaProdusId: variantId,
+    valoare: value,
     valuta: "MDL",
-    validDin: new Date().toISOString(),
+    tip: "standard",
   });
 }
 
