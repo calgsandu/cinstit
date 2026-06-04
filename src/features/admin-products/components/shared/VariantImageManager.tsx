@@ -252,13 +252,13 @@ export function VariantImageManager({
       {images.length > 0 && (
         <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 md:grid-cols-4">
           {images.map((image) => {
-            const preview = getCloudinaryImageProps(image.url, "adminThumb");
+            const preview = getCloudinaryImageProps(image.url, "adminPreview");
             const busy = busyImageIds?.has(image.id) ?? false;
             return (
               <div
                 key={image.id}
                 className={cn(
-                  "relative rounded-xl overflow-hidden border-2 aspect-square bg-gray-100 group",
+                  "relative rounded-xl overflow-hidden border-2 aspect-square bg-white group",
                   image.isPrimary
                     ? "border-cinstit-main"
                     : "border-cinstit-brown/15",
@@ -270,8 +270,8 @@ export function VariantImageManager({
                     src={preview.src}
                     alt={image.alt}
                     fill
-                    sizes="160px"
-                    className="object-cover"
+                    sizes="(max-width: 768px) 50vw, 25vw"
+                    className="object-contain"
                     unoptimized={preview.unoptimized}
                   />
                 ) : (
