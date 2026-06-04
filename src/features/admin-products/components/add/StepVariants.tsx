@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
 import {
   Tag,
   Trash2,
@@ -15,23 +14,19 @@ import {
   DollarSign,
   Box,
   Image as ImageIcon,
-  Upload,
   Pencil,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 import { AdminDropdown } from "@/components/admin/AdminDropdown";
 import { useAddProductWizard } from "@/features/admin-products/components/add/AddProductWizardContext";
+import { VariantImageManager } from "@/features/admin-products/components/shared/VariantImageManager";
 import { VariantAttributeDialog } from "@/features/admin-products/components/shared/VariantAttributeDialog";
-import { importImageFromUrl, uploadImageFile } from "@/lib/client/upload-image";
 import {
   formatVariantAttributeValueDisplay,
-  generateVariantImageAlt,
   isHexColorValue,
 } from "@/features/admin-products/utils";
 import type { VariantAttribute } from "@/features/admin-products/types";
 import {
-  IMAGE_ALT_MAX_LENGTH,
   VARIANT_NAME_MAX_LENGTH,
   VARIANT_SKU_MAX_LENGTH,
   VARIANT_SLUG_MAX_LENGTH,
@@ -52,10 +47,6 @@ export function StepVariants() {
     { value: "reducere", label: "Reducere" },
     { value: "promo", label: "Promo" },
   ];
-  const [uploadingImageKey, setUploadingImageKey] = useState<string | null>(
-    null,
-  );
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const [attributeModalTarget, setAttributeModalTarget] =
     useState<AttributeModalTarget | null>(null);
   const [showValidationErrors, setShowValidationErrors] = useState(false);
@@ -674,191 +665,36 @@ export function StepVariants() {
                   <ImageIcon className="w-4 h-4" />
                   Imagini
                 </label>
-                <div className="space-y-3">
-                  {variant.images.map((image) => (
-                    <div
-                      key={image.id}
-                      className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 md:p-4 bg-cinstit-secondary rounded-xl"
-                    >
-                      <div className="relative w-20 h-20 self-center sm:self-auto bg-gray-200 rounded-lg flex items-center justify-center overflow-hidden border-2 border-cinstit-brown/20">
-                        {image.url ? (
-                          (() => {
-                            const imagePreview = getCloudinaryImageProps(image.url, "adminThumb");
-
-                            return (
-                              <Image
-                                src={imagePreview.src}
-                                alt={image.alt}
-                                fill
-                                sizes="80px"
-                                className="object-cover"
-                                unoptimized={imagePreview.unoptimized}
-                              />
-                            );
-                          })()
-                        ) : (
-                          <ImageIcon className="w-8 h-8 text-gray-400" />
-                        )}
-                      </div>
-                      <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-2">
-                        <input
-                          type="text"
-                          value={image.url}
-                          onChange={(e) =>
-                            actions.updateImage(variant.id, image.id, {
-                              url: e.target.value,
-                            })
-                          }
-                          placeholder="URL imagine"
-                          className="w-full px-3 py-2 border-2 border-cinstit-brown/30 rounded-lg bg-white text-cinstit-brown text-sm placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
-                        />
-                        <input
-                          type="text"
-                          value={image.alt}
-                          maxLength={IMAGE_ALT_MAX_LENGTH}
-                          onChange={(e) =>
-                            actions.updateImage(variant.id, image.id, {
-                              alt: e.target.value,
-                            })
-                          }
-                          placeholder="Text alternativ (alt)"
-                          className="w-full px-3 py-2 border-2 border-cinstit-brown/30 rounded-lg bg-white text-cinstit-brown text-sm placeholder:text-cinstit-brown/40 focus:outline-none focus:border-cinstit-brown transition-colors"
-                        />
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={
-                              uploadingImageKey === `${variant.id}:${image.id}` ||
-                              !image.url.trim()
-                            }
-                            className="px-3 py-1.5 border border-cinstit-brown/30 rounded-lg text-xs font-semibold text-cinstit-brown hover:bg-cinstit-highlight transition-colors disabled:opacity-60"
-                            onClick={() => {
-                              const uploadKey = `${variant.id}:${image.id}`;
-                              setUploadError(null);
-                              setUploadingImageKey(uploadKey);
-
-                              void (async () => {
-                                try {
-                                  const { url } = await importImageFromUrl(image.url, {
-                                    folder: "e-cinstit/products/variants",
-                                  });
-                                  const imageIndex =
-                                    variant.images.findIndex(
-                                      (variantImage) => variantImage.id === image.id,
-                                    ) + 1;
-                                  actions.updateImage(variant.id, image.id, {
-                                    url,
-                                    alt: image.alt.trim()
-                                      ? image.alt
-                                      : generateVariantImageAlt(
-                                          variant.slug || variant.name,
-                                          imageIndex > 0 ? imageIndex : 1,
-                                        ),
-                                  });
-                                } catch (error) {
-                                  setUploadError(
-                                    error instanceof Error
-                                      ? error.message
-                                      : "Nu s-a putut importa imaginea din URL.",
-                                  );
-                                } finally {
-                                  setUploadingImageKey(null);
-                                }
-                              })();
-                            }}
-                          >
-                            Importa URL
-                          </button>
-                          <label className="px-3 py-1.5 border border-cinstit-brown/30 rounded-lg text-xs font-semibold text-cinstit-brown cursor-pointer hover:bg-cinstit-highlight transition-colors">
-                            Incarca fisier
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(event) => {
-                                const file = event.target.files?.[0];
-                                if (!file) return;
-                                const input = event.currentTarget;
-
-                                const uploadKey = `${variant.id}:${image.id}`;
-                                setUploadError(null);
-                                setUploadingImageKey(uploadKey);
-
-                                void (async () => {
-                                  try {
-                                    const { url } = await uploadImageFile(file, {
-                                      folder: "e-cinstit/products/variants",
-                                    });
-                                    const imageIndex =
-                                      variant.images.findIndex(
-                                        (variantImage) => variantImage.id === image.id,
-                                      ) + 1;
-                                    actions.updateImage(variant.id, image.id, {
-                                      url,
-                                      alt: generateVariantImageAlt(
-                                        variant.slug || variant.name,
-                                        imageIndex > 0 ? imageIndex : 1,
-                                      ),
-                                    });
-                                  } catch (error) {
-                                    setUploadError(
-                                      error instanceof Error
-                                        ? error.message
-                                        : "Nu s-a putut incarca imaginea.",
-                                    );
-                                  } finally {
-                                    setUploadingImageKey(null);
-                                    input.value = "";
-                                  }
-                                })();
-                              }}
-                            />
-                          </label>
-                          {uploadingImageKey === `${variant.id}:${image.id}` && (
-                            <span className="text-xs text-cinstit-brown/70">
-                              Upload in Cloudinary...
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2">
-                        <button
-                          onClick={() =>
-                            actions.setPrimaryImage(variant.id, image.id)
-                          }
-                          className={cn(
-                            "px-3 py-1.5 rounded-full text-sm font-bold transition-all",
-                            image.isPrimary
-                              ? "bg-cinstit-main text-cinstit-brown"
-                              : "bg-gray-200 text-gray-600 hover:bg-gray-300",
-                          )}
-                        >
-                          {image.isPrimary
-                            ? "Principala"
-                            : "Seteaza principala"}
-                        </button>
-                        <button
-                          onClick={() =>
-                            actions.removeImage(variant.id, image.id)
-                          }
-                          className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                  <button
-                    onClick={() => actions.addImage(variant.id)}
-                    className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-cinstit-brown/30 rounded-xl text-cinstit-brown/70 hover:border-cinstit-brown hover:text-cinstit-brown transition-colors w-full justify-center font-medium"
-                  >
-                    <Upload className="w-5 h-5" />
-                    Adauga imagine
-                  </button>
-                  {uploadError && (
-                    <p className="text-sm text-red-500">{uploadError}</p>
-                  )}
-                </div>
+                <VariantImageManager
+                  images={variant.images}
+                  variantName={variant.name}
+                  variantSlug={variant.slug}
+                  copySources={state.variants
+                    .filter(
+                      (other) =>
+                        other.id !== variant.id && other.images.length > 0,
+                    )
+                    .map((other) => ({
+                      id: other.id,
+                      label: other.name || other.slug || "Varianta",
+                      images: other.images,
+                    }))}
+                  onAddMany={(uploaded) =>
+                    actions.addImagesMany(variant.id, uploaded)
+                  }
+                  onUpdate={(imageId, updates) =>
+                    actions.updateImage(variant.id, imageId, updates)
+                  }
+                  onRemove={(imageId) =>
+                    actions.removeImage(variant.id, imageId)
+                  }
+                  onSetPrimary={(imageId) =>
+                    actions.setPrimaryImage(variant.id, imageId)
+                  }
+                  onCopyFrom={(sourceVariantId) =>
+                    actions.copyImagesFromVariant(variant.id, sourceVariantId)
+                  }
+                />
               </div>
             </div>
           )}
