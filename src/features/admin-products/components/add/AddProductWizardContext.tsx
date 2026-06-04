@@ -27,6 +27,7 @@ import {
   generateVariantImageAlt,
 } from "@/features/admin-products/utils";
 import { normalizeSlugInput } from "@/lib/utils/slug";
+import { copyImagesFrom } from "@/features/admin-products/image-manager-helpers";
 import type {
   BrandOption,
   Variant,
@@ -147,6 +148,14 @@ type WizardActions = {
   ) => void;
 
   addImage: (variantId: string) => void;
+  addImagesMany: (
+    variantId: string,
+    uploaded: { url: string; alt: string }[],
+  ) => void;
+  copyImagesFromVariant: (
+    targetVariantId: string,
+    sourceVariantId: string,
+  ) => void;
   removeImage: (variantId: string, imageId: string) => void;
   updateImage: (
     variantId: string,
@@ -711,6 +720,49 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     );
   }, [nextId, variants]);
 
+  const addImagesMany = useCallback(
+    (variantId: string, uploaded: { url: string; alt: string }[]) => {
+      if (uploaded.length === 0) return;
+      setVariants((prev) =>
+        prev.map((v) => {
+          if (v.id !== variantId) return v;
+          const startEmpty = v.images.length === 0;
+          const newImages: VariantImage[] = uploaded.map((item, index) => ({
+            id: nextId(),
+            url: item.url,
+            alt: item.alt,
+            isPrimary: startEmpty && index === 0,
+          }));
+          return { ...v, images: [...v.images, ...newImages] };
+        }),
+      );
+    },
+    [nextId],
+  );
+
+  const copyImagesFromVariant = useCallback(
+    (targetVariantId: string, sourceVariantId: string) => {
+      setVariants((prev) => {
+        const source = prev.find((v) => v.id === sourceVariantId);
+        if (!source || source.images.length === 0) return prev;
+        return prev.map((v) => {
+          if (v.id !== targetVariantId) return v;
+          const copied = copyImagesFrom(source.images, {
+            existingCount: v.images.length,
+            makeId: nextId,
+            makeAlt: (oneBased) =>
+              generateVariantImageAlt(
+                v.slug || v.name,
+                v.images.length + oneBased,
+              ),
+          });
+          return { ...v, images: [...v.images, ...copied] };
+        });
+      });
+    },
+    [nextId],
+  );
+
   const removeImage = useCallback((variantId: string, imageId: string) => {
     setVariants((prev) =>
       prev.map((v) =>
@@ -1050,6 +1102,8 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     updatePrice,
 
     addImage,
+    addImagesMany,
+    copyImagesFromVariant,
     removeImage,
     updateImage,
     setPrimaryImage,
@@ -1101,6 +1155,8 @@ export function AddProductWizardProvider({ data, children }: ProviderProps) {
     removePrice,
     updatePrice,
     addImage,
+    addImagesMany,
+    copyImagesFromVariant,
     removeImage,
     updateImage,
     setPrimaryImage,
