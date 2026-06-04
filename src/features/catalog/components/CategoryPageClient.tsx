@@ -88,7 +88,8 @@ type CategoryPageClientProps = {
   };
 };
 
-const PRODUCTS_PER_PAGE = 21;
+// Divisible by 2, 3 and 4 so the grid (2 / 3 / 4 cols) fills rows evenly.
+const PRODUCTS_PER_PAGE = 24;
 
 const getAttributeIntersection = (
   selectedSubcategories: string[],
