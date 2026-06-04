@@ -50,15 +50,22 @@ export class UltraClient {
     return { authorization: `Bearer ${this.token}` };
   }
 
-  // maxProducts caps how many products to fetch (for a test batch). When
-  // omitted, fetches the whole catalog.
-  async fetchAllProducts(maxProducts?: number): Promise<UltraProduct[]> {
+  // Fetch products, optionally filtered by category UUID. maxProducts caps the
+  // count (for a test batch). When category is omitted, fetches the whole
+  // catalog (or the cap).
+  async fetchAllProducts(
+    opts: { maxProducts?: number; category?: string } = {},
+  ): Promise<UltraProduct[]> {
+    const { maxProducts, category } = opts;
     const all: UltraProduct[] = [];
+    const categoryParam = category
+      ? `&category=${encodeURIComponent(category)}`
+      : "";
     for (let page = 0; page < MAX_PAGES; page += 1) {
       const offset = page * PAGE_SIZE;
       this.requestCount += 1;
       const res = await fetch(
-        this.url(`/product?limit=${PAGE_SIZE}&offset=${offset}`),
+        this.url(`/product?limit=${PAGE_SIZE}&offset=${offset}${categoryParam}`),
         { headers: this.authHeaders(), cache: "no-store" },
       );
       if (!res.ok) {

@@ -8,6 +8,9 @@ const cliArgs = process.argv.slice(2);
 const DRY_RUN = cliArgs.includes("--dry-run");
 const rateArg = cliArgs.find((a) => a.startsWith("--rate="))?.split("=")[1];
 const limitArg = cliArgs.find((a) => a.startsWith("--limit="))?.split("=")[1];
+const categoriesArg = cliArgs
+  .find((a) => a.startsWith("--categories="))
+  ?.split("=")[1];
 
 function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -33,17 +36,38 @@ async function main() {
     throw new Error("--limit trebuie sa fie un numar pozitiv.");
   }
 
+  const categories = categoriesArg
+    ? categoriesArg.split(",").map((c) => c.trim()).filter(Boolean)
+    : [];
+
   const client = new UltraClient({ baseUrl, username, password });
   console.log(
     `[ultra-import] ${DRY_RUN ? "DRY RUN" : "LIVE"} | base=${baseUrl}` +
-      (maxProducts ? ` | limit=${maxProducts}` : ""),
+      (maxProducts ? ` | limit=${maxProducts}` : "") +
+      (categories.length ? ` | categorii=${categories.length}` : ""),
   );
 
   await client.authenticate();
   console.log(`[ultra-import] curs fallback USD->MDL = ${fallbackRate}`);
 
-  const products = await client.fetchAllProducts(maxProducts);
-  console.log(`[ultra-import] produse primite: ${products.length}`);
+  // Fetch by category when provided (dedupe by ultra_code), else whole catalog.
+  let products: Awaited<ReturnType<typeof client.fetchAllProducts>>;
+  if (categories.length > 0) {
+    const byCode = new Map<string, (typeof products)[number]>();
+    for (const category of categories) {
+      const batch = await client.fetchAllProducts({ maxProducts, category });
+      for (const product of batch) {
+        if (product?.ultra_code) byCode.set(product.ultra_code, product);
+      }
+      console.log(
+        `[ultra-import] categorie ${category}: ${batch.length} produse`,
+      );
+    }
+    products = [...byCode.values()];
+  } else {
+    products = await client.fetchAllProducts({ maxProducts });
+  }
+  console.log(`[ultra-import] produse de procesat: ${products.length}`);
 
   let created = 0;
   let updated = 0;
