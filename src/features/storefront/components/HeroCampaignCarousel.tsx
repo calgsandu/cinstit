@@ -261,7 +261,10 @@ function CampaignSlide({
                     key={segment.label}
                     className="flex min-w-0 flex-col items-center justify-center rounded-[0.78rem] border border-cinstit-brown/8 bg-white px-1 py-2.5 shadow-[0_10px_18px_-16px_rgba(78,31,0,0.28)] sm:rounded-[0.9rem] sm:py-3 lg:rounded-[0.95rem]"
                   >
-                    <div className="text-[1.06rem] font-black leading-none tracking-[-0.04em] text-cinstit-brown sm:text-[1.34rem]">
+                    <div
+                      suppressHydrationWarning
+                      className="text-[1.06rem] font-black leading-none tracking-[-0.04em] text-cinstit-brown sm:text-[1.34rem]"
+                    >
                       {segment.value}
                     </div>
                     <div className="mt-1 text-[0.4rem] font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/42 sm:mt-1.5 sm:text-[0.52rem]">
