@@ -217,20 +217,12 @@ function CampaignSlide({
   );
 
   return (
-    <div className="grid gap-3 p-3 sm:gap-4 sm:p-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(16.5rem,0.54fr)] lg:items-stretch">
+    <div className="grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(18rem,0.5fr)] lg:items-stretch lg:gap-10">
       {imageBlock}
 
       <div className="flex min-h-full">
         <div className="relative flex w-full flex-col overflow-hidden rounded-[1.45rem] border border-cinstit-brown/10 bg-[#fbf7ea] px-5 py-5 sm:px-6 sm:py-6 lg:justify-center">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-3 py-1.5 text-[0.62rem] font-black uppercase tracking-[0.18em] text-cinstit-browndeschis/58">
-            <span className="relative flex h-1.5 w-1.5 shrink-0">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            </span>
-            Campanie activă
-          </div>
-
-          <div className="relative mt-3.5 space-y-3">
+          <div className="relative space-y-3">
             <h3 className="line-clamp-3 text-xl font-black leading-[1.02] tracking-[-0.03em] text-cinstit-brown sm:text-[1.6rem]">
               {campaign.name}
             </h3>
@@ -402,14 +394,8 @@ export default function HeroCampaignCarousel({
           </div>
         ) : null}
 
-        <div
-          className={cn(
-            "relative overflow-hidden rounded-[2rem] border border-cinstit-brown/10 bg-white/84 sm:rounded-[2.4rem]",
-            variant === "secondary" && "bg-white/92",
-          )}
-        >
-          <div className="overflow-hidden rounded-[inherit] bg-[#f8f4e1]">
-            <div ref={emblaRef} className="overflow-hidden">
+        <div className="relative">
+          <div ref={emblaRef} className="overflow-hidden">
               <div className="flex">
                 {campaigns.map((campaign, index) => (
                   <div key={campaign.id} className="min-w-0 flex-[0_0_100%]">
@@ -422,7 +408,6 @@ export default function HeroCampaignCarousel({
                 ))}
               </div>
             </div>
-          </div>
 
           {campaigns.length > 1 ? (
             <div className="absolute inset-x-0 bottom-0 z-10 flex justify-start px-4 pb-4 sm:px-5 sm:pb-5">
