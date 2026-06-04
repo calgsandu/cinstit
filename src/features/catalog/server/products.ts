@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, ne, not, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNull, ne, not, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
@@ -1003,19 +1003,41 @@ export const hardDeleteBrand = async (brandId: number) => {
 export const getProductsListPageData = async ({
   page = 1,
   pageSize = 10,
+  categoryId,
+  subcategoryId,
+  brandId,
+  search,
 }: {
   page?: number;
   pageSize?: number;
+  categoryId?: number;
+  subcategoryId?: number;
+  brandId?: number;
+  search?: string;
 } = {}): Promise<
   PaginatedData<Product> & {
     categories: { id: string; name: string }[];
     subcategories: Record<string, { id: string; name: string }[]>;
+    brands: { id: string; name: string }[];
   }
 > => {
   const input = parseOrThrow(paginationInputSchema, { page, pageSize });
+
+  const filterConditions = [
+    categoryId ? eq(produse.categorieId, categoryId) : undefined,
+    subcategoryId ? eq(produse.subcategorieId, subcategoryId) : undefined,
+    brandId ? eq(produse.brandId, brandId) : undefined,
+    search && search.trim()
+      ? ilike(produse.nume, `%${search.trim()}%`)
+      : undefined,
+  ].filter((c): c is NonNullable<typeof c> => c !== undefined);
+  const whereClause =
+    filterConditions.length > 0 ? and(...filterConditions) : undefined;
+
   const [countRow] = await db
     .select({ total: sql<number>`count(*)` })
-    .from(produse);
+    .from(produse)
+    .where(whereClause);
   const totalItems = Number(countRow?.total ?? 0);
   const pagination = buildPaginationMeta({
     page: input.page,
@@ -1023,7 +1045,8 @@ export const getProductsListPageData = async ({
     totalItems,
   });
 
-  const [productRows, categoriesRows, subcategoriesRows] = await Promise.all([
+  const [productRows, categoriesRows, subcategoriesRows, brandsRows] =
+    await Promise.all([
     db
       .select({
         id: produse.id,
@@ -1052,6 +1075,7 @@ export const getProductsListPageData = async ({
         and(eq(categorii.id, produse.categorieId), isNull(categorii.deletedAt)),
       )
       .leftJoin(branduri, eq(branduri.id, produse.brandId))
+      .where(whereClause)
       .orderBy(desc(produse.createdAt))
       .limit(pagination.pageSize)
       .offset(pagination.offset),
@@ -1069,6 +1093,11 @@ export const getProductsListPageData = async ({
       .from(subcategorii)
       .where(isNull(subcategorii.deletedAt))
       .orderBy(subcategorii.nume),
+    db
+      .select({ id: branduri.id, name: branduri.nume })
+      .from(branduri)
+      .where(isNull(branduri.deletedAt))
+      .orderBy(branduri.nume),
   ]);
 
   const items = ensurePaginatedWindow(
@@ -1092,6 +1121,10 @@ export const getProductsListPageData = async ({
       name: row.name,
     })),
     subcategories,
+    brands: brandsRows.map((row) => ({
+      id: String(row.id),
+      name: row.name,
+    })),
     pagination: {
       page: pagination.page,
       pageSize: pagination.pageSize,
