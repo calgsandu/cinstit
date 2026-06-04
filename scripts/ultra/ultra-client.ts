@@ -3,6 +3,8 @@ import type { UltraProduct } from "@/features/admin-products/import/ultra-mappin
 export const ULTRA_PAGE_SIZE = 200; // limit=1000 is too slow on the Ultra API
 const MAX_429_RETRIES = 6;
 const MAX_AUTH_RETRIES = 5; // re-auth on 401 (token expiry mid-run)
+const MAX_NETWORK_RETRIES = 4; // timeout / network blips
+const FETCH_TIMEOUT_MS = 25_000; // Ultra sometimes hangs a request; abort + retry
 const RETRY_DELAY_MS = 60_000; // Ultra burst-limits; back off a minute on 429
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -64,12 +66,32 @@ export class UltraClient {
       : "";
     for (let attempt = 0; ; attempt += 1) {
       this.requestCount += 1;
-      const res = await fetch(
-        this.url(
-          `/product?limit=${ULTRA_PAGE_SIZE}&offset=${offset}${categoryParam}`,
-        ),
-        { headers: this.authHeaders(), cache: "no-store" },
-      );
+      let res: Response;
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+        res = await fetch(
+          this.url(
+            `/product?limit=${ULTRA_PAGE_SIZE}&offset=${offset}${categoryParam}`,
+          ),
+          {
+            headers: this.authHeaders(),
+            cache: "no-store",
+            signal: controller.signal,
+          },
+        ).finally(() => clearTimeout(timer));
+      } catch (err) {
+        if (attempt >= MAX_NETWORK_RETRIES) {
+          throw new Error(
+            `GET /product: timeout/retea persistent la offset ${offset} (${err instanceof Error ? err.message : "eroare"}).`,
+          );
+        }
+        console.warn(
+          `[ultra-client] timeout/retea la offset ${offset}, reincerc (${attempt + 1}/${MAX_NETWORK_RETRIES})...`,
+        );
+        await sleep(3_000);
+        continue;
+      }
 
       if (res.status === 429) {
         if (attempt >= MAX_429_RETRIES) {
