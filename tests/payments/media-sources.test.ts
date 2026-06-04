@@ -88,6 +88,11 @@ test("approved remote image patterns stay restricted to trusted hosts", () => {
           hostname: "res.cloudinary.com",
           pathname: "/dimpoje9p/**",
         },
+        {
+          protocol: "https",
+          hostname: "cdn-ultra.esempla.com",
+          pathname: "/**",
+        },
       ]);
     },
   );

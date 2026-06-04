@@ -6,9 +6,8 @@ import { mapUltraProduct } from "@/features/admin-products/import/ultra-mapping"
 
 const cliArgs = process.argv.slice(2);
 const DRY_RUN = cliArgs.includes("--dry-run");
-const rateArg = cliArgs
-  .find((a) => a.startsWith("--rate="))
-  ?.split("=")[1];
+const rateArg = cliArgs.find((a) => a.startsWith("--rate="))?.split("=")[1];
+const limitArg = cliArgs.find((a) => a.startsWith("--limit="))?.split("=")[1];
 
 function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -20,26 +19,30 @@ async function main() {
   const baseUrl = requireEnv("ULTRA_API_BASE_URL");
   const username = requireEnv("ULTRA_API_USERNAME");
   const password = requireEnv("ULTRA_API_PASSWORD");
+  // Per-product rate (user_price.currency.rate) is preferred; this is only the
+  // fallback for products that lack it.
   const fallbackRate = Number(rateArg ?? process.env.ULTRA_USD_MDL_RATE);
-  const currencyPath = process.env.ULTRA_CURRENCY_PATH?.trim() || null;
-
   if (!Number.isFinite(fallbackRate) || fallbackRate <= 0) {
     throw new Error(
-      "Curs USD->MDL invalid. Seteaza ULTRA_USD_MDL_RATE in .env.local sau --rate=NN.",
+      "Curs USD->MDL fallback invalid. Seteaza ULTRA_USD_MDL_RATE in .env.local sau --rate=NN.",
     );
   }
 
-  const client = new UltraClient({ baseUrl, username, password });
-  console.log(`[ultra-import] ${DRY_RUN ? "DRY RUN" : "LIVE"} | base=${baseUrl}`);
+  const maxProducts = limitArg ? Number(limitArg) : undefined;
+  if (limitArg && (!Number.isFinite(maxProducts) || (maxProducts ?? 0) <= 0)) {
+    throw new Error("--limit trebuie sa fie un numar pozitiv.");
+  }
 
-  await client.authenticate();
-  const apiRate = await client.fetchCurrencyRate(currencyPath);
-  const rate = apiRate ?? fallbackRate;
+  const client = new UltraClient({ baseUrl, username, password });
   console.log(
-    `[ultra-import] curs USD->MDL = ${rate} (${apiRate ? "din API" : "fallback env"})`,
+    `[ultra-import] ${DRY_RUN ? "DRY RUN" : "LIVE"} | base=${baseUrl}` +
+      (maxProducts ? ` | limit=${maxProducts}` : ""),
   );
 
-  const products = await client.fetchAllProducts();
+  await client.authenticate();
+  console.log(`[ultra-import] curs fallback USD->MDL = ${fallbackRate}`);
+
+  const products = await client.fetchAllProducts(maxProducts);
   console.log(`[ultra-import] produse primite: ${products.length}`);
 
   let created = 0;
@@ -49,7 +52,7 @@ async function main() {
 
   for (const product of products) {
     try {
-      const mapped = mapUltraProduct(product, rate);
+      const mapped = mapUltraProduct(product, fallbackRate);
       if (DRY_RUN) {
         skipped += 1;
         continue;

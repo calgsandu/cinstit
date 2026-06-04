@@ -1,10 +1,12 @@
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   administrareStock,
   branduri,
   categorii,
+  imaginiProduse,
   produse,
+  subcategorii,
   varianteProduse,
 } from "@/lib/db/schema";
 import {
@@ -17,9 +19,8 @@ import type { MappedProduct } from "@/features/admin-products/import/ultra-mappi
 export type ImportOutcome = "created" | "updated";
 
 async function ensureUniqueSlug(
-  table: typeof produse | typeof varianteProduse | typeof categorii,
+  table: typeof produse | typeof varianteProduse | typeof categorii | typeof subcategorii,
   base: string,
-  excludeId?: number,
 ): Promise<string> {
   let candidate = base || "item";
   let suffix = 1;
@@ -27,12 +28,7 @@ async function ensureUniqueSlug(
     const rows = await db
       .select({ id: table.id })
       .from(table)
-      .where(
-        and(
-          eq(table.slug, candidate),
-          excludeId ? sql`${table.id} <> ${excludeId}` : sql`true`,
-        ),
-      )
+      .where(eq(table.slug, candidate))
       .limit(1);
     if (rows.length === 0) return candidate;
     suffix += 1;
@@ -75,6 +71,33 @@ export async function findOrCreateCategory(
   return created.id;
 }
 
+export async function findOrCreateSubcategory(
+  parentCategoryId: number,
+  name: string | null,
+  slug: string | null,
+): Promise<number | null> {
+  if (!name || !slug) return null;
+  const [existing] = await db
+    .select({ id: subcategorii.id })
+    .from(subcategorii)
+    .where(
+      and(
+        eq(subcategorii.categorieId, parentCategoryId),
+        eq(subcategorii.slug, slug),
+        isNull(subcategorii.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (existing) return existing.id;
+  const uniqueSlug = await ensureUniqueSlug(subcategorii, slug);
+  const [created] = await db
+    .insert(subcategorii)
+    .values({ categorieId: parentCategoryId, nume: name, slug: uniqueSlug })
+    .returning({ id: subcategorii.id });
+  if (!created) throw new Error(`Nu s-a putut crea subcategoria ${name}.`);
+  return created.id;
+}
+
 async function setStandardPrice(variantId: number, valoare: number) {
   if (valoare <= 0) return; // preturi check requires valoare > 0
   await saveVariantPrice({
@@ -104,14 +127,37 @@ async function setImportStock(variantId: number, targetQuantity: number) {
   });
 }
 
+async function insertImages(
+  variantId: number,
+  urls: string[],
+  altBase: string,
+) {
+  if (urls.length === 0) return;
+  await db.insert(imaginiProduse).values(
+    urls.map((url, index) => ({
+      variantaProdusId: variantId,
+      url,
+      alt: `${altBase} ${index + 1}`.slice(0, 255),
+      estePrincipala: index === 0,
+    })),
+  );
+}
+
 export async function upsertDraftProduct(
   mapped: MappedProduct,
 ): Promise<ImportOutcome> {
   const brandId = await findOrCreateBrand(mapped.brandName, mapped.brandSlug);
-  const categoryId = await findOrCreateCategory(
-    mapped.categoryName,
-    mapped.categorySlug,
+  const topCategoryId = await findOrCreateCategory(
+    mapped.topCategoryName,
+    mapped.topCategorySlug,
   );
+  const subCategoryId = topCategoryId
+    ? await findOrCreateSubcategory(
+        topCategoryId,
+        mapped.subCategoryName,
+        mapped.subCategorySlug,
+      )
+    : null;
 
   const [existingVariant] = await db
     .select({ id: varianteProduse.id, produsId: varianteProduse.produsId })
@@ -127,7 +173,13 @@ export async function upsertDraftProduct(
   if (existingVariant) {
     await db
       .update(produse)
-      .set({ nume: mapped.productName, brandId, categorieId: categoryId })
+      .set({
+        nume: mapped.productName,
+        descriere: mapped.description,
+        brandId,
+        categorieId: topCategoryId,
+        subcategorieId: subCategoryId,
+      })
       .where(eq(produse.id, existingVariant.produsId));
     await db
       .update(varianteProduse)
@@ -135,6 +187,7 @@ export async function upsertDraftProduct(
       .where(eq(varianteProduse.id, existingVariant.id));
     await setStandardPrice(existingVariant.id, mapped.priceMdl);
     await setImportStock(existingVariant.id, mapped.quantity);
+    // Images left untouched on update (admin may have curated them).
     return "updated";
   }
 
@@ -144,9 +197,10 @@ export async function upsertDraftProduct(
     .values({
       nume: mapped.productName,
       slug: productSlug,
-      descriere: null,
+      descriere: mapped.description,
       brandId,
-      categorieId: categoryId,
+      categorieId: topCategoryId,
+      subcategorieId: subCategoryId,
     })
     .returning({ id: produse.id });
   if (!createdProduct) {
@@ -170,5 +224,6 @@ export async function upsertDraftProduct(
 
   await setStandardPrice(createdVariant.id, mapped.priceMdl);
   await setImportStock(createdVariant.id, mapped.quantity);
+  await insertImages(createdVariant.id, mapped.imageUrls, mapped.productName);
   return "created";
 }

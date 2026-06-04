@@ -1,7 +1,7 @@
 import type { UltraProduct } from "@/features/admin-products/import/ultra-mapping";
 
-const PAGE_SIZE = 1000;
-const MAX_PAGES = 50; // safety cap; 50 * 1000 = 50k products, far under budget
+const PAGE_SIZE = 200; // limit=1000 is too slow on the Ultra API; 200 is reliable
+const MAX_PAGES = 200; // safety cap; 200 * 200 = 40k products, still well under budget
 
 export type UltraClientConfig = {
   baseUrl: string;
@@ -50,7 +50,9 @@ export class UltraClient {
     return { authorization: `Bearer ${this.token}` };
   }
 
-  async fetchAllProducts(): Promise<UltraProduct[]> {
+  // maxProducts caps how many products to fetch (for a test batch). When
+  // omitted, fetches the whole catalog.
+  async fetchAllProducts(maxProducts?: number): Promise<UltraProduct[]> {
     const all: UltraProduct[] = [];
     for (let page = 0; page < MAX_PAGES; page += 1) {
       const offset = page * PAGE_SIZE;
@@ -69,6 +71,9 @@ export class UltraClient {
         throw new Error("GET /product: raspuns neasteptat (nu e array).");
       }
       all.push(...batch);
+      if (maxProducts && all.length >= maxProducts) {
+        return all.slice(0, maxProducts);
+      }
       if (batch.length < PAGE_SIZE) break;
     }
     return all;
