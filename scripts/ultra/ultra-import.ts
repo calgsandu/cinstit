@@ -174,12 +174,16 @@ export async function upsertDraftProduct(
       )
     : null;
 
+  // Only match previously-imported (inactive) variants. This guarantees we
+  // never overwrite an existing ACTIVE Cinstit product that happens to share a
+  // numeric SKU with an Ultra ultra_code.
   const [existingVariant] = await db
     .select({ id: varianteProduse.id, produsId: varianteProduse.produsId })
     .from(varianteProduse)
     .where(
       and(
         eq(varianteProduse.sku, mapped.ultraCode),
+        eq(varianteProduse.esteActiva, false),
         isNull(varianteProduse.deletedAt),
       ),
     )
