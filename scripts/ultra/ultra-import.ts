@@ -184,17 +184,18 @@ export async function upsertDraftProduct(
   mapped: MappedProduct,
   opts: { skipExisting?: boolean } = {},
 ): Promise<ImportOutcome> {
-  // Only match previously-imported (inactive) variants. This guarantees we
-  // never overwrite an existing ACTIVE Cinstit product that happens to share a
-  // numeric SKU with an Ultra ultra_code. Checked first so --skip-existing can
-  // resume a partial import cheaply (one indexed lookup, no write path).
+  // Match by SKU = Ultra ultra_code. SKU is uniquely indexed, and Ultra codes
+  // are numeric while existing Cinstit SKUs are not (verified zero overlap), so
+  // this never touches the shop's own products. Matching regardless of
+  // este_activa is required: a previously-imported variant that has since been
+  // activated must still be updated, not re-inserted (which would violate the
+  // unique SKU index). Checked first so --skip-existing resumes cheaply.
   const [existingVariant] = await db
     .select({ id: varianteProduse.id, produsId: varianteProduse.produsId })
     .from(varianteProduse)
     .where(
       and(
         eq(varianteProduse.sku, mapped.ultraCode),
-        eq(varianteProduse.esteActiva, false),
         isNull(varianteProduse.deletedAt),
       ),
     )
