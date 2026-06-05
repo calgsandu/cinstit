@@ -24,6 +24,8 @@ const baseProduct: UltraProduct = {
     ],
   },
   user_price: { amount: 7, currency: { name: "USD", rate: 17.48 }, price_type: "s" },
+  fixed_price: { amount: 200, currency: { name: "MDL", rate: 1 } },
+  promo_b2b: { amount: 150, currency: { name: "MDL", rate: 1 } },
 };
 
 test("convertUsdToMdl multiplies and rounds to 2 decimals", () => {
@@ -54,8 +56,11 @@ test("mapUltraProduct maps the real Ultra shape", () => {
   assert.equal(mapped.topCategoryName, "Electrocasnice");
   assert.equal(mapped.subCategoryName, "Accesorii pentru electrocasnice");
   assert.equal(mapped.quantity, 6);
-  // per-product rate 17.48 used, not the fallback 17.5: 7 * 17.48 = 122.36
-  assert.equal(mapped.priceMdl, 122.36);
+  // Standard price = fixed_price (MDL, rate 1); promo = promo_b2b; cost = user_price.
+  assert.equal(mapped.priceMdl, 200);
+  assert.equal(mapped.promoMdl, 150);
+  assert.equal(mapped.costMdl, 122.36); // 7 * 17.48
+  assert.equal(mapped.active, true); // has a retail price
   assert.deepEqual(mapped.imageUrls, [
     "https://cdn-ultra.esempla.com/a.webp",
     "https://cdn-ultra.esempla.com/b.webp",
@@ -77,12 +82,32 @@ test("mapUltraProduct: no subcategory when leaf equals top", () => {
   assert.equal(mapped.subCategoryName, null);
 });
 
-test("mapUltraProduct falls back to fallbackRate when per-product rate missing", () => {
+test("mapUltraProduct: promo ignored when not below standard", () => {
   const mapped = mapUltraProduct(
-    { ...baseProduct, user_price: { amount: 10, currency: null, price_type: "s" } },
+    { ...baseProduct, promo_b2b: { amount: 250, currency: { name: "MDL", rate: 1 } } },
     17.5,
   );
-  assert.equal(mapped.priceMdl, 175);
+  assert.equal(mapped.priceMdl, 200);
+  assert.equal(mapped.promoMdl, null); // 250 >= 200
+});
+
+test("mapUltraProduct: no fixed_price -> price 0 and stays draft", () => {
+  const mapped = mapUltraProduct(
+    { ...baseProduct, fixed_price: null, promo_b2b: null },
+    17.5,
+  );
+  assert.equal(mapped.priceMdl, 0);
+  assert.equal(mapped.promoMdl, null);
+  assert.equal(mapped.active, false);
+  assert.equal(mapped.costMdl, 122.36); // cost still computed from user_price
+});
+
+test("mapUltraProduct: USD fixed_price is converted with its rate", () => {
+  const mapped = mapUltraProduct(
+    { ...baseProduct, fixed_price: { amount: 10, currency: { name: "USD", rate: 17.5 } } },
+    17.5,
+  );
+  assert.equal(mapped.priceMdl, 175); // 10 * 17.5
 });
 
 test("mapUltraProduct tolerates missing brand/category/images/quantity", () => {
@@ -102,6 +127,9 @@ test("mapUltraProduct tolerates missing brand/category/images/quantity", () => {
   assert.equal(mapped.subCategoryName, null);
   assert.equal(mapped.quantity, 0);
   assert.equal(mapped.priceMdl, 0);
+  assert.equal(mapped.promoMdl, null);
+  assert.equal(mapped.costMdl, 0);
+  assert.equal(mapped.active, false);
   assert.deepEqual(mapped.imageUrls, []);
   assert.equal(mapped.description, null);
 });

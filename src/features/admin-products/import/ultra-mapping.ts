@@ -27,12 +27,19 @@ export type UltraProduct = {
   image_urls?: string[] | null;
   brand?: { name?: string } | null;
   category?: { name?: Localized; hierarchy?: UltraHierarchyNode[] } | null;
-  user_price?: {
-    amount?: number;
-    currency?: { name?: string; rate?: number } | null;
-    price_type?: string;
-  } | null;
+  // Dealer cost (USD). Kept for reference; not used as the selling price.
+  user_price?: UltraPrice | null;
+  // Recommended list/retail price (usually MDL). Used as the standard price.
+  fixed_price?: UltraPrice | null;
+  // Promo/discounted retail price (usually MDL). Used as the reducere price.
+  promo_b2b?: UltraPrice | null;
 };
+
+export type UltraPrice = {
+  amount?: number;
+  currency?: { name?: string; rate?: number } | null;
+  price_type?: string;
+} | null;
 
 export type MappedProduct = {
   ultraCode: string;
@@ -46,7 +53,14 @@ export type MappedProduct = {
   topCategorySlug: string | null;
   subCategoryName: string | null;
   subCategorySlug: string | null;
+  // Standard selling price (MDL) from fixed_price; 0 if Ultra has no retail price.
   priceMdl: number;
+  // Promo price (MDL) from promo_b2b, only when below the standard price.
+  promoMdl: number | null;
+  // Dealer cost (MDL) from user_price — reference only.
+  costMdl: number;
+  // A product with a retail price is activated on import; otherwise stays draft.
+  active: boolean;
   quantity: number;
   imageUrls: string[];
 };
@@ -71,6 +85,18 @@ export function pickRo(value: Localized): string | null {
     }
   }
   return raw;
+}
+
+/** Convert an Ultra price object to MDL using its own currency rate (MDL=1,
+ *  USD=~17.5). Falls back to fallbackRate when the price has no rate. */
+export function toMdl(
+  price: UltraPrice | undefined,
+  fallbackRate: number,
+): number {
+  const amount = Number(price?.amount);
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  const rate = Number(price?.currency?.rate);
+  return convertUsdToMdl(amount, Number.isFinite(rate) && rate > 0 ? rate : fallbackRate);
 }
 
 export function convertUsdToMdl(amountUsd: number, rate: number): number {
@@ -108,14 +134,14 @@ export function mapUltraProduct(
   const subCategoryName =
     leafName && topCategoryName && leafName !== topCategoryName ? leafName : null;
 
-  // Price: prefer the per-product rate from user_price.currency.rate.
-  const amount = Number(product.user_price?.amount);
-  const perProductRate = Number(product.user_price?.currency?.rate);
-  const rate =
-    Number.isFinite(perProductRate) && perProductRate > 0
-      ? perProductRate
-      : fallbackRate;
-  const priceMdl = convertUsdToMdl(Number.isFinite(amount) ? amount : 0, rate);
+  // Prices: fixed_price = recommended retail (usually MDL), promo_b2b = promo,
+  // user_price = dealer cost (USD). Each price object carries its own currency
+  // rate (MDL=1, USD=~17.5), so toMdl handles both with no special-casing.
+  const priceMdl = toMdl(product.fixed_price, fallbackRate); // standard/retail
+  const costMdl = toMdl(product.user_price, fallbackRate); // reference only
+  const promoRaw = toMdl(product.promo_b2b, fallbackRate);
+  const promoMdl = promoRaw > 0 && promoRaw < priceMdl ? promoRaw : null;
+  const active = priceMdl > 0;
 
   const rawQuantity = Number(product.quantity);
   const quantity =
@@ -140,6 +166,9 @@ export function mapUltraProduct(
     subCategoryName,
     subCategorySlug: subCategoryName ? generateSlug(subCategoryName) || null : null,
     priceMdl,
+    promoMdl,
+    costMdl,
+    active,
     quantity,
     imageUrls,
   };

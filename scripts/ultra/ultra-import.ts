@@ -99,20 +99,38 @@ export async function findOrCreateSubcategory(
   return created.id;
 }
 
-async function setStandardPrice(variantId: number, valoare: number) {
-  if (valoare <= 0) return; // preturi check requires valoare > 0
-  const value = String(valoare);
+type PriceTip = "standard" | "reducere" | "promo";
+
+// Upsert the single open price of a given type, or close it when valoare<=0.
+async function setOpenPrice(
+  variantId: number,
+  tip: PriceTip,
+  valoare: number,
+) {
   const [openPrice] = await db
     .select({ id: preturi.id })
     .from(preturi)
     .where(
       and(
         eq(preturi.variantaProdusId, variantId),
-        eq(preturi.tip, "standard"),
+        eq(preturi.tip, tip),
         isNull(preturi.validPana),
       ),
     )
     .limit(1);
+
+  if (valoare <= 0) {
+    // No such price: close any existing open one (preturi.valoare must be > 0).
+    if (openPrice) {
+      await db
+        .update(preturi)
+        .set({ validPana: new Date().toISOString() })
+        .where(eq(preturi.id, openPrice.id));
+    }
+    return;
+  }
+
+  const value = String(valoare);
   if (openPrice) {
     await db
       .update(preturi)
@@ -124,7 +142,7 @@ async function setStandardPrice(variantId: number, valoare: number) {
     variantaProdusId: variantId,
     valoare: value,
     valuta: "MDL",
-    tip: "standard",
+    tip,
   });
 }
 
@@ -212,9 +230,10 @@ export async function upsertDraftProduct(
       .where(eq(produse.id, existingVariant.produsId));
     await db
       .update(varianteProduse)
-      .set({ nume: mapped.productName })
+      .set({ nume: mapped.productName, esteActiva: mapped.active })
       .where(eq(varianteProduse.id, existingVariant.id));
-    await setStandardPrice(existingVariant.id, mapped.priceMdl);
+    await setOpenPrice(existingVariant.id, "standard", mapped.priceMdl);
+    await setOpenPrice(existingVariant.id, "reducere", mapped.promoMdl ?? 0);
     await setImportStock(existingVariant.id, mapped.quantity);
     // Images left untouched on update (admin may have curated them).
     return "updated";
@@ -244,14 +263,15 @@ export async function upsertDraftProduct(
       nume: mapped.productName,
       slug: variantSlug,
       sku: mapped.ultraCode,
-      esteActiva: false, // draft
+      esteActiva: mapped.active, // active when Ultra provides a retail price
     })
     .returning({ id: varianteProduse.id });
   if (!createdVariant) {
     throw new Error(`Nu s-a putut crea varianta ${mapped.ultraCode}.`);
   }
 
-  await setStandardPrice(createdVariant.id, mapped.priceMdl);
+  await setOpenPrice(createdVariant.id, "standard", mapped.priceMdl);
+  await setOpenPrice(createdVariant.id, "reducere", mapped.promoMdl ?? 0);
   await setImportStock(createdVariant.id, mapped.quantity);
   await insertImages(createdVariant.id, mapped.imageUrls, mapped.productName);
   return "created";
