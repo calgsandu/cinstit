@@ -53,10 +53,13 @@ export async function findOrCreateCategory(
   slug: string | null,
 ): Promise<number | null> {
   if (!name || !slug) return null;
+  // Match by NAME, not slug: a globally-unique slug bump (ensureUniqueSlug)
+  // would otherwise make the search slug never match the created row, causing
+  // a new category on every product.
   const [existing] = await db
     .select({ id: categorii.id })
     .from(categorii)
-    .where(and(eq(categorii.slug, slug), isNull(categorii.deletedAt)))
+    .where(and(eq(categorii.nume, name), isNull(categorii.deletedAt)))
     .limit(1);
   if (existing) return existing.id;
   const uniqueSlug = await ensureUniqueSlug(categorii, slug);
@@ -74,13 +77,14 @@ export async function findOrCreateSubcategory(
   slug: string | null,
 ): Promise<number | null> {
   if (!name || !slug) return null;
+  // Match by NAME within the parent category (see findOrCreateCategory note).
   const [existing] = await db
     .select({ id: subcategorii.id })
     .from(subcategorii)
     .where(
       and(
         eq(subcategorii.categorieId, parentCategoryId),
-        eq(subcategorii.slug, slug),
+        eq(subcategorii.nume, name),
         isNull(subcategorii.deletedAt),
       ),
     )
