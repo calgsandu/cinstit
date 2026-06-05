@@ -241,39 +241,44 @@ export async function upsertDraftProduct(
   }
 
   const productSlug = await ensureUniqueSlug(produse, mapped.productSlug);
-  const [createdProduct] = await db
-    .insert(produse)
-    .values({
-      nume: mapped.productName,
-      slug: productSlug,
-      descriere: mapped.description,
-      brandId,
-      categorieId: topCategoryId,
-      subcategorieId: subCategoryId,
-    })
-    .returning({ id: produse.id });
-  if (!createdProduct) {
-    throw new Error(`Nu s-a putut crea produsul ${mapped.ultraCode}.`);
-  }
-
   const variantSlug = await ensureUniqueSlug(varianteProduse, mapped.productSlug);
-  const [createdVariant] = await db
-    .insert(varianteProduse)
-    .values({
-      produsId: createdProduct.id,
-      nume: mapped.productName,
-      slug: variantSlug,
-      sku: mapped.ultraCode,
-      esteActiva: mapped.active, // active when Ultra provides a retail price
-    })
-    .returning({ id: varianteProduse.id });
-  if (!createdVariant) {
-    throw new Error(`Nu s-a putut crea varianta ${mapped.ultraCode}.`);
-  }
 
-  await setOpenPrice(createdVariant.id, "standard", mapped.priceMdl);
-  await setOpenPrice(createdVariant.id, "reducere", 0); // promo not used
-  await setImportStock(createdVariant.id, mapped.quantity);
-  await insertImages(createdVariant.id, mapped.imageUrls, mapped.productName);
+  // Create product + variant atomically so a failed variant insert can never
+  // leave an orphan product (the original cause of "products without variant").
+  const createdVariantId = await db.transaction(async (tx) => {
+    const [createdProduct] = await tx
+      .insert(produse)
+      .values({
+        nume: mapped.productName,
+        slug: productSlug,
+        descriere: mapped.description,
+        brandId,
+        categorieId: topCategoryId,
+        subcategorieId: subCategoryId,
+      })
+      .returning({ id: produse.id });
+    if (!createdProduct) {
+      throw new Error(`Nu s-a putut crea produsul ${mapped.ultraCode}.`);
+    }
+    const [createdVariant] = await tx
+      .insert(varianteProduse)
+      .values({
+        produsId: createdProduct.id,
+        nume: mapped.productName,
+        slug: variantSlug,
+        sku: mapped.ultraCode,
+        esteActiva: mapped.active, // active when Ultra provides a retail price
+      })
+      .returning({ id: varianteProduse.id });
+    if (!createdVariant) {
+      throw new Error(`Nu s-a putut crea varianta ${mapped.ultraCode}.`);
+    }
+    return createdVariant.id;
+  });
+
+  await setOpenPrice(createdVariantId, "standard", mapped.priceMdl);
+  await setOpenPrice(createdVariantId, "reducere", 0); // promo not used
+  await setImportStock(createdVariantId, mapped.quantity);
+  await insertImages(createdVariantId, mapped.imageUrls, mapped.productName);
   return "created";
 }
