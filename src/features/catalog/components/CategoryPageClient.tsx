@@ -593,8 +593,10 @@ export default function CategoryPageClient({
             </Reveal>
           )}
 
+          {/* Subcategory quick-pills: hidden on mobile (too many to list); mobile
+              filters subcategories via the Filtru sheet instead. */}
           {!hasFixedSubcategory && data.category.subcategories.length > 0 && (
-            <Reveal delay={0.1} className="mt-5 flex flex-wrap gap-2.5">
+            <Reveal delay={0.1} className="mt-5 hidden flex-wrap gap-2.5 md:flex">
               {data.category.subcategories.map((subcategory) => {
                 const isSelected = filters.subcategories.includes(subcategory.slug);
                 return (
