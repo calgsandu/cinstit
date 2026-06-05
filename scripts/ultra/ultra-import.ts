@@ -191,7 +191,11 @@ export async function upsertDraftProduct(
   // activated must still be updated, not re-inserted (which would violate the
   // unique SKU index). Checked first so --skip-existing resumes cheaply.
   const [existingVariant] = await db
-    .select({ id: varianteProduse.id, produsId: varianteProduse.produsId })
+    .select({
+      id: varianteProduse.id,
+      produsId: varianteProduse.produsId,
+      esteActiva: varianteProduse.esteActiva,
+    })
     .from(varianteProduse)
     .where(
       and(
@@ -201,7 +205,10 @@ export async function upsertDraftProduct(
     )
     .limit(1);
 
-  if (existingVariant && opts.skipExisting) {
+  // --skip-existing skips only ACTIVE products (already correctly priced). Draft
+  // ones are re-processed so stragglers (imported before fixed_price logic) get
+  // their retail price + activation applied.
+  if (existingVariant && opts.skipExisting && existingVariant.esteActiva) {
     return "skipped";
   }
 
