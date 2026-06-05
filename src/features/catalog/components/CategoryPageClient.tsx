@@ -725,7 +725,35 @@ export default function CategoryPageClient({
                       <span className="text-cinstit-brown">{sortedProducts.length}</span>
                     </p>
 
-                    <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                    {/* Mobil: compact, un singur rand (prev + X/Y + next) */}
+                    <div className="flex items-center justify-center gap-3 sm:hidden">
+                      <button
+                        type="button"
+                        onClick={() => goToPage(Math.max(1, safeCurrentPage - 1))}
+                        disabled={safeCurrentPage === 1}
+                        aria-label="Pagina anterioara"
+                        className="inline-flex min-h-[2.5rem] items-center gap-1 rounded-full border border-cinstit-brown/10 bg-white px-4 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                        Anterior
+                      </button>
+                      <span className="whitespace-nowrap text-sm font-semibold text-cinstit-brown">
+                        {safeCurrentPage} / {totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => goToPage(Math.min(totalPages, safeCurrentPage + 1))}
+                        disabled={safeCurrentPage === totalPages}
+                        aria-label="Pagina urmatoare"
+                        className="inline-flex min-h-[2.5rem] items-center gap-1 rounded-full border border-cinstit-brown/10 bg-white px-4 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Urmator
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    {/* Desktop: numere complete */}
+                    <div className="hidden flex-wrap items-center justify-center gap-2 sm:flex sm:gap-3">
                     <button
                       type="button"
                       onClick={() => goToPage(Math.max(1, safeCurrentPage - 1))}
