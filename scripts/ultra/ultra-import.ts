@@ -233,7 +233,7 @@ export async function upsertDraftProduct(
       .set({ nume: mapped.productName, esteActiva: mapped.active })
       .where(eq(varianteProduse.id, existingVariant.id));
     await setOpenPrice(existingVariant.id, "standard", mapped.priceMdl);
-    await setOpenPrice(existingVariant.id, "reducere", mapped.promoMdl ?? 0);
+    await setOpenPrice(existingVariant.id, "reducere", 0); // promo not used: close any existing
     await setImportStock(existingVariant.id, mapped.quantity);
     // Images left untouched on update (admin may have curated them).
     return "updated";
@@ -271,7 +271,7 @@ export async function upsertDraftProduct(
   }
 
   await setOpenPrice(createdVariant.id, "standard", mapped.priceMdl);
-  await setOpenPrice(createdVariant.id, "reducere", mapped.promoMdl ?? 0);
+  await setOpenPrice(createdVariant.id, "reducere", 0); // promo not used
   await setImportStock(createdVariant.id, mapped.quantity);
   await insertImages(createdVariant.id, mapped.imageUrls, mapped.productName);
   return "created";

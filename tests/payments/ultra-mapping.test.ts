@@ -56,9 +56,8 @@ test("mapUltraProduct maps the real Ultra shape", () => {
   assert.equal(mapped.topCategoryName, "Electrocasnice");
   assert.equal(mapped.subCategoryName, "Accesorii pentru electrocasnice");
   assert.equal(mapped.quantity, 6);
-  // Standard price = fixed_price (MDL, rate 1); promo = promo_b2b; cost = user_price.
+  // Standard price = fixed_price (MDL, rate 1); cost = user_price. promo_b2b unused.
   assert.equal(mapped.priceMdl, 200);
-  assert.equal(mapped.promoMdl, 150);
   assert.equal(mapped.costMdl, 122.36); // 7 * 17.48
   assert.equal(mapped.active, true); // has a retail price
   assert.deepEqual(mapped.imageUrls, [
@@ -82,22 +81,12 @@ test("mapUltraProduct: no subcategory when leaf equals top", () => {
   assert.equal(mapped.subCategoryName, null);
 });
 
-test("mapUltraProduct: promo ignored when not below standard", () => {
-  const mapped = mapUltraProduct(
-    { ...baseProduct, promo_b2b: { amount: 250, currency: { name: "MDL", rate: 1 } } },
-    17.5,
-  );
-  assert.equal(mapped.priceMdl, 200);
-  assert.equal(mapped.promoMdl, null); // 250 >= 200
-});
-
 test("mapUltraProduct: no fixed_price -> price 0 and stays draft", () => {
   const mapped = mapUltraProduct(
-    { ...baseProduct, fixed_price: null, promo_b2b: null },
+    { ...baseProduct, fixed_price: null },
     17.5,
   );
   assert.equal(mapped.priceMdl, 0);
-  assert.equal(mapped.promoMdl, null);
   assert.equal(mapped.active, false);
   assert.equal(mapped.costMdl, 122.36); // cost still computed from user_price
 });
@@ -127,7 +116,6 @@ test("mapUltraProduct tolerates missing brand/category/images/quantity", () => {
   assert.equal(mapped.subCategoryName, null);
   assert.equal(mapped.quantity, 0);
   assert.equal(mapped.priceMdl, 0);
-  assert.equal(mapped.promoMdl, null);
   assert.equal(mapped.costMdl, 0);
   assert.equal(mapped.active, false);
   assert.deepEqual(mapped.imageUrls, []);

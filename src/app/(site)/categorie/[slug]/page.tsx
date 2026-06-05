@@ -319,6 +319,10 @@ const getCategoryPageData = async (slug: string): Promise<CategoryPageInitialDat
     };
   });
 
+  // Show in-stock products first, then out-of-stock. Stable sort keeps the
+  // existing newest-first order within each group.
+  products.sort((a, b) => Number(b.inStock) - Number(a.inStock));
+
   const brandMap = new Map<string, CategoryBrandOption>();
   variantRows.forEach((row) => {
     const brandName = row.brandName?.trim();

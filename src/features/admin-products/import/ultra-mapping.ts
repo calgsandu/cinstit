@@ -55,8 +55,6 @@ export type MappedProduct = {
   subCategorySlug: string | null;
   // Standard selling price (MDL) from fixed_price; 0 if Ultra has no retail price.
   priceMdl: number;
-  // Promo price (MDL) from promo_b2b, only when below the standard price.
-  promoMdl: number | null;
   // Dealer cost (MDL) from user_price — reference only.
   costMdl: number;
   // A product with a retail price is activated on import; otherwise stays draft.
@@ -134,13 +132,10 @@ export function mapUltraProduct(
   const subCategoryName =
     leafName && topCategoryName && leafName !== topCategoryName ? leafName : null;
 
-  // Prices: fixed_price = recommended retail (usually MDL), promo_b2b = promo,
-  // user_price = dealer cost (USD). Each price object carries its own currency
-  // rate (MDL=1, USD=~17.5), so toMdl handles both with no special-casing.
+  // Prices: fixed_price = recommended retail (usually MDL), user_price = dealer
+  // cost (USD, reference only). promo_b2b is intentionally NOT used.
   const priceMdl = toMdl(product.fixed_price, fallbackRate); // standard/retail
   const costMdl = toMdl(product.user_price, fallbackRate); // reference only
-  const promoRaw = toMdl(product.promo_b2b, fallbackRate);
-  const promoMdl = promoRaw > 0 && promoRaw < priceMdl ? promoRaw : null;
   const active = priceMdl > 0;
 
   const rawQuantity = Number(product.quantity);
@@ -166,7 +161,6 @@ export function mapUltraProduct(
     subCategoryName,
     subCategorySlug: subCategoryName ? generateSlug(subCategoryName) || null : null,
     priceMdl,
-    promoMdl,
     costMdl,
     active,
     quantity,
