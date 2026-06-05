@@ -90,6 +90,8 @@ type CategoryPageClientProps = {
 
 // Divisible by 2, 3 and 4 so the grid (2 / 3 / 4 cols) fills rows evenly.
 const PRODUCTS_PER_PAGE = 24;
+// Desktop subcategory pills shown before the "Vezi toate" toggle.
+const SUBCATEGORY_PREVIEW_COUNT = 12;
 
 const getAttributeIntersection = (
   selectedSubcategories: string[],
@@ -148,6 +150,7 @@ export default function CategoryPageClient({
   const [sortBy, setSortBy] = useState<SortOption>("recommended");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [showAllSubcategories, setShowAllSubcategories] = useState(false);
   const resultsTopRef = useRef<HTMLDivElement>(null);
 
   // Change page and jump back to the top of the results list.
@@ -593,11 +596,15 @@ export default function CategoryPageClient({
             </Reveal>
           )}
 
-          {/* Subcategory quick-pills: hidden on mobile (too many to list); mobile
-              filters subcategories via the Filtru sheet instead. */}
+          {/* Subcategory quick-pills: hidden on mobile (too many to list; mobile
+              filters via the Filtru sheet). On desktop, capped to a preview with
+              a "vezi toate" toggle so big categories don't flood the page. */}
           {!hasFixedSubcategory && data.category.subcategories.length > 0 && (
             <Reveal delay={0.1} className="mt-5 hidden flex-wrap gap-2.5 md:flex">
-              {data.category.subcategories.map((subcategory) => {
+              {(showAllSubcategories
+                ? data.category.subcategories
+                : data.category.subcategories.slice(0, SUBCATEGORY_PREVIEW_COUNT)
+              ).map((subcategory) => {
                 const isSelected = filters.subcategories.includes(subcategory.slug);
                 return (
                   <button
@@ -619,6 +626,17 @@ export default function CategoryPageClient({
                   </button>
                 );
               })}
+              {data.category.subcategories.length > SUBCATEGORY_PREVIEW_COUNT && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllSubcategories((prev) => !prev)}
+                  className="inline-flex min-h-[2.5rem] items-center rounded-full border border-cinstit-brown/30 bg-cinstit-brown/5 px-3.5 py-1.5 text-sm font-bold text-cinstit-brown transition hover:bg-cinstit-brown/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30"
+                >
+                  {showAllSubcategories
+                    ? "Vezi mai puține"
+                    : `Vezi toate (${data.category.subcategories.length})`}
+                </button>
+              )}
             </Reveal>
           )}
         </div>
