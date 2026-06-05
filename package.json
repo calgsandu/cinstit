@@ -22,6 +22,7 @@
     "remediate:checkout": "tsx ./scripts/remediate-stale-checkouts.ts",
     "cloudinary:migrate": "tsx ./scripts/migrate-cloudinary-assets.ts",
     "import:ultra": "tsx ./scripts/import-ultra-products.ts",
+    "import:ultra-attr": "tsx ./scripts/import-ultra-attributes.ts",
     "backfill:user-security": "tsx ./scripts/backfill-user-security-state.ts",
     "db:reset": "tsx ./scripts/reset-database.ts --force",
     "db:reset:all": "tsx ./scripts/reset-database.ts --force --wipe-auth",

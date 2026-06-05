@@ -33,6 +33,31 @@ export type UltraProduct = {
   fixed_price?: UltraPrice | null;
   // Promo/discounted retail price (usually MDL). Used as the reducere price.
   promo_b2b?: UltraPrice | null;
+  // Specifications: groups of properties with localized name + value.
+  property_groups?: UltraPropertyGroup[] | null;
+};
+
+export type UltraProperty = {
+  property_name?: Localized;
+  property_code?: string;
+  property_type?: string;
+  value?: Localized;
+  value_name?: string | number | null;
+  sort_order?: number;
+};
+
+export type UltraPropertyGroup = {
+  group_name?: Localized;
+  group_order?: number;
+  properties?: UltraProperty[] | null;
+};
+
+export type MappedAttribute = {
+  attrName: string;
+  attrSlug: string;
+  tipValoare: "text" | "color" | "number";
+  valueLabel: string;
+  valueSlug: string;
 };
 
 export type UltraPrice = {
@@ -166,4 +191,42 @@ export function mapUltraProduct(
     quantity,
     imageUrls,
   };
+}
+
+/** Flatten Ultra property_groups into attribute/value pairs (RO). One value per
+ *  attribute (the schema allows a single value per attribute per variant), so
+ *  the first occurrence of a property name wins. */
+export function extractAttributes(product: UltraProduct): MappedAttribute[] {
+  const groups = Array.isArray(product.property_groups)
+    ? product.property_groups
+    : [];
+  const result: MappedAttribute[] = [];
+  const seen = new Set<string>();
+  for (const group of groups) {
+    const props = Array.isArray(group?.properties) ? group.properties : [];
+    for (const prop of props) {
+      const attrName = pickRo(prop?.property_name)?.trim();
+      if (!attrName) continue;
+      const vn = prop?.value_name;
+      const fromName =
+        typeof vn === "string"
+          ? vn.trim()
+          : typeof vn === "number"
+            ? String(vn)
+            : "";
+      const valueLabel = (fromName || pickRo(prop?.value) || "").trim();
+      if (!valueLabel) continue;
+      const key = attrName.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push({
+        attrName,
+        attrSlug: generateSlug(attrName) || attrName.toLowerCase(),
+        tipValoare: /culoare|color/i.test(attrName) ? "color" : "text",
+        valueLabel,
+        valueSlug: generateSlug(valueLabel) || valueLabel.toLowerCase(),
+      });
+    }
+  }
+  return result;
 }

@@ -4,6 +4,7 @@ import {
   convertUsdToMdl,
   pickRo,
   mapUltraProduct,
+  extractAttributes,
   type UltraProduct,
 } from "../../src/features/admin-products/import/ultra-mapping";
 
@@ -127,4 +128,49 @@ test("mapUltraProduct throws when ultra_code or name is missing", () => {
   assert.throws(() =>
     mapUltraProduct({ ...baseProduct, product_name: "   " }, 17.5),
   );
+});
+
+test("extractAttributes flattens property_groups (RO), prefers value_name", () => {
+  const attrs = extractAttributes({
+    ...baseProduct,
+    property_groups: [
+      {
+        group_name: { ro: "Display" },
+        properties: [
+          {
+            property_name: '{"ro":"Tip","ru":"Тип","en":"Type"}',
+            property_type: "string",
+            value: { ro: "LED", ru: "x" },
+            value_name: "LED SMART TV",
+          },
+          {
+            property_name: { ro: "Culoare" },
+            value: { ro: "Negru" },
+          },
+          // Duplicate attribute name: first occurrence wins.
+          {
+            property_name: { ro: "Tip" },
+            value: { ro: "Altul" },
+          },
+          // No value: skipped.
+          { property_name: { ro: "Gol" }, value: null },
+        ],
+      },
+    ],
+  });
+  assert.equal(attrs.length, 2);
+  assert.deepEqual(attrs[0], {
+    attrName: "Tip",
+    attrSlug: "tip",
+    tipValoare: "text",
+    valueLabel: "LED SMART TV", // value_name preferred over value
+    valueSlug: "led-smart-tv",
+  });
+  assert.equal(attrs[1].attrName, "Culoare");
+  assert.equal(attrs[1].tipValoare, "color"); // Culoare -> color
+  assert.equal(attrs[1].valueLabel, "Negru");
+});
+
+test("extractAttributes returns [] when no property_groups", () => {
+  assert.deepEqual(extractAttributes({ ...baseProduct, property_groups: null }), []);
 });
