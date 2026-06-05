@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode, type SetStateAction } from "react";
+import { useMemo, useRef, useState, type ReactNode, type SetStateAction } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Filter, X } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
@@ -148,6 +148,13 @@ export default function CategoryPageClient({
   const [sortBy, setSortBy] = useState<SortOption>("recommended");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const resultsTopRef = useRef<HTMLDivElement>(null);
+
+  // Change page and jump back to the top of the results list.
+  const goToPage = (page: number) => {
+    setCurrentPage(page);
+    resultsTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const updateFilters = (next: SetStateAction<Filters>) => {
     setCurrentPage(1);
@@ -687,7 +694,10 @@ export default function CategoryPageClient({
               />
             </div>
 
-            <div className="mb-4 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-3">
+            <div
+              ref={resultsTopRef}
+              className="mb-4 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-3 scroll-mt-24"
+            >
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/78">
                 {selectionLabel}
               </p>
@@ -718,7 +728,7 @@ export default function CategoryPageClient({
                     <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
                     <button
                       type="button"
-                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                      onClick={() => goToPage(Math.max(1, safeCurrentPage - 1))}
                       disabled={safeCurrentPage === 1}
                       className="inline-flex min-h-[3rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:border-cinstit-brown/30 hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
                     >
@@ -738,7 +748,7 @@ export default function CategoryPageClient({
                         <button
                           key={pageNumber}
                           type="button"
-                          onClick={() => setCurrentPage(pageNumber)}
+                          onClick={() => goToPage(pageNumber)}
                           className={`inline-flex min-h-[3rem] min-w-[3rem] items-center justify-center rounded-full px-3 py-2 text-sm font-semibold transition sm:text-base ${
                             safeCurrentPage === pageNumber
                               ? "bg-cinstit-brown text-cinstit-secondary"
@@ -752,7 +762,7 @@ export default function CategoryPageClient({
 
                     <button
                       type="button"
-                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                      onClick={() => goToPage(Math.min(totalPages, safeCurrentPage + 1))}
                       disabled={safeCurrentPage === totalPages}
                       className="inline-flex min-h-[3rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:border-cinstit-brown/30 hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
                     >
