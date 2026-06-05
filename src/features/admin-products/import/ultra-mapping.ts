@@ -193,6 +193,17 @@ export function mapUltraProduct(
   };
 }
 
+// Canonicalise near-duplicate attribute names (spelling/spacing variants) onto
+// one name so the import never links to both. Keys are normalized (lower+trim).
+const ATTRIBUTE_NAME_CANONICAL: Record<string, string> = {
+  "viteză lanț": "Viteza lanțului",
+  "viteza lant": "Viteza lanțului",
+  "lungimea lamă": "Lungime lamă",
+  "lungimea lama": "Lungime lamă",
+  "capacitatea bateriei (ah)": "Capacitate baterie",
+  "capacitate acumulator": "Capacitate baterie",
+};
+
 /** Flatten Ultra property_groups into attribute/value pairs (RO). One value per
  *  attribute (the schema allows a single value per attribute per variant), so
  *  the first occurrence of a property name wins. */
@@ -205,8 +216,9 @@ export function extractAttributes(product: UltraProduct): MappedAttribute[] {
   for (const group of groups) {
     const props = Array.isArray(group?.properties) ? group.properties : [];
     for (const prop of props) {
-      const attrName = pickRo(prop?.property_name)?.trim();
-      if (!attrName) continue;
+      const rawName = pickRo(prop?.property_name)?.trim();
+      if (!rawName) continue;
+      const attrName = ATTRIBUTE_NAME_CANONICAL[rawName.toLowerCase()] ?? rawName;
       const vn = prop?.value_name;
       const fromName =
         typeof vn === "string"
