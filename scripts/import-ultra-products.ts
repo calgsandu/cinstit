@@ -2,12 +2,17 @@
 import "./ultra/load-env";
 import { UltraClient, ULTRA_PAGE_SIZE } from "./ultra/ultra-client";
 import { upsertDraftProduct } from "./ultra/ultra-import";
+import { upsertVariantAttributes } from "./ultra/ultra-attributes";
 import {
   mapUltraProduct,
+  extractAttributes,
   type UltraProduct,
 } from "@/features/admin-products/import/ultra-mapping";
 
 const cliArgs = process.argv.slice(2);
+// Combined pass: also map specs (property_groups) right after upserting each
+// product, so one catalog fetch does both. Disable with --no-specs.
+const WITH_SPECS = !cliArgs.includes("--no-specs");
 const DRY_RUN = cliArgs.includes("--dry-run");
 const SKIP_EXISTING = cliArgs.includes("--skip-existing");
 const rateArg = cliArgs.find((a) => a.startsWith("--rate="))?.split("=")[1];
@@ -29,7 +34,13 @@ function requireEnv(name: string): string {
   return value;
 }
 
-type Stats = { created: number; updated: number; skipped: number; processed: number };
+type Stats = {
+  created: number;
+  updated: number;
+  skipped: number;
+  processed: number;
+  specsLinked: number;
+};
 
 async function main() {
   const baseUrl = requireEnv("ULTRA_API_BASE_URL");
@@ -70,7 +81,13 @@ async function main() {
   await client.authenticate();
   console.log(`[ultra-import] curs fallback USD->MDL = ${fallbackRate}`);
 
-  const stats: Stats = { created: 0, updated: 0, skipped: 0, processed: 0 };
+  const stats: Stats = {
+    created: 0,
+    updated: 0,
+    skipped: 0,
+    processed: 0,
+    specsLinked: 0,
+  };
   const errors: string[] = [];
 
   const handleProduct = async (product: UltraProduct) => {
@@ -87,6 +104,16 @@ async function main() {
       if (outcome === "created") stats.created += 1;
       else if (outcome === "skipped") stats.skipped += 1;
       else stats.updated += 1;
+
+      // Same pass: map specs onto the (now-existing) variant.
+      if (WITH_SPECS) {
+        const attrOutcome = await upsertVariantAttributes(
+          mapped.ultraCode,
+          extractAttributes(product),
+          { skipExisting: SKIP_EXISTING },
+        );
+        if (attrOutcome === "linked") stats.specsLinked += 1;
+      }
     } catch (error) {
       errors.push(
         `${product?.ultra_code ?? "??"}: ${
@@ -131,6 +158,7 @@ async function main() {
   console.log(`  create:      ${stats.created}`);
   console.log(`  actualizate: ${stats.updated}`);
   console.log(`  sarite:      ${stats.skipped}${DRY_RUN ? " (dry-run)" : ""}`);
+  if (WITH_SPECS) console.log(`  specs legate: ${stats.specsLinked}`);
   console.log(`  erori:       ${errors.length}`);
   console.log(`  requesturi API folosite: ${client.requestCount}`);
   if (errors.length > 0) {
