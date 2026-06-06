@@ -8,7 +8,11 @@ const CLOUDINARY_HOSTNAME = "res.cloudinary.com";
 
 // External supplier CDNs whose images we display via next/image (e.g. products
 // imported from the Ultra B2B catalog, which hotlinks its own CDN).
-const EXTERNAL_IMAGE_HOSTNAMES = ["cdn-ultra.esempla.com"] as const;
+const EXTERNAL_IMAGE_HOSTNAMES = [
+  "cdn-ultra.esempla.com",
+  "img.logo.dev", // brand logos
+  "www.google.com", // brand favicons (s2/favicons)
+] as const;
 
 type RemoteImagePattern = {
   protocol: "https" | "http";

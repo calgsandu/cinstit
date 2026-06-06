@@ -93,6 +93,16 @@ test("approved remote image patterns stay restricted to trusted hosts", () => {
           hostname: "cdn-ultra.esempla.com",
           pathname: "/**",
         },
+        {
+          protocol: "https",
+          hostname: "img.logo.dev",
+          pathname: "/**",
+        },
+        {
+          protocol: "https",
+          hostname: "www.google.com",
+          pathname: "/**",
+        },
       ]);
     },
   );
