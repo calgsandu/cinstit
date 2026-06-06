@@ -183,7 +183,9 @@ export default function ProductCard({
         <div className="group/quick relative shrink-0">
           <button
             type="button"
+            disabled={!inStock}
             onClick={() => {
+              if (!inStock) return;
               setSuppressQuickOrderTooltip(true);
               setIsQuickOrderOpen(true);
             }}
@@ -193,12 +195,12 @@ export default function ProductCard({
                 setSuppressQuickOrderTooltip(false);
               }
             }}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-cinstit-brown/12 bg-cinstit-main/14 text-cinstit-brown transition-colors hover:bg-cinstit-main/24 sm:h-12 sm:w-12"
-            aria-label="Comandă instant"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-cinstit-brown/12 bg-cinstit-main/14 text-cinstit-brown transition-colors hover:bg-cinstit-main/24 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-cinstit-main/14 sm:h-12 sm:w-12"
+            aria-label={inStock ? "Comandă instant" : "Stoc epuizat"}
           >
             <Zap size={18} className="sm:h-5 sm:w-5" />
           </button>
-          {!isQuickOrderOpen && !suppressQuickOrderTooltip ? (
+          {inStock && !isQuickOrderOpen && !suppressQuickOrderTooltip ? (
             <SmartTooltip>Comandă instant</SmartTooltip>
           ) : null}
         </div>
