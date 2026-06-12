@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Gamepad2, Trophy } from "lucide-react";
 import { db } from "@/lib/db";
 import { setariStorefront } from "@/lib/db/schema";
-import { getLeaderboard } from "@/features/game/server/leaderboard";
+import { getLeaderboard } from "@/features/game/server";
 
 export default async function GameTeaser() {
   const [settings] = await db

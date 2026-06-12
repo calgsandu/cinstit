@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { jocReguliPremii, setariStorefront } from "@/lib/db/schema";
-import { getLeaderboard } from "@/features/game/server/leaderboard";
+import { getLeaderboard } from "@/features/game/server";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
-import { GameShell } from "@/features/game/components/GameShell";
+import { GameShell } from "@/features/game";
 
 export const metadata: Metadata = {
   title: "Joacă și câștigă",

@@ -60,7 +60,7 @@ import { getTrustedClientIp } from "@/lib/security/client-request";
 import {
   markGameRewardUsedTx,
   resolveGameRewardForCheckoutTx,
-} from "@/features/game/server/checkout-reward";
+} from "@/features/game/server";
 import {
   sendAdminOrderNotificationEmailIfNeeded,
   sendCashOnDeliveryNotificationsIfNeeded,

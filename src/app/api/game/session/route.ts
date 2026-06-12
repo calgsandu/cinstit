@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createGameSession } from "@/features/game/server/sessions";
+import { createGameSession } from "@/features/game/server";
 import {
   enforceReadRateLimit,
   ReadRateLimitError,

@@ -20,7 +20,10 @@ type Props = {
 export function GameCanvas({ seed, logoSrc, onGameOver }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const onGameOverRef = useRef(onGameOver);
-  onGameOverRef.current = onGameOver;
+
+  useEffect(() => {
+    onGameOverRef.current = onGameOver;
+  }, [onGameOver]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

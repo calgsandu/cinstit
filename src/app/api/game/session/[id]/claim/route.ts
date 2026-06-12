@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { claimReward } from "@/features/game/server/rewards";
+import { claimReward } from "@/features/game/server";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 
 export async function POST(

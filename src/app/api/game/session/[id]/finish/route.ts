@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { finishGameSession } from "@/features/game/server/sessions";
-import { findMatchingRule } from "@/features/game/server/rewards";
+import { finishGameSession, findMatchingRule } from "@/features/game/server";
 import { db } from "@/lib/db";
 
 const bodySchema = z.object({ flapTicks: z.array(z.number()).max(10_000) });

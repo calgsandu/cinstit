@@ -1,5 +1,4 @@
-import { getGameAdminSnapshot } from "@/features/admin-game/server/game-admin";
-import { GameAdminClient } from "@/features/admin-game/components/GameAdminClient";
+import { getGameAdminSnapshot, GameAdminClient } from "@/features/admin-game";
 
 export const dynamic = "force-dynamic";
 
