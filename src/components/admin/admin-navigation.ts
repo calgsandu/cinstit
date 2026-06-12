@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Gamepad2,
   Home,
   Mail,
   Images,
@@ -61,6 +62,11 @@ export const adminNavItems: AdminNavItem[] = [
     label: "Newsletter",
     href: "/dashboard/newsletter",
     icon: Mail,
+  },
+  {
+    label: "Joc",
+    href: "/dashboard/joc",
+    icon: Gamepad2,
   },
 ];
 

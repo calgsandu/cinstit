@@ -1,0 +1,163 @@
+import { and, desc, eq, isNull, ne } from "drizzle-orm";
+import { db } from "@/lib/db";
+import {
+  jocPremii,
+  jocReguliPremii,
+  jocSesiuni,
+  setariStorefront,
+  varianteProduse,
+} from "@/lib/db/schema";
+import type {
+  GameAdminSnapshot,
+  GameRule,
+  GameRewardRow,
+  GameSettings,
+  TipPremiuJoc,
+} from "@/features/admin-game/types";
+
+export type GameRulePayload = {
+  scorMinim: number;
+  tipPremiu: TipPremiuJoc;
+  valoare: number | null;
+  variantaProdusId: number | null;
+  valabilitateZile: number;
+  esteActiva: boolean;
+};
+
+export async function listGameRules(): Promise<GameRule[]> {
+  const rows = await db
+    .select({
+      id: jocReguliPremii.id,
+      scorMinim: jocReguliPremii.scorMinim,
+      tipPremiu: jocReguliPremii.tipPremiu,
+      valoare: jocReguliPremii.valoare,
+      variantaProdusId: jocReguliPremii.variantaProdusId,
+      variantaNume: varianteProduse.nume,
+      valabilitateZile: jocReguliPremii.valabilitateZile,
+      esteActiva: jocReguliPremii.esteActiva,
+    })
+    .from(jocReguliPremii)
+    .leftJoin(
+      varianteProduse,
+      eq(varianteProduse.id, jocReguliPremii.variantaProdusId),
+    )
+    .where(isNull(jocReguliPremii.deletedAt))
+    .orderBy(desc(jocReguliPremii.scorMinim));
+  return rows;
+}
+
+async function assertUniqueThreshold(scorMinim: number, excludeId?: number) {
+  const conditions = [
+    isNull(jocReguliPremii.deletedAt),
+    eq(jocReguliPremii.scorMinim, scorMinim),
+  ];
+  if (excludeId !== undefined) {
+    conditions.push(ne(jocReguliPremii.id, excludeId));
+  }
+  const [duplicate] = await db
+    .select({ id: jocReguliPremii.id })
+    .from(jocReguliPremii)
+    .where(and(...conditions))
+    .limit(1);
+  if (duplicate) {
+    throw new Error(`Există deja o regulă pentru pragul de ${scorMinim} puncte.`);
+  }
+}
+
+const toValoare = (value: number | null) =>
+  value === null ? null : value.toFixed(2);
+
+export async function createGameRule(payload: GameRulePayload) {
+  await assertUniqueThreshold(payload.scorMinim);
+  await db.insert(jocReguliPremii).values({
+    scorMinim: payload.scorMinim,
+    tipPremiu: payload.tipPremiu,
+    valoare: toValoare(payload.valoare),
+    variantaProdusId: payload.variantaProdusId,
+    valabilitateZile: payload.valabilitateZile,
+    esteActiva: payload.esteActiva,
+  });
+}
+
+export async function updateGameRule(id: number, payload: GameRulePayload) {
+  await assertUniqueThreshold(payload.scorMinim, id);
+  await db
+    .update(jocReguliPremii)
+    .set({
+      scorMinim: payload.scorMinim,
+      tipPremiu: payload.tipPremiu,
+      valoare: toValoare(payload.valoare),
+      variantaProdusId: payload.variantaProdusId,
+      valabilitateZile: payload.valabilitateZile,
+      esteActiva: payload.esteActiva,
+      updatedAt: new Date().toISOString(),
+    })
+    .where(and(eq(jocReguliPremii.id, id), isNull(jocReguliPremii.deletedAt)));
+}
+
+export async function softDeleteGameRule(id: number) {
+  await db
+    .update(jocReguliPremii)
+    .set({ deletedAt: new Date().toISOString(), esteActiva: false })
+    .where(and(eq(jocReguliPremii.id, id), isNull(jocReguliPremii.deletedAt)));
+}
+
+export async function listGameRewards(limit = 100): Promise<GameRewardRow[]> {
+  const rows = await db
+    .select({
+      id: jocPremii.id,
+      cod: jocPremii.cod,
+      status: jocPremii.status,
+      userId: jocPremii.userId,
+      scor: jocSesiuni.scor,
+      tipPremiu: jocReguliPremii.tipPremiu,
+      valoare: jocReguliPremii.valoare,
+      expiraLa: jocPremii.expiraLa,
+      comandaId: jocPremii.comandaId,
+      createdAt: jocPremii.createdAt,
+    })
+    .from(jocPremii)
+    .innerJoin(jocReguliPremii, eq(jocReguliPremii.id, jocPremii.regulaId))
+    .innerJoin(jocSesiuni, eq(jocSesiuni.id, jocPremii.sesiuneId))
+    .orderBy(desc(jocPremii.createdAt))
+    .limit(limit);
+  return rows;
+}
+
+export async function expireGameReward(id: number) {
+  await db
+    .update(jocPremii)
+    .set({ status: "expirat" })
+    .where(and(eq(jocPremii.id, id), eq(jocPremii.status, "activ")));
+}
+
+export async function getGameSettings(): Promise<GameSettings> {
+  const [row] = await db
+    .select({
+      jocActiv: setariStorefront.jocActiv,
+      jocPremiiPeZi: setariStorefront.jocPremiiPeZi,
+    })
+    .from(setariStorefront)
+    .limit(1);
+  return row ?? { jocActiv: true, jocPremiiPeZi: 1 };
+}
+
+export async function updateGameSettings(settings: GameSettings) {
+  await db
+    .update(setariStorefront)
+    .set({
+      jocActiv: settings.jocActiv,
+      jocPremiiPeZi: settings.jocPremiiPeZi,
+      updatedAt: new Date().toISOString(),
+    })
+    .where(eq(setariStorefront.id, 1));
+}
+
+export async function getGameAdminSnapshot(): Promise<GameAdminSnapshot> {
+  const [rules, rewards, settings] = await Promise.all([
+    listGameRules(),
+    listGameRewards(),
+    getGameSettings(),
+  ]);
+  return { rules, rewards, settings };
+}
