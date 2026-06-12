@@ -29,7 +29,8 @@
     "user:promote-admin": "tsx ./scripts/promote-user-admin.ts",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "test:game": "tsc -p tsconfig.game-tests.json && node --require ./.tmp-tests/tests/helpers/register-aliases.js --test .tmp-tests/tests/game/*.test.js"
   },
   "dependencies": {
     "@neondatabase/neon-js": "0.2.0-beta.1",
