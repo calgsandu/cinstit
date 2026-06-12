@@ -58,6 +58,10 @@ import {
 import { getNeonUserById } from "@/lib/server/neon-auth-users";
 import { getTrustedClientIp } from "@/lib/security/client-request";
 import {
+  markGameRewardUsedTx,
+  resolveGameRewardForCheckoutTx,
+} from "@/features/game/server/checkout-reward";
+import {
   sendAdminOrderNotificationEmailIfNeeded,
   sendCashOnDeliveryNotificationsIfNeeded,
   sendPaymentConfirmationEmailIfNeeded,
@@ -152,6 +156,7 @@ const checkoutInputSchema = z
   .object({
     idempotencyKey: z.string().trim().min(8).max(64),
     paymentMethod: z.enum(["card", "cash_on_delivery"]).default("card"),
+    promoCode: z.string().trim().min(1).max(32).optional(),
     guestCodVerificationToken: z.string().trim().max(1024).optional(),
     addressMode: z.enum(["saved", "manual"]).default("manual"),
     savedAddressId: z.number().int().positive().optional(),
@@ -2500,6 +2505,22 @@ const createCheckoutAttempt = async (args: {
     const total = Number(
       checkoutItems.reduce((sum, item) => sum + item.lineTotal, 0).toFixed(2),
     );
+    let gameDiscount = 0;
+    let gameRewardId: number | null = null;
+    if (args.input.promoCode) {
+      const resolvedReward = await resolveGameRewardForCheckoutTx(tx, {
+        code: args.input.promoCode,
+        authUserId: args.authUserId,
+        items: checkoutItems.map((item) => ({
+          variantId: item.variantId,
+          lineTotal: item.lineTotal,
+        })),
+        subtotal: total,
+      });
+      gameDiscount = resolvedReward.discountValue;
+      gameRewardId = resolvedReward.rewardId;
+    }
+    const finalTotal = Number((total - gameDiscount).toFixed(2));
     if (args.input.paymentMethod === "cash_on_delivery" && args.guestCodVerification) {
       await consumeGuestCodVerificationTx(tx, {
         verification: args.guestCodVerification,
@@ -2524,14 +2545,18 @@ const createCheckoutAttempt = async (args: {
         adresaId: snapshotAddressId,
         subtotal: total.toFixed(2),
         taxa: "0.00",
-        discount: "0.00",
-        total: total.toFixed(2),
+        discount: gameDiscount.toFixed(2),
+        total: finalTotal.toFixed(2),
         status: "in_asteptare",
       })
       .returning({
         id: comenzi.id,
         publicId: comenzi.publicId,
       });
+
+    if (gameRewardId !== null) {
+      await markGameRewardUsedTx(tx, gameRewardId, order.id);
+    }
 
     await tx.insert(itemeComanda).values(
       checkoutItems.map((item) => ({
@@ -2554,8 +2579,8 @@ const createCheckoutAttempt = async (args: {
             idempotencyKey: args.input.idempotencyKey,
             metoda: "maib_ecomm_card",
             status: "initiata" as const,
-            valoare: total.toFixed(2),
-            amountMinor: toAmountMinor(total),
+            valoare: finalTotal.toFixed(2),
+            amountMinor: toAmountMinor(finalTotal),
             currency: "MDL",
             clientIp: args.clientIp,
             expiresAt,
@@ -2570,8 +2595,8 @@ const createCheckoutAttempt = async (args: {
             idempotencyKey: args.input.idempotencyKey,
             metoda: "cash_on_delivery",
             status: "initiata" as const,
-            valoare: total.toFixed(2),
-            amountMinor: toAmountMinor(total),
+            valoare: finalTotal.toFixed(2),
+            amountMinor: toAmountMinor(finalTotal),
             currency: "MDL",
             clientIp: args.clientIp,
             gatewayStatus: "cash_on_delivery_pending",
@@ -2622,7 +2647,7 @@ const createCheckoutAttempt = async (args: {
       orderPublicId: order.publicId ?? orderPublicId,
       paymentId: payment.id,
       clientIp: args.clientIp,
-      amount: total,
+      amount: finalTotal,
       customerEmail,
       checkoutItems,
       callbackUrl,

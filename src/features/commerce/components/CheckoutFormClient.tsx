@@ -37,6 +37,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
   const [tara, setTara] = useState(defaultAddress?.tara ?? "MD");
   const [saveAddress, setSaveAddress] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"card" | "cash_on_delivery">("card");
+  const [promoCode, setPromoCode] = useState("");
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(data.defaultIdempotencyKey);
@@ -48,6 +49,7 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
       const result = await startCheckoutAction({
         idempotencyKey,
         paymentMethod,
+        promoCode: promoCode.trim() || undefined,
         addressMode,
         savedAddressId: addressMode === "saved" ? savedAddressId : undefined,
         email,
@@ -347,6 +349,25 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
             <p className="col-span-3 pl-0 text-sm leading-6 text-cinstit-browndeschis/82 sm:pl-8 sm:text-base">
               Comanda se plasează imediat, iar plata se face când primești coletul.
             </p>
+          </label>
+
+          <label className="block">
+            <span className="mb-2 block text-sm font-semibold text-cinstit-brown">
+              Cod promoțional (din joc)
+            </span>
+            <input
+              value={promoCode}
+              onChange={(event) => setPromoCode(event.target.value.toUpperCase())}
+              className="w-full rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-3 font-mono text-cinstit-brown outline-none transition focus:border-cinstit-brown/30"
+              placeholder="JOC-XXXX-XXXX"
+              maxLength={32}
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <span className="mt-1 block text-xs leading-5 text-cinstit-browndeschis/72">
+              Codul câștigat în joc se aplică la totalul comenzii.
+            </span>
           </label>
 
           <label className="block rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-4 py-4 text-[11px] leading-5 text-cinstit-browndeschis/82 sm:flex sm:items-start sm:gap-3 sm:text-sm sm:leading-6">
