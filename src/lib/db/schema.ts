@@ -79,6 +79,21 @@ export const tipMutatiePublica = pgEnum("tip_mutatie_publica", [
   "rate_limit",
   "idempotency",
 ]);
+export const tipPremiuJoc = pgEnum("tip_premiu_joc", [
+  "discount_procent",
+  "discount_fix",
+  "produs",
+]);
+export const statusSesiuneJoc = pgEnum("status_sesiune_joc", [
+  "activa",
+  "validata",
+  "respinsa",
+]);
+export const statusPremiuJoc = pgEnum("status_premiu_joc", [
+  "activ",
+  "folosit",
+  "expirat",
+]);
 
 export const abonatiNewsletter = pgTable(
   "abonati_newsletter",
@@ -1094,6 +1109,8 @@ export const setariStorefront = pgTable(
   {
     id: integer().primaryKey().notNull().default(1),
     showDefaultHero: boolean("show_default_hero").notNull().default(true),
+    jocActiv: boolean("joc_activ").notNull().default(true),
+    jocPremiiPeZi: integer("joc_premii_pe_zi").notNull().default(1),
     updatedAt: timestamp("updated_at", {
       withTimezone: true,
       mode: "string",
@@ -1129,5 +1146,116 @@ export const subcategoriiAtribute = pgTable(
       table.subcategorieId,
       table.atributId,
     ),
+  ],
+);
+
+export const jocReguliPremii = pgTable(
+  "joc_reguli_premii",
+  {
+    id: serial().primaryKey().notNull(),
+    scorMinim: integer("scor_minim").notNull(),
+    tipPremiu: tipPremiuJoc("tip_premiu").notNull(),
+    valoare: numeric({ precision: 12, scale: 2 }),
+    variantaProdusId: integer("varianta_produs_id"),
+    valabilitateZile: integer("valabilitate_zile").notNull().default(7),
+    esteActiva: boolean("este_activa").notNull().default(true),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+    updatedAt: timestamp("updated_at", {
+      withTimezone: true,
+      mode: "string",
+    }).defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }),
+  },
+  (table) => [
+    index("joc_reguli_scor_idx").on(table.scorMinim),
+    foreignKey({
+      columns: [table.variantaProdusId],
+      foreignColumns: [varianteProduse.id],
+      name: "joc_reguli_varianta_fk",
+    }).onDelete("set null"),
+    check(
+      "joc_reguli_valoare_pozitiva",
+      sql`${table.valoare} is null or ${table.valoare} > 0`,
+    ),
+    check(
+      "joc_reguli_premiu_consistent",
+      sql`(${table.tipPremiu} = 'produs' and ${table.variantaProdusId} is not null)
+        or (${table.tipPremiu} <> 'produs' and ${table.valoare} is not null)`,
+    ),
+  ],
+);
+
+export const jocSesiuni = pgTable(
+  "joc_sesiuni",
+  {
+    id: serial().primaryKey().notNull(),
+    userId: text("user_id"),
+    seed: varchar({ length: 64 }).notNull(),
+    status: statusSesiuneJoc().notNull().default("activa"),
+    scor: integer(),
+    startedAt: timestamp("started_at", {
+      withTimezone: true,
+      mode: "string",
+    })
+      .defaultNow()
+      .notNull(),
+    finishedAt: timestamp("finished_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
+    expiraLa: timestamp("expira_la", {
+      withTimezone: true,
+      mode: "string",
+    }).notNull(),
+  },
+  (table) => [
+    index("joc_sesiuni_user_idx").on(table.userId),
+    index("joc_sesiuni_leaderboard_idx").on(table.status, table.scor),
+  ],
+);
+
+export const jocPremii = pgTable(
+  "joc_premii",
+  {
+    id: serial().primaryKey().notNull(),
+    userId: text("user_id").notNull(),
+    regulaId: integer("regula_id").notNull(),
+    sesiuneId: integer("sesiune_id").notNull(),
+    cod: varchar({ length: 32 }).notNull(),
+    status: statusPremiuJoc().notNull().default("activ"),
+    expiraLa: timestamp("expira_la", {
+      withTimezone: true,
+      mode: "string",
+    }).notNull(),
+    comandaId: integer("comanda_id"),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+      mode: "string",
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("joc_premii_sesiune_unique").on(table.sesiuneId),
+    uniqueIndex("joc_premii_cod_unique").on(table.cod),
+    index("joc_premii_user_created_idx").on(table.userId, table.createdAt),
+    foreignKey({
+      columns: [table.regulaId],
+      foreignColumns: [jocReguliPremii.id],
+      name: "joc_premii_regula_fk",
+    }).onDelete("restrict"),
+    foreignKey({
+      columns: [table.sesiuneId],
+      foreignColumns: [jocSesiuni.id],
+      name: "joc_premii_sesiune_fk",
+    }).onDelete("restrict"),
+    foreignKey({
+      columns: [table.comandaId],
+      foreignColumns: [comenzi.id],
+      name: "joc_premii_comanda_fk",
+    }).onDelete("set null"),
   ],
 );
