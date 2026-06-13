@@ -62,13 +62,19 @@ export function GameStage({
   const [claimState, setClaimState] = useState<ClaimState>({ status: "idle" });
   const [, setLiveScore] = useState(0);
 
-  const requestFs = useCallback(async () => {
-    const el = containerRef.current;
-    if (el && !document.fullscreenElement && el.requestFullscreen) {
+  // Fullscreen e doar "nice to have". Fire-and-forget: NU blocheaza niciodata
+  // pornirea jocului (pe iOS requestFullscreen lipseste/esueaza pe div).
+  const requestFs = useCallback(() => {
+    const el = containerRef.current as
+      | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+      | null;
+    const req = el?.requestFullscreen ?? el?.webkitRequestFullscreen;
+    if (el && req && !document.fullscreenElement) {
       try {
-        await el.requestFullscreen();
+        const p = req.call(el);
+        if (p && typeof p.catch === "function") p.catch(() => {});
       } catch {
-        /* fullscreen refuzat — ramane fixed inset-0 */
+        /* ignorat — ramane fixed inset-0 */
       }
     }
   }, []);
@@ -77,22 +83,24 @@ export function GameStage({
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }, []);
 
-  const startGame = useCallback(async () => {
+  const startGame = useCallback(() => {
     setClaimState({ status: "idle" });
     setLiveScore(0);
-    await requestFs();
+    requestFs(); // fire-and-forget
     setPhase({ name: "loading" });
-    try {
-      const res = await fetch("/api/game/session", { method: "POST" });
-      if (!res.ok) {
-        setPhase({ name: "error", message: await readError(res) });
-        return;
+    void (async () => {
+      try {
+        const res = await fetch("/api/game/session", { method: "POST" });
+        if (!res.ok) {
+          setPhase({ name: "error", message: await readError(res) });
+          return;
+        }
+        const session = (await res.json()) as Session;
+        setPhase({ name: "playing", session });
+      } catch {
+        setPhase({ name: "error", message: "CONEXIUNE ESUATA." });
       }
-      const session = (await res.json()) as Session;
-      setPhase({ name: "playing", session });
-    } catch {
-      setPhase({ name: "error", message: "CONEXIUNE ESUATA." });
-    }
+    })();
   }, [requestFs]);
 
   const handleGameOver = useCallback(
@@ -143,9 +151,9 @@ export function GameStage({
   const panelClass =
     "border-4 border-[#2a1404] bg-[#ded895] shadow-[6px_6px_0_0_#2a1404]";
   const btnPrimary =
-    "border-4 border-[#2a1404] bg-[#73bf2e] px-8 py-3 font-bold uppercase tracking-wider text-[#2a1404] shadow-[4px_4px_0_0_#2a1404] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_0_#2a1404]";
+    "touch-manipulation cursor-pointer select-none border-4 border-[#2a1404] bg-[#73bf2e] px-8 py-3 font-bold uppercase tracking-wider text-[#2a1404] shadow-[4px_4px_0_0_#2a1404] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_0_#2a1404]";
   const btnGhost =
-    "border-4 border-[#2a1404] bg-[#f8f4e1] px-6 py-3 font-bold uppercase tracking-wider text-[#2a1404] shadow-[4px_4px_0_0_#2a1404] transition active:translate-x-[2px] active:translate-y-[2px]";
+    "touch-manipulation cursor-pointer select-none border-4 border-[#2a1404] bg-[#f8f4e1] px-6 py-3 font-bold uppercase tracking-wider text-[#2a1404] shadow-[4px_4px_0_0_#2a1404] transition active:translate-x-[2px] active:translate-y-[2px]";
 
   return (
     <div
@@ -156,7 +164,7 @@ export function GameStage({
       <Link
         href="/"
         onClick={exitFs}
-        className="absolute left-3 top-3 z-30 inline-flex items-center gap-1.5 border-2 border-[#2a1404] bg-[#f8f4e1]/90 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#2a1404] shadow-[3px_3px_0_0_#2a1404]"
+        className="absolute left-3 top-3 z-30 inline-flex touch-manipulation items-center gap-1.5 border-2 border-[#2a1404] bg-[#f8f4e1]/90 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#2a1404] shadow-[3px_3px_0_0_#2a1404]"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Site
@@ -174,7 +182,7 @@ export function GameStage({
       ) : (
         <div
           aria-hidden
-          className="absolute inset-0"
+          className="pointer-events-none absolute inset-0"
           style={{
             background:
               "linear-gradient(180deg,#4ec0ca 0%,#bfe9ec 78%,#ded895 78%,#ded895 100%)",
@@ -186,7 +194,8 @@ export function GameStage({
       {(phase.name === "intro" ||
         phase.name === "loading" ||
         phase.name === "error") && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center px-5">
+        <div className="absolute inset-0 z-20 overflow-y-auto">
+          <div className="flex min-h-full w-full items-center justify-center px-5 py-8">
           <div className="w-full max-w-md text-center">
             <h1 className="text-[clamp(2.2rem,8vw,3.4rem)] font-black uppercase leading-none tracking-tight text-[#f8f4e1] [text-shadow:4px_4px_0_#2a1404]">
               FLAPPY
@@ -251,6 +260,7 @@ export function GameStage({
               </div>
             )}
           </div>
+          </div>
         </div>
       )}
 
@@ -265,7 +275,8 @@ export function GameStage({
 
       {/* GAME OVER */}
       {phase.name === "over" && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center px-5">
+        <div className="absolute inset-0 z-20 overflow-y-auto">
+          <div className="flex min-h-full w-full items-center justify-center px-5 py-8">
           <div className={`w-full max-w-sm p-7 text-center ${panelClass}`}>
             <p className="text-xs font-black uppercase tracking-[0.25em]">
               GAME OVER
@@ -341,6 +352,7 @@ export function GameStage({
             >
               INCA O DATA
             </button>
+          </div>
           </div>
         </div>
       )}
