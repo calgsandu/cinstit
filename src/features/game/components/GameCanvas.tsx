@@ -343,7 +343,7 @@ export function GameCanvas({ seed, logoSrc, onScore, onGameOver }: Props) {
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 h-full w-full touch-none select-none"
+      className="fixed inset-0 h-[100dvh] w-full touch-none select-none"
       style={{ touchAction: "none", imageRendering: "pixelated" }}
     />
   );

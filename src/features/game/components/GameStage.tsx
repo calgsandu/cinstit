@@ -158,7 +158,7 @@ export function GameStage({
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 overflow-hidden bg-[#4ec0ca] text-[#2a1404]"
+      className="fixed inset-0 h-[100dvh] overflow-hidden bg-[#4ec0ca] text-[#2a1404]"
       style={PIXEL}
     >
       <Link
@@ -194,8 +194,8 @@ export function GameStage({
       {(phase.name === "intro" ||
         phase.name === "loading" ||
         phase.name === "error") && (
-        <div className="absolute inset-0 z-20 overflow-y-auto">
-          <div className="flex min-h-full w-full items-center justify-center px-5 py-8">
+        <div className="absolute inset-0 z-20 overflow-y-auto overscroll-contain">
+          <div className="flex min-h-full w-full items-start justify-center px-5 pb-[calc(2rem_+_env(safe-area-inset-bottom))] pt-[calc(2rem_+_env(safe-area-inset-top))] sm:items-center">
           <div className="w-full max-w-md text-center">
             <h1 className="text-[clamp(2.2rem,8vw,3.4rem)] font-black uppercase leading-none tracking-tight text-[#f8f4e1] [text-shadow:4px_4px_0_#2a1404]">
               FLAPPY
@@ -275,8 +275,8 @@ export function GameStage({
 
       {/* GAME OVER */}
       {phase.name === "over" && (
-        <div className="absolute inset-0 z-20 overflow-y-auto">
-          <div className="flex min-h-full w-full items-center justify-center px-5 py-8">
+        <div className="absolute inset-0 z-20 overflow-y-auto overscroll-contain">
+          <div className="flex min-h-full w-full items-start justify-center px-5 pb-[calc(2rem_+_env(safe-area-inset-bottom))] pt-[calc(2rem_+_env(safe-area-inset-top))] sm:items-center">
           <div className={`w-full max-w-sm p-7 text-center ${panelClass}`}>
             <p className="text-xs font-black uppercase tracking-[0.25em]">
               GAME OVER
