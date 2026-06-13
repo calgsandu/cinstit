@@ -1,3 +1,2 @@
-export { GameShell } from "./components/GameShell";
+export { GameStage } from "./components/GameStage";
 export { GameCanvas } from "./components/GameCanvas";
-export { GameOverPanel } from "./components/GameOverPanel";
