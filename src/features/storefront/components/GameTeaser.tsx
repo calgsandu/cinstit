@@ -23,18 +23,18 @@ export default async function GameTeaser() {
             Mini-joc cu premii
           </p>
           <h2 className="mt-2 text-[clamp(1.85rem,5.8vw,2.4rem)] font-semibold leading-[1.05] text-cinstit-brown">
-            Joacă și câștigă discounturi reale
+            Flappy Cinstit — joacă și câștigă
           </h2>
           <p className="mt-3 max-w-[28rem] text-sm leading-7 text-cinstit-browndeschis/82 sm:text-base sm:leading-6">
-            Zboară cu logo-ul e-Cinstit printre obstacole. E greu — dar
-            scorurile bune se transformă în coduri de reducere sau produse
-            gratuite, setate de noi, câștigate de tine.
+            Joc retro, full-screen și aproape imposibil. Zboară cu logo-ul
+            e-Cinstit printre țevi — cele câteva puncte pe care le prinzi se pot
+            transforma în coduri de reducere sau produse gratuite.
           </p>
           <Link
             href="/joc"
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-cinstit-brown px-7 py-3 font-semibold text-white transition hover:opacity-90"
           >
-            Începe jocul
+            Joacă Flappy Cinstit
           </Link>
         </div>
 

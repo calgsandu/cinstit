@@ -8,9 +8,9 @@ import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { GameStage } from "@/features/game";
 
 export const metadata: Metadata = {
-  title: "Zborul Cinstit — joacă și câștigă",
+  title: "Flappy Cinstit — joacă și câștigă",
   description:
-    "Mini-jocul e-Cinstit: zbor brutal printre obstacole. Scoruri mari = discounturi și produse reale.",
+    "Flappy Cinstit: joc retro brutal. Scoruri mari = discounturi și produse reale.",
   alternates: { canonical: "/joc" },
   robots: { index: true, follow: true },
 };

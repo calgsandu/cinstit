@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Copy, Loader2, Trophy } from "lucide-react";
 import { GameCanvas } from "./GameCanvas";
@@ -12,7 +12,6 @@ export type RewardInfo = {
 } | null;
 
 type LeaderboardEntry = { name: string; score: number };
-
 type Session = { id: number; seed: string };
 
 type ClaimState =
@@ -31,16 +30,19 @@ type Phase =
 
 async function readError(res: Response): Promise<string> {
   const data = (await res.json().catch(() => null)) as { error?: string } | null;
-  return data?.error ?? "A apărut o eroare. Încearcă din nou.";
+  return data?.error ?? "EROARE. INCEARCA DIN NOU.";
 }
 
 function rewardLabel(reward: NonNullable<RewardInfo>): string {
   if (reward.tipPremiu === "discount_procent")
-    return `${Number(reward.valoare)}% reducere`;
+    return `${Number(reward.valoare)}% REDUCERE`;
   if (reward.tipPremiu === "discount_fix")
-    return `${Number(reward.valoare)} MDL reducere`;
-  return "un produs gratuit";
+    return `${Number(reward.valoare)} MDL REDUCERE`;
+  return "UN PRODUS GRATUIT";
 }
+
+// Stil retro: monospace gros, majuscule, contururi dure.
+const PIXEL = { fontFamily: '"Courier New", ui-monospace, monospace' } as const;
 
 type Props = {
   isAuthenticated: boolean;
@@ -49,30 +51,37 @@ type Props = {
   leaderboard: LeaderboardEntry[];
 };
 
-const BackButton = () => (
-  <Link
-    href="/"
-    className="absolute left-4 top-4 z-30 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/30 px-3.5 py-2 text-xs font-semibold text-white/80 backdrop-blur transition hover:bg-black/50 hover:text-white"
-  >
-    <ArrowLeft className="h-3.5 w-3.5" />
-    Înapoi la site
-  </Link>
-);
-
 export function GameStage({
   isAuthenticated,
   logoSrc,
   minThreshold,
   leaderboard,
 }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>({ name: "intro" });
   const [claimState, setClaimState] = useState<ClaimState>({ status: "idle" });
-  const [liveScore, setLiveScore] = useState(0);
+  const [, setLiveScore] = useState(0);
+
+  const requestFs = useCallback(async () => {
+    const el = containerRef.current;
+    if (el && !document.fullscreenElement && el.requestFullscreen) {
+      try {
+        await el.requestFullscreen();
+      } catch {
+        /* fullscreen refuzat — ramane fixed inset-0 */
+      }
+    }
+  }, []);
+
+  const exitFs = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }, []);
 
   const startGame = useCallback(async () => {
-    setPhase({ name: "loading" });
     setClaimState({ status: "idle" });
     setLiveScore(0);
+    await requestFs();
+    setPhase({ name: "loading" });
     try {
       const res = await fetch("/api/game/session", { method: "POST" });
       if (!res.ok) {
@@ -82,9 +91,9 @@ export function GameStage({
       const session = (await res.json()) as Session;
       setPhase({ name: "playing", session });
     } catch {
-      setPhase({ name: "error", message: "Conexiunea a eșuat. Încearcă din nou." });
+      setPhase({ name: "error", message: "CONEXIUNE ESUATA." });
     }
-  }, []);
+  }, [requestFs]);
 
   const handleGameOver = useCallback(
     async (sessionId: number, flapTicks: number[]) => {
@@ -107,7 +116,7 @@ export function GameStage({
           reward: data.reward,
         });
       } catch {
-        setPhase({ name: "error", message: "Conexiunea a eșuat. Încearcă din nou." });
+        setPhase({ name: "error", message: "CONEXIUNE ESUATA." });
       }
     },
     [],
@@ -127,16 +136,31 @@ export function GameStage({
       const data = (await res.json()) as { cod: string; expiraLa: string };
       setClaimState({ status: "claimed", cod: data.cod, expiraLa: data.expiraLa });
     } catch {
-      setClaimState({
-        status: "error",
-        message: "Conexiunea a eșuat. Încearcă din nou.",
-      });
+      setClaimState({ status: "error", message: "CONEXIUNE ESUATA." });
     }
   }, [phase]);
 
+  const panelClass =
+    "border-4 border-[#2a1404] bg-[#ded895] shadow-[6px_6px_0_0_#2a1404]";
+  const btnPrimary =
+    "border-4 border-[#2a1404] bg-[#73bf2e] px-8 py-3 font-bold uppercase tracking-wider text-[#2a1404] shadow-[4px_4px_0_0_#2a1404] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_0_#2a1404]";
+  const btnGhost =
+    "border-4 border-[#2a1404] bg-[#f8f4e1] px-6 py-3 font-bold uppercase tracking-wider text-[#2a1404] shadow-[4px_4px_0_0_#2a1404] transition active:translate-x-[2px] active:translate-y-[2px]";
+
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#180a01] text-white">
-      <BackButton />
+    <div
+      ref={containerRef}
+      className="fixed inset-0 overflow-hidden bg-[#4ec0ca] text-[#2a1404]"
+      style={PIXEL}
+    >
+      <Link
+        href="/"
+        onClick={exitFs}
+        className="absolute left-3 top-3 z-30 inline-flex items-center gap-1.5 border-2 border-[#2a1404] bg-[#f8f4e1]/90 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#2a1404] shadow-[3px_3px_0_0_#2a1404]"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Site
+      </Link>
 
       {phase.name === "playing" ? (
         <GameCanvas
@@ -150,7 +174,11 @@ export function GameStage({
       ) : (
         <div
           aria-hidden
-          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(254,186,23,0.12),transparent_60%),linear-gradient(180deg,#2a1404,#180a01)]"
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg,#4ec0ca 0%,#bfe9ec 78%,#ded895 78%,#ded895 100%)",
+          }}
         />
       )}
 
@@ -160,24 +188,29 @@ export function GameStage({
         phase.name === "error") && (
         <div className="absolute inset-0 z-20 flex items-center justify-center px-5">
           <div className="w-full max-w-md text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#feba17]/80">
-              e-Cinstit · Arcade
-            </p>
-            <h1 className="mt-3 text-[clamp(2.4rem,9vw,3.6rem)] font-black leading-none text-white">
-              ZBORUL
+            <h1 className="text-[clamp(2.2rem,8vw,3.4rem)] font-black uppercase leading-none tracking-tight text-[#f8f4e1] [text-shadow:4px_4px_0_#2a1404]">
+              FLAPPY
               <br />
-              <span className="text-[#feba17]">CINSTIT</span>
+              <span className="text-[#73bf2e] [text-shadow:4px_4px_0_#2a1404]">
+                CINSTIT
+              </span>
             </h1>
-            <p className="mx-auto mt-4 max-w-xs text-sm leading-6 text-white/65">
-              Ține logo-ul în aer. Obstacolele se strâng, viteza crește. Foarte
-              puțini ajung sus.
-              {minThreshold !== null
-                ? ` De la ${minThreshold} puncte câștigi premii reale.`
-                : ""}
-            </p>
+
+            <div className={`mx-auto mt-7 max-w-sm p-5 text-left ${panelClass}`}>
+              <p className="text-sm font-bold uppercase leading-6 tracking-wide">
+                TAP / SPACE = ZBOR.
+                <br />
+                Tevile se string. Viteza creste.
+                <br />
+                E aproape imposibil.
+                {minThreshold !== null
+                  ? ` ${minThreshold}+ puncte = PREMIU.`
+                  : ""}
+              </p>
+            </div>
 
             {phase.name === "error" && (
-              <p className="mt-4 rounded-xl bg-[#c21807]/20 px-4 py-2 text-sm text-[#ffb3ab]">
+              <p className="mt-4 border-2 border-[#c21807] bg-[#c21807]/15 px-4 py-2 text-sm font-bold uppercase text-[#c21807]">
                 {phase.message}
               </p>
             )}
@@ -186,37 +219,32 @@ export function GameStage({
               type="button"
               onClick={() => void startGame()}
               disabled={phase.name === "loading"}
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#feba17] px-10 py-4 text-base font-bold text-[#2a1404] shadow-[0_12px_40px_-12px_rgba(254,186,23,0.7)] transition hover:scale-[1.03] disabled:opacity-60"
+              className={`mt-8 inline-flex items-center gap-2 text-lg ${btnPrimary} disabled:opacity-60`}
             >
               {phase.name === "loading" ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Se pregătește...
+                  <Loader2 className="h-4 w-4 animate-spin" /> START...
                 </>
               ) : (
-                "JOACĂ"
+                "JOACA"
               )}
             </button>
 
             {leaderboard.length > 0 && (
-              <div className="mx-auto mt-10 max-w-xs">
-                <p className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/45">
-                  <Trophy className="h-3.5 w-3.5" /> Top scoruri
+              <div className={`mx-auto mt-8 max-w-xs p-4 ${panelClass}`}>
+                <p className="flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest">
+                  <Trophy className="h-3.5 w-3.5" /> TOP
                 </p>
-                <ol className="mt-3 space-y-1.5">
+                <ol className="mt-3 space-y-1">
                   {leaderboard.map((entry, index) => (
                     <li
                       key={`${entry.name}-${index}`}
-                      className="flex items-center justify-between rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm"
+                      className="flex items-center justify-between border-b-2 border-dotted border-[#2a1404]/40 pb-1 text-sm font-bold uppercase"
                     >
-                      <span className="truncate text-white/80">
-                        <span className="mr-2 font-bold text-[#feba17]/80">
-                          {index + 1}
-                        </span>
-                        {entry.name}
+                      <span className="truncate">
+                        {index + 1}. {entry.name}
                       </span>
-                      <span className="font-bold text-[#feba17]">
-                        {entry.score}
-                      </span>
+                      <span>{entry.score}</span>
                     </li>
                   ))}
                 </ol>
@@ -229,8 +257,8 @@ export function GameStage({
       {/* FINISHING */}
       {phase.name === "finishing" && (
         <div className="absolute inset-0 z-20 flex items-center justify-center">
-          <div className="flex items-center gap-3 text-white/70">
-            <Loader2 className="h-5 w-5 animate-spin" /> Se validează scorul...
+          <div className="flex items-center gap-3 font-bold uppercase tracking-wider text-[#2a1404]">
+            <Loader2 className="h-5 w-5 animate-spin" /> SE VALIDEAZA...
           </div>
         </div>
       )}
@@ -238,39 +266,38 @@ export function GameStage({
       {/* GAME OVER */}
       {phase.name === "over" && (
         <div className="absolute inset-0 z-20 flex items-center justify-center px-5">
-          <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-black/55 p-7 text-center backdrop-blur-md">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-white/45">
-              Scor final
+          <div className={`w-full max-w-sm p-7 text-center ${panelClass}`}>
+            <p className="text-xs font-black uppercase tracking-[0.25em]">
+              GAME OVER
             </p>
-            <p className="mt-1 text-7xl font-black text-[#feba17]">
+            <p className="mt-1 text-6xl font-black text-[#c21807] [text-shadow:3px_3px_0_#2a1404]">
               {phase.score}
             </p>
 
             {phase.reward ? (
               <div className="mt-5 space-y-3">
-                <p className="text-base text-white/85">
-                  Ai câștigat <strong>{rewardLabel(phase.reward)}</strong>!
+                <p className="text-sm font-bold uppercase">
+                  AI CASTIGAT {rewardLabel(phase.reward)}!
                 </p>
                 {claimState.status === "claimed" ? (
-                  <div className="rounded-2xl border border-[#feba17]/30 bg-[#feba17]/10 px-4 py-3">
-                    <p className="text-[10px] uppercase tracking-[0.2em] text-white/50">
-                      Codul tău
+                  <div className="border-4 border-[#2a1404] bg-[#f8f4e1] px-4 py-3">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em]">
+                      CODUL TAU
                     </p>
                     <button
                       type="button"
                       onClick={() =>
                         void navigator.clipboard?.writeText(claimState.cod)
                       }
-                      className="mt-1 inline-flex items-center gap-2 font-mono text-xl font-bold text-[#feba17]"
-                      title="Copiază codul"
+                      className="mt-1 inline-flex items-center gap-2 font-mono text-xl font-black text-[#2a1404]"
+                      title="Copiaza codul"
                     >
                       {claimState.cod}
                       <Copy className="h-4 w-4" />
                     </button>
-                    <p className="mt-1 text-xs text-white/50">
-                      Valabil până la{" "}
-                      {new Date(claimState.expiraLa).toLocaleDateString("ro-RO")}.
-                      Îl introduci la checkout.
+                    <p className="mt-1 text-[11px] font-bold uppercase">
+                      VALABIL PANA LA{" "}
+                      {new Date(claimState.expiraLa).toLocaleDateString("ro-RO")}
                     </p>
                   </div>
                 ) : isAuthenticated ? (
@@ -278,45 +305,45 @@ export function GameStage({
                     type="button"
                     onClick={() => void handleClaim()}
                     disabled={claimState.status === "pending"}
-                    className="w-full rounded-full bg-[#feba17] px-6 py-3 font-bold text-[#2a1404] transition hover:scale-[1.02] disabled:opacity-60"
+                    className={`w-full ${btnPrimary} disabled:opacity-60`}
                   >
                     {claimState.status === "pending"
-                      ? "Se revendică..."
-                      : "Revendică premiul"}
+                      ? "SE REVENDICA..."
+                      : "REVENDICA"}
                   </button>
                 ) : (
                   <Link
                     href="/account"
-                    className="block w-full rounded-full bg-[#feba17] px-6 py-3 font-bold text-[#2a1404] transition hover:scale-[1.02]"
+                    onClick={exitFs}
+                    className={`block w-full text-center ${btnPrimary}`}
                   >
-                    Autentifică-te pentru premiu
+                    AUTENTIFICA-TE
                   </Link>
                 )}
                 {claimState.status === "error" && (
-                  <p className="text-sm text-[#ffb3ab]">{claimState.message}</p>
+                  <p className="text-sm font-bold uppercase text-[#c21807]">
+                    {claimState.message}
+                  </p>
                 )}
               </div>
             ) : (
-              <p className="mt-4 text-sm text-white/65">
+              <p className="mt-4 text-sm font-bold uppercase">
                 {minThreshold !== null
-                  ? `Atinge ${minThreshold} puncte pentru un premiu.`
-                  : "Momentan nu sunt premii active — dar recordul rămâne!"}
+                  ? `ATINGE ${minThreshold} PUNCTE PENTRU PREMIU`
+                  : "RECORDUL TAU E SALVAT!"}
               </p>
             )}
 
             <button
               type="button"
               onClick={() => void startGame()}
-              className="mt-5 w-full rounded-full border border-white/15 px-6 py-3 font-semibold text-white/85 transition hover:bg-white/10"
+              className={`mt-5 w-full ${btnGhost}`}
             >
-              Mai joacă o dată
+              INCA O DATA
             </button>
           </div>
         </div>
       )}
-
-      {/* HUD live score during play handled inside canvas; keep liveScore ref alive */}
-      <span className="sr-only">Scor curent: {liveScore}</span>
     </div>
   );
 }

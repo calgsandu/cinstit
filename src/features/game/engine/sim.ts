@@ -1,4 +1,4 @@
-import { DIFFICULTY as D, MAX_TICKS, WORLD_H, WORLD_W } from "./constants";
+import { DIFFICULTY as D, FLOOR_Y, MAX_TICKS, WORLD_H, WORLD_W } from "./constants";
 import { hashSeed, mulberry32 } from "./rng";
 
 export type Pipe = {
@@ -64,7 +64,7 @@ export function stepSim(s: SimState, flap: boolean): SimState {
     }
   }
 
-  if (s.y - D.playerRadius <= 0 || s.y + D.playerRadius >= WORLD_H) {
+  if (s.y - D.playerRadius <= 0 || s.y + D.playerRadius >= FLOOR_Y) {
     s.alive = false;
     return s;
   }

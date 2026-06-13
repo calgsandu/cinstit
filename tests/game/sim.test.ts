@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSim, stepSim } from "@/features/game/engine/sim";
-import { DIFFICULTY, WORLD_H } from "@/features/game/engine/constants";
+import { DIFFICULTY, FLOOR_Y } from "@/features/game/engine/constants";
 import { mulberry32, hashSeed } from "@/features/game/engine/rng";
 
 test("rng is deterministic for the same seed", () => {
@@ -23,7 +23,7 @@ test("sim without flaps dies by falling", () => {
   while (sim.alive && sim.tick < 1000) stepSim(sim, false);
   assert.equal(sim.alive, false);
   assert.equal(sim.score, 0);
-  assert.ok(sim.y + DIFFICULTY.playerRadius >= WORLD_H);
+  assert.ok(sim.y + DIFFICULTY.playerRadius >= FLOOR_Y);
 });
 
 test("two sims with same seed and same flap pattern are identical", () => {
