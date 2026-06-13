@@ -81,21 +81,27 @@ export function GameCanvas({ seed, logoSrc, onScore, onGameOver }: Props) {
     let vh = 0;
     let scale = 1;
     let dx = 0;
+    let dy = 0;
     const resize = () => {
-      vw = window.innerWidth;
-      vh = window.innerHeight;
+      // Citeste dimensiunea reala a canvas-ului (fixed inset-0), robust pe
+      // mobil unde innerHeight oscileaza cu bara de adrese.
+      const rect = canvas.getBoundingClientRect();
+      vw = Math.round(rect.width) || window.innerWidth;
+      vh = Math.round(rect.height) || window.innerHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(vw * dpr);
       canvas.height = Math.floor(vh * dpr);
-      canvas.style.width = `${vw}px`;
-      canvas.style.height = `${vh}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = false;
-      scale = vh / WORLD_H; // umple inaltimea
+      // FIT complet: tot terenul vizibil pe orice ecran (fara crop), centrat.
+      scale = Math.min(vw / WORLD_W, vh / WORLD_H);
       dx = Math.round((vw - WORLD_W * scale) / 2);
+      dy = Math.round((vh - WORLD_H * scale) / 2);
     };
     resize();
     window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", resize);
+    window.visualViewport?.addEventListener("resize", resize);
 
     const sim: SimState = createSim(seed);
     const flapTicks: number[] = [];
@@ -111,13 +117,18 @@ export function GameCanvas({ seed, logoSrc, onScore, onGameOver }: Props) {
     let last = performance.now();
     let flapAnim = 0;
 
+    let lastFlapAt = 0;
     const flap = () => {
       if (!sim.alive) return;
+      // debounce: pe mobil acelasi tap poate genera touchstart + pointerdown
+      const now = performance.now();
+      if (now - lastFlapAt < 40) return;
+      lastFlapAt = now;
       started = true;
       pendingFlap = true;
       flapAnim = 8;
     };
-    const onPointer = (e: PointerEvent) => {
+    const onPointer = (e: Event) => {
       e.preventDefault();
       flap();
     };
@@ -127,7 +138,11 @@ export function GameCanvas({ seed, logoSrc, onScore, onGameOver }: Props) {
         flap();
       }
     };
-    canvas.addEventListener("pointerdown", onPointer);
+    // pointerdown acopera mouse+touch+pen; touchstart e fallback pentru
+    // browsere mobile vechi. Ambele cu passive:false ca preventDefault sa tina.
+    canvas.addEventListener("pointerdown", onPointer, { passive: false });
+    canvas.addEventListener("touchstart", onPointer, { passive: false });
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     window.addEventListener("keydown", onKey);
 
     const px = (x: number, y: number, w: number, h: number, color: string) => {
@@ -255,16 +270,17 @@ export function GameCanvas({ seed, logoSrc, onScore, onGameOver }: Props) {
       fsky.addColorStop(1, "#bfe9ec");
       ctx.fillStyle = fsky;
       ctx.fillRect(0, 0, vw, vh);
-      const groundTopScreen = (WORLD_H - GROUND_H) * scale;
+      // sol pe toata latimea, aliniat cu podeaua terenului centrat
+      const groundTopScreen = dy + (WORLD_H - GROUND_H) * scale;
       ctx.fillStyle = "#ded895";
       ctx.fillRect(0, groundTopScreen, vw, vh - groundTopScreen);
       ctx.fillStyle = "#73bf2e";
-      ctx.fillRect(0, groundTopScreen, vw, 8 * scale);
+      ctx.fillRect(0, groundTopScreen, vw, Math.max(2, 8 * scale));
 
       const sx = (Math.random() - 0.5) * shake;
       const sy = (Math.random() - 0.5) * shake;
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(buf, dx + sx, sy, WORLD_W * scale, WORLD_H * scale);
+      ctx.drawImage(buf, dx + sx, dy + sy, WORLD_W * scale, WORLD_H * scale);
 
       // scanlines CRT subtile
       ctx.fillStyle = "rgba(0,0,0,0.06)";
@@ -316,7 +332,10 @@ export function GameCanvas({ seed, logoSrc, onScore, onGameOver }: Props) {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("orientationchange", resize);
+      window.visualViewport?.removeEventListener("resize", resize);
       canvas.removeEventListener("pointerdown", onPointer);
+      canvas.removeEventListener("touchstart", onPointer);
       window.removeEventListener("keydown", onKey);
     };
   }, [seed, logoSrc]);
