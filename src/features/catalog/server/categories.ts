@@ -1,6 +1,6 @@
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { cache } from "react";
 import { z } from "zod";
-import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { isLucideCategoryIconValue } from "@/lib/icons/category-icons";
 import {
@@ -156,23 +156,23 @@ const normalizeOptional = (value?: string | null) => {
   return trimmed ? trimmed : null;
 };
 
-const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
-  const [categoryRows, subcategoryRows, attributeRows, valueRows, links, productCounts] =
-    await Promise.all([
-      db.select().from(categorii).where(isNull(categorii.deletedAt)),
-      db.select().from(subcategorii).where(isNull(subcategorii.deletedAt)),
-      db.select().from(atribute).where(isNull(atribute.deletedAt)),
-      db.select().from(valoriAtribute).where(isNull(valoriAtribute.deletedAt)),
-      db.select().from(subcategoriiAtribute),
-      db
-        .select({
-          subcategorieId: produse.subcategorieId,
-          total: count(produse.id),
-        })
-        .from(produse)
-        .where(isNull(produse.deletedAt))
-        .groupBy(produse.subcategorieId),
-    ]);
+// Construieste doar arborele de categorii/subcategorii (cu attributeIds din
+// tabela de legaturi + numar produse). NU incarca cele ~44k valori de atribute,
+// deci e ieftin — folosit de nav si homepage.
+const buildCategoriesList = async (): Promise<Category[]> => {
+  const [categoryRows, subcategoryRows, links, productCounts] = await Promise.all([
+    db.select().from(categorii).where(isNull(categorii.deletedAt)),
+    db.select().from(subcategorii).where(isNull(subcategorii.deletedAt)),
+    db.select().from(subcategoriiAtribute),
+    db
+      .select({
+        subcategorieId: produse.subcategorieId,
+        total: count(produse.id),
+      })
+      .from(produse)
+      .where(isNull(produse.deletedAt))
+      .groupBy(produse.subcategorieId),
+  ]);
 
   const productCountBySubcategory = new Map<number, number>(
     productCounts
@@ -180,32 +180,12 @@ const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
       .map((item) => [item.subcategorieId, Number(item.total)]),
   );
 
-  const attributeValuesByAttribute = new Map<number, Attribute["values"]>();
-  valueRows.forEach((item) => {
-    const bucket = attributeValuesByAttribute.get(item.atributId) ?? [];
-    bucket.push({
-      id: String(item.id),
-      value: item.valoare,
-      slug: item.slug,
-    });
-    attributeValuesByAttribute.set(item.atributId, bucket);
-  });
-
   const attributeIdsBySubcategory = new Map<number, string[]>();
   links.forEach((item) => {
     const bucket = attributeIdsBySubcategory.get(item.subcategorieId) ?? [];
     bucket.push(String(item.atributId));
     attributeIdsBySubcategory.set(item.subcategorieId, bucket);
   });
-
-  const attributes: Attribute[] = attributeRows.map((item) => ({
-    id: String(item.id),
-    name: item.nume,
-    slug: item.slug,
-    isFilterable: item.esteFiltrabil ?? true,
-    isVisible: item.esteVizibil ?? true,
-    values: attributeValuesByAttribute.get(item.id) ?? [],
-  }));
 
   const subcategoriesByCategory = new Map<number, Category["subcategories"]>();
   subcategoryRows.forEach((item) => {
@@ -258,14 +238,48 @@ const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
     });
   });
 
+  return categories;
+};
+
+const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
+  const [categories, attributeRows, valueRows] = await Promise.all([
+    buildCategoriesList(),
+    db.select().from(atribute).where(isNull(atribute.deletedAt)),
+    db.select().from(valoriAtribute).where(isNull(valoriAtribute.deletedAt)),
+  ]);
+
+  const attributeValuesByAttribute = new Map<number, Attribute["values"]>();
+  valueRows.forEach((item) => {
+    const bucket = attributeValuesByAttribute.get(item.atributId) ?? [];
+    bucket.push({ id: String(item.id), value: item.valoare, slug: item.slug });
+    attributeValuesByAttribute.set(item.atributId, bucket);
+  });
+
+  const attributes: Attribute[] = attributeRows.map((item) => ({
+    id: String(item.id),
+    name: item.nume,
+    slug: item.slug,
+    isFilterable: item.esteFiltrabil ?? true,
+    isVisible: item.esteVizibil ?? true,
+    values: attributeValuesByAttribute.get(item.id) ?? [],
+  }));
+
   return { categories, attributes };
 };
 
-export const getCategoriesPageData = unstable_cache(
-  getCategoriesPageDataUncached,
-  ["catalog:categories-page-data"],
-  { revalidate: 300, tags: ["catalog-categories" as string] },
+// Versiunea usoara pentru nav + homepage (fara cele 44k valori de atribute).
+export const getCategoriesNavData = cache(
+  async (): Promise<{ categories: Category[] }> => ({
+    categories: await buildCategoriesList(),
+  }),
 );
+
+// Per-request memoization (React cache). NU folosim unstable_cache: payload-ul
+// (toate atributele + ~44k valori dupa importul B2B) depaseste limita de 2MB a
+// data-cache-ului Next si arunca unhandledRejection la fiecare request, ceea ce
+// strica homepage-ul. Caching cross-request vine din revalidate-ul la nivel de
+// ruta; bustarea se face natural pe request nou + revalidatePath in admin.
+export const getCategoriesPageData = cache(getCategoriesPageDataUncached);
 
 export const getCategoriesPageDataPaginated = async ({
   page = 1,

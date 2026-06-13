@@ -3,7 +3,7 @@ import { Heart, ShoppingCart } from "lucide-react";
 import NavbarCategorySidebar from "./NavbarCategorySidebar";
 import Logo from "@/components/Logo";
 import { SearchInput } from "@/features/catalog";
-import { getCategoriesPageData } from "@/features/catalog/server";
+import { getCategoriesNavData } from "@/features/catalog/server";
 import { getCartSnapshot, getWishlistSnapshot } from "@/features/commerce/server";
 import MobileElements, { AccountButton } from "./MobileElements";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
@@ -11,7 +11,7 @@ import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 
 async function Navbar() {
   const [categoriesData, userId, authenticatedUserId] = await Promise.all([
-    getCategoriesPageData(),
+    getCategoriesNavData(),
     getExistingEffectiveUserId(),
     getAuthenticatedUserId(),
   ]);

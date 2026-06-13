@@ -1,10 +1,10 @@
-import { getCategoriesPageData } from "@/features/catalog/server";
+import { getCategoriesNavData } from "@/features/catalog/server";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import CategoryCard from "./CategoryCard";
 import OpenCategoriesSidebarButton from "./OpenCategoriesSidebarButton";
 
 async function Categories() {
-  const { categories } = await getCategoriesPageData();
+  const { categories } = await getCategoriesNavData();
   const activeCategories = categories.filter((category) => category.isActive !== false);
   const featuredCategories = activeCategories.slice(0, 12);
 
