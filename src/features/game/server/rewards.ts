@@ -48,6 +48,7 @@ export type UserGameReward = {
   status: "activ" | "folosit" | "expirat";
   tipPremiu: GameRewardType;
   valoare: string | null;
+  variantaProdusId: number | null;
   productName: string | null;
   expiraLa: string;
   comandaId: number | null;
@@ -65,6 +66,7 @@ export async function getUserGameRewards(
       status: jocPremii.status,
       tipPremiu: jocReguliPremii.tipPremiu,
       valoare: jocReguliPremii.valoare,
+      variantaProdusId: jocReguliPremii.variantaProdusId,
       productName: produse.nume,
       expiraLa: jocPremii.expiraLa,
       comandaId: jocPremii.comandaId,

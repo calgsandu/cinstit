@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Gift } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Check, Copy, Gift, Loader2, ShoppingCart } from "lucide-react";
+import { toast } from "react-toastify";
 import type { UserGameReward } from "@/features/game/server";
+import { addCartItemAction } from "@/features/commerce/actions/cart";
 import {
   describeReward,
   effectiveRewardStatus,
@@ -23,7 +26,9 @@ const STATUS_CLASS: Record<GameRewardStatus, string> = {
 };
 
 export function RewardsPanel({ rewards }: { rewards: UserGameReward[] }) {
+  const router = useRouter();
   const [copied, setCopied] = useState<string | null>(null);
+  const [addingId, setAddingId] = useState<number | null>(null);
 
   const copy = async (code: string) => {
     try {
@@ -32,6 +37,22 @@ export function RewardsPanel({ rewards }: { rewards: UserGameReward[] }) {
       setTimeout(() => setCopied((c) => (c === code ? null : c)), 1800);
     } catch {
       /* clipboard indisponibil */
+    }
+  };
+
+  const addGiftToCart = async (reward: UserGameReward) => {
+    if (!reward.variantaProdusId) return;
+    setAddingId(reward.id);
+    try {
+      await addCartItemAction(reward.variantaProdusId, 1);
+      toast.success(
+        "Cadoul a fost adăugat în coș. Aplică codul la checkout ca să fie gratuit.",
+      );
+      router.refresh();
+    } catch {
+      toast.error("Nu am putut adăuga cadoul în coș. Încearcă din nou.");
+    } finally {
+      setAddingId(null);
     }
   };
 
@@ -123,6 +144,26 @@ export function RewardsPanel({ rewards }: { rewards: UserGameReward[] }) {
                       ) : (
                         <>
                           <Copy className="h-4 w-4" /> Copiază
+                        </>
+                      )}
+                    </button>
+                  ) : null}
+                  {usable &&
+                  reward.tipPremiu === "produs" &&
+                  reward.variantaProdusId ? (
+                    <button
+                      type="button"
+                      onClick={() => void addGiftToCart(reward)}
+                      disabled={addingId === reward.id}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-cinstit-brown px-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+                    >
+                      {addingId === reward.id ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" /> Se adaugă...
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingCart className="h-4 w-4" /> Adaugă în coș
                         </>
                       )}
                     </button>

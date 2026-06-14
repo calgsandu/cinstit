@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  addCartItem,
   clearCart,
   getCartSnapshot,
   removeCartItem,
@@ -21,6 +22,25 @@ const cartMutationGuard = createPublicMutationGuard({
 export const getCartAction = async (): Promise<CartSnapshot> => {
   const userId = await getEffectiveUserId();
   return getCartSnapshot(userId);
+};
+
+export const addCartItemAction = async (
+  variantId: number,
+  quantity = 1,
+): Promise<CartSnapshot> => {
+  const snapshot = await cartMutationGuard.run(
+    {
+      action: "addCartItemAction",
+      payload: { variantId, quantity },
+      rateLimitKey: `variant:${variantId}`,
+    },
+    async () => {
+      const userId = await getEffectiveUserId();
+      return addCartItem(userId, variantId, quantity);
+    },
+  );
+  revalidatePath("/cart");
+  return snapshot;
 };
 
 export const setCartItemQuantityAction = async (
