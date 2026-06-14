@@ -1,5 +1,12 @@
 export type TipPremiuJoc = "discount_procent" | "discount_fix" | "produs";
 
+export type GameProductOption = {
+  variantId: number;
+  name: string;
+  sku: string | null;
+  price: string | null;
+};
+
 export type GameRule = {
   id: number;
   scorMinim: number;

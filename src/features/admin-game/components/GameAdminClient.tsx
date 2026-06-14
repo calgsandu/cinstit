@@ -38,6 +38,7 @@ import {
   saveGameRuleAction,
   updateGameSettingsAction,
 } from "@/features/admin-game/actions";
+import { GameProductPicker } from "@/features/admin-game/components/GameProductPicker";
 
 const TIP_LABELS: Record<TipPremiuJoc, string> = {
   discount_procent: "Discount %",
@@ -51,6 +52,7 @@ type RuleFormState = {
   tipPremiu: TipPremiuJoc;
   valoare: string;
   variantaProdusId: string;
+  variantaNume: string;
   valabilitateZile: string;
   esteActiva: boolean;
 };
@@ -60,6 +62,7 @@ const emptyForm: RuleFormState = {
   tipPremiu: "discount_procent",
   valoare: "",
   variantaProdusId: "",
+  variantaNume: "",
   valabilitateZile: "7",
   esteActiva: true,
 };
@@ -72,6 +75,7 @@ function ruleToForm(rule: GameRule): RuleFormState {
     valoare: rule.valoare ?? "",
     variantaProdusId:
       rule.variantaProdusId !== null ? String(rule.variantaProdusId) : "",
+    variantaNume: rule.variantaNume ?? "",
     valabilitateZile: String(rule.valabilitateZile),
     esteActiva: rule.esteActiva,
   };
@@ -262,19 +266,22 @@ export function GameAdminClient({ initial }: { initial: GameAdminSnapshot }) {
               </AdminFormField>
               {form.tipPremiu === "produs" ? (
                 <AdminFormField
-                  label="ID variantă produs"
+                  label="Produs cadou"
                   htmlFor="rule-varianta"
                   required
-                  hint="ID-ul variantei din Dashboard > Produse."
+                  hint="Caută produsul după nume sau SKU și selectează-l."
                 >
-                  <input
-                    id="rule-varianta"
-                    type="number"
-                    min={1}
-                    className={adminInputClass}
-                    value={form.variantaProdusId}
-                    onChange={(e) =>
-                      setForm({ ...form, variantaProdusId: e.target.value })
+                  <GameProductPicker
+                    selectedId={
+                      form.variantaProdusId ? Number(form.variantaProdusId) : null
+                    }
+                    selectedName={form.variantaNume || null}
+                    onSelect={(option) =>
+                      setForm({
+                        ...form,
+                        variantaProdusId: option ? String(option.variantId) : "",
+                        variantaNume: option ? option.name : "",
+                      })
                     }
                   />
                 </AdminFormField>

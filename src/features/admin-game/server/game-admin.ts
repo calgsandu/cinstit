@@ -1,14 +1,17 @@
-import { and, desc, eq, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   jocPremii,
   jocReguliPremii,
   jocSesiuni,
+  preturi,
+  produse,
   setariStorefront,
   varianteProduse,
 } from "@/lib/db/schema";
 import type {
   GameAdminSnapshot,
+  GameProductOption,
   GameRule,
   GameRewardRow,
   GameSettings,
@@ -43,6 +46,44 @@ export async function listGameRules(): Promise<GameRule[]> {
     )
     .where(isNull(jocReguliPremii.deletedAt))
     .orderBy(desc(jocReguliPremii.scorMinim));
+  return rows;
+}
+
+// Cauta variante de produs dupa nume sau SKU pentru selectorul de premiu-produs
+// din admin. Pretul standard curent e doar informativ.
+export async function searchGameRewardProducts(
+  query: string,
+  limit = 10,
+): Promise<GameProductOption[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const like = `%${q}%`;
+
+  const rows = await db
+    .select({
+      variantId: varianteProduse.id,
+      name: produse.nume,
+      sku: varianteProduse.sku,
+      price: sql<string | null>`(
+        select ${preturi.valoare} from ${preturi}
+        where ${preturi.variantaProdusId} = ${varianteProduse.id}
+          and ${preturi.tip} = 'standard'
+          and ${preturi.validPana} is null
+        order by ${preturi.validDin} desc
+        limit 1
+      )`,
+    })
+    .from(varianteProduse)
+    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+    .where(
+      and(
+        isNull(varianteProduse.deletedAt),
+        isNull(produse.deletedAt),
+        or(ilike(produse.nume, like), ilike(varianteProduse.sku, like)),
+      ),
+    )
+    .orderBy(produse.nume)
+    .limit(limit);
   return rows;
 }
 
