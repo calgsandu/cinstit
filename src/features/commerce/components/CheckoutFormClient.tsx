@@ -351,10 +351,39 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
             </p>
           </label>
 
-          <label className="block">
+          <div className="block">
             <span className="mb-2 block text-sm font-semibold text-cinstit-brown">
               Cod promoțional (din joc)
             </span>
+
+            {data.gameRewards.length > 0 ? (
+              <div className="mb-2 flex flex-wrap gap-2">
+                {data.gameRewards.map((reward) => {
+                  const selected = promoCode === reward.cod;
+                  return (
+                    <button
+                      key={reward.cod}
+                      type="button"
+                      onClick={() => setPromoCode(selected ? "" : reward.cod)}
+                      className={`rounded-full border px-3 py-1.5 text-left text-xs font-semibold transition ${
+                        selected
+                          ? "border-cinstit-brown bg-cinstit-brown text-white"
+                          : "border-cinstit-brown/15 bg-white text-cinstit-brown hover:bg-cinstit-secondary"
+                      }`}
+                      title={
+                        reward.requiresProductInCart
+                          ? "Produsul-premiu trebuie să fie în coș"
+                          : undefined
+                      }
+                    >
+                      <span className="font-mono">{reward.cod}</span>
+                      <span className="ml-1.5 opacity-80">· {reward.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
             <input
               value={promoCode}
               onChange={(event) => setPromoCode(event.target.value.toUpperCase())}
@@ -366,9 +395,11 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
               spellCheck={false}
             />
             <span className="mt-1 block text-xs leading-5 text-cinstit-browndeschis/72">
-              Codul câștigat în joc se aplică la totalul comenzii.
+              {data.gameRewards.length > 0
+                ? "Alege un premiu de mai sus sau scrie codul. Se aplică la total."
+                : "Codul câștigat în joc se aplică la totalul comenzii."}
             </span>
-          </label>
+          </div>
 
           <label className="block rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-4 py-4 text-[11px] leading-5 text-cinstit-browndeschis/82 sm:flex sm:items-start sm:gap-3 sm:text-sm sm:leading-6">
             <input

@@ -58,6 +58,8 @@ import {
 import { getNeonUserById } from "@/lib/server/neon-auth-users";
 import { getTrustedClientIp } from "@/lib/security/client-request";
 import {
+  describeReward,
+  getActiveUserGameRewards,
   markGameRewardUsedTx,
   resolveGameRewardForCheckoutTx,
 } from "@/features/game/server";
@@ -2683,12 +2685,21 @@ export const getCheckoutPageData = async (
   checkoutOwnerId: string,
   authUserId: string | null,
 ) => {
-  const [cart, addresses, activePayment, authUser] = await Promise.all([
-    getCartSnapshot(checkoutOwnerId),
-    loadCheckoutAddresses(authUserId),
-    resolveActivePaymentSummary(await loadActivePaymentSummary(checkoutOwnerId)),
-    authUserId ? getNeonUserById(authUserId) : Promise.resolve(null),
-  ]);
+  const [cart, addresses, activePayment, authUser, gameRewardsRaw] =
+    await Promise.all([
+      getCartSnapshot(checkoutOwnerId),
+      loadCheckoutAddresses(authUserId),
+      resolveActivePaymentSummary(await loadActivePaymentSummary(checkoutOwnerId)),
+      authUserId ? getNeonUserById(authUserId) : Promise.resolve(null),
+      authUserId ? getActiveUserGameRewards(authUserId) : Promise.resolve([]),
+    ]);
+
+  // Premiile active ale userului, gata de auto-aplicat la checkout (fara copiere).
+  const gameRewards = gameRewardsRaw.map((reward) => ({
+    cod: reward.cod,
+    label: describeReward(reward),
+    requiresProductInCart: reward.tipPremiu === "produs",
+  }));
 
   return {
     cart,
@@ -2705,6 +2716,7 @@ export const getCheckoutPageData = async (
     isAuthenticated: Boolean(authUserId),
     isGuest: isGuestUserId(checkoutOwnerId),
     guestCashOnDeliveryEnabled: isGuestCashOnDeliveryEnabled(),
+    gameRewards,
   };
 };
 
