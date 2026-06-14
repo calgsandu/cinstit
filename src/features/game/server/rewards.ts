@@ -5,8 +5,11 @@ import {
   jocPremii,
   jocReguliPremii,
   jocSesiuni,
+  produse,
   setariStorefront,
+  varianteProduse,
 } from "@/lib/db/schema";
+import type { GameRewardType } from "@/features/game/lib/reward-label";
 
 // Fara caractere ambigue (0/O, 1/I/L).
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -37,6 +40,58 @@ export async function findMatchingRule(executor: DbOrTx, score: number) {
     .orderBy(desc(jocReguliPremii.scorMinim))
     .limit(1);
   return rule ?? null;
+}
+
+export type UserGameReward = {
+  id: number;
+  cod: string;
+  status: "activ" | "folosit" | "expirat";
+  tipPremiu: GameRewardType;
+  valoare: string | null;
+  productName: string | null;
+  expiraLa: string;
+  comandaId: number | null;
+  createdAt: string;
+};
+
+// Toate premiile castigate de un user (pentru pagina "Premiile mele" + checkout).
+export async function getUserGameRewards(
+  userId: string,
+): Promise<UserGameReward[]> {
+  const rows = await db
+    .select({
+      id: jocPremii.id,
+      cod: jocPremii.cod,
+      status: jocPremii.status,
+      tipPremiu: jocReguliPremii.tipPremiu,
+      valoare: jocReguliPremii.valoare,
+      productName: produse.nume,
+      expiraLa: jocPremii.expiraLa,
+      comandaId: jocPremii.comandaId,
+      createdAt: jocPremii.createdAt,
+    })
+    .from(jocPremii)
+    .innerJoin(jocReguliPremii, eq(jocReguliPremii.id, jocPremii.regulaId))
+    .leftJoin(
+      varianteProduse,
+      eq(varianteProduse.id, jocReguliPremii.variantaProdusId),
+    )
+    .leftJoin(produse, eq(produse.id, varianteProduse.produsId))
+    .where(eq(jocPremii.userId, userId))
+    .orderBy(desc(jocPremii.createdAt));
+  return rows;
+}
+
+// Doar premiile inca valabile (active si neexpirate) — pentru selectorul de
+// la checkout.
+export async function getActiveUserGameRewards(
+  userId: string,
+): Promise<UserGameReward[]> {
+  const all = await getUserGameRewards(userId);
+  const now = Date.now();
+  return all.filter(
+    (r) => r.status === "activ" && new Date(r.expiraLa).getTime() >= now,
+  );
 }
 
 export type ClaimResult =

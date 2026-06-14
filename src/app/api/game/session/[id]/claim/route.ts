@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { claimReward } from "@/features/game/server";
+import { claimReward, sendRewardClaimedEmail } from "@/features/game/server";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 
 export async function POST(
@@ -22,5 +22,14 @@ export async function POST(
   if (!result.ok) {
     return NextResponse.json({ error: result.message }, { status: result.status });
   }
+  // Trimite codul si pe email (nu blocheaza raspunsul daca esueaza).
+  await sendRewardClaimedEmail({
+    userId,
+    cod: result.cod,
+    expiraLa: result.expiraLa,
+    tipPremiu: result.tipPremiu,
+    valoare: result.valoare,
+    variantaProdusId: result.variantaProdusId,
+  });
   return NextResponse.json(result);
 }
