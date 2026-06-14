@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Copy, Loader2, Trophy } from "lucide-react";
 import { GameCanvas } from "./GameCanvas";
@@ -57,36 +57,13 @@ export function GameStage({
   minThreshold,
   leaderboard,
 }: Props) {
-  const containerRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>({ name: "intro" });
   const [claimState, setClaimState] = useState<ClaimState>({ status: "idle" });
   const [, setLiveScore] = useState(0);
 
-  // Fullscreen e doar "nice to have". Fire-and-forget: NU blocheaza niciodata
-  // pornirea jocului (pe iOS requestFullscreen lipseste/esueaza pe div).
-  const requestFs = useCallback(() => {
-    const el = containerRef.current as
-      | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
-      | null;
-    const req = el?.requestFullscreen ?? el?.webkitRequestFullscreen;
-    if (el && req && !document.fullscreenElement) {
-      try {
-        const p = req.call(el);
-        if (p && typeof p.catch === "function") p.catch(() => {});
-      } catch {
-        /* ignorat — ramane fixed inset-0 */
-      }
-    }
-  }, []);
-
-  const exitFs = useCallback(() => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  }, []);
-
   const startGame = useCallback(() => {
     setClaimState({ status: "idle" });
     setLiveScore(0);
-    requestFs(); // fire-and-forget
     setPhase({ name: "loading" });
     void (async () => {
       try {
@@ -101,7 +78,7 @@ export function GameStage({
         setPhase({ name: "error", message: "CONEXIUNE ESUATA." });
       }
     })();
-  }, [requestFs]);
+  }, []);
 
   const handleGameOver = useCallback(
     async (sessionId: number, flapTicks: number[]) => {
@@ -157,13 +134,11 @@ export function GameStage({
 
   return (
     <div
-      ref={containerRef}
       className="fixed inset-0 h-[100dvh] overflow-hidden bg-[#4ec0ca] text-[#2a1404]"
       style={PIXEL}
     >
       <Link
         href="/"
-        onClick={exitFs}
         className="absolute left-3 top-3 z-30 inline-flex touch-manipulation items-center gap-1.5 border-2 border-[#2a1404] bg-[#f8f4e1]/90 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#2a1404] shadow-[3px_3px_0_0_#2a1404]"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
@@ -211,7 +186,7 @@ export function GameStage({
                 <br />
                 Tevile se string. Viteza creste.
                 <br />
-                E aproape imposibil.
+                Fiecare punct te apropie de premiu.
                 {minThreshold !== null
                   ? ` ${minThreshold}+ puncte = PREMIU.`
                   : ""}
@@ -325,7 +300,6 @@ export function GameStage({
                 ) : (
                   <Link
                     href="/account"
-                    onClick={exitFs}
                     className={`block w-full text-center ${btnPrimary}`}
                   >
                     AUTENTIFICA-TE

@@ -10,7 +10,7 @@ import { GameStage } from "@/features/game";
 export const metadata: Metadata = {
   title: "Flappy Cinstit — joacă și câștigă",
   description:
-    "Flappy Cinstit: joc retro brutal. Scoruri mari = discounturi și produse reale.",
+    "Flappy Cinstit: joc retro cu premii reale. Scorurile mari aduc discounturi și produse.",
   alternates: { canonical: "/joc" },
   robots: { index: true, follow: true },
 };

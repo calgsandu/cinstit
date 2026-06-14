@@ -8,13 +8,13 @@ export const GROUND_H = 56; // banda de sol; podeaua de coliziune = WORLD_H - GR
 export const FLOOR_Y = WORLD_H - GROUND_H;
 export const MAX_TICKS = TICK_RATE * 600; // 10 min hard cap
 
-// Dificultate EXTREMA — aproape imposibil. Gap mic care se inchide rapid,
-// viteza mare care creste agresiv, tevi dese. Toate intr-un singur loc.
+// Dificultate ridicata: gap mic care se inchide rapid, viteza mare care
+// creste agresiv si tevi dese. Toate intr-un singur loc.
 export const DIFFICULTY = {
   gravity: 0.50,
   flapVy: -7.6,
   playerX: 80,
-  playerRadius: 12,
+  playerRadius: 15,
   pipeWidth: 52,
   spawnEveryTicks: 56,
   gapStart: 104,

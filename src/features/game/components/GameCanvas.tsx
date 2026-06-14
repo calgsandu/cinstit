@@ -59,21 +59,10 @@ export function GameCanvas({ seed, logoSrc, onScore, onGameOver }: Props) {
     bc.imageSmoothingEnabled = false;
     ctx.imageSmoothingEnabled = false;
 
-    // Logo pixelat: desenat intr-un buffer mic apoi scalat fara smoothing.
-    const PX = D.playerRadius * 2; // ~24px logic
-    const logoBuf = document.createElement("canvas");
-    logoBuf.width = PX;
-    logoBuf.height = PX;
-    const lc = logoBuf.getContext("2d");
     let logoReady = false;
     const logo = new Image();
     logo.onload = () => {
-      if (lc) {
-        lc.imageSmoothingEnabled = false;
-        lc.clearRect(0, 0, PX, PX);
-        lc.drawImage(logo, 0, 0, PX, PX);
-        logoReady = true;
-      }
+      logoReady = true;
     };
     logo.src = logoSrc;
 
@@ -238,28 +227,6 @@ export function GameCanvas({ seed, logoSrc, onScore, onGameOver }: Props) {
         px(x, gy + 12, stripeW, GROUND_H - 12, "#d4cb82");
       }
 
-      // pasarea (logo pixelat) cu rotatie discreta
-      const r = D.playerRadius;
-      const angle = Math.max(-0.4, Math.min(0.9, sim.vy * 0.07)) +
-        (flapAnim > 0 ? -0.25 : 0);
-      bc.save();
-      bc.translate(D.playerX, sim.y);
-      bc.rotate(angle);
-      if (logoReady) {
-        bc.imageSmoothingEnabled = false;
-        bc.drawImage(logoBuf, -r, -r, r * 2, r * 2);
-        // contur retro
-        bc.strokeStyle = "#2a1404";
-        bc.lineWidth = 1;
-        bc.strokeRect(-r, -r, r * 2, r * 2);
-      } else {
-        bc.fillStyle = "#feba17";
-        bc.fillRect(-r, -r, r * 2, r * 2);
-        bc.fillStyle = "#2a1404";
-        bc.fillRect(r - 8, -6, 4, 4);
-      }
-      bc.restore();
-
       // scor pixel sus
       if (started) drawNumber(String(sim.score), WORLD_W / 2, 36, 6);
 
@@ -281,6 +248,28 @@ export function GameCanvas({ seed, logoSrc, onScore, onGameOver }: Props) {
       const sy = (Math.random() - 0.5) * shake;
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(buf, dx + sx, dy + sy, WORLD_W * scale, WORLD_H * scale);
+
+      // Logo-ul se deseneaza direct la rezolutia ecranului, curat si fara contur.
+      if (logoReady) {
+        const size = D.playerRadius * 2 * scale;
+        const aspect = logo.naturalWidth / logo.naturalHeight;
+        const logoW = aspect <= 1 ? size * aspect : size;
+        const logoH = aspect <= 1 ? size : size / aspect;
+        const angle =
+          Math.max(-0.4, Math.min(0.9, sim.vy * 0.07)) +
+          (flapAnim > 0 ? -0.25 : 0);
+
+        ctx.save();
+        ctx.translate(
+          dx + D.playerX * scale + sx,
+          dy + sim.y * scale + sy,
+        );
+        ctx.rotate(angle);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(logo, -logoW / 2, -logoH / 2, logoW, logoH);
+        ctx.restore();
+      }
 
       // scanlines CRT subtile
       ctx.fillStyle = "rgba(0,0,0,0.06)";
@@ -344,7 +333,7 @@ export function GameCanvas({ seed, logoSrc, onScore, onGameOver }: Props) {
     <canvas
       ref={canvasRef}
       className="fixed inset-0 h-[100dvh] w-full touch-none select-none"
-      style={{ touchAction: "none", imageRendering: "pixelated" }}
+      style={{ touchAction: "none" }}
     />
   );
 }

@@ -44,9 +44,16 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: rootDir,
-  // Allow accessing the dev server via 127.0.0.1 (Next.js 15+ blocks cross-site
-  // dev requests by default; 127.0.0.1 is not in the built-in allowlist).
-  allowedDevOrigins: ["127.0.0.1"],
+  // Allow browsers on the local network to load Next.js dev assets/endpoints.
+  // Without these, a phone can render SSR HTML via the Mac's LAN IP, but
+  // client components do not hydrate and buttons appear unresponsive.
+  allowedDevOrigins: [
+    "127.0.0.1",
+    "10.*.*.*",
+    "172.20.*.*",
+    "192.168.*.*",
+    "*.local",
+  ],
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [70, 75],

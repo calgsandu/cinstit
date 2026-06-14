@@ -4,6 +4,10 @@ import { createSim, stepSim } from "@/features/game/engine/sim";
 import { DIFFICULTY, FLOOR_Y } from "@/features/game/engine/constants";
 import { mulberry32, hashSeed } from "@/features/game/engine/rng";
 
+test("player logo and hitbox radius are 25 percent larger", () => {
+  assert.equal(DIFFICULTY.playerRadius, 15);
+});
+
 test("rng is deterministic for the same seed", () => {
   const a = mulberry32(hashSeed("seed-1"));
   const b = mulberry32(hashSeed("seed-1"));

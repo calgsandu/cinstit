@@ -33,7 +33,7 @@ export const adminNavItems: AdminNavItem[] = [
     excludePrefixes: ["/dashboard/produse/adauga"],
   },
   {
-    label: "Adauga produs",
+    label: "Adaugă produs",
     href: "/dashboard/produse/adauga",
     icon: Plus,
     matchPrefix: "/dashboard/produse/adauga",
@@ -64,14 +64,14 @@ export const adminNavItems: AdminNavItem[] = [
     icon: Mail,
   },
   {
-    label: "Joc",
+    label: "Flappy Cinstit",
     href: "/dashboard/joc",
     icon: Gamepad2,
   },
 ];
 
 export const adminPrimaryAction: AdminNavItem = {
-  label: "Adauga produs",
+  label: "Adaugă produs",
   href: "/dashboard/produse/adauga",
   icon: Plus,
   matchPrefix: "/dashboard/produse/adauga",

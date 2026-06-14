@@ -14,6 +14,29 @@ const dmSans = DM_Sans({
   subsets: ["latin"],
 });
 
+const devCryptoRandomUuidPolyfill = `
+if (typeof crypto.randomUUID !== "function") {
+  Object.defineProperty(crypto, "randomUUID", {
+    configurable: true,
+    value: function () {
+      var bytes = crypto.getRandomValues(new Uint8Array(16));
+      bytes[6] = (bytes[6] & 15) | 64;
+      bytes[8] = (bytes[8] & 63) | 128;
+      var hex = Array.from(bytes, function (byte) {
+        return byte.toString(16).padStart(2, "0");
+      });
+      return [
+        hex.slice(0, 4).join(""),
+        hex.slice(4, 6).join(""),
+        hex.slice(6, 8).join(""),
+        hex.slice(8, 10).join(""),
+        hex.slice(10).join("")
+      ].join("-");
+    }
+  });
+}
+`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(companyProfile.websiteUrl),
   title: {
@@ -42,6 +65,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ro">
+      <head>
+        {process.env.NODE_ENV !== "production" && (
+          <script
+            dangerouslySetInnerHTML={{ __html: devCryptoRandomUuidPolyfill }}
+          />
+        )}
+      </head>
       <body className={`${anton.variable} ${dmSans.variable} antialiased`}>
         {children}
       </body>
