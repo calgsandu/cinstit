@@ -10,6 +10,10 @@ import {
   varianteProduse,
 } from "@/lib/db/schema";
 import { getNeonUserById } from "@/lib/server/neon-auth-users";
+import {
+  getUserGameRewards,
+  type UserGameReward,
+} from "@/features/game/server";
 import { normalizeOrderStatus, parseOrThrow, toIso } from "@/lib/utils/normalizers";
 
 type UsersTableRef = {
@@ -142,9 +146,11 @@ export type AccountData = {
     ordersCount: number;
     addressesCount: number;
     totalSpent: string;
+    activeRewardsCount: number;
   };
   addresses: AccountAddress[];
   orders: AccountOrder[];
+  rewards: UserGameReward[];
 };
 
 const updateProfileSchema = z.object({
@@ -190,7 +196,7 @@ export const getAccountData = async (userId: string): Promise<AccountData | null
   const user = await getNeonUserById(normalizedUserId);
   if (!user) return null;
 
-  const [addressRows, orderRows] = await Promise.all([
+  const [addressRows, orderRows, rewards] = await Promise.all([
     db
       .select({
         id: adrese.id,
@@ -223,7 +229,13 @@ export const getAccountData = async (userId: string): Promise<AccountData | null
       .innerJoin(adrese, eq(adrese.id, comenzi.adresaId))
       .where(eq(comenzi.userId, normalizedUserId))
       .orderBy(desc(comenzi.createdAt)),
+    getUserGameRewards(normalizedUserId),
   ]);
+
+  const now = Date.now();
+  const activeRewardsCount = rewards.filter(
+    (r) => r.status === "activ" && new Date(r.expiraLa).getTime() >= now,
+  ).length;
 
   const orderIds = orderRows.map((row) => row.id);
   const orderItems =
@@ -303,9 +315,11 @@ export const getAccountData = async (userId: string): Promise<AccountData | null
       ordersCount: orders.length,
       addressesCount: addressRows.length,
       totalSpent: totalSpent.toFixed(2),
+      activeRewardsCount,
     },
     addresses: addressRows,
     orders,
+    rewards,
   };
 };
 

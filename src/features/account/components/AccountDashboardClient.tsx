@@ -10,6 +10,7 @@ import {
   ChevronUp,
   ClipboardList,
   Download,
+  Gift,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -40,6 +41,7 @@ import {
   type AccountSection,
 } from "@/features/account/lib/account-sections";
 import type { AccountAddress, AccountData } from "@/features/account/server/account";
+import { RewardsPanel } from "@/features/account/components/RewardsPanel";
 
 const ORDER_STATUS_META = {
   in_asteptare: { label: "In asteptare", className: "border-amber-300 bg-amber-50 text-amber-800" },
@@ -159,6 +161,12 @@ export function AccountDashboardClient({
       label: "Adrese",
       count: account.stats.addressesCount,
       icon: MapPin,
+    },
+    {
+      id: "rewards",
+      label: "Premiile mele",
+      count: account.stats.activeRewardsCount,
+      icon: Gift,
     },
   ];
 
@@ -986,6 +994,10 @@ export function AccountDashboardClient({
                   })}
                 </div>
               </div>
+            ) : null}
+
+            {activeSection === "rewards" ? (
+              <RewardsPanel rewards={account.rewards} />
             ) : null}
           </Reveal>
         </div>

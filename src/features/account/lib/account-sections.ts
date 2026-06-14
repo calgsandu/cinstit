@@ -1,4 +1,9 @@
-export const ACCOUNT_SECTION_VALUES = ["profile", "orders", "addresses"] as const;
+export const ACCOUNT_SECTION_VALUES = [
+  "profile",
+  "orders",
+  "addresses",
+  "rewards",
+] as const;
 
 export type AccountSection = (typeof ACCOUNT_SECTION_VALUES)[number];
 
