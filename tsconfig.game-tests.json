@@ -20,7 +20,9 @@
   },
   "include": [
     "tests/game/**/*.ts",
+    "tests/catalog/**/*.ts",
     "tests/helpers/**/*.ts",
-    "src/features/game/engine/**/*.ts"
+    "src/features/game/engine/**/*.ts",
+    "src/features/catalog/category-query-state.ts"
   ]
 }

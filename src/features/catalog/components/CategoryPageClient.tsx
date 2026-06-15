@@ -1,13 +1,25 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactNode, type SetStateAction } from "react";
+import {
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Filter, X } from "lucide-react";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import BrandLogoStrip from "@/features/catalog/components/BrandLogoStrip";
 import FilterSidebar, { type Filters } from "@/features/catalog/components/FilterSidebar";
 import SortControls, { type SortOption } from "@/features/catalog/components/SortControls";
 import { ProductCard } from "@/features/catalog";
+import {
+  buildCategoryQueryHref,
+  type CategoryQueryState,
+} from "@/features/catalog/category-query-state";
 
 export type CategoryAttributeValueDefinition = {
   id: string;
@@ -69,6 +81,12 @@ export type CategoryPageInitialData = {
   maxPrice: number;
   attributes: CategoryAttributeDefinition[];
   attributesBySubcategory: Record<string, string[]>;
+  serverListing?: {
+    query: CategoryQueryState;
+    totalProducts: number;
+    totalPages: number;
+    page: number;
+  };
 };
 
 type CategoryPageClientProps = {
@@ -126,6 +144,9 @@ export default function CategoryPageClient({
   initialFilters,
   headerContent,
 }: CategoryPageClientProps) {
+  const router = useRouter();
+  const [isNavigationPending, startNavigation] = useTransition();
+  const serverListing = data.serverListing;
   const hasFixedSubcategory = Boolean(data.fixedSubcategorySlug);
   const fixedSubcategoryLabel = useMemo(
     () =>
@@ -137,34 +158,87 @@ export default function CategoryPageClient({
     [data.category.subcategories, data.fixedSubcategorySlug],
   );
   const [filters, setFilters] = useState<Filters>({
-    brands: [],
-    subcategories: [],
-    onlyNew: false,
-    onlyTop: false,
-    onlyDiscounted: false,
-    attributeValues: {},
-    attributeRanges: {},
+    brands: serverListing?.query.brands ?? [],
+    subcategories: serverListing?.query.subcategories ?? [],
+    onlyNew: serverListing?.query.onlyNew ?? false,
+    onlyTop: serverListing?.query.onlyTop ?? false,
+    onlyDiscounted: serverListing?.query.onlyDiscounted ?? false,
+    attributeValues: serverListing?.query.attributeValues ?? {},
+    attributeRanges: serverListing?.query.attributeRanges ?? {},
     ...initialFilters,
-    priceRange: initialFilters?.priceRange ?? { min: data.minPrice, max: data.maxPrice },
+    priceRange:
+      initialFilters?.priceRange ??
+      {
+        min: serverListing?.query.minPrice ?? data.minPrice,
+        max: serverListing?.query.maxPrice ?? data.maxPrice,
+      },
   });
-  const [sortBy, setSortBy] = useState<SortOption>("recommended");
+  const [sortBy, setSortBy] = useState<SortOption>(
+    serverListing?.query.sort ?? "recommended",
+  );
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(serverListing?.page ?? 1);
   const [showAllSubcategories, setShowAllSubcategories] = useState(false);
   const resultsTopRef = useRef<HTMLDivElement>(null);
 
+  const navigateServerListing = (
+    nextFilters: Filters,
+    nextSort: SortOption,
+    nextPage: number,
+  ) => {
+    if (!serverListing) return;
+    const nextQuery: CategoryQueryState = {
+      page: nextPage,
+      sort: nextSort,
+      subcategories: nextFilters.subcategories,
+      brands: nextFilters.brands,
+      onlyNew: nextFilters.onlyNew,
+      onlyTop: nextFilters.onlyTop,
+      onlyDiscounted: nextFilters.onlyDiscounted,
+      minPrice:
+        nextFilters.priceRange.min === data.minPrice
+          ? undefined
+          : nextFilters.priceRange.min,
+      maxPrice:
+        nextFilters.priceRange.max === data.maxPrice
+          ? undefined
+          : nextFilters.priceRange.max,
+      attributeValues: nextFilters.attributeValues,
+      attributeRanges: nextFilters.attributeRanges,
+    };
+    startNavigation(() => {
+      router.push(buildCategoryQueryHref(data.category.slug, nextQuery), {
+        scroll: false,
+      });
+    });
+  };
+
   // Change page and jump back to the top of the results list.
   const goToPage = (page: number) => {
+    if (serverListing) {
+      navigateServerListing(filters, sortBy, page);
+      resultsTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     setCurrentPage(page);
     resultsTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const updateFilters = (next: SetStateAction<Filters>) => {
+    const nextFilters = typeof next === "function" ? next(filters) : next;
+    if (serverListing) {
+      navigateServerListing(nextFilters, sortBy, 1);
+      return;
+    }
     setCurrentPage(1);
-    setFilters(next);
+    setFilters(nextFilters);
   };
 
   const handleSortChange = (nextSort: SortOption) => {
+    if (serverListing) {
+      navigateServerListing(filters, nextSort, 1);
+      return;
+    }
     setCurrentPage(1);
     setSortBy(nextSort);
   };
@@ -227,6 +301,7 @@ export default function CategoryPageClient({
   }, [contextualProducts]);
 
   const availableAttributes = useMemo(() => {
+    if (serverListing) return data.attributes;
     return data.attributes
       .filter((attribute) => relevantAttributeIds.has(attribute.id))
       .map((attribute) => {
@@ -255,6 +330,7 @@ export default function CategoryPageClient({
     contextualValueIdsByAttribute,
     data.attributes,
     relevantAttributeIds,
+    serverListing,
   ]);
 
   const normalizedFilters = useMemo(() => {
@@ -297,6 +373,7 @@ export default function CategoryPageClient({
   }, [availableAttributes, filters]);
 
   const filteredProducts = useMemo(() => {
+    if (serverListing) return data.products;
     const activeSubcategories = data.fixedSubcategorySlug
       ? [data.fixedSubcategorySlug]
       : normalizedFilters.subcategories;
@@ -352,9 +429,10 @@ export default function CategoryPageClient({
 
       return true;
     });
-  }, [data.fixedSubcategorySlug, data.products, normalizedFilters]);
+  }, [data.fixedSubcategorySlug, data.products, normalizedFilters, serverListing]);
 
   const sortedProducts = useMemo(() => {
+    if (serverListing) return filteredProducts;
     const sorted = [...filteredProducts];
 
     switch (sortBy) {
@@ -373,22 +451,27 @@ export default function CategoryPageClient({
       default:
         return sorted;
     }
-  }, [filteredProducts, sortBy]);
+  }, [filteredProducts, serverListing, sortBy]);
 
-  const totalPages = Math.max(1, Math.ceil(sortedProducts.length / PRODUCTS_PER_PAGE));
-  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const totalPages =
+    serverListing?.totalPages ??
+    Math.max(1, Math.ceil(sortedProducts.length / PRODUCTS_PER_PAGE));
+  const safeCurrentPage = serverListing?.page ?? Math.min(currentPage, totalPages);
 
   const paginatedProducts = useMemo(() => {
+    if (serverListing) return sortedProducts;
     const startIndex = (safeCurrentPage - 1) * PRODUCTS_PER_PAGE;
     return sortedProducts.slice(startIndex, startIndex + PRODUCTS_PER_PAGE);
-  }, [safeCurrentPage, sortedProducts]);
+  }, [safeCurrentPage, serverListing, sortedProducts]);
+
+  const totalResultCount = serverListing?.totalProducts ?? sortedProducts.length;
 
   const visibleRangeStart =
-    sortedProducts.length === 0 ? 0 : (safeCurrentPage - 1) * PRODUCTS_PER_PAGE + 1;
+    totalResultCount === 0 ? 0 : (safeCurrentPage - 1) * PRODUCTS_PER_PAGE + 1;
   const visibleRangeEnd =
-    sortedProducts.length === 0
+    totalResultCount === 0
       ? 0
-      : Math.min(safeCurrentPage * PRODUCTS_PER_PAGE, sortedProducts.length);
+      : Math.min(safeCurrentPage * PRODUCTS_PER_PAGE, totalResultCount);
 
   const pageNumbers = useMemo(() => {
     if (totalPages <= 7) {
@@ -497,11 +580,8 @@ export default function CategoryPageClient({
   const headerKicker = headerContent?.kicker ?? "Colecție selectată";
   const headerTitle = headerContent?.title ?? fixedSubcategoryLabel ?? data.category.label;
   const headerTitleClassName = headerContent?.titleClassName ?? "";
-  const headerDescription =
-    headerContent?.description ??
-    "Descoperă produsele din această selecție și filtrează rapid după brand, preț și specificațiile care contează pentru tine.";
   const selectionLabel = headerContent?.selectionLabel ?? "Selecție disponibilă";
-  const resultsCountLabel = sortedProducts.length === 1 ? "produs găsit" : "produse găsite";
+  const resultsCountLabel = totalResultCount === 1 ? "produs găsit" : "produse găsite";
   const emptyTitle =
     headerContent?.emptyTitle ?? "Nu am găsit produse care să corespundă criteriilor tale";
   const showBrandStrip = headerContent?.showBrandStrip ?? true;
@@ -509,7 +589,12 @@ export default function CategoryPageClient({
 
   return (
     <MotionProvider>
-      <div className="relative min-h-screen overflow-hidden bg-cinstit-secondary">
+      <div
+        className={`relative min-h-screen overflow-hidden bg-cinstit-secondary transition-opacity ${
+          isNavigationPending ? "opacity-70" : ""
+        }`}
+        aria-busy={isNavigationPending}
+      >
       <div className="pointer-events-none absolute left-[3%] top-[22rem] h-16 w-16 rounded-full border-[8px] border-cinstit-main/18" />
       <div className="pointer-events-none absolute right-[6%] top-[34rem] h-4 w-4 rounded-full bg-cinstit-blue/24" />
       <div className="pattern-confetti pointer-events-none absolute left-[5%] top-[32rem] h-16 w-16 rounded-[1.25rem] opacity-45" />
@@ -722,11 +807,11 @@ export default function CategoryPageClient({
                 {selectionLabel}
               </p>
               <div className="text-base font-semibold text-cinstit-brown sm:text-lg">
-                {sortedProducts.length} {resultsCountLabel}
+                {totalResultCount} {resultsCountLabel}
               </div>
             </div>
 
-            {sortedProducts.length > 0 ? (
+            {totalResultCount > 0 ? (
               <>
                 <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 2xl:grid-cols-4">
                   {paginatedProducts.map((product, index) => (
@@ -742,7 +827,7 @@ export default function CategoryPageClient({
                   <div className="mt-8 space-y-4">
                     <p className="text-center text-sm font-semibold text-cinstit-browndeschis/80 sm:text-base">
                       Produse <span className="text-cinstit-brown">{visibleRangeStart}-{visibleRangeEnd}</span> din{" "}
-                      <span className="text-cinstit-brown">{sortedProducts.length}</span>
+                      <span className="text-cinstit-brown">{totalResultCount}</span>
                     </p>
 
                     {/* Mobil: compact, un singur rand (prev + X/Y + next) */}
