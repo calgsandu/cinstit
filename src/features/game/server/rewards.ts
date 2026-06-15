@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   jocPremii,
   jocReguliPremii,
+  jocReguliProduse,
   jocSesiuni,
   produse,
   setariStorefront,
@@ -42,14 +43,16 @@ export async function findMatchingRule(executor: DbOrTx, score: number) {
   return rule ?? null;
 }
 
+export type UserRewardProduct = { variantId: number; name: string };
+
 export type UserGameReward = {
   id: number;
   cod: string;
   status: "activ" | "folosit" | "expirat";
   tipPremiu: GameRewardType;
+  aplicaPe: "toate" | "produse";
   valoare: string | null;
-  variantaProdusId: number | null;
-  productName: string | null;
+  produse: UserRewardProduct[];
   expiraLa: string;
   comandaId: number | null;
   createdAt: string;
@@ -62,26 +65,49 @@ export async function getUserGameRewards(
   const rows = await db
     .select({
       id: jocPremii.id,
+      regulaId: jocPremii.regulaId,
       cod: jocPremii.cod,
       status: jocPremii.status,
       tipPremiu: jocReguliPremii.tipPremiu,
+      aplicaPe: jocReguliPremii.aplicaPe,
       valoare: jocReguliPremii.valoare,
-      variantaProdusId: jocReguliPremii.variantaProdusId,
-      productName: produse.nume,
       expiraLa: jocPremii.expiraLa,
       comandaId: jocPremii.comandaId,
       createdAt: jocPremii.createdAt,
     })
     .from(jocPremii)
     .innerJoin(jocReguliPremii, eq(jocReguliPremii.id, jocPremii.regulaId))
-    .leftJoin(
-      varianteProduse,
-      eq(varianteProduse.id, jocReguliPremii.variantaProdusId),
-    )
-    .leftJoin(produse, eq(produse.id, varianteProduse.produsId))
     .where(eq(jocPremii.userId, userId))
     .orderBy(desc(jocPremii.createdAt));
-  return rows;
+
+  if (rows.length === 0) return [];
+
+  const ruleIds = Array.from(new Set(rows.map((r) => r.regulaId)));
+  const prodRows = await db
+    .select({
+      regulaId: jocReguliProduse.regulaId,
+      variantId: jocReguliProduse.variantaProdusId,
+      name: produse.nume,
+    })
+    .from(jocReguliProduse)
+    .innerJoin(
+      varianteProduse,
+      eq(varianteProduse.id, jocReguliProduse.variantaProdusId),
+    )
+    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+    .where(inArray(jocReguliProduse.regulaId, ruleIds));
+
+  const byRule = new Map<number, UserRewardProduct[]>();
+  for (const p of prodRows) {
+    const bucket = byRule.get(p.regulaId) ?? [];
+    bucket.push({ variantId: p.variantId, name: p.name });
+    byRule.set(p.regulaId, bucket);
+  }
+
+  return rows.map(({ regulaId, ...r }) => ({
+    ...r,
+    produse: byRule.get(regulaId) ?? [],
+  }));
 }
 
 // Doar premiile inca valabile (active si neexpirate) — pentru selectorul de

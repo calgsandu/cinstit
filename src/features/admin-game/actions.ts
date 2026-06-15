@@ -29,21 +29,34 @@ const gameRuleSchema = z
     id: z.number().int().positive().optional(),
     scorMinim: z.number().int().min(1).max(100_000),
     tipPremiu: z.enum(["discount_procent", "discount_fix", "produs"]),
+    aplicaPe: z.enum(["toate", "produse"]),
     valoare: z.number().positive().nullable(),
-    variantaProdusId: z.number().int().positive().nullable(),
+    variantIds: z.array(z.number().int().positive()).max(50),
     valabilitateZile: z.number().int().min(1).max(365),
     esteActiva: z.boolean(),
   })
   .refine(
     (value) =>
       value.tipPremiu === "produs"
-        ? value.variantaProdusId !== null
+        ? true
         : value.valoare !== null &&
           (value.tipPremiu !== "discount_procent" || value.valoare <= 90),
     {
       message:
-        "Premiul produs cere un ID de variantă; discountul cere o valoare (procent maxim 90).",
+        "Reducerea cere o valoare (procent maxim 90).",
     },
+  )
+  .refine(
+    (value) =>
+      // produs gratuit + reducere pe produse anume cer cel putin un produs ales
+      value.aplicaPe === "produse" || value.tipPremiu !== "produs"
+        ? value.aplicaPe !== "produse" || value.variantIds.length > 0
+        : false,
+    { message: "Alege cel puțin un produs pentru această regulă." },
+  )
+  .refine(
+    (value) => value.tipPremiu !== "produs" || value.aplicaPe === "produse",
+    { message: "Produsul gratuit trebuie să vizeze produse anume." },
   );
 
 const idSchema = z.object({ id: z.number().int().positive() });
@@ -64,8 +77,9 @@ export const saveGameRuleAction = async (payload: {
   id?: number;
   scorMinim: number;
   tipPremiu: "discount_procent" | "discount_fix" | "produs";
+  aplicaPe: "toate" | "produse";
   valoare: number | null;
-  variantaProdusId: number | null;
+  variantIds: number[];
   valabilitateZile: number;
   esteActiva: boolean;
 }) => {
@@ -74,8 +88,9 @@ export const saveGameRuleAction = async (payload: {
     fieldMap: {
       scorMinim: "Regulă > Scor minim",
       tipPremiu: "Regulă > Tip premiu",
+      aplicaPe: "Regulă > Se aplică pe",
       valoare: "Regulă > Valoare",
-      variantaProdusId: "Regulă > Produs",
+      variantIds: "Regulă > Produse",
       valabilitateZile: "Regulă > Valabilitate (zile)",
       esteActiva: "Regulă > Activă",
     },
@@ -93,9 +108,9 @@ export const saveGameRuleAction = async (payload: {
         const rulePayload = {
           scorMinim: input.scorMinim,
           tipPremiu: input.tipPremiu,
+          aplicaPe: input.aplicaPe,
           valoare: input.tipPremiu === "produs" ? null : input.valoare,
-          variantaProdusId:
-            input.tipPremiu === "produs" ? input.variantaProdusId : null,
+          variantIds: input.aplicaPe === "produse" ? input.variantIds : [],
           valabilitateZile: input.valabilitateZile,
           esteActiva: input.esteActiva,
         };

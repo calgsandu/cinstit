@@ -52,7 +52,8 @@ export default function CartPageContent({
                 {snapshot.items.map((item, index) => {
                   const isFreeRewardItem =
                     appliedReward?.rewardType === "produs" &&
-                    appliedReward.rewardVariantId === item.variantId;
+                    (appliedReward.rewardVariantIds?.includes(item.variantId) ??
+                      false);
 
                   return (
                     <Reveal

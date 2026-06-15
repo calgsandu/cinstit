@@ -42,11 +42,17 @@ export function RewardsPanel({ rewards }: { rewards: UserGameReward[] }) {
   };
 
   const addGiftToCart = async (reward: UserGameReward) => {
-    if (!reward.variantaProdusId) return;
+    if (reward.produse.length === 0) return;
     setAddingId(reward.id);
     try {
-      await addCartItemAction(reward.variantaProdusId, 1);
-      toast.success("Cadoul a fost adăugat în coș.");
+      for (const p of reward.produse) {
+        await addCartItemAction(p.variantId, 1);
+      }
+      toast.success(
+        reward.produse.length > 1
+          ? "Cadourile au fost adăugate în coș."
+          : "Cadoul a fost adăugat în coș.",
+      );
       router.push(buildRewardCartUrl(reward.cod));
     } catch {
       toast.error("Nu am putut adăuga cadoul în coș. Încearcă din nou.");
@@ -149,7 +155,7 @@ export function RewardsPanel({ rewards }: { rewards: UserGameReward[] }) {
                   ) : null}
                   {usable &&
                   reward.tipPremiu === "produs" &&
-                  reward.variantaProdusId ? (
+                  reward.produse.length > 0 ? (
                     <button
                       type="button"
                       onClick={() => void addGiftToCart(reward)}

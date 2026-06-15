@@ -70,11 +70,9 @@ export default function RootLayout({
         {/* Polyfill crypto.randomUUID pentru contexte ne-sigure (LAN IP / http),
             unde API-ul lipseste. Injectat prin next/script beforeInteractive ca
             sa NU intre in reconcilierea React (altfel hydration mismatch). */}
-        <Script
-          id="crypto-randomuuid-polyfill"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{ __html: cryptoRandomUuidPolyfill }}
-        />
+        <Script id="crypto-randomuuid-polyfill" strategy="beforeInteractive">
+          {cryptoRandomUuidPolyfill}
+        </Script>
         {children}
       </body>
     </html>

@@ -110,7 +110,8 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
                 data.cart.items.map((item) => {
                   const isFreeRewardItem =
                     selectedReward?.rewardType === "produs" &&
-                    selectedReward.rewardVariantId === item.variantId;
+                    (selectedReward.rewardVariantIds?.includes(item.variantId) ??
+                      false);
                   const rewardLineDiscount = isFreeRewardItem
                     ? Math.min(selectedReward?.discountValue ?? 0, item.lineTotal)
                     : 0;

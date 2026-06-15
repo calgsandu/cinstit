@@ -1,37 +1,50 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { produse, varianteProduse } from "@/lib/db/schema";
+import {
+  jocPremii,
+  jocReguliPremii,
+  jocReguliProduse,
+  produse,
+  varianteProduse,
+} from "@/lib/db/schema";
 import { getNeonUserById } from "@/lib/server/neon-auth-users";
 import { sendGameRewardEmail } from "@/lib/notifications/game-reward";
-import { describeReward, type GameRewardType } from "@/features/game/lib/reward-label";
-
-type RewardEmailInput = {
-  userId: string;
-  cod: string;
-  expiraLa: string;
-  tipPremiu: GameRewardType;
-  valoare: string | null;
-  variantaProdusId: number | null;
-};
+import { describeReward } from "@/features/game/lib/reward-label";
 
 // Trimite emailul cu codul castigat. Niciodata nu arunca — claim-ul nu trebuie
 // sa esueze din cauza emailului.
-export async function sendRewardClaimedEmail(input: RewardEmailInput) {
+export async function sendRewardClaimedEmail(input: {
+  userId: string;
+  cod: string;
+  expiraLa: string;
+}) {
   try {
     const user = await getNeonUserById(input.userId);
     const email = user?.email?.trim();
     if (!email) return;
 
-    let productName: string | null = null;
-    if (input.tipPremiu === "produs" && input.variantaProdusId) {
-      const [row] = await db
-        .select({ nume: produse.nume })
-        .from(varianteProduse)
-        .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-        .where(eq(varianteProduse.id, input.variantaProdusId))
-        .limit(1);
-      productName = row?.nume ?? null;
-    }
+    const [reward] = await db
+      .select({
+        regulaId: jocPremii.regulaId,
+        tipPremiu: jocReguliPremii.tipPremiu,
+        aplicaPe: jocReguliPremii.aplicaPe,
+        valoare: jocReguliPremii.valoare,
+      })
+      .from(jocPremii)
+      .innerJoin(jocReguliPremii, eq(jocReguliPremii.id, jocPremii.regulaId))
+      .where(eq(jocPremii.cod, input.cod))
+      .limit(1);
+    if (!reward) return;
+
+    const prodRows = await db
+      .select({ name: produse.nume })
+      .from(jocReguliProduse)
+      .innerJoin(
+        varianteProduse,
+        eq(varianteProduse.id, jocReguliProduse.variantaProdusId),
+      )
+      .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+      .where(eq(jocReguliProduse.regulaId, reward.regulaId));
 
     await sendGameRewardEmail({
       to: email,
@@ -39,9 +52,10 @@ export async function sendRewardClaimedEmail(input: RewardEmailInput) {
       cod: input.cod,
       expiraLa: input.expiraLa,
       rewardLabel: describeReward({
-        tipPremiu: input.tipPremiu,
-        valoare: input.valoare,
-        productName,
+        tipPremiu: reward.tipPremiu,
+        aplicaPe: reward.aplicaPe,
+        valoare: reward.valoare,
+        produse: prodRows,
       }),
     });
   } catch (error) {

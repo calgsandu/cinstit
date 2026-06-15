@@ -256,8 +256,9 @@ export const getCartSnapshot = async (userId: string): Promise<CartSnapshot> => 
         code: reward.cod,
         label: describeReward(reward),
         rewardType: reward.tipPremiu,
+        aplicaPe: reward.aplicaPe,
         rewardValue: reward.valoare,
-        rewardVariantId: reward.variantaProdusId,
+        rewardVariantIds: reward.produse.map((p) => p.variantId),
         subtotal,
         items: items.map((item) => ({
           variantId: item.variantId,

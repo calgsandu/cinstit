@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { jocPremii, jocReguliPremii } from "@/lib/db/schema";
+import { jocPremii, jocReguliPremii, jocReguliProduse } from "@/lib/db/schema";
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -28,10 +28,12 @@ export async function resolveGameRewardForCheckoutTx(
   const [reward] = await tx
     .select({
       id: jocPremii.id,
+      regulaId: jocPremii.regulaId,
       userId: jocPremii.userId,
       status: jocPremii.status,
       expiraLa: jocPremii.expiraLa,
       tipPremiu: jocReguliPremii.tipPremiu,
+      aplicaPe: jocReguliPremii.aplicaPe,
       valoare: jocReguliPremii.valoare,
       variantaProdusId: jocReguliPremii.variantaProdusId,
     })
@@ -55,21 +57,41 @@ export async function resolveGameRewardForCheckoutTx(
     throw new GameRewardError("Codul a expirat.");
   }
 
+  // Produsele tinta ale regulii (cand aplica_pe = 'produse').
+  let targetVariantIds: number[] = [];
+  if (reward.aplicaPe === "produse") {
+    const rows = await tx
+      .select({ variantaProdusId: jocReguliProduse.variantaProdusId })
+      .from(jocReguliProduse)
+      .where(eq(jocReguliProduse.regulaId, reward.regulaId));
+    targetVariantIds = rows.map((r) => r.variantaProdusId);
+    // Fallback pe legacy variantaProdusId daca junction e gol.
+    if (targetVariantIds.length === 0 && reward.variantaProdusId) {
+      targetVariantIds = [reward.variantaProdusId];
+    }
+  }
+
+  // Liniile pe care se aplica reducerea + baza lor de calcul.
+  const targetItems =
+    reward.aplicaPe === "produse"
+      ? args.items.filter((i) => targetVariantIds.includes(i.variantId))
+      : args.items;
+  const targetSubtotal = targetItems.reduce((sum, i) => sum + i.lineTotal, 0);
+
+  if (reward.aplicaPe === "produse" && targetItems.length === 0) {
+    throw new GameRewardError(
+      "Adaugă în coș produsul pentru care e valabil acest cod.",
+    );
+  }
+
   let discountValue = 0;
   if (reward.tipPremiu === "produs") {
-    const item = args.items.find(
-      (i) => i.variantId === reward.variantaProdusId,
-    );
-    if (!item) {
-      throw new GameRewardError(
-        "Adaugă produsul-premiu în coș pentru a folosi acest cod.",
-      );
-    }
-    discountValue = item.unitPrice;
+    // Produs gratuit: o bucata gratis pentru fiecare produs tinta din cos.
+    discountValue = targetItems.reduce((sum, i) => sum + i.unitPrice, 0);
   } else if (reward.tipPremiu === "discount_procent") {
-    discountValue = (args.subtotal * Number(reward.valoare)) / 100;
+    discountValue = (targetSubtotal * Number(reward.valoare)) / 100;
   } else {
-    discountValue = Math.min(Number(reward.valoare), args.subtotal);
+    discountValue = Math.min(Number(reward.valoare), targetSubtotal);
   }
   discountValue = Math.min(Number(discountValue.toFixed(2)), args.subtotal);
 

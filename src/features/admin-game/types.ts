@@ -1,5 +1,7 @@
 export type TipPremiuJoc = "discount_procent" | "discount_fix" | "produs";
 
+export type AplicarePremiuJoc = "toate" | "produse";
+
 export type GameProductOption = {
   variantId: number;
   name: string;
@@ -7,13 +9,18 @@ export type GameProductOption = {
   price: string | null;
 };
 
+export type GameRuleProduct = {
+  variantId: number;
+  name: string;
+};
+
 export type GameRule = {
   id: number;
   scorMinim: number;
   tipPremiu: TipPremiuJoc;
+  aplicaPe: AplicarePremiuJoc;
   valoare: string | null;
-  variantaProdusId: number | null;
-  variantaNume: string | null;
+  produse: GameRuleProduct[];
   valabilitateZile: number;
   esteActiva: boolean;
 };

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import {
   jocPremii,
   jocReguliPremii,
+  jocReguliProduse,
   jocSesiuni,
   preturi,
   produse,
@@ -10,9 +11,11 @@ import {
   varianteProduse,
 } from "@/lib/db/schema";
 import type {
+  AplicarePremiuJoc,
   GameAdminSnapshot,
   GameProductOption,
   GameRule,
+  GameRuleProduct,
   GameRewardRow,
   GameSettings,
   TipPremiuJoc,
@@ -21,8 +24,9 @@ import type {
 export type GameRulePayload = {
   scorMinim: number;
   tipPremiu: TipPremiuJoc;
+  aplicaPe: AplicarePremiuJoc;
   valoare: number | null;
-  variantaProdusId: number | null;
+  variantIds: number[];
   valabilitateZile: number;
   esteActiva: boolean;
 };
@@ -33,20 +37,39 @@ export async function listGameRules(): Promise<GameRule[]> {
       id: jocReguliPremii.id,
       scorMinim: jocReguliPremii.scorMinim,
       tipPremiu: jocReguliPremii.tipPremiu,
+      aplicaPe: jocReguliPremii.aplicaPe,
       valoare: jocReguliPremii.valoare,
-      variantaProdusId: jocReguliPremii.variantaProdusId,
-      variantaNume: varianteProduse.nume,
       valabilitateZile: jocReguliPremii.valabilitateZile,
       esteActiva: jocReguliPremii.esteActiva,
     })
     .from(jocReguliPremii)
-    .leftJoin(
-      varianteProduse,
-      eq(varianteProduse.id, jocReguliPremii.variantaProdusId),
-    )
     .where(isNull(jocReguliPremii.deletedAt))
     .orderBy(desc(jocReguliPremii.scorMinim));
-  return rows;
+
+  if (rows.length === 0) return [];
+
+  // Produsele tinta per regula (din tabela de legatura).
+  const productRows = await db
+    .select({
+      regulaId: jocReguliProduse.regulaId,
+      variantId: jocReguliProduse.variantaProdusId,
+      name: produse.nume,
+    })
+    .from(jocReguliProduse)
+    .innerJoin(
+      varianteProduse,
+      eq(varianteProduse.id, jocReguliProduse.variantaProdusId),
+    )
+    .innerJoin(produse, eq(produse.id, varianteProduse.produsId));
+
+  const byRule = new Map<number, GameRuleProduct[]>();
+  for (const p of productRows) {
+    const bucket = byRule.get(p.regulaId) ?? [];
+    bucket.push({ variantId: p.variantId, name: p.name });
+    byRule.set(p.regulaId, bucket);
+  }
+
+  return rows.map((r) => ({ ...r, produse: byRule.get(r.id) ?? [] }));
 }
 
 // Cauta variante de produs dupa nume sau SKU pentru selectorul de premiu-produs
@@ -108,32 +131,59 @@ async function assertUniqueThreshold(scorMinim: number, excludeId?: number) {
 const toValoare = (value: number | null) =>
   value === null ? null : value.toFixed(2);
 
+async function replaceRuleProducts(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  ruleId: number,
+  aplicaPe: AplicarePremiuJoc,
+  variantIds: number[],
+) {
+  await tx.delete(jocReguliProduse).where(eq(jocReguliProduse.regulaId, ruleId));
+  if (aplicaPe === "produse" && variantIds.length > 0) {
+    const unique = Array.from(new Set(variantIds));
+    await tx.insert(jocReguliProduse).values(
+      unique.map((variantId) => ({ regulaId: ruleId, variantaProdusId: variantId })),
+    );
+  }
+}
+
 export async function createGameRule(payload: GameRulePayload) {
   await assertUniqueThreshold(payload.scorMinim);
-  await db.insert(jocReguliPremii).values({
-    scorMinim: payload.scorMinim,
-    tipPremiu: payload.tipPremiu,
-    valoare: toValoare(payload.valoare),
-    variantaProdusId: payload.variantaProdusId,
-    valabilitateZile: payload.valabilitateZile,
-    esteActiva: payload.esteActiva,
+  await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(jocReguliPremii)
+      .values({
+        scorMinim: payload.scorMinim,
+        tipPremiu: payload.tipPremiu,
+        aplicaPe: payload.aplicaPe,
+        valoare: toValoare(payload.valoare),
+        variantaProdusId: payload.variantIds[0] ?? null,
+        valabilitateZile: payload.valabilitateZile,
+        esteActiva: payload.esteActiva,
+      })
+      .returning({ id: jocReguliPremii.id });
+    if (!created) throw new Error("Nu s-a putut crea regula.");
+    await replaceRuleProducts(tx, created.id, payload.aplicaPe, payload.variantIds);
   });
 }
 
 export async function updateGameRule(id: number, payload: GameRulePayload) {
   await assertUniqueThreshold(payload.scorMinim, id);
-  await db
-    .update(jocReguliPremii)
-    .set({
-      scorMinim: payload.scorMinim,
-      tipPremiu: payload.tipPremiu,
-      valoare: toValoare(payload.valoare),
-      variantaProdusId: payload.variantaProdusId,
-      valabilitateZile: payload.valabilitateZile,
-      esteActiva: payload.esteActiva,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(and(eq(jocReguliPremii.id, id), isNull(jocReguliPremii.deletedAt)));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(jocReguliPremii)
+      .set({
+        scorMinim: payload.scorMinim,
+        tipPremiu: payload.tipPremiu,
+        aplicaPe: payload.aplicaPe,
+        valoare: toValoare(payload.valoare),
+        variantaProdusId: payload.variantIds[0] ?? null,
+        valabilitateZile: payload.valabilitateZile,
+        esteActiva: payload.esteActiva,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(and(eq(jocReguliPremii.id, id), isNull(jocReguliPremii.deletedAt)));
+    await replaceRuleProducts(tx, id, payload.aplicaPe, payload.variantIds);
+  });
 }
 
 export async function softDeleteGameRule(id: number) {

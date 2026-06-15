@@ -5,26 +5,6 @@ import { db } from "@/lib/db";
 import { setariStorefront } from "@/lib/db/schema";
 import { getLeaderboard } from "@/features/game/server";
 
-const teaserCss = `
-@keyframes flappyBob {
-  0%, 100% { transform: translateY(-8px) rotate(-8deg); }
-  50% { transform: translateY(10px) rotate(10deg); }
-}
-@keyframes flappyBlink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.25; } }
-@keyframes flappyScroll { from { background-position: 0 0; } to { background-position: -64px 0; } }
-.flappy-bird { animation: flappyBob 1.1s ease-in-out infinite; }
-.flappy-blink { animation: flappyBlink 1.1s steps(1) infinite; }
-.flappy-pipes {
-  background-image:
-    linear-gradient(#73bf2e, #73bf2e), linear-gradient(#73bf2e, #73bf2e),
-    linear-gradient(#5a9e22, #5a9e22), linear-gradient(#5a9e22, #5a9e22);
-  background-repeat: no-repeat;
-  background-size: 40px 38%, 40px 42%, 40px 26%, 40px 30%;
-  background-position: 14% 0, 14% 100%, 64% 0, 64% 100%;
-  animation: flappyScroll 2.4s linear infinite;
-}
-`;
-
 export default async function GameTeaser() {
   const [settings] = await db
     .select({ jocActiv: setariStorefront.jocActiv })
@@ -36,7 +16,6 @@ export default async function GameTeaser() {
 
   return (
     <section className="site-container py-12 sm:py-16">
-      <style dangerouslySetInnerHTML={{ __html: teaserCss }} />
 
       <div
         className="relative overflow-hidden border-[5px] border-[#2a1404] shadow-[10px_10px_0_0_#2a1404]"

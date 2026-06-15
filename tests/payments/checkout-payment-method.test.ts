@@ -40,8 +40,9 @@ test("game reward discount estimates are capped at the cart subtotal", () => {
   assert.equal(
     estimateGameRewardDiscount({
       rewardType: "discount_fix",
+      aplicaPe: "toate",
       rewardValue: "500",
-      rewardVariantId: null,
+      rewardVariantIds: [],
       subtotal: 120,
       items: [],
     }),
@@ -51,8 +52,9 @@ test("game reward discount estimates are capped at the cart subtotal", () => {
   assert.equal(
     estimateGameRewardDiscount({
       rewardType: "produs",
+      aplicaPe: "produse",
       rewardValue: null,
-      rewardVariantId: 7,
+      rewardVariantIds: [7],
       subtotal: 120,
       items: [
         { variantId: 7, unitPrice: 120, lineTotal: 120 },
@@ -63,12 +65,30 @@ test("game reward discount estimates are capped at the cart subtotal", () => {
   );
 });
 
+test("product-scoped percent applies only to the targeted product lines", () => {
+  assert.equal(
+    estimateGameRewardDiscount({
+      rewardType: "discount_procent",
+      aplicaPe: "produse",
+      rewardValue: "50",
+      rewardVariantIds: [7],
+      subtotal: 150,
+      items: [
+        { variantId: 7, unitPrice: 100, lineTotal: 100 },
+        { variantId: 9, unitPrice: 50, lineTotal: 50 },
+      ],
+    }),
+    50,
+  );
+});
+
 test("product reward without its product in cart has no estimated discount", () => {
   assert.equal(
     estimateGameRewardDiscount({
       rewardType: "produs",
+      aplicaPe: "produse",
       rewardValue: null,
-      rewardVariantId: 7,
+      rewardVariantIds: [7],
       subtotal: 120,
       items: [{ variantId: 9, unitPrice: 120, lineTotal: 120 }],
     }),
@@ -115,18 +135,19 @@ test("applied cart reward includes code, free variant and final total", () => {
   assert.deepEqual(
     buildAppliedCartReward({
       code: "JOC-GIFT",
-      label: "Produs gratuit: Cadou",
+      label: "Gratuit: Cadou",
       rewardType: "produs",
+      aplicaPe: "produse",
       rewardValue: null,
-      rewardVariantId: 7,
+      rewardVariantIds: [7],
       subtotal: 120,
       items: [{ variantId: 7, unitPrice: 120, lineTotal: 120 }],
     }),
     {
       code: "JOC-GIFT",
-      label: "Produs gratuit: Cadou",
+      label: "Gratuit: Cadou",
       rewardType: "produs",
-      rewardVariantId: 7,
+      rewardVariantIds: [7],
       discountValue: 120,
       finalTotal: 0,
       isFreeOrder: true,
@@ -138,10 +159,11 @@ test("product reward is not applied when its product is missing from cart", () =
   assert.equal(
     buildAppliedCartReward({
       code: "JOC-GIFT",
-      label: "Produs gratuit: Cadou",
+      label: "Gratuit: Cadou",
       rewardType: "produs",
+      aplicaPe: "produse",
       rewardValue: null,
-      rewardVariantId: 7,
+      rewardVariantIds: [7],
       subtotal: 120,
       items: [{ variantId: 9, unitPrice: 120, lineTotal: 120 }],
     }),
@@ -153,8 +175,9 @@ test("product reward discounts exactly one unit when cart quantity is greater th
   assert.equal(
     estimateGameRewardDiscount({
       rewardType: "produs",
+      aplicaPe: "produse",
       rewardValue: null,
-      rewardVariantId: 7,
+      rewardVariantIds: [7],
       subtotal: 360,
       items: [{ variantId: 7, unitPrice: 120, lineTotal: 360 }],
     }),

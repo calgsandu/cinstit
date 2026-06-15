@@ -10,6 +10,7 @@ import {
   Settings2,
   Trash2,
   Trophy,
+  X,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import {
@@ -46,13 +47,15 @@ const TIP_LABELS: Record<TipPremiuJoc, string> = {
   produs: "Produs gratuit",
 };
 
+type RuleProduct = { variantId: number; name: string };
+
 type RuleFormState = {
   id?: number;
   scorMinim: string;
   tipPremiu: TipPremiuJoc;
+  aplicaPe: "toate" | "produse";
   valoare: string;
-  variantaProdusId: string;
-  variantaNume: string;
+  produse: RuleProduct[];
   valabilitateZile: string;
   esteActiva: boolean;
 };
@@ -60,9 +63,9 @@ type RuleFormState = {
 const emptyForm: RuleFormState = {
   scorMinim: "",
   tipPremiu: "discount_procent",
+  aplicaPe: "toate",
   valoare: "",
-  variantaProdusId: "",
-  variantaNume: "",
+  produse: [],
   valabilitateZile: "7",
   esteActiva: true,
 };
@@ -72,19 +75,28 @@ function ruleToForm(rule: GameRule): RuleFormState {
     id: rule.id,
     scorMinim: String(rule.scorMinim),
     tipPremiu: rule.tipPremiu,
+    aplicaPe: rule.aplicaPe,
     valoare: rule.valoare ?? "",
-    variantaProdusId:
-      rule.variantaProdusId !== null ? String(rule.variantaProdusId) : "",
-    variantaNume: rule.variantaNume ?? "",
+    produse: rule.produse,
     valabilitateZile: String(rule.valabilitateZile),
     esteActiva: rule.esteActiva,
   };
 }
 
+function scopeLabel(rule: GameRule): string {
+  if (rule.aplicaPe === "toate") return "toate produsele";
+  if (rule.produse.length === 0) return "produse";
+  if (rule.produse.length === 1) return rule.produse[0].name;
+  return `${rule.produse.length} produse`;
+}
+
 function describeRule(rule: GameRule): string {
-  if (rule.tipPremiu === "discount_procent") return `${Number(rule.valoare)}%`;
-  if (rule.tipPremiu === "discount_fix") return `${Number(rule.valoare)} MDL`;
-  return rule.variantaNume ?? `Varianta #${rule.variantaProdusId}`;
+  const target = scopeLabel(rule);
+  if (rule.tipPremiu === "discount_procent")
+    return `${Number(rule.valoare)}% la ${target}`;
+  if (rule.tipPremiu === "discount_fix")
+    return `${Number(rule.valoare)} MDL la ${target}`;
+  return `Gratuit: ${target}`;
 }
 
 function StatusBadge({
@@ -135,14 +147,17 @@ export function GameAdminClient({ initial }: { initial: GameAdminSnapshot }) {
 
   const submitRule = async () => {
     if (!form) return;
+    // Produs gratuit cere mereu produse anume.
+    const aplicaPe = form.tipPremiu === "produs" ? "produse" : form.aplicaPe;
     const ok = await runAction(() =>
       saveGameRuleAction({
         id: form.id,
         scorMinim: Number(form.scorMinim),
         tipPremiu: form.tipPremiu,
+        aplicaPe,
         valoare: form.tipPremiu === "produs" ? null : Number(form.valoare),
-        variantaProdusId:
-          form.tipPremiu === "produs" ? Number(form.variantaProdusId) : null,
+        variantIds:
+          aplicaPe === "produse" ? form.produse.map((p) => p.variantId) : [],
         valabilitateZile: Number(form.valabilitateZile),
         esteActiva: form.esteActiva,
       }),
@@ -264,28 +279,7 @@ export function GameAdminClient({ initial }: { initial: GameAdminSnapshot }) {
                   ))}
                 </select>
               </AdminFormField>
-              {form.tipPremiu === "produs" ? (
-                <AdminFormField
-                  label="Produs cadou"
-                  htmlFor="rule-varianta"
-                  required
-                  hint="Caută produsul după nume sau SKU și selectează-l."
-                >
-                  <GameProductPicker
-                    selectedId={
-                      form.variantaProdusId ? Number(form.variantaProdusId) : null
-                    }
-                    selectedName={form.variantaNume || null}
-                    onSelect={(option) =>
-                      setForm({
-                        ...form,
-                        variantaProdusId: option ? String(option.variantId) : "",
-                        variantaNume: option ? option.name : "",
-                      })
-                    }
-                  />
-                </AdminFormField>
-              ) : (
+              {form.tipPremiu !== "produs" ? (
                 <AdminFormField
                   label={
                     form.tipPremiu === "discount_procent"
@@ -306,7 +300,87 @@ export function GameAdminClient({ initial }: { initial: GameAdminSnapshot }) {
                     }
                   />
                 </AdminFormField>
-              )}
+              ) : null}
+
+              {form.tipPremiu !== "produs" ? (
+                <AdminFormField
+                  label="Se aplică pe"
+                  htmlFor="rule-scope"
+                  required
+                >
+                  <select
+                    id="rule-scope"
+                    className={adminInputClass}
+                    value={form.aplicaPe}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        aplicaPe: e.target.value as "toate" | "produse",
+                      })
+                    }
+                  >
+                    <option value="toate">Toate produsele</option>
+                    <option value="produse">Produse anume</option>
+                  </select>
+                </AdminFormField>
+              ) : null}
+
+              {form.tipPremiu === "produs" || form.aplicaPe === "produse" ? (
+                <AdminFormField
+                  label={
+                    form.tipPremiu === "produs"
+                      ? "Produse oferite gratuit"
+                      : "Produse vizate"
+                  }
+                  htmlFor="rule-produse"
+                  required
+                  hint="Caută după nume sau SKU și adaugă unul sau mai multe produse."
+                  className="sm:col-span-2 lg:col-span-3"
+                >
+                  <div className="space-y-2">
+                    {form.produse.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {form.produse.map((p) => (
+                          <span
+                            key={p.variantId}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-cinstit-brown/15 bg-cinstit-secondary/60 px-3 py-1 text-xs font-semibold text-cinstit-brown"
+                          >
+                            <span className="max-w-[16rem] truncate">{p.name}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setForm({
+                                  ...form,
+                                  produse: form.produse.filter(
+                                    (x) => x.variantId !== p.variantId,
+                                  ),
+                                })
+                              }
+                              className="text-cinstit-brown/60 hover:text-cinstit-red"
+                              aria-label={`Elimină ${p.name}`}
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                    <GameProductPicker
+                      excludeIds={form.produse.map((p) => p.variantId)}
+                      onPick={(option) =>
+                        setForm({
+                          ...form,
+                          produse: form.produse.some(
+                            (x) => x.variantId === option.variantId,
+                          )
+                            ? form.produse
+                            : [...form.produse, option],
+                        })
+                      }
+                    />
+                  </div>
+                </AdminFormField>
+              ) : null}
               <AdminFormField
                 label="Valabilitate cod (zile)"
                 htmlFor="rule-valabilitate"

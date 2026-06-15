@@ -6,22 +6,33 @@ export const resolveEffectiveCheckoutPaymentMethod = (args: {
 }): CheckoutPaymentMethod =>
   args.finalTotal <= 0 ? "cash_on_delivery" : args.requestedPaymentMethod;
 
+export type RewardScope = "toate" | "produse";
+
 export const estimateGameRewardDiscount = (args: {
   rewardType: "discount_procent" | "discount_fix" | "produs";
+  aplicaPe: RewardScope;
   rewardValue: string | number | null;
-  rewardVariantId: number | null;
+  rewardVariantIds: number[];
   subtotal: number;
   items: Array<{ variantId: number; unitPrice: number; lineTotal: number }>;
 }) => {
-  let discount = 0;
+  const targetItems =
+    args.aplicaPe === "produse"
+      ? args.items.filter((i) => args.rewardVariantIds.includes(i.variantId))
+      : args.items;
+  // Baza reducerii: pe produse = doar liniile vizate; pe tot cosul = subtotalul.
+  const base =
+    args.aplicaPe === "produse"
+      ? targetItems.reduce((sum, i) => sum + i.lineTotal, 0)
+      : args.subtotal;
 
+  let discount = 0;
   if (args.rewardType === "produs") {
-    discount =
-      args.items.find((item) => item.variantId === args.rewardVariantId)?.unitPrice ?? 0;
+    discount = targetItems.reduce((sum, i) => sum + i.unitPrice, 0);
   } else if (args.rewardType === "discount_procent") {
-    discount = (args.subtotal * Number(args.rewardValue ?? 0)) / 100;
+    discount = (base * Number(args.rewardValue ?? 0)) / 100;
   } else {
-    discount = Number(args.rewardValue ?? 0);
+    discount = Math.min(Number(args.rewardValue ?? 0), base);
   }
 
   return Math.max(0, Math.min(Number(discount.toFixed(2)), args.subtotal));
@@ -50,17 +61,18 @@ export const buildAppliedCartReward = (args: {
   code: string;
   label: string;
   rewardType: "discount_procent" | "discount_fix" | "produs";
+  aplicaPe: RewardScope;
   rewardValue: string | number | null;
-  rewardVariantId: number | null;
+  rewardVariantIds: number[];
   subtotal: number;
   items: Array<{ variantId: number; unitPrice: number; lineTotal: number }>;
 }) => {
   const discountValue = estimateGameRewardDiscount(args);
-  if (
-    discountValue <= 0 ||
-    (args.rewardType === "produs" &&
-      !args.items.some((item) => item.variantId === args.rewardVariantId))
-  ) {
+  // Cand reducerea e legata de produse anume, trebuie sa existe macar unul in cos.
+  const hasTarget =
+    args.aplicaPe !== "produse" ||
+    args.items.some((item) => args.rewardVariantIds.includes(item.variantId));
+  if (discountValue <= 0 || !hasTarget) {
     return null;
   }
 
@@ -73,7 +85,7 @@ export const buildAppliedCartReward = (args: {
     code: args.code.trim().toUpperCase(),
     label: args.label,
     rewardType: args.rewardType,
-    rewardVariantId: args.rewardVariantId,
+    rewardVariantIds: args.rewardVariantIds,
     discountValue: summary.discountValue,
     finalTotal: summary.finalTotal,
     isFreeOrder: summary.isFreeOrder,

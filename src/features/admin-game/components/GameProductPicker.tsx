@@ -1,17 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Search, X } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import { adminInputClass } from "@/components/admin/admin-ui";
 import type { GameProductOption } from "@/features/admin-game/types";
 
 type Props = {
-  selectedId: number | null;
-  selectedName: string | null;
-  onSelect: (option: { variantId: number; name: string } | null) => void;
+  excludeIds?: number[];
+  onPick: (option: { variantId: number; name: string }) => void;
 };
 
-export function GameProductPicker({ selectedId, selectedName, onSelect }: Props) {
+export function GameProductPicker({ excludeIds = [], onPick }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<GameProductOption[]>([]);
   const [open, setOpen] = useState(false);
@@ -59,26 +58,7 @@ export function GameProductPicker({ selectedId, selectedName, onSelect }: Props)
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, []);
 
-  if (selectedId !== null) {
-    return (
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-black/15 bg-white px-3 py-2.5">
-        <span className="min-w-0 truncate text-sm font-medium">
-          {selectedName || `Varianta #${selectedId}`}
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            onSelect(null);
-            setQuery("");
-            setResults([]);
-          }}
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-black/60 hover:text-black"
-        >
-          <X className="h-4 w-4" /> Schimbă
-        </button>
-      </div>
-    );
-  }
+  const visible = results.filter((r) => !excludeIds.includes(r.variantId));
 
   return (
     <div ref={boxRef} className="relative">
@@ -95,20 +75,19 @@ export function GameProductPicker({ selectedId, selectedName, onSelect }: Props)
         />
       </div>
 
-      {open && (results.length > 0 || query.trim().length >= 2) ? (
+      {open && (visible.length > 0 || query.trim().length >= 2) ? (
         <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-xl border border-black/15 bg-white shadow-lg">
-          {results.length === 0 ? (
+          {visible.length === 0 ? (
             <li className="px-3 py-3 text-sm opacity-60">
               {loading ? "Se caută..." : "Niciun produs găsit."}
             </li>
           ) : (
-            results.map((item) => (
+            visible.map((item) => (
               <li key={item.variantId}>
                 <button
                   type="button"
                   onClick={() => {
-                    onSelect({ variantId: item.variantId, name: item.name });
-                    setOpen(false);
+                    onPick({ variantId: item.variantId, name: item.name });
                     setQuery("");
                   }}
                   className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-black/5"

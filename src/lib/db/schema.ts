@@ -94,6 +94,11 @@ export const statusPremiuJoc = pgEnum("status_premiu_joc", [
   "folosit",
   "expirat",
 ]);
+// Scopul reducerii: tot cosul sau doar produsele alese (in joc_reguli_produse).
+export const aplicarePremiuJoc = pgEnum("aplicare_premiu_joc", [
+  "toate",
+  "produse",
+]);
 
 export const abonatiNewsletter = pgTable(
   "abonati_newsletter",
@@ -1156,7 +1161,10 @@ export const jocReguliPremii = pgTable(
     id: serial().primaryKey().notNull(),
     scorMinim: integer("scor_minim").notNull(),
     tipPremiu: tipPremiuJoc("tip_premiu").notNull(),
+    aplicaPe: aplicarePremiuJoc("aplica_pe").notNull().default("toate"),
     valoare: numeric({ precision: 12, scale: 2 }),
+    // Legacy: produsul tinta cand exista o singura varianta. Sursa noua de
+    // adevar e tabela joc_reguli_produse (suporta mai multe produse).
     variantaProdusId: integer("varianta_produs_id"),
     valabilitateZile: integer("valabilitate_zile").notNull().default(7),
     esteActiva: boolean("este_activa").notNull().default(true),
@@ -1181,11 +1189,38 @@ export const jocReguliPremii = pgTable(
       "joc_reguli_valoare_pozitiva",
       sql`${table.valoare} is null or ${table.valoare} > 0`,
     ),
+    // Reducerile (procent/fix) au nevoie de valoare; produs gratuit nu.
     check(
-      "joc_reguli_premiu_consistent",
-      sql`(${table.tipPremiu} = 'produs' and ${table.variantaProdusId} is not null)
-        or (${table.tipPremiu} <> 'produs' and ${table.valoare} is not null)`,
+      "joc_reguli_valoare_pt_reducere",
+      sql`${table.tipPremiu} = 'produs' or ${table.valoare} is not null`,
     ),
+  ],
+);
+
+// Produsele tinta ale unei reguli cand aplica_pe = 'produse' (unul sau mai multe).
+export const jocReguliProduse = pgTable(
+  "joc_reguli_produse",
+  {
+    id: serial().primaryKey().notNull(),
+    regulaId: integer("regula_id").notNull(),
+    variantaProdusId: integer("varianta_produs_id").notNull(),
+  },
+  (table) => [
+    unique("joc_reguli_produse_unique").on(
+      table.regulaId,
+      table.variantaProdusId,
+    ),
+    index("joc_reguli_produse_regula_idx").on(table.regulaId),
+    foreignKey({
+      columns: [table.regulaId],
+      foreignColumns: [jocReguliPremii.id],
+      name: "joc_reguli_produse_regula_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.variantaProdusId],
+      foreignColumns: [varianteProduse.id],
+      name: "joc_reguli_produse_varianta_fk",
+    }).onDelete("cascade"),
   ],
 );
 

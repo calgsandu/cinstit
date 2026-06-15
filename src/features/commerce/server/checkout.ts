@@ -2709,24 +2709,28 @@ export const getCheckoutPageData = async (
     ]);
 
   // Premiile active ale userului, gata de auto-aplicat la checkout (fara copiere).
-  const gameRewards = gameRewardsRaw.map((reward) => ({
-    cod: reward.cod,
-    label: describeReward(reward),
-    requiresProductInCart: reward.tipPremiu === "produs",
-    rewardType: reward.tipPremiu,
-    rewardVariantId: reward.variantaProdusId,
-    discountValue: estimateGameRewardDiscount({
+  const gameRewards = gameRewardsRaw.map((reward) => {
+    const rewardVariantIds = reward.produse.map((p) => p.variantId);
+    return {
+      cod: reward.cod,
+      label: describeReward(reward),
+      requiresProductInCart: reward.aplicaPe === "produse",
       rewardType: reward.tipPremiu,
-      rewardValue: reward.valoare,
-      rewardVariantId: reward.variantaProdusId,
-      subtotal: cart.subtotal,
-      items: cart.items.map((item) => ({
-        variantId: item.variantId,
-        unitPrice: item.price,
-        lineTotal: item.lineTotal,
-      })),
-    }),
-  }));
+      rewardVariantIds,
+      discountValue: estimateGameRewardDiscount({
+        rewardType: reward.tipPremiu,
+        aplicaPe: reward.aplicaPe,
+        rewardValue: reward.valoare,
+        rewardVariantIds,
+        subtotal: cart.subtotal,
+        items: cart.items.map((item) => ({
+          variantId: item.variantId,
+          unitPrice: item.price,
+          lineTotal: item.lineTotal,
+        })),
+      }),
+    };
+  });
 
   return {
     cart,

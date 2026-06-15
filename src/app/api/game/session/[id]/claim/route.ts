@@ -27,9 +27,6 @@ export async function POST(
     userId,
     cod: result.cod,
     expiraLa: result.expiraLa,
-    tipPremiu: result.tipPremiu,
-    valoare: result.valoare,
-    variantaProdusId: result.variantaProdusId,
   });
   return NextResponse.json(result);
 }
