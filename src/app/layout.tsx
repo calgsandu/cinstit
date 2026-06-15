@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Anton, DM_Sans } from "next/font/google";
 import { companyProfile } from "@/lib/site/compliance";
 import "./globals.css";
@@ -14,7 +15,7 @@ const dmSans = DM_Sans({
   subsets: ["latin"],
 });
 
-const devCryptoRandomUuidPolyfill = `
+const cryptoRandomUuidPolyfill = `
 if (typeof crypto.randomUUID !== "function") {
   Object.defineProperty(crypto, "randomUUID", {
     configurable: true,
@@ -65,14 +66,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ro">
-      <head>
-        {process.env.NODE_ENV !== "production" && (
-          <script
-            dangerouslySetInnerHTML={{ __html: devCryptoRandomUuidPolyfill }}
-          />
-        )}
-      </head>
       <body className={`${anton.variable} ${dmSans.variable} antialiased`}>
+        {/* Polyfill crypto.randomUUID pentru contexte ne-sigure (LAN IP / http),
+            unde API-ul lipseste. Injectat prin next/script beforeInteractive ca
+            sa NU intre in reconcilierea React (altfel hydration mismatch). */}
+        <Script
+          id="crypto-randomuuid-polyfill"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: cryptoRandomUuidPolyfill }}
+        />
         {children}
       </body>
     </html>

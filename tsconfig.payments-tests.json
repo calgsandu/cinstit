@@ -22,6 +22,7 @@
     "tests/payments/**/*.ts",
     "tests/helpers/**/*.ts",
     "src/lib/payments/checkout-result-access.ts",
+    "src/lib/payments/checkout-payment-method.ts",
     "src/lib/payments/maib.ts",
     "src/lib/payments/maib-operations.ts",
     "src/lib/notifications/payment-confirmation.ts",

@@ -183,6 +183,13 @@
       "when": 1774150500000,
       "tag": "0025_category_sort_order",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1781395200000,
+      "tag": "0026_cart_selected_reward",
+      "breakpoints": true
     }
   ]
 }

@@ -19,6 +19,10 @@ import {
 } from "@/lib/db/schema";
 import { logMaibOperationalEvent } from "@/lib/payments/maib-operations";
 import {
+  estimateGameRewardDiscount,
+  resolveEffectiveCheckoutPaymentMethod,
+} from "@/lib/payments/checkout-payment-method";
+import {
   createCheckoutResultAccessToken,
   isCheckoutResultAccessTokenStateBound,
   verifyCheckoutResultAccessToken,
@@ -611,7 +615,7 @@ const clearCartTx = async (tx: DbTransaction, checkoutOwnerId: string) => {
   await tx.delete(itemeCos).where(eq(itemeCos.cosId, cartRow.id));
   await tx
     .update(cosuri)
-    .set({ updatedAt: sql`now()` })
+    .set({ selectedRewardCode: null, updatedAt: sql`now()` })
     .where(eq(cosuri.id, cartRow.id));
 };
 
@@ -2515,6 +2519,7 @@ const createCheckoutAttempt = async (args: {
         authUserId: args.authUserId,
         items: checkoutItems.map((item) => ({
           variantId: item.variantId,
+          unitPrice: item.unitPrice,
           lineTotal: item.lineTotal,
         })),
         subtotal: total,
@@ -2523,7 +2528,12 @@ const createCheckoutAttempt = async (args: {
       gameRewardId = resolvedReward.rewardId;
     }
     const finalTotal = Number((total - gameDiscount).toFixed(2));
-    if (args.input.paymentMethod === "cash_on_delivery" && args.guestCodVerification) {
+    const isFreeOrder = finalTotal <= 0;
+    const effectivePaymentMethod = resolveEffectiveCheckoutPaymentMethod({
+      requestedPaymentMethod: args.input.paymentMethod,
+      finalTotal,
+    });
+    if (effectivePaymentMethod === "cash_on_delivery" && args.guestCodVerification) {
       await consumeGuestCodVerificationTx(tx, {
         verification: args.guestCodVerification,
         trustedClientIp: args.clientIp,
@@ -2574,7 +2584,7 @@ const createCheckoutAttempt = async (args: {
     await reserveStockForOrderTx(tx, order.id, order.publicId ?? orderPublicId, checkoutItems);
 
     const paymentValues =
-      args.input.paymentMethod === "card"
+      effectivePaymentMethod === "card"
         ? {
             comandaId: order.id,
             provider: "maib" as const,
@@ -2602,9 +2612,13 @@ const createCheckoutAttempt = async (args: {
             currency: "MDL",
             clientIp: args.clientIp,
             gatewayStatus: "cash_on_delivery_pending",
-            gatewayStatusMessage: "Clientul va achita comanda la livrare.",
+            gatewayStatusMessage: isFreeOrder
+              ? "Comandă gratuită, fără sumă de încasat la livrare."
+              : "Clientul va achita comanda la livrare.",
             raspunsRaw: serializeMaibPayloadForStorage({
-              stage: "cash_on_delivery_order_created",
+              stage: isFreeOrder
+                ? "free_order_created"
+                : "cash_on_delivery_order_created",
               orderPublicId,
             }),
           };
@@ -2622,7 +2636,7 @@ const createCheckoutAttempt = async (args: {
       orderPublicId: order.publicId ?? orderPublicId,
       paymentId: payment.id,
       paymentCreatedAt: payment.createdAt,
-      state: args.input.paymentMethod === "card" ? "success" : "pending",
+      state: effectivePaymentMethod === "card" ? "success" : "pending",
     });
     const failUrl = buildCheckoutResultUrl({
       appBaseUrl,
@@ -2632,7 +2646,7 @@ const createCheckoutAttempt = async (args: {
       state: "failed",
     });
 
-    if (args.input.paymentMethod === "cash_on_delivery") {
+    if (effectivePaymentMethod === "cash_on_delivery") {
       await clearCartTx(tx, args.checkoutOwnerId);
       return {
         mode: "redirect" as const,
@@ -2699,6 +2713,19 @@ export const getCheckoutPageData = async (
     cod: reward.cod,
     label: describeReward(reward),
     requiresProductInCart: reward.tipPremiu === "produs",
+    rewardType: reward.tipPremiu,
+    rewardVariantId: reward.variantaProdusId,
+    discountValue: estimateGameRewardDiscount({
+      rewardType: reward.tipPremiu,
+      rewardValue: reward.valoare,
+      rewardVariantId: reward.variantaProdusId,
+      subtotal: cart.subtotal,
+      items: cart.items.map((item) => ({
+        variantId: item.variantId,
+        unitPrice: item.price,
+        lineTotal: item.lineTotal,
+      })),
+    }),
   }));
 
   return {

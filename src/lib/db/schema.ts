@@ -641,6 +641,7 @@ export const cosuri = pgTable(
     id: serial().primaryKey().notNull(),
     userId: text("user_id").notNull(),
     telefon: varchar({ length: 20 }),
+    selectedRewardCode: varchar("selected_reward_code", { length: 32 }),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",

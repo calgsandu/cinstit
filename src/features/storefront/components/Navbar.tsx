@@ -18,7 +18,7 @@ async function Navbar() {
   const { categories } = categoriesData;
   const [wishlistSnapshot, cartSnapshot] = userId
     ? await Promise.all([getWishlistSnapshot(userId), getCartSnapshot(userId)])
-    : [{ items: [] }, { items: [], subtotal: 0, totalQuantity: 0 }];
+    : [{ items: [] }, { items: [], subtotal: 0, totalQuantity: 0, appliedReward: null }];
 
   const activeCategories = categories.filter(
     (category) => category.isActive !== false,

@@ -7,6 +7,7 @@ import { Check, Copy, Gift, Loader2, ShoppingCart } from "lucide-react";
 import { toast } from "react-toastify";
 import type { UserGameReward } from "@/features/game/server";
 import { addCartItemAction } from "@/features/commerce/actions/cart";
+import { buildRewardCartUrl } from "@/lib/payments/checkout-payment-method";
 import {
   describeReward,
   effectiveRewardStatus,
@@ -45,10 +46,8 @@ export function RewardsPanel({ rewards }: { rewards: UserGameReward[] }) {
     setAddingId(reward.id);
     try {
       await addCartItemAction(reward.variantaProdusId, 1);
-      toast.success(
-        "Cadoul a fost adăugat în coș. Aplică codul la checkout ca să fie gratuit.",
-      );
-      router.refresh();
+      toast.success("Cadoul a fost adăugat în coș.");
+      router.push(buildRewardCartUrl(reward.cod));
     } catch {
       toast.error("Nu am putut adăuga cadoul în coș. Încearcă din nou.");
     } finally {

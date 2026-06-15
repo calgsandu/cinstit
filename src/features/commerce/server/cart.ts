@@ -13,6 +13,8 @@ import {
   cleanupExpiredGuestCommerceState,
   touchGuestCartActivity,
 } from "@/features/commerce/server/guest-commerce-cleanup";
+import { describeReward, getActiveUserGameRewards } from "@/features/game/server";
+import { buildAppliedCartReward } from "@/lib/payments/checkout-payment-method";
 
 export type CartItemView = {
   variantId: number;
@@ -30,6 +32,7 @@ export type CartSnapshot = {
   items: CartItemView[];
   subtotal: number;
   totalQuantity: number;
+  appliedReward: ReturnType<typeof buildAppliedCartReward>;
 };
 
 const parseNumeric = (value: string | number | null | undefined) => {
@@ -111,17 +114,27 @@ const getOrCreateCartId = async (userId: string) => {
   return retried.id;
 };
 
+const clearSelectedRewardCode = async (cartId: number) => {
+  await db
+    .update(cosuri)
+    .set({ selectedRewardCode: null, updatedAt: sql`now()` })
+    .where(eq(cosuri.id, cartId));
+};
+
 export const getCartSnapshot = async (userId: string): Promise<CartSnapshot> => {
   await cleanupExpiredGuestCommerceState();
 
   const [cartRow] = await db
-    .select({ id: cosuri.id })
+    .select({
+      id: cosuri.id,
+      selectedRewardCode: cosuri.selectedRewardCode,
+    })
     .from(cosuri)
     .where(eq(cosuri.userId, userId))
     .limit(1);
 
   if (!cartRow) {
-    return { items: [], subtotal: 0, totalQuantity: 0 };
+    return { items: [], subtotal: 0, totalQuantity: 0, appliedReward: null };
   }
 
   await touchGuestCartActivity(userId);
@@ -147,7 +160,10 @@ export const getCartSnapshot = async (userId: string): Promise<CartSnapshot> => 
     );
 
   if (itemRows.length === 0) {
-    return { items: [], subtotal: 0, totalQuantity: 0 };
+    if (cartRow.selectedRewardCode) {
+      await clearSelectedRewardCode(cartRow.id);
+    }
+    return { items: [], subtotal: 0, totalQuantity: 0, appliedReward: null };
   }
 
   const variantIds = itemRows.map((row) => row.variantId);
@@ -228,12 +244,70 @@ export const getCartSnapshot = async (userId: string): Promise<CartSnapshot> => 
 
   const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
+  let appliedReward: ReturnType<typeof buildAppliedCartReward> = null;
+  if (cartRow.selectedRewardCode) {
+    const activeRewards = await getActiveUserGameRewards(userId);
+    const reward = activeRewards.find(
+      (candidate) => candidate.cod === cartRow.selectedRewardCode,
+    );
+
+    if (reward) {
+      appliedReward = buildAppliedCartReward({
+        code: reward.cod,
+        label: describeReward(reward),
+        rewardType: reward.tipPremiu,
+        rewardValue: reward.valoare,
+        rewardVariantId: reward.variantaProdusId,
+        subtotal,
+        items: items.map((item) => ({
+          variantId: item.variantId,
+          unitPrice: item.price,
+          lineTotal: item.lineTotal,
+        })),
+      });
+    }
+
+    if (!appliedReward) {
+      await clearSelectedRewardCode(cartRow.id);
+    }
+  }
 
   return {
     items,
     subtotal,
     totalQuantity,
+    appliedReward,
   };
+};
+
+export const setCartSelectedReward = async (
+  userId: string,
+  rewardCode?: string | null,
+): Promise<CartSnapshot> => {
+  const normalizedCode = rewardCode?.trim().toUpperCase() || null;
+  const cartId = await getOrCreateCartId(userId);
+
+  if (!normalizedCode) {
+    await clearSelectedRewardCode(cartId);
+    return getCartSnapshot(userId);
+  }
+
+  const activeRewards = await getActiveUserGameRewards(userId);
+  if (!activeRewards.some((reward) => reward.cod === normalizedCode)) {
+    throw new Error("Premiul selectat nu mai este activ.");
+  }
+
+  await db
+    .update(cosuri)
+    .set({ selectedRewardCode: normalizedCode, updatedAt: sql`now()` })
+    .where(eq(cosuri.id, cartId));
+
+  const snapshot = await getCartSnapshot(userId);
+  if (!snapshot.appliedReward) {
+    throw new Error("Premiul selectat nu se aplică produselor din coș.");
+  }
+
+  return snapshot;
 };
 
 export const addCartItem = async (
@@ -328,7 +402,7 @@ export const removeCartItem = async (
     .limit(1);
 
   if (!cartRow) {
-    return { items: [], subtotal: 0, totalQuantity: 0 };
+    return { items: [], subtotal: 0, totalQuantity: 0, appliedReward: null };
   }
 
   await db
@@ -351,13 +425,13 @@ export const clearCart = async (userId: string): Promise<CartSnapshot> => {
     .limit(1);
 
   if (!cartRow) {
-    return { items: [], subtotal: 0, totalQuantity: 0 };
+    return { items: [], subtotal: 0, totalQuantity: 0, appliedReward: null };
   }
 
   await db.delete(itemeCos).where(eq(itemeCos.cosId, cartRow.id));
   await db
     .update(cosuri)
-    .set({ updatedAt: sql`now()` })
+    .set({ selectedRewardCode: null, updatedAt: sql`now()` })
     .where(eq(cosuri.id, cartRow.id));
-  return { items: [], subtotal: 0, totalQuantity: 0 };
+  return { items: [], subtotal: 0, totalQuantity: 0, appliedReward: null };
 };

@@ -49,6 +49,8 @@ const buildDeliveryLines = (payload: OrderPlacementPayload) =>
 export const buildOrderPlacedCustomerEmail = (payload: OrderPlacementPayload) => {
   const createdAtLabel = formatEmailDateTime(payload.createdAt);
   const deliveryLines = buildDeliveryLines(payload);
+  const isFreeOrder = payload.amount <= 0;
+  const paymentLabel = isFreeOrder ? "Comandă gratuită" : "Plata la livrare";
 
   return {
     subject: `Comanda ${payload.orderPublicId} a fost înregistrată`,
@@ -56,7 +58,7 @@ export const buildOrderPlacedCustomerEmail = (payload: OrderPlacementPayload) =>
       `Comanda: ${payload.orderPublicId}`,
       `Total: ${formatEmailMoney(payload.amount, payload.currency)}`,
       `Data: ${createdAtLabel}`,
-      "Metoda de plata: la livrare",
+      isFreeOrder ? "Tip comandă: comandă gratuită" : "Metoda de plata: la livrare",
       "",
       ...(deliveryLines.length > 0 ? ["Date livrare:", ...deliveryLines, ""] : []),
       `Suport: ${companyProfile.supportEmail} | ${companyProfile.supportPhone}`,
@@ -64,8 +66,9 @@ export const buildOrderPlacedCustomerEmail = (payload: OrderPlacementPayload) =>
     html: buildEmailShell({
       kicker: "Comanda înregistrată",
       title: `Comanda ${payload.orderPublicId} a fost înregistrată`,
-      intro:
-        "Am primit comanda ta. Plata va fi efectuată la livrare, iar noi vom continua pregătirea ei.",
+      intro: isFreeOrder
+        ? "Am primit comanda ta gratuită. Nu ai nimic de achitat, iar noi vom continua pregătirea ei."
+        : "Am primit comanda ta. Plata va fi efectuată la livrare, iar noi vom continua pregătirea ei.",
       headerMetaHtml: `
         <div style="font-size:13px;line-height:1.5;color:#8a6139;text-align:right;">
           <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Data</div>
@@ -94,7 +97,7 @@ export const buildOrderPlacedCustomerEmail = (payload: OrderPlacementPayload) =>
         }
         <div style="margin-top:18px;padding:24px 28px;border-radius:26px;background:#4e1f00;color:#fff8ec;">
           <div style="font-size:16px;line-height:1.7;">Metoda de plată</div>
-          <div style="font-size:26px;font-weight:800;line-height:1.2;">Plata la livrare</div>
+          <div style="font-size:26px;font-weight:800;line-height:1.2;">${paymentLabel}</div>
           <div style="margin-top:12px;font-size:18px;line-height:1.6;">Total: ${formatEmailMoney(payload.amount, payload.currency)}</div>
         </div>
       `,
@@ -105,6 +108,8 @@ export const buildOrderPlacedCustomerEmail = (payload: OrderPlacementPayload) =>
 export const buildOrderPlacedAdminEmail = (payload: OrderPlacementPayload) => {
   const createdAtLabel = formatEmailDateTime(payload.createdAt);
   const adminOrdersUrl = `${companyProfile.websiteUrl.replace(/\/$/, "")}/admin/dashboard/comenzi`;
+  const isFreeOrder = payload.amount <= 0;
+  const paymentLabel = isFreeOrder ? "comandă gratuită" : "plata la livrare";
   const customerLines = [
     payload.customerName,
     payload.customerEmail,
@@ -113,12 +118,14 @@ export const buildOrderPlacedAdminEmail = (payload: OrderPlacementPayload) => {
   const deliveryLines = buildDeliveryLines(payload);
 
   return {
-    subject: `Comandă nouă la livrare ${payload.orderPublicId}`,
+    subject: isFreeOrder
+      ? `Comandă nouă gratuită ${payload.orderPublicId}`
+      : `Comandă nouă la livrare ${payload.orderPublicId}`,
     text: [
       `Comanda noua: ${payload.orderPublicId}`,
       `Total: ${formatEmailMoney(payload.amount, payload.currency)}`,
       `Data: ${createdAtLabel}`,
-      "Metoda de plata: la livrare",
+      isFreeOrder ? "Tip comandă: comandă gratuită" : "Metoda de plata: la livrare",
       "",
       ...(customerLines.length > 0 ? ["Client:", ...customerLines, ""] : []),
       ...(deliveryLines.length > 0 ? ["Date livrare:", ...deliveryLines, ""] : []),
@@ -127,8 +134,9 @@ export const buildOrderPlacedAdminEmail = (payload: OrderPlacementPayload) => {
     html: buildEmailShell({
       kicker: "Comandă nouă",
       title: "Ai primit o comandă nouă",
-      intro:
-        "Comanda a fost plasată cu plata la livrare și este gata pentru procesare internă.",
+      intro: isFreeOrder
+        ? "Comanda gratuită a fost plasată și este gata pentru procesare internă."
+        : "Comanda a fost plasată cu plata la livrare și este gata pentru procesare internă.",
       headerMetaHtml: `
         <div style="font-size:13px;line-height:1.5;color:#8a6139;text-align:right;">
           <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Data</div>
@@ -140,7 +148,7 @@ export const buildOrderPlacedAdminEmail = (payload: OrderPlacementPayload) => {
           <div style="font-size:18px;font-weight:800;line-height:1.2;color:#4e1f00;margin-bottom:12px;">Detalii comandă</div>
           <div style="font-size:16px;line-height:1.8;color:#74512d;"><strong>ID comandă:</strong> ${payload.orderPublicId}</div>
           <div style="font-size:16px;line-height:1.8;color:#74512d;"><strong>Total:</strong> ${formatEmailMoney(payload.amount, payload.currency)}</div>
-          <div style="font-size:16px;line-height:1.8;color:#74512d;"><strong>Metoda de plată:</strong> plata la livrare</div>
+          <div style="font-size:16px;line-height:1.8;color:#74512d;"><strong>Metoda de plată:</strong> ${paymentLabel}</div>
           <div style="margin-top:18px;">
             <a href="${adminOrdersUrl}" style="display:inline-block;border-radius:999px;background:#4e1f00;color:#ffffff;padding:14px 24px;text-decoration:none;font-weight:700;font-size:14px;">
               Vezi în admin

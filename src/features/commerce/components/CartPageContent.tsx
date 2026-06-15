@@ -26,7 +26,8 @@ export default function CartPageContent({
   activePayment = null,
 }: CartPageContentProps) {
   const hasItems = snapshot.items.length > 0;
-  const total = snapshot.subtotal;
+  const appliedReward = snapshot.appliedReward;
+  const total = appliedReward?.finalTotal ?? snapshot.subtotal;
 
   return (
     <MotionProvider>
@@ -48,67 +49,82 @@ export default function CartPageContent({
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-8">
               <div className="space-y-4">
-                {snapshot.items.map((item, index) => (
-                  <Reveal
-                    key={item.variantId}
-                    delay={Math.min(index * 0.045, 0.24)}
-                    className={`relative rounded-[1.75rem] border p-4 sm:p-5 ${!item.inStock ? "border-red-200/60 bg-red-50/40" : "border-cinstit-brown/8 bg-white/45"}`}
-                  >
-                    <Link
-                      href={`/product/${item.slug}`}
-                      aria-label={`Vezi produsul ${item.title}`}
-                      className="absolute inset-0 z-0 rounded-[1.75rem]"
-                    />
+                {snapshot.items.map((item, index) => {
+                  const isFreeRewardItem =
+                    appliedReward?.rewardType === "produs" &&
+                    appliedReward.rewardVariantId === item.variantId;
 
-                    <div className="pointer-events-none relative z-10 grid gap-4 md:grid-cols-[9rem_minmax(0,1fr)] md:items-center xl:grid-cols-[10rem_minmax(0,1fr)] xl:gap-6">
-                      <div className="relative flex h-56 w-full items-center justify-center overflow-hidden rounded-[1.25rem] border border-cinstit-brown/8 bg-white p-4 sm:h-60 md:h-auto md:aspect-square md:rounded-[1.35rem]">
-                        {!item.inStock && (
-                          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[1.35rem] bg-white/60">
-                            <span className="rounded-full bg-red-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-red-600">
-                              Epuizat
-                            </span>
+                  return (
+                    <Reveal
+                      key={item.variantId}
+                      delay={Math.min(index * 0.045, 0.24)}
+                      className={`relative rounded-[1.75rem] border p-4 sm:p-5 ${!item.inStock ? "border-red-200/60 bg-red-50/40" : "border-cinstit-brown/8 bg-white/45"}`}
+                    >
+                      <Link
+                        href={`/product/${item.slug}`}
+                        aria-label={`Vezi produsul ${item.title}`}
+                        className="absolute inset-0 z-0 rounded-[1.75rem]"
+                      />
+
+                      <div className="pointer-events-none relative z-10 grid gap-4 md:grid-cols-[9rem_minmax(0,1fr)] md:items-center xl:grid-cols-[10rem_minmax(0,1fr)] xl:gap-6">
+                        <div className="relative flex h-56 w-full items-center justify-center overflow-hidden rounded-[1.25rem] border border-cinstit-brown/8 bg-white p-4 sm:h-60 md:h-auto md:aspect-square md:rounded-[1.35rem]">
+                          {!item.inStock && (
+                            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[1.35rem] bg-white/60">
+                              <span className="rounded-full bg-red-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-red-600">
+                                Epuizat
+                              </span>
+                            </div>
+                          )}
+                          <div className="relative aspect-square w-52 max-w-full sm:w-56 md:h-full md:w-full">
+                            <Image
+                              src={getCloudinaryPresetImageUrl(item.image, "cartThumb")}
+                              alt={item.title}
+                              fill
+                              className={`object-contain ${!item.inStock ? "opacity-50 grayscale" : ""}`}
+                              sizes="(max-width: 640px) 208px, (max-width: 768px) 224px, 160px"
+                              unoptimized={
+                                getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
+                              }
+                            />
                           </div>
-                        )}
-                        <div className="relative aspect-square w-52 max-w-full sm:w-56 md:h-full md:w-full">
-                          <Image
-                            src={getCloudinaryPresetImageUrl(item.image, "cartThumb")}
-                            alt={item.title}
-                            fill
-                            className={`object-contain ${!item.inStock ? "opacity-50 grayscale" : ""}`}
-                            sizes="(max-width: 640px) 208px, (max-width: 768px) 224px, 160px"
-                            unoptimized={
-                              getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
+                        </div>
+
+                        <div className="min-w-0">
+                          <h3 className="line-clamp-2 text-[1.35rem] font-bold leading-snug text-cinstit-brown sm:text-2xl">
+                            {item.title}
+                          </h3>
+                          {item.description ? (
+                            <p className="mt-2 line-clamp-2 text-[0.85rem] leading-[1.55] text-cinstit-browndeschis/65 sm:text-[0.95rem]">
+                              {item.description}
+                            </p>
+                          ) : null}
+                          {isFreeRewardItem ? (
+                            <p className="mt-3 inline-flex flex-wrap items-center gap-x-2 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800">
+                              <span>Cadou gratuit</span>
+                              <span className="font-mono">Cod: {appliedReward.code}</span>
+                            </p>
+                          ) : null}
+                          {!item.inStock && (
+                            <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-red-600">
+                              <AlertTriangle size={14} />
+                              Produsul nu mai este în stoc
+                            </p>
+                          )}
+
+                          <CartItemControls
+                            variantId={item.variantId}
+                            quantity={item.quantity}
+                            unitPrice={item.price}
+                            rewardDiscount={
+                              isFreeRewardItem ? appliedReward.discountValue : 0
                             }
+                            controlsClassName="pointer-events-auto relative z-20"
                           />
                         </div>
                       </div>
-
-                      <div className="min-w-0">
-                        <h3 className="line-clamp-2 text-[1.35rem] font-bold leading-snug text-cinstit-brown sm:text-2xl">
-                          {item.title}
-                        </h3>
-                        {item.description ? (
-                          <p className="mt-2 line-clamp-2 text-[0.85rem] leading-[1.55] text-cinstit-browndeschis/65 sm:text-[0.95rem]">
-                            {item.description}
-                          </p>
-                        ) : null}
-                        {!item.inStock && (
-                          <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-red-600">
-                            <AlertTriangle size={14} />
-                            Produsul nu mai este în stoc
-                          </p>
-                        )}
-
-                        <CartItemControls
-                          variantId={item.variantId}
-                          quantity={item.quantity}
-                          unitPrice={item.price}
-                          controlsClassName="pointer-events-auto relative z-20"
-                        />
-                      </div>
-                    </div>
-                  </Reveal>
-                ))}
+                    </Reveal>
+                  );
+                })}
               </div>
 
               <Reveal delay={0.12}>
@@ -125,8 +141,26 @@ export default function CartPageContent({
                       <span className="font-semibold text-cinstit-browndeschis">
                         {snapshot.totalQuantity === 1 ? "Produs" : "Produse"} ({snapshot.totalQuantity})
                       </span>
-                      <span className="font-bold text-cinstit-brown">{formatPrice(total)} LEI</span>
+                      <span className="font-bold text-cinstit-brown">
+                        {formatPrice(snapshot.subtotal)} LEI
+                      </span>
                     </div>
+
+                    {appliedReward ? (
+                      <div className="rounded-[1.1rem] border border-emerald-200 bg-emerald-50/80 px-3 py-3 text-sm text-emerald-800">
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="font-semibold">
+                            Premiu: {appliedReward.label}
+                            <span className="mt-1 block font-mono text-xs">
+                              Cod: {appliedReward.code}
+                            </span>
+                          </span>
+                          <span className="shrink-0 font-bold">
+                            -{formatPrice(appliedReward.discountValue)} LEI
+                          </span>
+                        </div>
+                      </div>
+                    ) : null}
 
                     <div className="flex justify-between gap-3 text-base">
                       <span className="font-semibold text-cinstit-browndeschis">Livrare</span>
@@ -136,8 +170,10 @@ export default function CartPageContent({
                     <div className="border-t border-cinstit-brown/8 pt-4">
                       <div className="flex justify-between gap-3">
                         <span className="text-lg font-bold text-cinstit-brown">Total</span>
-                        <span className="text-2xl font-extrabold text-cinstit-brown">
-                          {formatPrice(total)} LEI
+                        <span
+                          className={`text-2xl font-extrabold ${appliedReward?.isFreeOrder ? "text-emerald-700" : "text-cinstit-brown"}`}
+                        >
+                          {appliedReward?.isFreeOrder ? "GRATUIT" : `${formatPrice(total)} LEI`}
                         </span>
                       </div>
                     </div>

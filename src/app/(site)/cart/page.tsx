@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { redirect } from "next/navigation";
 import { CartPageContent } from "@/features/commerce";
 import {
   getCartSnapshot,
   getCheckoutActivePayment,
+  setCartSelectedReward,
   getWishlistSnapshot,
 } from "@/features/commerce/server";
 import { getRecommendedProductsForVariantIds } from "@/features/catalog/server";
@@ -18,11 +20,27 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function CartPage() {
+type CartPageProps = {
+  searchParams?: Promise<{ reward?: string }>;
+};
+
+export default async function CartPage({ searchParams }: CartPageProps) {
+  const resolvedSearchParams = searchParams ? await searchParams : {};
   const userId = await getExistingEffectiveUserId();
-  const [snapshot, wishlistSnapshot] = userId
-    ? await Promise.all([getCartSnapshot(userId), getWishlistSnapshot(userId)])
-    : [{ items: [], subtotal: 0, totalQuantity: 0 }, { items: [] }];
+  const snapshot = userId
+    ? await getCartSnapshot(userId)
+    : { items: [], subtotal: 0, totalQuantity: 0, appliedReward: null };
+  if (userId && resolvedSearchParams.reward) {
+    try {
+      await setCartSelectedReward(userId, resolvedSearchParams.reward);
+    } catch {
+      // Keep the last valid cart reward when a stale reward URL is opened.
+    }
+    redirect("/cart");
+  }
+  const wishlistSnapshot = userId
+    ? await getWishlistSnapshot(userId)
+    : { items: [] };
   const activePayment = userId
     ? await getCheckoutActivePayment(userId)
     : null;

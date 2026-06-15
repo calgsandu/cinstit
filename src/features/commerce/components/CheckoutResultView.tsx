@@ -128,11 +128,19 @@ export default function CheckoutResultView({
 
   const paymentStatus = data.paymentStatus ?? null;
   const isCashOnDelivery = data.paymentMethod === "cash_on_delivery";
+  const isFreeOrder = isCashOnDelivery && Number(data.total ?? 0) <= 0;
   const isFailedRedirect =
     !isCashOnDelivery &&
     stateHint === "failed" &&
     isPendingStatus(paymentStatus);
-  const meta = isCashOnDelivery
+  const meta = isFreeOrder
+    ? {
+        icon: BadgeCheck,
+        title: "Comanda gratuită a fost înregistrată",
+        copy: "Premiul a acoperit integral comanda. Nu ai nimic de achitat, iar livrarea poate intra în procesare.",
+        boxClass: "border-emerald-300 bg-emerald-50/80 text-emerald-900",
+      }
+    : isCashOnDelivery
     ? {
         icon: Clock3,
         title: "Comanda a fost înregistrată",
@@ -221,7 +229,9 @@ export default function CheckoutResultView({
                     Metodă de plată
                   </p>
                   <p className="mt-2 break-all text-sm font-semibold text-cinstit-brown">
-                    {data.paymentMethod === "cash_on_delivery"
+                    {isFreeOrder
+                      ? "Fără plată"
+                      : data.paymentMethod === "cash_on_delivery"
                       ? "Plata la livrare"
                       : "Card bancar"}
                   </p>
@@ -252,7 +262,9 @@ export default function CheckoutResultView({
                     Card / referinte
                   </p>
                   <p className="mt-2 text-sm text-cinstit-brown">
-                    {isCashOnDelivery
+                    {isFreeOrder
+                      ? "Comanda va fi livrată fără nicio sumă de achitat."
+                      : isCashOnDelivery
                       ? "Comanda va fi achitată la livrare."
                       : data.cardNumberMasked ?? "Cardul nu a fost expus aplicatiei."}
                   </p>
@@ -334,8 +346,9 @@ export default function CheckoutResultView({
               <div className="mt-4 flex items-start gap-3 text-sm leading-6 text-cinstit-secondary/88">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
                 <p>
-                  Statusul comenzii se actualizează automat imediat ce plata este confirmată sau,
-                  dacă ai ales plata la livrare, când comanda intră în procesare.
+                  {isFreeOrder
+                    ? "Comanda este înregistrată fără plată și statusul ei se va actualiza când intră în procesare."
+                    : "Statusul comenzii se actualizează automat imediat ce plata este confirmată sau, dacă ai ales plata la livrare, când comanda intră în procesare."}
                 </p>
               </div>
             </div>

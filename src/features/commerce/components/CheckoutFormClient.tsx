@@ -8,6 +8,7 @@ import {
   Check,
   Banknote,
   CreditCard,
+  Gift,
   LoaderCircle,
   MapPin,
 } from "lucide-react";
@@ -17,9 +18,17 @@ import type { CheckoutPageData } from "@/features/commerce/server/checkout";
 
 type CheckoutFormClientProps = {
   data: CheckoutPageData;
+  promoCode: string;
+  onPromoCodeChange: (value: string) => void;
+  onPromoCodeCommit: (value: string) => void;
 };
 
-export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
+export default function CheckoutFormClient({
+  data,
+  promoCode,
+  onPromoCodeChange,
+  onPromoCodeCommit,
+}: CheckoutFormClientProps) {
   const defaultAddress = data.addresses.find((address) => address.esteDefault) ?? data.addresses[0];
   const [addressMode, setAddressMode] = useState<"saved" | "manual">(
     defaultAddress ? "saved" : "manual",
@@ -37,18 +46,25 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
   const [tara, setTara] = useState(defaultAddress?.tara ?? "MD");
   const [saveAddress, setSaveAddress] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"card" | "cash_on_delivery">("card");
-  const [promoCode, setPromoCode] = useState("");
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(data.defaultIdempotencyKey);
   const [isPending, startTransition] = useTransition();
+  const selectedReward = data.gameRewards.find(
+    (reward) => reward.cod === promoCode.trim().toUpperCase(),
+  );
+  const isFreeOrder =
+    data.cart.items.length > 0 &&
+    data.cart.subtotal > 0 &&
+    (selectedReward?.discountValue ?? 0) >= data.cart.subtotal;
+  const effectivePaymentMethod = isFreeOrder ? "cash_on_delivery" : paymentMethod;
 
   const handleSubmit = () => {
     startTransition(async () => {
       setError(null);
       const result = await startCheckoutAction({
         idempotencyKey,
-        paymentMethod,
+        paymentMethod: effectivePaymentMethod,
         promoCode: promoCode.trim() || undefined,
         addressMode,
         savedAddressId: addressMode === "saved" ? savedAddressId : undefined,
@@ -291,65 +307,82 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
               Metodă de plată
             </p>
             <h3 className="mt-1 text-xl font-semibold text-cinstit-brown">
-              Alege cum achiți comanda
+              {isFreeOrder ? "Comandă gratuită" : "Alege cum achiți comanda"}
             </h3>
           </div>
 
-          <label
-            className={`grid cursor-pointer grid-cols-[auto_auto_1fr] items-start gap-x-3 gap-y-3 rounded-[1.2rem] border px-4 py-4 transition sm:gap-x-4 ${
-              paymentMethod === "card"
-                ? "border-cinstit-brown/22 bg-white shadow-[0_18px_36px_-30px_rgba(78,31,0,0.42)]"
-                : "border-cinstit-brown/10 bg-white/70"
-            }`}
-          >
-            <input
-              type="radio"
-              name="paymentMethod"
-              checked={paymentMethod === "card"}
-              onChange={() => setPaymentMethod("card")}
-              className="mt-1 h-4 w-4 border-cinstit-brown/25 text-cinstit-brown"
-            />
-            <CreditCard className="mt-0.5 h-4.5 w-4.5 text-cinstit-brown/65 sm:h-5 sm:w-5" />
-            <div className="min-w-0">
+          {isFreeOrder ? (
+            <div className="flex items-start gap-3 rounded-[1.2rem] border border-emerald-200 bg-emerald-50/80 px-4 py-4 text-emerald-950 sm:gap-4">
+              <Gift className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+              <div>
                 <h4 className="text-base font-semibold text-cinstit-brown sm:text-lg">
-                  Plată cu card
+                  Fără plată, doar livrare
                 </h4>
-            </div>
-            <div className="col-span-3 space-y-2 pl-0 sm:pl-8">
-                <p className="text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
-                  Plata cu cardul bancar pe portalul de plată securizat.
+                <p className="mt-1 text-sm leading-6 text-emerald-900/80 sm:text-base">
+                  Premiul selectat acoperă integral produsele din coș. Comanda va fi
+                  înregistrată direct și nu vei avea nimic de achitat la livrare.
                 </p>
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-cinstit-browndeschis/70 sm:text-xs sm:tracking-[0.14em]">
-                  Metode și sisteme acceptate
-                </p>
-                <PaymentAcceptanceStrip compact />
+              </div>
             </div>
-          </label>
+          ) : (
+            <>
+              <label
+                className={`grid cursor-pointer grid-cols-[auto_auto_1fr] items-start gap-x-3 gap-y-3 rounded-[1.2rem] border px-4 py-4 transition sm:gap-x-4 ${
+                  paymentMethod === "card"
+                    ? "border-cinstit-brown/22 bg-white shadow-[0_18px_36px_-30px_rgba(78,31,0,0.42)]"
+                    : "border-cinstit-brown/10 bg-white/70"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  checked={paymentMethod === "card"}
+                  onChange={() => setPaymentMethod("card")}
+                  className="mt-1 h-4 w-4 border-cinstit-brown/25 text-cinstit-brown"
+                />
+                <CreditCard className="mt-0.5 h-4.5 w-4.5 text-cinstit-brown/65 sm:h-5 sm:w-5" />
+                <div className="min-w-0">
+                  <h4 className="text-base font-semibold text-cinstit-brown sm:text-lg">
+                    Plată cu card
+                  </h4>
+                </div>
+                <div className="col-span-3 space-y-2 pl-0 sm:pl-8">
+                  <p className="text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
+                    Plata cu cardul bancar pe portalul de plată securizat.
+                  </p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-cinstit-browndeschis/70 sm:text-xs sm:tracking-[0.14em]">
+                    Metode și sisteme acceptate
+                  </p>
+                  <PaymentAcceptanceStrip compact />
+                </div>
+              </label>
 
-          <label
-            className={`grid cursor-pointer grid-cols-[auto_auto_1fr] items-start gap-x-3 gap-y-3 rounded-[1.2rem] border px-4 py-4 transition sm:gap-x-4 ${
-              paymentMethod === "cash_on_delivery"
-                ? "border-cinstit-brown/22 bg-white shadow-[0_18px_36px_-30px_rgba(78,31,0,0.42)]"
-                : "border-cinstit-brown/10 bg-white/70"
-            }`}
-          >
-            <input
-              type="radio"
-              name="paymentMethod"
-              checked={paymentMethod === "cash_on_delivery"}
-              onChange={() => setPaymentMethod("cash_on_delivery")}
-              className="mt-1 h-4 w-4 border-cinstit-brown/25 text-cinstit-brown"
-            />
-            <Banknote className="mt-0.5 h-4.5 w-4.5 text-cinstit-brown/65 sm:h-5 sm:w-5" />
-            <div className="min-w-0">
-              <h4 className="text-base font-semibold text-cinstit-brown sm:text-lg">
-                Plata la livrare
-              </h4>
-            </div>
-            <p className="col-span-3 pl-0 text-sm leading-6 text-cinstit-browndeschis/82 sm:pl-8 sm:text-base">
-              Comanda se plasează imediat, iar plata se face când primești coletul.
-            </p>
-          </label>
+              <label
+                className={`grid cursor-pointer grid-cols-[auto_auto_1fr] items-start gap-x-3 gap-y-3 rounded-[1.2rem] border px-4 py-4 transition sm:gap-x-4 ${
+                  paymentMethod === "cash_on_delivery"
+                    ? "border-cinstit-brown/22 bg-white shadow-[0_18px_36px_-30px_rgba(78,31,0,0.42)]"
+                    : "border-cinstit-brown/10 bg-white/70"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  checked={paymentMethod === "cash_on_delivery"}
+                  onChange={() => setPaymentMethod("cash_on_delivery")}
+                  className="mt-1 h-4 w-4 border-cinstit-brown/25 text-cinstit-brown"
+                />
+                <Banknote className="mt-0.5 h-4.5 w-4.5 text-cinstit-brown/65 sm:h-5 sm:w-5" />
+                <div className="min-w-0">
+                  <h4 className="text-base font-semibold text-cinstit-brown sm:text-lg">
+                    Plata la livrare
+                  </h4>
+                </div>
+                <p className="col-span-3 pl-0 text-sm leading-6 text-cinstit-browndeschis/82 sm:pl-8 sm:text-base">
+                  Comanda se plasează imediat, iar plata se face când primești coletul.
+                </p>
+              </label>
+            </>
+          )}
 
           <div className="block">
             <span className="mb-2 block text-sm font-semibold text-cinstit-brown">
@@ -364,7 +397,11 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
                     <button
                       key={reward.cod}
                       type="button"
-                      onClick={() => setPromoCode(selected ? "" : reward.cod)}
+                      onClick={() => {
+                        const nextCode = selected ? "" : reward.cod;
+                        onPromoCodeChange(nextCode);
+                        onPromoCodeCommit(nextCode);
+                      }}
                       className={`rounded-full border px-3 py-1.5 text-left text-xs font-semibold transition ${
                         selected
                           ? "border-cinstit-brown bg-cinstit-brown text-white"
@@ -386,7 +423,8 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
 
             <input
               value={promoCode}
-              onChange={(event) => setPromoCode(event.target.value.toUpperCase())}
+              onChange={(event) => onPromoCodeChange(event.target.value.toUpperCase())}
+              onBlur={(event) => onPromoCodeCommit(event.target.value)}
               className="w-full rounded-[1.1rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-3 font-mono text-cinstit-brown outline-none transition focus:border-cinstit-brown/30"
               placeholder="JOC-XXXX-XXXX"
               maxLength={32}
@@ -430,7 +468,9 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
               >
                 condițiile de livrare și retur
               </Link>
-              . {paymentMethod === "card"
+              . {isFreeOrder
+                ? "Înțeleg că această comandă este gratuită și va fi livrată fără plată."
+                : paymentMethod === "card"
                 ? "Înțeleg că plata cu cardul va fi confirmată de bancă."
                 : "Înțeleg că plata va fi încasată la livrare."}
             </span>
@@ -465,14 +505,18 @@ export default function CheckoutFormClient({ data }: CheckoutFormClientProps) {
             <>
               <LoaderCircle className="h-4 w-4 animate-spin" />
               <span>
-                {paymentMethod === "card"
+                {isFreeOrder
+                  ? "Se înregistrează..."
+                  : paymentMethod === "card"
                   ? "Se pregătește..."
                   : "Se trimite..."}
               </span>
             </>
           ) : (
             <>
-              {paymentMethod === "card" ? (
+              {isFreeOrder ? (
+                <span>Plasează comanda gratuită</span>
+              ) : paymentMethod === "card" ? (
                 <>
                   <span className="sm:hidden">Continuă plata</span>
                   <span className="hidden sm:inline">Continuă plata cu cardul</span>

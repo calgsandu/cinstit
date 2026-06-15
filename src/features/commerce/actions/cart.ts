@@ -6,6 +6,7 @@ import {
   clearCart,
   getCartSnapshot,
   removeCartItem,
+  setCartSelectedReward,
   setCartItemQuantity,
   type CartSnapshot,
 } from "@/features/commerce/server/cart";
@@ -90,5 +91,24 @@ export const clearCartAction = async (): Promise<CartSnapshot> => {
     },
   );
   revalidatePath("/cart");
+  return snapshot;
+};
+
+export const setCartSelectedRewardAction = async (
+  rewardCode?: string | null,
+): Promise<CartSnapshot> => {
+  const snapshot = await cartMutationGuard.run(
+    {
+      action: "setCartSelectedRewardAction",
+      payload: { rewardCode },
+      rateLimitKey: "reward",
+    },
+    async () => {
+      const userId = await getEffectiveUserId();
+      return setCartSelectedReward(userId, rewardCode);
+    },
+  );
+  revalidatePath("/cart");
+  revalidatePath("/checkout");
   return snapshot;
 };

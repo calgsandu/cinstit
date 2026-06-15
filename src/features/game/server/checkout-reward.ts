@@ -6,7 +6,7 @@ type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export class GameRewardError extends Error {}
 
-type CheckoutItem = { variantId: number; lineTotal: number };
+type CheckoutItem = { variantId: number; unitPrice: number; lineTotal: number };
 
 // Ruleaza DOAR in interiorul tranzactiei de checkout. Blocheaza randul
 // codului (FOR UPDATE) ca sa nu poata fi folosit de doua comenzi in paralel.
@@ -65,7 +65,7 @@ export async function resolveGameRewardForCheckoutTx(
         "Adaugă produsul-premiu în coș pentru a folosi acest cod.",
       );
     }
-    discountValue = item.lineTotal;
+    discountValue = item.unitPrice;
   } else if (reward.tipPremiu === "discount_procent") {
     discountValue = (args.subtotal * Number(reward.valoare)) / 100;
   } else {

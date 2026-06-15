@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { redirect } from "next/navigation";
 import { CheckoutPageContent } from "@/features/commerce";
-import { getCheckoutPageData } from "@/features/commerce/server";
+import { getCheckoutPageData, setCartSelectedReward } from "@/features/commerce/server";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
 
@@ -15,11 +15,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function CheckoutPage() {
+type CheckoutPageProps = {
+  searchParams?: Promise<{ reward?: string }>;
+};
+
+export default async function CheckoutPage({ searchParams }: CheckoutPageProps) {
+  const resolvedSearchParams = searchParams ? await searchParams : {};
   const [checkoutOwnerId, authUserId] = await Promise.all([
     getEffectiveUserId(),
     getAuthenticatedUserId(),
   ]);
+  if (resolvedSearchParams.reward) {
+    try {
+      await setCartSelectedReward(checkoutOwnerId, resolvedSearchParams.reward);
+    } catch {
+      // Checkout still loads with the last valid cart reward, if one exists.
+    }
+    redirect("/checkout");
+  }
   const data = await getCheckoutPageData(checkoutOwnerId, authUserId);
 
   if (data.cart.items.length === 0 && !data.activePayment?.payUrl) {
