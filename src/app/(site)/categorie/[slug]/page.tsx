@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import {
   CategoryPageClient,
@@ -11,11 +11,9 @@ import {
 import { getWishlistSnapshot } from "@/features/commerce/server";
 import { db } from "@/lib/db";
 import {
-  administrareStock,
   atribute,
   branduri,
   categorii,
-  imaginiProduse,
   preturi,
   produse,
   subcategorii,
@@ -139,96 +137,99 @@ const getCategoryPageData = async (slug: string): Promise<CategoryPageInitialDat
 
   const linkedAttributeIds = Array.from(new Set(subcategoryAttributeRows.map((row) => row.attributeId)));
 
-  const variantRows = await db
-    .select({
-      id: varianteProduse.id,
-      slug: varianteProduse.slug,
-      name: varianteProduse.nume,
-      isNew: varianteProduse.esteNou,
-      isTop: varianteProduse.esteTop,
-      createdAt: varianteProduse.createdAt,
-      subcategorySlug: subcategorii.slug,
-      brandName: branduri.nume,
-      brandLogoUrl: branduri.logoUrl,
-    })
-    .from(varianteProduse)
-    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
-    .leftJoin(categorii, eq(categorii.id, produse.categorieId))
-    .leftJoin(branduri, eq(branduri.id, produse.brandId))
-    .where(
-      and(
-        eq(categorii.id, category.id),
-        isNull(varianteProduse.deletedAt),
-        isNull(produse.deletedAt),
-        isNull(subcategorii.deletedAt),
-        isNull(categorii.deletedAt),
-        eq(varianteProduse.esteActiva, true),
-      ),
-    )
-    .orderBy(desc(varianteProduse.createdAt));
-
-  const variantIds = variantRows.map((row) => row.id);
-
-  const [imageRows, priceRows, stockRows, variantAttributeRows, attributeRows, attributeValueRows] = await Promise.all([
-    variantIds.length
-      ? db
-          .select({
-            variantId: imaginiProduse.variantaProdusId,
-            url: imaginiProduse.url,
-          })
-          .from(imaginiProduse)
-          .where(inArray(imaginiProduse.variantaProdusId, variantIds))
-          .orderBy(desc(imaginiProduse.estePrincipala), desc(imaginiProduse.createdAt))
-      : Promise.resolve([]),
-    variantIds.length
-      ? db
-          .select({
-            variantId: preturi.variantaProdusId,
-            tip: preturi.tip,
-            valoare: preturi.valoare,
-            validDin: preturi.validDin,
-            validPana: preturi.validPana,
-            createdAt: preturi.createdAt,
-          })
-          .from(preturi)
-          .where(inArray(preturi.variantaProdusId, variantIds))
-      : Promise.resolve([]),
-    variantIds.length
-      ? db
-          .selectDistinctOn([administrareStock.variantaProdusId], {
-            variantId: administrareStock.variantaProdusId,
-            stock: administrareStock.stocActual,
-          })
-          .from(administrareStock)
-          .where(inArray(administrareStock.variantaProdusId, variantIds))
-          .orderBy(administrareStock.variantaProdusId, desc(administrareStock.createdAt))
-      : Promise.resolve([]),
-    variantIds.length
-      ? db
-          .select({
-            variantId: varianteProduseAtribute.variantaProdusId,
-            attributeId: atribute.id,
-            attributeName: atribute.nume,
-            attributeSlug: atribute.slug,
-            valueType: atribute.tipValoare,
-            valueId: valoriAtribute.id,
-            valueLabel: valoriAtribute.eticheta,
-            value: valoriAtribute.valoare,
-            valueSlug: valoriAtribute.slug,
-          })
-          .from(varianteProduseAtribute)
-          .innerJoin(atribute, eq(atribute.id, varianteProduseAtribute.atributId))
-          .innerJoin(valoriAtribute, eq(valoriAtribute.id, varianteProduseAtribute.valoareAtributId))
-          .where(
-            and(
-              inArray(varianteProduseAtribute.variantaProdusId, variantIds),
-              isNull(atribute.deletedAt),
-              isNull(valoriAtribute.deletedAt),
-              eq(atribute.esteFiltrabil, true),
-            ),
-          )
-      : Promise.resolve([]),
+  // Toate query-urile grele filtreaza dupa categorie (nu dupa o lista de
+  // variantIds), deci pot rula in paralel — nu mai asteptam variantRows intai.
+  const [variantRows, priceRows, variantAttributeRows, attributeRows, attributeValueRows] =
+    await Promise.all([
+      db
+        .select({
+          id: varianteProduse.id,
+          slug: varianteProduse.slug,
+          name: varianteProduse.nume,
+          isNew: varianteProduse.esteNou,
+          isTop: varianteProduse.esteTop,
+          createdAt: varianteProduse.createdAt,
+          subcategorySlug: subcategorii.slug,
+          brandName: branduri.nume,
+          brandLogoUrl: branduri.logoUrl,
+          // Imaginea principala + stocul curent, pliate prin subquery scalar pe
+          // index (evita incarcarea tuturor imaginilor/stoc-urilor categoriei).
+          mainImage: sql<string | null>`(
+            select i.url from imagini_produse i
+            where i.varianta_produs_id = ${varianteProduse.id}
+            order by i.este_principala desc, i.created_at desc
+            limit 1
+          )`,
+          inStock: sql<boolean>`coalesce((
+            select s.stoc_actual from administrare_stock s
+            where s.varianta_produs_id = ${varianteProduse.id}
+            order by s.created_at desc
+            limit 1
+          ), 0) > 0`,
+        })
+        .from(varianteProduse)
+        .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+        .leftJoin(subcategorii, eq(subcategorii.id, produse.subcategorieId))
+        .leftJoin(categorii, eq(categorii.id, produse.categorieId))
+        .leftJoin(branduri, eq(branduri.id, produse.brandId))
+        .where(
+          and(
+            eq(categorii.id, category.id),
+            isNull(varianteProduse.deletedAt),
+            isNull(produse.deletedAt),
+            isNull(subcategorii.deletedAt),
+            isNull(categorii.deletedAt),
+            eq(varianteProduse.esteActiva, true),
+          ),
+        )
+        .orderBy(desc(varianteProduse.createdAt)),
+      db
+        .select({
+          variantId: preturi.variantaProdusId,
+          tip: preturi.tip,
+          valoare: preturi.valoare,
+          validDin: preturi.validDin,
+          validPana: preturi.validPana,
+          createdAt: preturi.createdAt,
+        })
+        .from(preturi)
+        .innerJoin(varianteProduse, eq(varianteProduse.id, preturi.variantaProdusId))
+        .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+        .where(
+          and(
+            eq(produse.categorieId, category.id),
+            isNull(varianteProduse.deletedAt),
+            isNull(produse.deletedAt),
+            eq(varianteProduse.esteActiva, true),
+          ),
+        ),
+      db
+        .select({
+          variantId: varianteProduseAtribute.variantaProdusId,
+          attributeId: atribute.id,
+          valueType: atribute.tipValoare,
+          valueId: valoriAtribute.id,
+          value: valoriAtribute.valoare,
+        })
+        .from(varianteProduseAtribute)
+        .innerJoin(
+          varianteProduse,
+          eq(varianteProduse.id, varianteProduseAtribute.variantaProdusId),
+        )
+        .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+        .innerJoin(atribute, eq(atribute.id, varianteProduseAtribute.atributId))
+        .innerJoin(valoriAtribute, eq(valoriAtribute.id, varianteProduseAtribute.valoareAtributId))
+        .where(
+          and(
+            eq(produse.categorieId, category.id),
+            isNull(varianteProduse.deletedAt),
+            isNull(produse.deletedAt),
+            eq(varianteProduse.esteActiva, true),
+            isNull(atribute.deletedAt),
+            isNull(valoriAtribute.deletedAt),
+            eq(atribute.esteFiltrabil, true),
+          ),
+        ),
     linkedAttributeIds.length
       ? db
           .select({
@@ -265,23 +266,11 @@ const getCategoryPageData = async (slug: string): Promise<CategoryPageInitialDat
       : Promise.resolve([]),
   ]);
 
-  const mainImageByVariant = new Map<number, string>();
-  imageRows.forEach((row) => {
-    if (!mainImageByVariant.has(row.variantId)) {
-      mainImageByVariant.set(row.variantId, row.url);
-    }
-  });
-
   const pricesByVariant = new Map<number, typeof priceRows>();
   priceRows.forEach((row) => {
     const bucket = pricesByVariant.get(row.variantId) ?? [];
     bucket.push(row);
     pricesByVariant.set(row.variantId, bucket);
-  });
-
-  const latestStockByVariant = new Map<number, number>();
-  stockRows.forEach((row) => {
-    latestStockByVariant.set(row.variantId, row.stock);
   });
 
   const attributesByVariant = new Map<
@@ -306,10 +295,10 @@ const getCategoryPageData = async (slug: string): Promise<CategoryPageInitialDat
       title: row.name,
       price: priceSnapshot.price,
       oldPrice: priceSnapshot.oldPrice,
-      image: mainImageByVariant.get(row.id) ?? "/logoresized.png",
+      image: row.mainImage ?? "/logoresized.png",
       isNew: Boolean(row.isNew),
       isDiscounted: priceSnapshot.isDiscounted,
-      inStock: (latestStockByVariant.get(row.id) ?? 0) > 0,
+      inStock: Boolean(row.inStock),
       slug: row.slug,
       isTop: Boolean(row.isTop),
       createdAt: row.createdAt ?? undefined,
