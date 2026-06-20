@@ -308,7 +308,7 @@ export const getAdminDashboardData = unstable_cache(
   getAdminDashboardDataUncached,
   ["admin-dashboard:data"],
   {
-    revalidate: 60,
+    revalidate: 300,
     tags: ["admin-dashboard"],
   },
 );

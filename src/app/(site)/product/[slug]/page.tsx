@@ -30,7 +30,7 @@ import { safeJsonLd } from "@/lib/utils/normalizers";
 import { getPriceSnapshot } from "@/lib/utils/price";
 import { defaultSocialImage } from "@/lib/site/organization-json-ld";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 type PageProps = {
   params: Promise<{

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Produse Top | Cinstit",
