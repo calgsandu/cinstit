@@ -69,3 +69,35 @@ test("category query href serializes filters and omits defaults", () => {
     "/categorie/computer?page=2&sort=newest&sub=laptopuri&brand=ASUS&top=1&minPrice=500&attr=12%3A44&attr=12%3A45",
   );
 });
+
+test("category query state caps attacker-controlled query amplification", () => {
+  const parsed = parseCategoryQueryState({
+    page: "999999999",
+    sub: Array.from({ length: 50 }, (_, index) => `sub-${index}`),
+    brand: Array.from({ length: 50 }, (_, index) => `brand-${index}`),
+    attr: Array.from({ length: 500 }, (_, index) => `${index + 1}:${index + 1}`),
+    range: Array.from({ length: 50 }, (_, index) => `${index + 1}:0:100`),
+  });
+
+  assert.equal(parsed.page, 1000);
+  assert.equal(parsed.subcategories.length, 20);
+  assert.equal(parsed.brands.length, 20);
+  assert.equal(Object.keys(parsed.attributeValues).length, 20);
+  assert.equal(Object.keys(parsed.attributeRanges).length, 20);
+});
+
+test("category query state rejects oversized and out-of-range values", () => {
+  const parsed = parseCategoryQueryState({
+    sub: "x".repeat(300),
+    brand: "y".repeat(300),
+    minPrice: "10000000001",
+    attr: ["2147483648:1", "1:2147483648"],
+    range: ["2147483648:0:10", "1:0:10000000001"],
+  });
+
+  assert.deepEqual(parsed.subcategories, []);
+  assert.deepEqual(parsed.brands, []);
+  assert.equal(parsed.minPrice, undefined);
+  assert.deepEqual(parsed.attributeValues, {});
+  assert.deepEqual(parsed.attributeRanges, {});
+});

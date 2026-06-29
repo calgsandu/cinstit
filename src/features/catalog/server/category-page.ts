@@ -177,8 +177,17 @@ const getProductPage = async (
       left join subcategorii s on s.id = p.subcategorie_id and s.deleted_at is null
       left join branduri b on b.id = p.brand_id
       ${needsPriceSnapshot ? currentPriceLateral : ""}
+      left join lateral (
+        select
+          coalesce((
+            select st.stoc_actual from administrare_stock st
+            where st.varianta_produs_id = v.id
+            order by st.created_at desc, st.id desc
+            limit 1
+          ), 0) > 0 as in_stock
+      ) stock_snapshot on true
       where ${whereSql}
-      order by ${getOrderSql(query.sort)}
+      order by stock_snapshot.in_stock desc, ${getOrderSql(query.sort)}
       limit ${limitPlaceholder} offset ${offsetPlaceholder}
     `,
     builder.params,
@@ -251,7 +260,6 @@ export const getCategoryPageData = async (
   const selectedSubcategories = query.subcategories.filter((value) =>
     validSubcategorySlugs.has(value),
   );
-  const normalizedQuery = { ...query, subcategories: selectedSubcategories };
   const selectedSubcategoryIds =
     selectedSubcategories.length > 0
       ? subcategoryRows
@@ -269,6 +277,21 @@ export const getCategoryPageData = async (
         .where(inArray(subcategoriiAtribute.subcategorieId, selectedSubcategoryIds))
     : [];
   const linkedAttributeIds = [...new Set(linkRows.map((row) => row.attributeId))];
+  const linkedAttributeIdSet = new Set(linkedAttributeIds.map(String));
+  const normalizedQuery: CategoryQueryState = {
+    ...query,
+    subcategories: selectedSubcategories,
+    attributeValues: Object.fromEntries(
+      Object.entries(query.attributeValues).filter(([attributeId]) =>
+        linkedAttributeIdSet.has(attributeId),
+      ),
+    ),
+    attributeRanges: Object.fromEntries(
+      Object.entries(query.attributeRanges).filter(([attributeId]) =>
+        linkedAttributeIdSet.has(attributeId),
+      ),
+    ),
+  };
 
   const [productPage, attributeRows, attributeValueRows, brandResult, priceResult] =
     await Promise.all([

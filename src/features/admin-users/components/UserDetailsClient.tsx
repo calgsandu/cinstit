@@ -319,9 +319,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                             fill
                             sizes="56px"
                             className="object-cover"
-                            unoptimized={
-                              getCloudinaryPresetImageUrl(image, "adminThumb") !== image
-                            }
+                            unoptimized
                           />
                         ) : (
                           <div className="h-full w-full flex items-center justify-center text-xs text-cinstit-brown/60">
@@ -376,9 +374,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                             fill
                             sizes="56px"
                             className="object-cover"
-                            unoptimized={
-                              getCloudinaryPresetImageUrl(image, "adminThumb") !== image
-                            }
+                            unoptimized
                           />
                         ) : (
                           <div className="h-full w-full flex items-center justify-center text-xs text-cinstit-brown/60">
@@ -445,9 +441,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                         fill
                         sizes="56px"
                         className="object-cover"
-                        unoptimized={
-                          getCloudinaryPresetImageUrl(order.previewImage, "adminThumb") !== order.previewImage
-                        }
+                        unoptimized
                       />
                     ) : (
                       <div className="h-full w-full flex items-center justify-center text-xs text-cinstit-brown/60">

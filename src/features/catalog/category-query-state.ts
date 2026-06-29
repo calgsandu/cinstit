@@ -34,22 +34,39 @@ const SORT_OPTIONS = new Set<CategorySort>([
   "popular",
 ]);
 
-const values = (value: string | string[] | undefined) =>
-  (Array.isArray(value) ? value : value == null ? [] : [value])
+const MAX_PAGE = 1000;
+const MAX_LIST_FILTERS = 20;
+const MAX_ATTRIBUTE_FILTERS = 20;
+const MAX_VALUES_PER_ATTRIBUTE = 20;
+const MAX_FILTER_LENGTH = 255;
+const MAX_INTEGER_ID = 2_147_483_647;
+const MAX_PRICE = 10_000_000_000;
+
+const values = (
+  value: string | string[] | undefined,
+  maxItems = MAX_LIST_FILTERS,
+  maxLength = MAX_FILTER_LENGTH,
+) =>
+  (Array.isArray(value) ? value.slice(0, maxItems) : value == null ? [] : [value])
     .map((item) => item.trim())
-    .filter(Boolean);
+    .filter((item) => item.length > 0 && item.length <= maxLength);
 
 const unique = (items: string[]) => [...new Set(items)];
 
-const positiveInteger = (value: string | undefined, fallback: number) => {
+const positiveInteger = (
+  value: string | undefined,
+  fallback: number,
+  max = MAX_INTEGER_ID,
+) => {
+  if (!value || !/^\d+$/.test(value)) return fallback;
   const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+  return Number.isInteger(parsed) && parsed > 0 && parsed <= max ? parsed : fallback;
 };
 
-const nonNegativeNumber = (value: string | undefined) => {
+const nonNegativeNumber = (value: string | undefined, max = MAX_PRICE) => {
   if (value == null || value.trim() === "") return undefined;
   const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+  return Number.isFinite(parsed) && parsed >= 0 && parsed <= max ? parsed : undefined;
 };
 
 const flag = (value: string | undefined) =>
@@ -62,7 +79,11 @@ export const parseCategoryQueryState = (
   const attributeValues: Record<string, string[]> = {};
   const attributeRanges: Record<string, { min: number; max: number }> = {};
 
-  values(params.attr).forEach((entry) => {
+  values(
+    params.attr,
+    MAX_ATTRIBUTE_FILTERS * MAX_VALUES_PER_ATTRIBUTE,
+    64,
+  ).forEach((entry) => {
     const [attributeId, valueId, extra] = entry.split(":");
     if (
       extra != null ||
@@ -71,13 +92,22 @@ export const parseCategoryQueryState = (
     ) {
       return;
     }
+    if (
+      !attributeValues[attributeId] &&
+      Object.keys(attributeValues).length >= MAX_ATTRIBUTE_FILTERS
+    ) {
+      return;
+    }
+    if ((attributeValues[attributeId]?.length ?? 0) >= MAX_VALUES_PER_ATTRIBUTE) {
+      return;
+    }
     attributeValues[attributeId] = unique([
       ...(attributeValues[attributeId] ?? []),
       valueId,
     ]);
   });
 
-  values(params.range).forEach((entry) => {
+  values(params.range, MAX_ATTRIBUTE_FILTERS, 96).forEach((entry) => {
     const [attributeId, rawMin, rawMax, extra] = entry.split(":");
     const min = nonNegativeNumber(rawMin);
     const max = nonNegativeNumber(rawMax);
@@ -94,7 +124,10 @@ export const parseCategoryQueryState = (
   });
 
   return {
-    page: positiveInteger(values(params.page)[0], 1),
+    page: Math.min(
+      positiveInteger(values(params.page, 1, 16)[0], 1, Number.MAX_SAFE_INTEGER),
+      MAX_PAGE,
+    ),
     sort: sortValue && SORT_OPTIONS.has(sortValue) ? sortValue : "recommended",
     subcategories: unique(values(params.sub)),
     brands: unique(values(params.brand)),

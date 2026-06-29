@@ -83,9 +83,7 @@ export default function CartPageContent({
                               fill
                               className={`object-contain ${!item.inStock ? "opacity-50 grayscale" : ""}`}
                               sizes="(max-width: 640px) 208px, (max-width: 768px) 224px, 160px"
-                              unoptimized={
-                                getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
-                              }
+                              unoptimized
                             />
                           </div>
                         </div>

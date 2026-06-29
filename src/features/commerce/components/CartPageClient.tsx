@@ -122,9 +122,7 @@ export default function CartPageClient({
                           fill
                           className="object-contain"
                           sizes="(max-width: 640px) 112px, 128px"
-                          unoptimized={
-                            getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
-                          }
+                          unoptimized
                         />
                       </div>
                     </div>

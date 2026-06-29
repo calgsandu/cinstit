@@ -304,10 +304,7 @@ export default function CheckoutResultView({
                               fill
                               className="object-contain p-2.5 sm:p-2"
                               sizes="(max-width: 639px) 260px, 72px"
-                              unoptimized={
-                                getCloudinaryPresetImageUrl(item.imageUrl, "cartThumb") !==
-                                item.imageUrl
-                              }
+                              unoptimized
                             />
                           ) : null}
                         </div>

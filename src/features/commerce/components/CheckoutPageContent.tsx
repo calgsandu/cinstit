@@ -130,9 +130,7 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
                           fill
                           className="object-contain p-2"
                           sizes="64px"
-                          unoptimized={
-                            getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
-                          }
+                          unoptimized
                         />
                       </div>
                       <div className="min-w-0 flex-1">
