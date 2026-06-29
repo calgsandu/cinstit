@@ -119,6 +119,6 @@ export const getCloudinaryImageProps = (
   const src = getCloudinaryPresetImageUrl(source, preset);
   return {
     src,
-    unoptimized: true,
+    unoptimized: src !== source,
   };
 };

@@ -744,7 +744,9 @@ export function AccountDashboardClient({
                                           fill
                                           className="object-contain p-1.5"
                                           sizes="48px"
-                                          unoptimized
+                                          unoptimized={
+                                            getCloudinaryPresetImageUrl(item.image, "cartThumb") !== item.image
+                                          }
                                         />
                                       ) : (
                                         <div className="flex h-full items-center justify-center text-cinstit-brown/45">

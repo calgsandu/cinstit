@@ -755,7 +755,9 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                                   alt={item.numeProdusSnapshot}
                                   width={64}
                                   height={64}
-                                  unoptimized
+                                  unoptimized={
+                                    getCloudinaryPresetImageUrl(item.varianta.imagine, "adminThumb") !== item.varianta.imagine
+                                  }
                                 />
                               ) : (
                                 <Package className="w-6 h-6 text-cinstit-brown/60" />
@@ -790,7 +792,9 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
                                   alt={item.numeProdusSnapshot}
                                   width={64}
                                   height={64}
-                                  unoptimized
+                                  unoptimized={
+                                    getCloudinaryPresetImageUrl(item.varianta.imagine, "adminThumb") !== item.varianta.imagine
+                                  }
                                 />
                               ) : (
                                 <Package className="w-6 h-6 text-cinstit-brown/60" />

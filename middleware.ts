@@ -102,7 +102,11 @@ async function getValidSessionUserId(cookieHeader: string): Promise<string | nul
 // ---------------------------------------------------------------------------
 
 function buildCSP(nonce: string): string {
-  const cloudinaryOrigin = process.env.CLOUDINARY_CLOUD_NAME?.trim()
+  const cloudinaryCloudName = (
+    process.env.CLOUDINARY_CLOUD_NAME ||
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+  )?.trim();
+  const cloudinaryOrigin = cloudinaryCloudName
     ? "https://res.cloudinary.com"
     : null;
 
