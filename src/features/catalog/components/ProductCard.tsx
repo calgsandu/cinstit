@@ -11,7 +11,7 @@ import {
 } from "@/features/commerce/actions/product";
 import QuickOrderDialog from "@/features/catalog/components/QuickOrderDialog";
 import SmartTooltip from "@/components/site/SmartTooltip";
-import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
+import { getCatalogImageProps } from "@/lib/utils/catalog-image";
 
 export type HomeTopProduct = {
   id: string;
@@ -45,7 +45,7 @@ export default function ProductCard({
   const { title, description, price, oldPrice, image, isNew, isDiscounted, slug } = product;
   const inStock = product.inStock !== false;
   const variantId = Number(product.id);
-  const cardImage = getCloudinaryImageProps(image, "productCard");
+  const cardImage = getCatalogImageProps(image, "productCard");
   const [isAddedToCart, setIsAddedToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
   const [isQuickOrderOpen, setIsQuickOrderOpen] = useState(false);
@@ -128,7 +128,7 @@ export default function ProductCard({
               fill
               className={`object-contain object-center transition-transform duration-500 group-hover:scale-[1.03] ${!inStock ? "opacity-40 grayscale" : ""}`}
               sizes="(max-width: 640px) 50vw, (max-width: 1200px) 33vw, 25vw"
-              priority={priority}
+              preload={priority}
               unoptimized={cardImage.unoptimized}
             />
           </div>

@@ -10,7 +10,7 @@ import {
   getQuickCheckoutDialogDataAction,
   startQuickCheckoutAction,
 } from "@/features/commerce/actions/product";
-import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
+import { getCatalogImageProps } from "@/lib/utils/catalog-image";
 
 type QuickOrderDialogProps = {
   open: boolean;
@@ -30,7 +30,7 @@ export default function QuickOrderDialog({
   onClose,
   product,
 }: QuickOrderDialogProps) {
-  const productImage = getCloudinaryImageProps(product.image, "cartThumb");
+  const productImage = getCatalogImageProps(product.image, "cartThumb");
   const inputClassName =
     "w-full rounded-[1rem] border border-cinstit-brown/10 bg-cinstit-secondary/55 px-4 py-3 text-cinstit-brown outline-none transition focus:border-cinstit-brown/30 text-[15px]";
   const labelClassName = "mb-2 block text-sm font-semibold text-cinstit-brown";

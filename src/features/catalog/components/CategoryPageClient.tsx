@@ -20,6 +20,7 @@ import {
   buildCategoryQueryHref,
   type CategoryQueryState,
 } from "@/features/catalog/category-query-state";
+import { shouldPrioritizeCategoryProductCard } from "@/features/catalog/product-card-priority";
 
 export type CategoryAttributeValueDefinition = {
   id: string;
@@ -818,6 +819,7 @@ export default function CategoryPageClient({
                     <ProductCard
                       key={product.id}
                       product={product}
+                      priority={shouldPrioritizeCategoryProductCard(index)}
                       animationIndex={index}
                     />
                   ))}

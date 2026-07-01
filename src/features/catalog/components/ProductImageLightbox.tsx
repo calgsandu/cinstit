@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
-import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
+import { getCatalogImageProps } from "@/lib/utils/catalog-image";
 
 type ProductImageLightboxProps = {
   isOpen: boolean;
@@ -40,7 +40,7 @@ export default function ProductImageLightbox({
   canNavigate,
 }: ProductImageLightboxProps) {
   if (!isOpen) return null;
-  const currentImage = getCloudinaryImageProps(currentSrc, "lightbox");
+  const currentImage = getCatalogImageProps(currentSrc, "lightbox");
 
   const handleBackdropClick = () => {
     if (zoom > 1) {
@@ -152,7 +152,7 @@ export default function ProductImageLightbox({
         >
           <div className="flex max-w-full items-center gap-3 overflow-x-auto rounded-[1.4rem] border border-white/10 bg-white/8 px-4 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {images.map((img, idx) => {
-              const thumbImage = getCloudinaryImageProps(img, "productGalleryThumb");
+              const thumbImage = getCatalogImageProps(img, "productGalleryThumb");
 
               return (
                 <button
