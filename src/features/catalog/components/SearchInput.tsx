@@ -11,7 +11,7 @@ import {
   useProductSearch,
 } from "@/features/catalog/hooks/useProductSearch";
 import { useNavbar } from "@/features/storefront/context/NavbarContext";
-import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
+import { getCatalogImageProps } from "@/lib/utils/catalog-image";
 
 type OverlayPosition = {
   top: number;
@@ -308,7 +308,7 @@ const SearchInput = () => {
                           ))
                         ) : filteredItems.length > 0 ? (
                           (searchOpen ? mobileVisibleItems : filteredItems).map((item) => {
-                            const searchImage = getCloudinaryImageProps(item.image, "searchThumb");
+                            const searchImage = getCatalogImageProps(item.image, "searchThumb");
 
                             return (
                               <Link

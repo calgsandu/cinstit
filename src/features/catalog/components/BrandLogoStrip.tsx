@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import type { CategoryBrandOption } from "@/features/catalog/components/CategoryPageClient";
+import { getBrandLogoStripItems } from "@/features/catalog/brand-logo-strip";
 import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 
 type BrandLogoStripProps = {
@@ -11,33 +12,20 @@ type BrandLogoStripProps = {
   onBrandSelect: (brandName: string) => void;
 };
 
-const MIN_BRAND_SLOTS = 8;
-
-const repeatBrands = (brands: CategoryBrandOption[]) => {
-  if (brands.length === 0) return [];
-  const repeated: CategoryBrandOption[] = [];
-  while (repeated.length < MIN_BRAND_SLOTS) {
-    repeated.push(...brands);
-  }
-  return repeated.slice(0, Math.max(MIN_BRAND_SLOTS, brands.length));
-};
-
 export default function BrandLogoStrip({
   brands,
   activeBrands,
   onBrandSelect,
 }: BrandLogoStripProps) {
-  const filteredBrands = brands.filter((brand) => brand.name.trim() !== "");
+  const brandItems = getBrandLogoStripItems(brands, activeBrands);
 
-  if (filteredBrands.length <= 5) return null;
-
-  const repeatedBrands = repeatBrands(filteredBrands);
+  if (brandItems.length === 0) return null;
 
   return (
     <section className="rounded-[1.9rem] bg-[#fff7df] px-3 py-4 sm:px-4 sm:py-4.5">
       <div className="-mx-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="flex min-w-max items-center gap-6 px-2 sm:gap-8">
-          {repeatedBrands.map((brand, index) => {
+          {brandItems.map((brand, index) => {
             const isActive = activeBrands.includes(brand.name);
             const logoImage = brand.logoUrl
               ? getCloudinaryImageProps(brand.logoUrl, "brandLogo")
@@ -57,7 +45,7 @@ export default function BrandLogoStrip({
                 aria-pressed={isActive}
                 title={brand.name}
               >
-                {brand.logoUrl ? (
+                {brand.logoUrl && brand.shouldRenderImage ? (
                   <Image
                     src={logoImage?.src ?? brand.logoUrl}
                     alt={brand.name}
@@ -68,7 +56,7 @@ export default function BrandLogoStrip({
                     unoptimized={logoImage?.unoptimized ?? false}
                   />
                 ) : (
-                  <span className="text-sm font-semibold sm:text-base">
+                  <span className="max-w-[7.5rem] truncate text-sm font-semibold sm:text-base">
                     {brand.name}
                   </span>
                 )}

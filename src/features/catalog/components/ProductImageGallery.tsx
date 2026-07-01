@@ -5,7 +5,7 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProductImageLightbox from "@/features/catalog/components/ProductImageLightbox";
 import ProductWishlistButton from "@/features/catalog/components/ProductWishlistButton";
-import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
+import { getCatalogImageProps } from "@/lib/utils/catalog-image";
 
 type ProductImageGalleryProps = {
   title: string;
@@ -33,7 +33,7 @@ export default function ProductImageGallery({
   const safeSelectedIndex =
     images.length > 0 ? Math.min(selectedImage, images.length - 1) : 0;
   const mainSrc = images[safeSelectedIndex] ?? image;
-  const mainImage = getCloudinaryImageProps(mainSrc, "productGallery");
+  const mainImage = getCatalogImageProps(mainSrc, "productGallery");
   const imageCount = images.length;
   const canNavigateImages = imageCount > 1;
 
@@ -151,7 +151,7 @@ export default function ProductImageGallery({
             <div className="absolute inset-x-0 bottom-4 flex justify-center px-3 sm:bottom-5 sm:px-4 md:bottom-4 md:px-2.5 lg:bottom-5 xl:bottom-6">
               <div className="inline-flex max-w-full snap-x snap-mandatory items-center justify-center gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-3 md:gap-2">
                 {images.map((img, idx) => {
-                  const thumbImage = getCloudinaryImageProps(img, "productGalleryThumb");
+                  const thumbImage = getCatalogImageProps(img, "productGalleryThumb");
 
                   return (
                     <button
