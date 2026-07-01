@@ -260,14 +260,15 @@ export const getCategoryPageData = async (
   const selectedSubcategories = query.subcategories.filter((value) =>
     validSubcategorySlugs.has(value),
   );
+  const hasSelectedSubcategory = selectedSubcategories.length > 0;
   const selectedSubcategoryIds =
-    selectedSubcategories.length > 0
+    hasSelectedSubcategory
       ? subcategoryRows
           .filter((row) => selectedSubcategories.includes(row.slug))
           .map((row) => row.id)
-      : subcategoryRows.map((row) => row.id);
+      : [];
 
-  const linkRows = selectedSubcategoryIds.length
+  const linkRows = hasSelectedSubcategory && selectedSubcategoryIds.length
     ? await db
         .select({
           subcategoryId: subcategoriiAtribute.subcategorieId,
@@ -281,22 +282,29 @@ export const getCategoryPageData = async (
   const normalizedQuery: CategoryQueryState = {
     ...query,
     subcategories: selectedSubcategories,
-    attributeValues: Object.fromEntries(
-      Object.entries(query.attributeValues).filter(([attributeId]) =>
-        linkedAttributeIdSet.has(attributeId),
-      ),
-    ),
-    attributeRanges: Object.fromEntries(
-      Object.entries(query.attributeRanges).filter(([attributeId]) =>
-        linkedAttributeIdSet.has(attributeId),
-      ),
-    ),
+    attributeValues: hasSelectedSubcategory
+      ? Object.fromEntries(
+          Object.entries(query.attributeValues).filter(([attributeId]) =>
+            linkedAttributeIdSet.has(attributeId),
+          ),
+        )
+      : {},
+    attributeRanges: hasSelectedSubcategory
+      ? Object.fromEntries(
+          Object.entries(query.attributeRanges).filter(([attributeId]) =>
+            linkedAttributeIdSet.has(attributeId),
+          ),
+        )
+      : {},
   };
+
+  const shouldLoadAttributeFilters =
+    hasSelectedSubcategory && linkedAttributeIds.length > 0;
 
   const [productPage, attributeRows, attributeValueRows, brandResult, priceResult] =
     await Promise.all([
       getProductPage(category.id, normalizedQuery),
-      linkedAttributeIds.length
+      shouldLoadAttributeFilters
         ? db
             .select({
               id: atribute.id,
@@ -313,7 +321,7 @@ export const getCategoryPageData = async (
               ),
             )
         : Promise.resolve([]),
-      linkedAttributeIds.length
+      shouldLoadAttributeFilters
         ? db
             .select({
               id: valoriAtribute.id,
@@ -409,9 +417,9 @@ export const getCategoryPageData = async (
     )
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  const attributesBySubcategory: Record<string, string[]> = Object.fromEntries(
-    subcategoryRows.map((row) => [row.slug, []]),
-  );
+  const attributesBySubcategory: Record<string, string[]> = shouldLoadAttributeFilters
+    ? Object.fromEntries(subcategoryRows.map((row) => [row.slug, []]))
+    : {};
   const slugBySubcategoryId = new Map(subcategoryRows.map((row) => [row.id, row.slug]));
   linkRows.forEach((row) => {
     const subcategorySlug = slugBySubcategoryId.get(row.subcategoryId);
