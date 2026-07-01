@@ -115,6 +115,9 @@ export const getApprovedImageRemotePatterns = (): RemoteImagePattern[] => {
   return [...patterns.values()];
 };
 
+export const getApprovedImageCspSources = () =>
+  EXTERNAL_IMAGE_HOSTNAMES.map((hostname) => `https://${hostname}`);
+
 export const isApprovedImageUrl = (value: string) => {
   const candidate = normalizeUrl(value);
   if (!candidate) {

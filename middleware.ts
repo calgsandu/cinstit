@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildAuthDialogHomePath } from "@/features/storefront/lib/auth-dialog";
+import { getApprovedImageCspSources } from "@/lib/security/media-sources";
 import { isUserSessionBlocked } from "@/lib/server/session-invalidation";
 
 // ---------------------------------------------------------------------------
@@ -110,7 +111,13 @@ function buildCSP(nonce: string): string {
     ? "https://res.cloudinary.com"
     : null;
 
-  const imgSrc = ["'self'", "data:", "blob:", ...(cloudinaryOrigin ? [cloudinaryOrigin] : [])].join(" ");
+  const imgSrc = [
+    "'self'",
+    "data:",
+    "blob:",
+    ...(cloudinaryOrigin ? [cloudinaryOrigin] : []),
+    ...getApprovedImageCspSources(),
+  ].join(" ");
 
   const connectSrc = [
     "'self'",

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  getApprovedImageCspSources,
   getApprovedImageRemotePatterns,
   isApprovedImageUrl,
 } from "../../src/lib/security/media-sources";
@@ -106,6 +107,14 @@ test("approved remote image patterns stay restricted to trusted hosts", () => {
       ]);
     },
   );
+});
+
+test("approved image CSP sources allow direct trusted external image links", () => {
+  assert.deepEqual(getApprovedImageCspSources(), [
+    "https://cdn-ultra.esempla.com",
+    "https://img.logo.dev",
+    "https://www.google.com",
+  ]);
 });
 
 test("cloudinary product image urls can be transformed for catalog cards", () => {
