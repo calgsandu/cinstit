@@ -25,6 +25,7 @@ interface FilterSidebarProps {
   availableBrands: CategoryBrandOption[];
   availableSubcategories: Array<{ slug: string; label: string }>;
   showSubcategoryFilter?: boolean;
+  showAttributeFilters?: boolean;
   availableAttributes: CategoryAttributeDefinition[];
   onFiltersChange: (filters: Filters) => void;
   minPrice: number;
@@ -45,6 +46,7 @@ const FilterSidebar = ({
   availableBrands,
   availableSubcategories,
   showSubcategoryFilter = true,
+  showAttributeFilters = true,
   availableAttributes,
   onFiltersChange,
   minPrice,
@@ -68,12 +70,20 @@ const FilterSidebar = ({
       orderedSections.push("brand");
     }
 
-    for (const attribute of availableAttributes) {
-      orderedSections.push(`attribute-${attribute.id}`);
+    if (showAttributeFilters) {
+      for (const attribute of availableAttributes) {
+        orderedSections.push(`attribute-${attribute.id}`);
+      }
     }
 
     return new Set(orderedSections.slice(0, DEFAULT_VISIBLE_FILTER_SECTIONS));
-  }, [availableAttributes, availableBrands.length, availableSubcategories.length, showSubcategoryFilter]);
+  }, [
+    availableAttributes,
+    availableBrands.length,
+    availableSubcategories.length,
+    showAttributeFilters,
+    showSubcategoryFilter,
+  ]);
 
   const toggleSection = (section: string) => {
     setExpandedSections((prev) => {
@@ -102,15 +112,17 @@ const FilterSidebar = ({
     hasActiveFilters.add("brand");
   }
 
-  Object.entries(filters.attributeValues).forEach(([attributeId, values]) => {
-    if (values.length > 0) {
-      hasActiveFilters.add(`attribute-${attributeId}`);
-    }
-  });
+  if (showAttributeFilters) {
+    Object.entries(filters.attributeValues).forEach(([attributeId, values]) => {
+      if (values.length > 0) {
+        hasActiveFilters.add(`attribute-${attributeId}`);
+      }
+    });
 
-  Object.keys(filters.attributeRanges).forEach((attributeId) => {
-    hasActiveFilters.add(`attribute-${attributeId}`);
-  });
+    Object.keys(filters.attributeRanges).forEach((attributeId) => {
+      hasActiveFilters.add(`attribute-${attributeId}`);
+    });
+  }
 
   const isSectionExpanded = (section: string) => {
     const explicitValue = expandedSections[section];
@@ -432,7 +444,7 @@ const FilterSidebar = ({
         </div>
       )}
 
-      {availableAttributes.map((attribute) => {
+      {showAttributeFilters && availableAttributes.map((attribute) => {
         const sectionKey = `attribute-${attribute.id}`;
         const isExpanded = isSectionExpanded(sectionKey);
 

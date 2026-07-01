@@ -148,6 +148,10 @@ export default function CategoryPageClient({
   const [isNavigationPending, startNavigation] = useTransition();
   const serverListing = data.serverListing;
   const hasFixedSubcategory = Boolean(data.fixedSubcategorySlug);
+  const showDetailedAttributeFilters =
+    !serverListing ||
+    hasFixedSubcategory ||
+    serverListing.query.subcategories.length > 0;
   const fixedSubcategoryLabel = useMemo(
     () =>
       data.fixedSubcategorySlug
@@ -762,6 +766,7 @@ export default function CategoryPageClient({
                 availableBrands={data.brands}
                 availableSubcategories={data.category.subcategories}
                 showSubcategoryFilter={!hasFixedSubcategory}
+                showAttributeFilters={showDetailedAttributeFilters}
                 availableAttributes={availableAttributes}
                 minPrice={data.minPrice}
                 maxPrice={data.maxPrice}
@@ -776,6 +781,7 @@ export default function CategoryPageClient({
                   availableBrands={data.brands}
                   availableSubcategories={data.category.subcategories}
                   showSubcategoryFilter={!hasFixedSubcategory}
+                  showAttributeFilters={showDetailedAttributeFilters}
                   availableAttributes={availableAttributes}
                   minPrice={data.minPrice}
                   maxPrice={data.maxPrice}
