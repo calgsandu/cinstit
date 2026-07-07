@@ -589,7 +589,9 @@ export default function CategoryPageClient({
   const resultsCountLabel = totalResultCount === 1 ? "produs găsit" : "produse găsite";
   const emptyTitle =
     headerContent?.emptyTitle ?? "Nu am găsit produse care să corespundă criteriilor tale";
-  const showBrandStrip = headerContent?.showBrandStrip ?? true;
+  // ponytail: brand strip hidden for now (looks off); flip back to
+  // `headerContent?.showBrandStrip ?? true` to restore.
+  const showBrandStrip = false;
   const heroContent = headerContent?.heroContent;
 
   return (
