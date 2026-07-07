@@ -132,7 +132,7 @@ export default function ProductCard({
               fill
               className={`object-contain object-center transition-[transform,opacity] duration-500 group-hover:scale-[1.03] ${!inStock ? "grayscale" : ""} ${isImageLoaded ? (inStock ? "opacity-100" : "opacity-40") : "opacity-0"}`}
               sizes="(max-width: 640px) 50vw, (max-width: 1200px) 33vw, 25vw"
-              preload={priority}
+              priority={priority}
               unoptimized={cardImage.unoptimized}
               onLoad={() => setIsImageLoaded(true)}
             />
