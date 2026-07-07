@@ -96,6 +96,11 @@ test("approved remote image patterns stay restricted to trusted hosts", () => {
         },
         {
           protocol: "https",
+          hostname: "api.nexdistribution.md",
+          pathname: "/**",
+        },
+        {
+          protocol: "https",
           hostname: "img.logo.dev",
           pathname: "/**",
         },
@@ -112,6 +117,7 @@ test("approved remote image patterns stay restricted to trusted hosts", () => {
 test("approved image CSP sources allow direct trusted external image links", () => {
   assert.deepEqual(getApprovedImageCspSources(), [
     "https://cdn-ultra.esempla.com",
+    "https://api.nexdistribution.md",
     "https://img.logo.dev",
     "https://www.google.com",
   ]);
