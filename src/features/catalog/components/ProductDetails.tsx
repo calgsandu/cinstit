@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { RefreshCw, Truck } from "lucide-react";
 import type { ProductView } from "@/features/catalog/product-types";
+import ProductDescription from "@/features/catalog/components/ProductDescription";
 import ProductPurchaseActions from "@/features/catalog/components/ProductPurchaseActions";
 
 interface ProductDetailsProps {
@@ -27,9 +28,7 @@ export default function ProductDetails({
         </h1>
 
         {product.description && (
-          <p className="max-w-[58ch] text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg md:line-clamp-4 md:text-[0.96rem] md:leading-6 lg:text-[1.02rem] lg:leading-7 xl:text-lg">
-            {product.description}
-          </p>
+          <ProductDescription text={product.description} />
         )}
       </div>
 
