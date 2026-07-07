@@ -46,6 +46,7 @@ export default function ProductCard({
   const inStock = product.inStock !== false;
   const variantId = Number(product.id);
   const cardImage = getCatalogImageProps(image, "productCard");
+  const [isImageLoaded, setIsImageLoaded] = useState(false);
   const [isAddedToCart, setIsAddedToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
   const [isQuickOrderOpen, setIsQuickOrderOpen] = useState(false);
@@ -122,14 +123,18 @@ export default function ProductCard({
       <Link href={`/product/${slug}`} className="flex h-full flex-col">
         <div className="mb-3 flex min-h-[136px] items-center justify-center rounded-[1rem] bg-white px-2 py-3 sm:mb-4 sm:min-h-[232px] sm:rounded-[1.35rem] sm:px-4 sm:py-4">
           <div className="relative h-[126px] w-full sm:h-[224px]">
+            {!isImageLoaded && (
+              <div className="absolute inset-0 animate-pulse rounded-[0.75rem] bg-cinstit-brown/6" />
+            )}
             <Image
               src={cardImage.src}
               alt={title}
               fill
-              className={`object-contain object-center transition-transform duration-500 group-hover:scale-[1.03] ${!inStock ? "opacity-40 grayscale" : ""}`}
+              className={`object-contain object-center transition-[transform,opacity] duration-500 group-hover:scale-[1.03] ${!inStock ? "grayscale" : ""} ${isImageLoaded ? (inStock ? "opacity-100" : "opacity-40") : "opacity-0"}`}
               sizes="(max-width: 640px) 50vw, (max-width: 1200px) 33vw, 25vw"
               preload={priority}
               unoptimized={cardImage.unoptimized}
+              onLoad={() => setIsImageLoaded(true)}
             />
           </div>
         </div>

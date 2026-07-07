@@ -66,6 +66,21 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ro">
+      <head>
+        {/* Warm the TLS connection to the image CDNs before the first product
+            image is requested — saves the DNS+TLS round-trip on catalog pages
+            where dozens of images load at once. */}
+        <link
+          rel="preconnect"
+          href="https://res.cloudinary.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preconnect"
+          href="https://cdn-ultra.esempla.com"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className={`${anton.variable} ${dmSans.variable} antialiased`}>
         {/* Polyfill crypto.randomUUID pentru contexte ne-sigure (LAN IP / http),
             unde API-ul lipseste. Injectat prin next/script beforeInteractive ca
