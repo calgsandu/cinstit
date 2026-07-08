@@ -4,6 +4,10 @@ import { db } from "@/lib/db";
 import { categorii, varianteProduse, produse } from "@/lib/db/schema";
 import { companyProfile } from "@/lib/site/compliance";
 
+// Generated on-demand (cached 1h) rather than prerendered at build time: the
+// product query is large and a slow/unreachable DB during build would fail the
+// whole deploy for a non-critical route.
+export const dynamic = "force-dynamic";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

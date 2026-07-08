@@ -66,10 +66,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ro">
-      <head>
+      <body className={`${anton.variable} ${dmSans.variable} antialiased`}>
         {/* Warm the TLS connection to the image CDNs before the first product
-            image is requested — saves the DNS+TLS round-trip on catalog pages
-            where dozens of images load at once. */}
+            image is requested. In the App Router these <link> tags must NOT be
+            wrapped in a manual <head> element (that throws during SSR) — React
+            hoists them into <head> on its own. */}
         <link
           rel="preconnect"
           href="https://res.cloudinary.com"
@@ -80,8 +81,6 @@ export default function RootLayout({
           href="https://cdn-ultra.esempla.com"
           crossOrigin="anonymous"
         />
-      </head>
-      <body className={`${anton.variable} ${dmSans.variable} antialiased`}>
         {/* Polyfill crypto.randomUUID pentru contexte ne-sigure (LAN IP / http),
             unde API-ul lipseste. Injectat prin next/script beforeInteractive ca
             sa NU intre in reconcilierea React (altfel hydration mismatch). */}
