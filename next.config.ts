@@ -44,6 +44,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: rootDir,
+  // Coolify builds on a 4 GB server. Limiting build workers prevents Next.js
+  // from exhausting RAM and rebooting the host during production deploys.
+  experimental: {
+    cpus: 1,
+  },
   // Allow browsers on the local network to load Next.js dev assets/endpoints.
   // Without these, a phone can render SSR HTML via the Mac's LAN IP, but
   // client components do not hydrate and buttons appear unresponsive.
