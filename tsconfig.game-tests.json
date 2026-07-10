@@ -23,6 +23,7 @@
     "tests/catalog/**/*.ts",
     "tests/helpers/**/*.ts",
     "src/features/game/engine/**/*.ts",
-    "src/features/catalog/category-query-state.ts"
+    "src/features/catalog/category-query-state.ts",
+    "src/lib/security/bot-policy.ts"
   ]
 }

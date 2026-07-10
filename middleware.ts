@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildAuthDialogHomePath } from "@/features/storefront/lib/auth-dialog";
 import { getApprovedImageCspSources } from "@/lib/security/media-sources";
+import { isBlockedCrawlerUserAgent } from "@/lib/security/bot-policy";
 import { isUserSessionBlocked } from "@/lib/server/session-invalidation";
 
 // ---------------------------------------------------------------------------
@@ -169,6 +170,13 @@ const redirectTarget = (r: NextRequest) =>
 // ---------------------------------------------------------------------------
 
 export default async function middleware(request: NextRequest) {
+  if (
+    request.nextUrl.pathname !== "/robots.txt" &&
+    isBlockedCrawlerUserAgent(request.headers.get("user-agent"))
+  ) {
+    return new NextResponse("Forbidden", { status: 403 });
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = buildCSP(nonce);
 
