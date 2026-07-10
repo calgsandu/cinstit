@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { companyProfile } from "@/lib/site/compliance";
+
+const CANONICAL_SITEMAP_URL = "https://cinstit.md/sitemap.xml";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -23,6 +24,6 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: `${companyProfile.websiteUrl}/sitemap.xml`,
+    sitemap: CANONICAL_SITEMAP_URL,
   };
 }

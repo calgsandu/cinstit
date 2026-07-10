@@ -25,6 +25,7 @@
     "src/features/game/engine/**/*.ts",
     "src/features/catalog/category-query-state.ts",
     "src/lib/cloudflare/cache.ts",
-    "src/lib/security/bot-policy.ts"
+    "src/lib/security/bot-policy.ts",
+    "src/app/robots.ts"
   ]
 }
