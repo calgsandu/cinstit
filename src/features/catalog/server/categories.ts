@@ -20,7 +20,7 @@ import {
   isApprovedImageUrl,
 } from "@/lib/security/media-sources";
 import { parseOrThrow } from "@/lib/utils/normalizers";
-import { CATALOG_NAV_CACHE_TAG } from "@/features/storefront/server/cache-tags";
+import { CATALOG_NAV_CACHE_TAG } from "@/features/storefront/cache";
 import {
   ATTRIBUTE_NAME_MAX_LENGTH,
   ATTRIBUTE_SLUG_MAX_LENGTH,

@@ -13,7 +13,7 @@ import { type HomeTopProduct } from "@/features/catalog";
 import { getWishlistSnapshot } from "@/features/commerce/server";
 import Link from "next/link";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
-import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/server/cache-tags";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/cache";
 import ProductCarousel from "./ProductCarousel";
 
 const TOP_PRODUCTS_LIMIT = 8;

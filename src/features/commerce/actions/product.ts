@@ -13,7 +13,7 @@ import {
 import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
-import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/server/cache-tags";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/cache";
 
 const productMutationGuard = createPublicMutationGuard({
   scope: "product-mutations",

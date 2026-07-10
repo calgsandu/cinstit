@@ -3,7 +3,7 @@ import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { finishGameSession, findMatchingRule } from "@/features/game/server";
 import { db } from "@/lib/db";
-import { STOREFRONT_LEADERBOARD_CACHE_TAG } from "@/features/storefront/server/cache-tags";
+import { STOREFRONT_LEADERBOARD_CACHE_TAG } from "@/features/storefront/cache";
 
 const bodySchema = z.object({ flapTicks: z.array(z.number()).max(10_000) });
 

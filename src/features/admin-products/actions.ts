@@ -35,7 +35,7 @@ import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 import { recordAdminAuditLog } from "@/lib/server/admin-audit";
 import { db } from "@/lib/db";
 import { produse } from "@/lib/db/schema";
-import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/server/cache-tags";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/cache";
 import {
   attributeSchema,
   brandFieldLabelMap,

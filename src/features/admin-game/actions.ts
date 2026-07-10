@@ -13,7 +13,7 @@ import {
 import { validateAdminInput } from "@/lib/admin/validation";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
-import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/server/cache-tags";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/cache";
 
 const gamePath = "/dashboard/joc";
 const mutationGuard = createAdminMutationGuard({

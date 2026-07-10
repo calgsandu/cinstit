@@ -10,7 +10,7 @@ import {
   requestGuestCodVerification,
   verifyGuestCodVerification,
 } from "@/features/commerce/server/guest-cod-verification";
-import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/server/cache-tags";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/cache";
 
 const checkoutMutationGuard = createPublicMutationGuard({
   scope: "checkout-start",
