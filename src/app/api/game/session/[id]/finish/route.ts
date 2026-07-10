@@ -4,6 +4,7 @@ import { z } from "zod";
 import { finishGameSession, findMatchingRule } from "@/features/game/server";
 import { db } from "@/lib/db";
 import { STOREFRONT_LEADERBOARD_CACHE_TAG } from "@/features/storefront/cache";
+import { purgeCloudflareStorefrontCache } from "@/lib/cloudflare/cache";
 
 const bodySchema = z.object({ flapTicks: z.array(z.number()).max(10_000) });
 
@@ -25,6 +26,7 @@ export async function POST(
     return NextResponse.json({ error: result.message }, { status: result.status });
   }
   revalidateTag(STOREFRONT_LEADERBOARD_CACHE_TAG, "max");
+  void purgeCloudflareStorefrontCache();
   const rule = await findMatchingRule(db, result.score);
   return NextResponse.json({
     score: result.score,

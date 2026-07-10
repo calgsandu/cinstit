@@ -14,6 +14,7 @@ import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
 import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/cache";
+import { purgeCloudflareStorefrontCache } from "@/lib/cloudflare/cache";
 
 const productMutationGuard = createPublicMutationGuard({
   scope: "product-mutations",
@@ -167,6 +168,7 @@ export const startQuickCheckoutAction = async (payload: unknown) => {
       },
     );
     revalidateTag(STOREFRONT_HOME_CACHE_TAG, "max");
+    void purgeCloudflareStorefrontCache();
 
     return {
       ok: true as const,

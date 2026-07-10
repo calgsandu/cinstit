@@ -36,6 +36,7 @@ import { validateAdminInput } from "@/lib/admin/validation";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 import { CATALOG_NAV_CACHE_TAG } from "@/features/storefront/cache";
+import { purgeCloudflareStorefrontCache } from "@/lib/cloudflare/cache";
 
 const categoriesPath = "/dashboard/categorii";
 const mutationGuard = createAdminMutationGuard({
@@ -51,6 +52,7 @@ const revalidateCategories = () => {
   revalidatePath(categoriesPath);
   revalidateTag("catalog-categories", "max");
   revalidateTag(CATALOG_NAV_CACHE_TAG, "max");
+  void purgeCloudflareStorefrontCache();
 };
 
 const getCategoriesSnapshot = async () => {

@@ -11,6 +11,7 @@ import {
   verifyGuestCodVerification,
 } from "@/features/commerce/server/guest-cod-verification";
 import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/cache";
+import { purgeCloudflareStorefrontCache } from "@/lib/cloudflare/cache";
 
 const checkoutMutationGuard = createPublicMutationGuard({
   scope: "checkout-start",
@@ -180,6 +181,7 @@ export const startCheckoutAction = async (payload: unknown) => {
       },
     );
     revalidateTag(STOREFRONT_HOME_CACHE_TAG, "max");
+    void purgeCloudflareStorefrontCache();
 
     return {
       ok: true as const,

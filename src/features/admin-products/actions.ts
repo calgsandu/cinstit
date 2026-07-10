@@ -34,6 +34,7 @@ import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 import { recordAdminAuditLog } from "@/lib/server/admin-audit";
 import { db } from "@/lib/db";
+import { purgeCloudflareStorefrontCache } from "@/lib/cloudflare/cache";
 import { produse } from "@/lib/db/schema";
 import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/cache";
 import {
@@ -94,6 +95,7 @@ const revalidateProducts = () => {
   revalidatePath("/dashboard/produse/adauga");
   revalidatePath(brandsPath);
   revalidateTag(STOREFRONT_HOME_CACHE_TAG, "max");
+  void purgeCloudflareStorefrontCache();
 };
 
 const getProductAuditSnapshot = async (productId: number) => {
