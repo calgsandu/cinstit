@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import {
   createGameRule,
@@ -13,6 +13,7 @@ import {
 import { validateAdminInput } from "@/lib/admin/validation";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/server/cache-tags";
 
 const gamePath = "/dashboard/joc";
 const mutationGuard = createAdminMutationGuard({
@@ -70,6 +71,7 @@ const getSnapshot = async () => {
   revalidatePath(gamePath);
   revalidatePath("/joc");
   revalidatePath("/");
+  revalidateTag(STOREFRONT_HOME_CACHE_TAG, "max");
   return getGameAdminSnapshot();
 };
 

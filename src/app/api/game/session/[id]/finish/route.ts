@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { finishGameSession, findMatchingRule } from "@/features/game/server";
 import { db } from "@/lib/db";
+import { STOREFRONT_LEADERBOARD_CACHE_TAG } from "@/features/storefront/server/cache-tags";
 
 const bodySchema = z.object({ flapTicks: z.array(z.number()).max(10_000) });
 
@@ -22,6 +24,7 @@ export async function POST(
   if (!result.ok) {
     return NextResponse.json({ error: result.message }, { status: result.status });
   }
+  revalidateTag(STOREFRONT_LEADERBOARD_CACHE_TAG, "max");
   const rule = await findMatchingRule(db, result.score);
   return NextResponse.json({
     score: result.score,

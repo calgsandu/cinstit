@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import {
   getQuickCheckoutDialogData,
   startQuickCheckoutPayment,
@@ -13,6 +13,7 @@ import {
 import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
 import { getEffectiveUserId } from "@/lib/server/user-context";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/server/cache-tags";
 
 const productMutationGuard = createPublicMutationGuard({
   scope: "product-mutations",
@@ -165,6 +166,7 @@ export const startQuickCheckoutAction = async (payload: unknown) => {
         });
       },
     );
+    revalidateTag(STOREFRONT_HOME_CACHE_TAG, "max");
 
     return {
       ok: true as const,

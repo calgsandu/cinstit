@@ -35,6 +35,7 @@ import {
 import { validateAdminInput } from "@/lib/admin/validation";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
+import { CATALOG_NAV_CACHE_TAG } from "@/features/storefront/server/cache-tags";
 
 const categoriesPath = "/dashboard/categorii";
 const mutationGuard = createAdminMutationGuard({
@@ -49,6 +50,7 @@ const logAction = mutationGuard.log;
 const revalidateCategories = () => {
   revalidatePath(categoriesPath);
   revalidateTag("catalog-categories", "max");
+  revalidateTag(CATALOG_NAV_CACHE_TAG, "max");
 };
 
 const getCategoriesSnapshot = async () => {

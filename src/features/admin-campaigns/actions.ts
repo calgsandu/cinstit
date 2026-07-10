@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import {
   deleteHeroCampaign,
   createHeroCampaign,
@@ -18,6 +18,7 @@ import {
 import { validateAdminInput } from "@/lib/admin/validation";
 import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/server/cache-tags";
 
 const campaignsPath = "/dashboard/campanii";
 const homepagePath = "/";
@@ -33,6 +34,7 @@ const logAction = mutationGuard.log;
 const revalidateHeroCampaigns = () => {
   revalidatePath(campaignsPath);
   revalidatePath(homepagePath);
+  revalidateTag(STOREFRONT_HOME_CACHE_TAG, "max");
 };
 
 const getCampaignsSnapshot = async () => {
@@ -151,7 +153,7 @@ export const setShowDefaultHeroAction = async (value: boolean) => {
     },
     async () => {
       await setShowDefaultHero(value);
-      revalidatePath(homepagePath);
+      revalidateHeroCampaigns();
       logAction("setShowDefaultHero", "success", { value });
     },
   );

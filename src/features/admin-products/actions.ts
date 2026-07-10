@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import {
   createBrand,
   adjustVariantStock,
@@ -35,6 +35,7 @@ import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 import { recordAdminAuditLog } from "@/lib/server/admin-audit";
 import { db } from "@/lib/db";
 import { produse } from "@/lib/db/schema";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/server/cache-tags";
 import {
   attributeSchema,
   brandFieldLabelMap,
@@ -92,6 +93,7 @@ const revalidateProducts = () => {
   revalidatePath(productsPath);
   revalidatePath("/dashboard/produse/adauga");
   revalidatePath(brandsPath);
+  revalidateTag(STOREFRONT_HOME_CACHE_TAG, "max");
 };
 
 const getProductAuditSnapshot = async (productId: number) => {

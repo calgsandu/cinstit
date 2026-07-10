@@ -64,3 +64,45 @@ test("homepage shared reads are tag-only and filter hero time outside cache", ()
   assert.match(source, /tags:\s*\[STOREFRONT_LEADERBOARD_CACHE_TAG\]/);
   assert.doesNotMatch(source, /revalidate:/);
 });
+
+test("successful mutations invalidate their public cache tags", () => {
+  const categoriesActions = readSource("src/features/admin-categories/actions.ts");
+  const campaignActions = readSource("src/features/admin-campaigns/actions.ts");
+  const gameActions = readSource("src/features/admin-game/actions.ts");
+  const gameFinishRoute = readSource(
+    "src/app/api/game/session/[id]/finish/route.ts",
+  );
+  const adminProductActions = readSource("src/features/admin-products/actions.ts");
+  const checkoutActions = readSource("src/features/commerce/actions/checkout.ts");
+  const quickCheckoutActions = readSource("src/features/commerce/actions/product.ts");
+
+  assert.match(
+    categoriesActions,
+    /revalidateTag\(CATALOG_NAV_CACHE_TAG,\s*"max"\)/,
+  );
+  assert.match(
+    campaignActions,
+    /revalidateTag\(STOREFRONT_HOME_CACHE_TAG,\s*"max"\)/,
+  );
+  assert.match(campaignActions, /setShowDefaultHero[\s\S]*revalidateHeroCampaigns\(\)/);
+  assert.match(
+    gameActions,
+    /revalidateTag\(STOREFRONT_HOME_CACHE_TAG,\s*"max"\)/,
+  );
+  assert.match(
+    gameFinishRoute,
+    /revalidateTag\(STOREFRONT_LEADERBOARD_CACHE_TAG,\s*"max"\)/,
+  );
+  assert.match(
+    adminProductActions,
+    /revalidateTag\(STOREFRONT_HOME_CACHE_TAG,\s*"max"\)/,
+  );
+  assert.match(
+    checkoutActions,
+    /revalidateTag\(STOREFRONT_HOME_CACHE_TAG,\s*"max"\)/,
+  );
+  assert.match(
+    quickCheckoutActions,
+    /revalidateTag\(STOREFRONT_HOME_CACHE_TAG,\s*"max"\)/,
+  );
+});

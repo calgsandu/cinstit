@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
 import { ZodError } from "zod";
 import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
@@ -9,6 +10,7 @@ import {
   requestGuestCodVerification,
   verifyGuestCodVerification,
 } from "@/features/commerce/server/guest-cod-verification";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/server/cache-tags";
 
 const checkoutMutationGuard = createPublicMutationGuard({
   scope: "checkout-start",
@@ -177,6 +179,7 @@ export const startCheckoutAction = async (payload: unknown) => {
         });
       },
     );
+    revalidateTag(STOREFRONT_HOME_CACHE_TAG, "max");
 
     return {
       ok: true as const,
