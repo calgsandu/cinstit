@@ -1,4 +1,5 @@
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -19,6 +20,7 @@ import {
   isApprovedImageUrl,
 } from "@/lib/security/media-sources";
 import { parseOrThrow } from "@/lib/utils/normalizers";
+import { CATALOG_NAV_CACHE_TAG } from "@/features/storefront/server/cache-tags";
 import {
   ATTRIBUTE_NAME_MAX_LENGTH,
   ATTRIBUTE_SLUG_MAX_LENGTH,
@@ -268,10 +270,14 @@ const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
 };
 
 // Versiunea usoara pentru nav + homepage (fara cele 44k valori de atribute).
-export const getCategoriesNavData = cache(
+// Shared across public requests so crawler traffic does not hit Neon for the
+// navbar category tree on every page render.
+export const getCategoriesNavData = unstable_cache(
   async (): Promise<{ categories: Category[] }> => ({
     categories: await buildCategoriesList(),
   }),
+  ["catalog-categories-nav"],
+  { tags: [CATALOG_NAV_CACHE_TAG] },
 );
 
 // Per-request memoization (React cache). NU folosim unstable_cache: payload-ul

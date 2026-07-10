@@ -1,18 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Trophy } from "lucide-react";
-import { db } from "@/lib/db";
-import { setariStorefront } from "@/lib/db/schema";
-import { getLeaderboard } from "@/features/game/server";
+import { getJocActivCached, getLeaderboardCached } from "../server/cached-home";
 
 export default async function GameTeaser() {
-  const [settings] = await db
-    .select({ jocActiv: setariStorefront.jocActiv })
-    .from(setariStorefront)
-    .limit(1);
-  if (!settings?.jocActiv) return null;
+  const jocActiv = await getJocActivCached();
+  if (!jocActiv) return null;
 
-  const leaderboard = await getLeaderboard(5);
+  const leaderboard = await getLeaderboardCached(5);
 
   return (
     <section className="site-container py-12 sm:py-16">

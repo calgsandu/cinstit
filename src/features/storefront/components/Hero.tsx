@@ -1,14 +1,11 @@
 import { Suspense } from "react";
-import { getActiveHeroCampaigns, getStorefrontSettings } from "@/features/admin-campaigns/server";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { getHeroBundleCached } from "../server/cached-home";
 import HeroCampaignCarousel from "./HeroCampaignCarousel";
 import HeroDefault from "./HeroDefault";
 
 async function HeroContent() {
-  const [campaigns, settings] = await Promise.all([
-    getActiveHeroCampaigns(),
-    getStorefrontSettings(),
-  ]);
+  const { campaigns, settings } = await getHeroBundleCached();
 
   if (campaigns.length > 0 && !settings.showDefaultHero) {
     return <HeroCampaignCarousel campaigns={campaigns} variant="primary" />;

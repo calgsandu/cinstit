@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import {
@@ -12,6 +13,7 @@ import { type HomeTopProduct } from "@/features/catalog";
 import { getWishlistSnapshot } from "@/features/commerce/server";
 import Link from "next/link";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/server/cache-tags";
 import ProductCarousel from "./ProductCarousel";
 
 const TOP_PRODUCTS_LIMIT = 8;
@@ -181,9 +183,15 @@ const getTopProducts = async (): Promise<HomeTopProduct[]> => {
     });
 };
 
+const getTopProductsCached = unstable_cache(
+  getTopProducts,
+  ["storefront-top-products"],
+  { tags: [STOREFRONT_HOME_CACHE_TAG] },
+);
+
 export default async function ProductsTop() {
   const [topproducts, userId] = await Promise.all([
-    getTopProducts(),
+    getTopProductsCached(),
     getExistingEffectiveUserId(),
   ]);
   const wishlistSnapshot = userId ? await getWishlistSnapshot(userId) : { items: [] };
