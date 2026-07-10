@@ -1,8 +1,8 @@
 const CLOUDFLARE_API_URL = "https://api.cloudflare.com/client/v4";
 
 export const CLOUDFLARE_STOREFRONT_CACHE_PREFIXES = [
-  "https://cinstit.md/",
-  "https://www.cinstit.md/",
+  "cinstit.md/",
+  "www.cinstit.md/",
 ] as const;
 
 type PurgeFetch = (

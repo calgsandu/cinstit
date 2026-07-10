@@ -136,8 +136,8 @@ test("Cloudflare storefront purge uses scoped prefixes and is non-blocking", asy
   );
   assert.deepEqual(JSON.parse(String(calls[0]?.init?.body)), {
     prefixes: [
-      "https://cinstit.md/",
-      "https://www.cinstit.md/",
+      "cinstit.md/",
+      "www.cinstit.md/",
     ],
   });
 
