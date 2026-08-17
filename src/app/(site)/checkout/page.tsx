@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { CheckoutPageContent } from "@/features/commerce";
 import { getCheckoutPageData, setCartSelectedReward } from "@/features/commerce/server";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
-import { getEffectiveUserId } from "@/lib/server/user-context";
+import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 
 import type { Metadata } from "next";
 
@@ -21,10 +21,15 @@ type CheckoutPageProps = {
 
 export default async function CheckoutPage({ searchParams }: CheckoutPageProps) {
   const resolvedSearchParams = searchParams ? await searchParams : {};
+  // A page render cannot write cookies in Next 16, so never mint a cart id here.
+  // No cart cookie means no cart, which already routes to /cart below.
   const [checkoutOwnerId, authUserId] = await Promise.all([
-    getEffectiveUserId(),
+    getExistingEffectiveUserId(),
     getAuthenticatedUserId(),
   ]);
+  if (!checkoutOwnerId) {
+    redirect("/cart");
+  }
   if (resolvedSearchParams.reward) {
     try {
       await setCartSelectedReward(checkoutOwnerId, resolvedSearchParams.reward);
