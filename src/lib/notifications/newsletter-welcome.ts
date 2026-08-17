@@ -30,7 +30,6 @@ export const buildNewsletterWelcomeEmail = (
     `Dezabonare: ${unsubscribeUrl}`,
   ].join("\n"),
   html: buildEmailShell({
-    kicker: "Newsletter",
     title: `Bine ai venit la ${companyProfile.siteName}`,
     intro:
       "Te-ai abonat cu succes. Iti vom trimite ocazional produse noi, promotii si selectii utile.",
@@ -39,7 +38,7 @@ export const buildNewsletterWelcomeEmail = (
         Abonat ca <strong>${payload.to}</strong> pe <a href="${companyProfile.websiteUrl}" style="color:#8a6139;text-decoration:underline;">${companyProfile.siteName}</a>.
       </div>
       <div style="margin-top:18px;padding:22px 24px;border-radius:26px;background:#fffdfa;border:1px solid #eadcc8;">
-        <div style="font-size:13px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#976b3f;margin:0 0 12px;">
+        <div style="font-size:13px;font-weight:700;color:#976b3f;margin:0 0 12px;">
           Despre ${companyProfile.siteName}
         </div>
         <div style="font-size:16px;line-height:1.8;color:#74512d;">

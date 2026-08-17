@@ -35,9 +35,9 @@ export default function CartPageContent({
         {hasItems ? (
           <>
             <Reveal className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
-              <p className="section-kicker text-cinstit-browndeschis/78">
+              <h2 className="text-lg font-semibold text-cinstit-brown">
                 Produse în coș
-              </p>
+              </h2>
               <CartClearButton />
             </Reveal>
 
@@ -71,7 +71,7 @@ export default function CartPageContent({
                         <div className="relative flex h-56 w-full items-center justify-center overflow-hidden rounded-[1.25rem] border border-cinstit-brown/8 bg-white p-4 sm:h-60 md:h-auto md:aspect-square md:rounded-[1.35rem]">
                           {!item.inStock && (
                             <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[1.35rem] bg-white/60">
-                              <span className="rounded-full bg-red-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-red-600">
+                              <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-600">
                                 Epuizat
                               </span>
                             </div>
@@ -130,9 +130,6 @@ export default function CartPageContent({
 
               <Reveal delay={0.12}>
                 <div className="sticky top-24 rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-5 sm:p-6">
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-browndeschis/72">
-                    Sumar
-                  </p>
                   <h2 className="mt-2 text-2xl font-semibold text-cinstit-brown">
                     Sumar Comandă
                   </h2>

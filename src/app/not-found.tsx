@@ -15,9 +15,6 @@ export default function GlobalNotFound() {
       </div>
 
       <div className="space-y-4">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/60">
-          Eroare 404
-        </p>
         <h1 className="font-anton text-5xl text-cinstit-brown">
           Pagina nu a fost gasita
         </h1>

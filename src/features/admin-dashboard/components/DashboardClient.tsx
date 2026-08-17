@@ -121,7 +121,7 @@ function DashboardInlineLoading({
   return (
     <div className="flex flex-col items-center gap-3 text-cinstit-brown">
       <LoadingSpinner className={spinnerClassName} />
-      <span className={cn("text-sm uppercase tracking-wide", "font-anton")}>
+      <span className={cn("text-sm", "font-anton")}>
         {label}
       </span>
     </div>
@@ -145,9 +145,6 @@ export function DashboardGraphs({
       <AdminPanel className="col-span-12 overflow-hidden p-5 md:p-6 lg:p-7">
         <div className="mb-5 flex flex-col justify-between gap-4 md:mb-6 md:flex-row md:items-start">
           <div>
-            <p className="mb-2 text-[0.68rem] font-semibold uppercase tracking-[0.24em] text-cinstit-browndeschis/78">
-              Vedere generala
-            </p>
             <h2 className={cn("mb-1 text-2xl text-cinstit-brown md:text-4xl", "font-anton")}>
               Venituri Totale
             </h2>
@@ -245,7 +242,7 @@ export function DashboardGraphs({
                     <span className={cn("text-3xl md:text-4xl text-cinstit-brown", "font-anton")}>
                       {formatInteger(stats.topProductsTotal)}
                     </span>
-                    <span className="text-xs font-bold uppercase tracking-[0.12em] text-cinstit-browndeschis/76">
+                    <span className="text-xs font-semibold text-cinstit-browndeschis/76">
                       Produse
                     </span>
                   </div>

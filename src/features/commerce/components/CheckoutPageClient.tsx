@@ -118,7 +118,6 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
             <section className="rounded-[1.75rem] border border-amber-300/70 bg-white p-5 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-2">
-                <p className="section-kicker text-cinstit-browndeschis/72">Sesiune activă</p>
                 <h2 className="text-2xl font-semibold text-cinstit-brown">
                   Ai deja o sesiune de plată deschisă pentru această comandă.
                 </h2>
@@ -156,9 +155,6 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
           <div className="flex items-start gap-3 sm:gap-4">
             <MapPin className="mt-1 h-4 w-4 shrink-0 text-cinstit-brown/65 sm:h-5 sm:w-5" />
             <div className="min-w-0">
-              <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/72 sm:section-kicker">
-                Date comandă
-              </p>
               <h2 className="text-[clamp(1.85rem,5.8vw,2.2rem)] font-semibold leading-[1.02] text-cinstit-brown">
                 Contact și livrare
               </h2>
@@ -359,9 +355,6 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
           <div className="mt-8 rounded-[1.45rem] border border-cinstit-brown/10 bg-white p-5">
             <div className="space-y-4">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.14em] text-cinstit-browndeschis/72">
-                  Metodă de plată
-                </p>
                 <h3 className="mt-1 text-xl font-semibold text-cinstit-brown">
                   Alege cum achiți comanda
                 </h3>
@@ -391,7 +384,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
                     <p className="text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
                       Plata cu cardul bancar pe portalul de plată securizat.
                     </p>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-cinstit-browndeschis/70 sm:text-xs sm:tracking-[0.14em]">
+                    <p className="text-sm font-semibold text-cinstit-browndeschis/70 sm:text-xs sm:">
                       Metode și sisteme acceptate
                     </p>
                     <PaymentAcceptanceStrip compact />
@@ -512,7 +505,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
 
         <Reveal delay={0.14} className="xl:hidden">
           <section className="rounded-[1.75rem] border border-cinstit-brown/8 bg-[linear-gradient(150deg,rgba(78,31,0,0.94),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-secondary/70">
+            <p className="text-xs font-semibold text-cinstit-secondary/70">
               Protecție operațională
             </p>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-cinstit-secondary/88">
@@ -602,7 +595,7 @@ export default function CheckoutPageClient({ data }: CheckoutPageClientProps) {
         </section>
 
         <section className="hidden rounded-[1.75rem] border border-cinstit-brown/8 bg-[linear-gradient(150deg,rgba(78,31,0,0.94),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary xl:block">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-secondary/70">
+          <p className="text-xs font-semibold text-cinstit-secondary/70">
             Protecție operațională
           </p>
           <ul className="mt-4 space-y-3 text-sm leading-6 text-cinstit-secondary/88">

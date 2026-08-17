@@ -161,7 +161,6 @@ export default function CheckoutResultClient({
               <StatusIcon className="h-7 w-7" />
             </span>
             <div>
-              <p className="section-kicker text-current/70">Rezultat checkout</p>
               <h1 className="mt-1 text-3xl font-semibold">{meta.title}</h1>
               <p className="mt-3 max-w-[56ch] text-sm leading-7 text-current/82 sm:text-base">
                 {meta.copy}
@@ -189,10 +188,10 @@ export default function CheckoutResultClient({
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <Reveal delay={0.08}>
           <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/70 p-6 sm:p-7">
-          <p className="section-kicker text-cinstit-browndeschis/72">Detalii tranzacție</p>
+          <h2 className="text-lg font-semibold text-cinstit-brown">Detalii tranzacție</h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div className="rounded-[1.3rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/68">
+              <p className="text-xs font-semibold text-cinstit-browndeschis/68">
                 Total
               </p>
               <p className="mt-2 text-2xl font-extrabold text-cinstit-brown">
@@ -200,7 +199,7 @@ export default function CheckoutResultClient({
               </p>
             </div>
             <div className="rounded-[1.3rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/68">
+              <p className="text-xs font-semibold text-cinstit-browndeschis/68">
                 Metodă de plată
               </p>
               <p className="mt-2 break-all text-sm font-semibold text-cinstit-brown">
@@ -210,7 +209,7 @@ export default function CheckoutResultClient({
               </p>
             </div>
             <div className="rounded-[1.3rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/68">
+              <p className="text-xs font-semibold text-cinstit-browndeschis/68">
                 Data platii
               </p>
               <p className="mt-2 text-base font-semibold text-cinstit-brown">
@@ -218,7 +217,7 @@ export default function CheckoutResultClient({
               </p>
             </div>
             <div className="rounded-[1.3rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/68">
+              <p className="text-xs font-semibold text-cinstit-browndeschis/68">
                 Status gateway
               </p>
               <p className="mt-2 text-base font-semibold text-cinstit-brown">
@@ -231,7 +230,7 @@ export default function CheckoutResultClient({
               ) : null}
             </div>
             <div className="rounded-[1.3rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 px-4 py-4 sm:col-span-2">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/68">
+              <p className="text-xs font-semibold text-cinstit-browndeschis/68">
                 Card / referinte
               </p>
               <p className="mt-2 text-sm text-cinstit-brown">
@@ -257,7 +256,7 @@ export default function CheckoutResultClient({
           ) : null}
 
           <div className="mt-5 rounded-[1.4rem] border border-cinstit-brown/8 bg-white/85 p-4">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/68">
+            <p className="text-xs font-semibold text-cinstit-browndeschis/68">
               Detaliile comenzii
             </p>
             <div className="mt-4 space-y-3">
@@ -290,7 +289,7 @@ export default function CheckoutResultClient({
 
         <Reveal delay={0.12} className="space-y-5">
           <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-[linear-gradient(155deg,rgba(78,31,0,0.94),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-secondary/72">
+            <p className="text-xs font-semibold text-cinstit-secondary/72">
               Sursă de adevăr
             </p>
             <div className="mt-4 flex items-start gap-3 text-sm leading-6 text-cinstit-secondary/88">
@@ -303,7 +302,7 @@ export default function CheckoutResultClient({
           </div>
 
           <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/70 p-5">
-            <p className="section-kicker text-cinstit-browndeschis/72">Pași rapizi</p>
+            <h2 className="text-lg font-semibold text-cinstit-brown">Pași rapizi</h2>
             <div className="mt-4 flex flex-col gap-3">
               <Link
                 href="/account"

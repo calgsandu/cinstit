@@ -156,7 +156,7 @@ export function StepVariants() {
               className="flex items-center justify-between gap-3 p-3 border border-cinstit-brown/20 rounded-xl bg-cinstit-secondary"
             >
               <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-cinstit-brown/60">
+                <p className="text-xs text-cinstit-brown/60">
                   {attribute.attributeName}
                 </p>
                 <p className="text-lg text-cinstit-brown font-bold">
@@ -604,7 +604,7 @@ export function StepVariants() {
                       className="flex items-center justify-between gap-3 p-3 border border-cinstit-brown/20 rounded-xl bg-cinstit-secondary"
                     >
                       <div>
-                        <p className="text-xs uppercase tracking-[0.2em] text-cinstit-brown/60">
+                        <p className="text-xs text-cinstit-brown/60">
                           {attr.attributeName}
                         </p>
                         <p className="text-lg text-cinstit-brown font-bold">

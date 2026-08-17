@@ -56,7 +56,6 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
 
       <section className="relative overflow-hidden bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
         <div className="site-container py-5 sm:py-6 md:py-7">
-          <p className="section-kicker text-cinstit-browndeschis/78">Contul meu</p>
           <h1 className="mt-2 font-anton text-[clamp(2.2rem,4.8vw,4.4rem)] leading-[0.96] tracking-[0.01em] text-cinstit-brown">
             Administrare cont
           </h1>

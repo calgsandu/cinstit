@@ -452,9 +452,6 @@ export function VariantDetailsClient({
 
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-cinstit-brown/60 uppercase tracking-[0.2em] mb-1">
-                ID varianta #{detalii.varianta.id}
-              </p>
               <h1
                 className={cn(
                   "text-2xl md:text-3xl text-cinstit-brown mb-2",
@@ -463,6 +460,9 @@ export function VariantDetailsClient({
               >
                 {detalii.varianta.nume}
               </h1>
+              <p className="text-xs text-cinstit-brown/60 mb-1">
+                ID varianta #{detalii.varianta.id}
+              </p>
               <p className="text-sm md:text-base text-cinstit-brown/70 font-medium">
                 Produs: {detalii.varianta.produs.nume} • SKU {detalii.varianta.sku} •{" "}
                 {detalii.varianta.produs.brand.nume} •{" "}
@@ -471,7 +471,7 @@ export function VariantDetailsClient({
               <div className="flex flex-wrap gap-2 mt-3">
                 <span
                   className={cn(
-                    "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide",
+                    "px-3 py-1 rounded-full text-xs font-semibold",
                     detalii.varianta.esteActiva
                       ? "bg-green-100 text-green-700"
                       : "bg-red-100 text-red-600",
@@ -480,13 +480,13 @@ export function VariantDetailsClient({
                   {detalii.varianta.esteActiva ? "Activa" : "Inactiva"}
                 </span>
                 {detalii.varianta.deletedAt && (
-                  <span className="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide bg-red-50 text-red-600">
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-600">
                     Marcată pt. ștergere (
                     {formatDate(detalii.varianta.deletedAt)})
                   </span>
                 )}
                 {pretActiv && (
-                  <span className="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide bg-cinstit-brown text-cinstit-secondary">
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-cinstit-brown text-cinstit-secondary">
                     Pret activ: {tipPretLabels[pretActiv.tip as TipPret]}
                   </span>
                 )}
@@ -635,7 +635,7 @@ export function VariantDetailsClient({
             >
               <div className="rounded-2xl border-2 border-cinstit-brown/10 bg-white p-4 md:p-6 space-y-4">
                 <div className="flex flex-col gap-2">
-                  <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
+                  <p className="text-xs text-cinstit-brown/60">
                     Pret activ
                   </p>
                   <div className="flex flex-wrap items-end justify-between gap-4">
@@ -657,7 +657,7 @@ export function VariantDetailsClient({
                       </p>
                     </div>
                     {pretActiv && (
-                      <span className="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide bg-green-100 text-green-700">
+                      <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
                         Activ acum
                       </span>
                     )}
@@ -814,7 +814,7 @@ export function VariantDetailsClient({
               <div className="flex flex-col gap-4 h-full">
                 <div className="rounded-2xl border-2 border-cinstit-brown/10 bg-white p-4 md:p-6 space-y-4">
                   <div className="flex flex-col gap-2">
-                    <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
+                    <p className="text-xs text-cinstit-brown/60">
                       Stoc curent
                     </p>
                     <div className="flex flex-wrap items-end justify-between gap-4">
@@ -833,7 +833,7 @@ export function VariantDetailsClient({
                       </div>
                       <span
                         className={cn(
-                          "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide",
+                          "px-3 py-1 rounded-full text-xs font-semibold",
                           detalii.stoc.curent > 0
                             ? "bg-green-100 text-green-700"
                             : "bg-red-100 text-red-600",
@@ -1316,7 +1316,7 @@ function Section({
             {icon && (
               <div className="text-cinstit-brown/60 shrink-0">{icon}</div>
             )}
-            <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60 truncate">
+            <p className="text-xs text-cinstit-brown/60 truncate">
               {title}
             </p>
           </div>
@@ -1348,7 +1348,7 @@ function AttributeCard({
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between border border-cinstit-brown/10 rounded-xl px-4 py-3 gap-3">
       <div className="min-w-0">
-        <p className="text-xs text-cinstit-brown/50 uppercase tracking-widest">
+        <p className="text-xs text-cinstit-brown/50">
           {atribut.atribut.slug}
         </p>
         <p className="text-base md:text-lg font-semibold text-cinstit-brown">
@@ -1415,7 +1415,7 @@ function PriceHistoryCard({
     <div className="border border-cinstit-brown/10 rounded-xl px-4 py-3 flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/50">
+          <p className="text-xs text-cinstit-brown/50">
             {tipPretLabels[pret.tip]}
           </p>
           <p
@@ -1461,7 +1461,7 @@ function StockEntryCard({ entry }: { entry: StockEntry }) {
     <div className="border border-cinstit-brown/10 rounded-xl px-4 py-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-[0.2em] text-cinstit-brown/50">
+          <p className="text-xs text-cinstit-brown/50">
             {motivLabels[entry.motiv]}
           </p>
           <p className="text-xs md:text-sm text-cinstit-brown/70">
@@ -1931,7 +1931,7 @@ function ImageModal({
         }}
       >
         <div className="border border-cinstit-brown/20 rounded-2xl p-4 space-y-3">
-          <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
+          <p className="text-xs text-cinstit-brown/60">
             Sursa imagine
           </p>
           <div className="flex gap-4 text-sm flex-wrap">

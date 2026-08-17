@@ -95,9 +95,6 @@ export default function CheckoutFormClient({
       <div className="flex items-start gap-3 sm:gap-4">
         <MapPin className="mt-1 h-4 w-4 shrink-0 text-cinstit-brown/65 sm:h-5 sm:w-5" />
         <div className="min-w-0">
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/72 sm:section-kicker">
-            Date comandă
-          </p>
           <h2 className="text-[clamp(1.85rem,5.8vw,2.2rem)] font-semibold leading-[1.02] text-cinstit-brown">
             Contact și livrare
           </h2>
@@ -303,7 +300,7 @@ export default function CheckoutFormClient({
       <div className="mt-8 rounded-[1.45rem] border border-cinstit-brown/10 bg-white p-5">
         <div className="space-y-4">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-cinstit-browndeschis/72">
+            <p className="text-sm font-semibold text-cinstit-browndeschis/72">
               Metodă de plată
             </p>
             <h3 className="mt-1 text-xl font-semibold text-cinstit-brown">
@@ -350,7 +347,7 @@ export default function CheckoutFormClient({
                   <p className="text-sm leading-6 text-cinstit-browndeschis/82 sm:text-base">
                     Plata cu cardul bancar pe portalul de plată securizat.
                   </p>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-cinstit-browndeschis/70 sm:text-xs sm:tracking-[0.14em]">
+                  <p className="text-sm font-semibold text-cinstit-browndeschis/70 sm:text-xs sm:">
                     Metode și sisteme acceptate
                   </p>
                   <PaymentAcceptanceStrip compact />
@@ -414,7 +411,7 @@ export default function CheckoutFormClient({
                       }
                     >
                       <span className="font-mono">{reward.cod}</span>
-                      <span className="ml-1.5 opacity-80">· {reward.label}</span>
+                      <span className="ml-2 opacity-80">{reward.label}</span>
                     </button>
                   );
                 })}

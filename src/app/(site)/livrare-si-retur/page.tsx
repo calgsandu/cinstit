@@ -11,7 +11,6 @@ export const metadata: Metadata = {
 export default function ShippingReturnsPage() {
   return (
     <LegalPageShell
-      kicker="Livrare, plată, retur"
       title="Livrare și retur"
       description="Termene operaționale, condiții de livrare, dreptul de retragere din contract și politica de retur."
     >

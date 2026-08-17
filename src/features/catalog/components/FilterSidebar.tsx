@@ -248,9 +248,6 @@ const FilterSidebar = ({
     <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-5 shadow-[0_20px_45px_-38px_rgba(78,31,0,0.45)] sm:p-6">
       <div className="mb-5 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-browndeschis/70">
-            Filtrare
-          </p>
           <h2 className="mt-2 text-xl font-semibold text-cinstit-brown">
             Alege ce vrei sa vezi
           </h2>

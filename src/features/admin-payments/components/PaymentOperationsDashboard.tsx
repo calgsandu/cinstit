@@ -85,7 +85,7 @@ export function PaymentOperationsDashboard({
               key={card.label}
               className={`${adminRaisedSurfaceClass} rounded-[1.75rem] p-5 ${card.tone}`}
             >
-              <p className="text-xs font-bold uppercase tracking-[0.16em] opacity-75">
+              <p className="text-xs font-semibold opacity-75">
                 {card.label}
               </p>
               <p className="mt-3 text-4xl font-anton">{card.value}</p>
@@ -124,15 +124,13 @@ export function PaymentOperationsDashboard({
                           ? `#${payment.orderPublicId.slice(0, 8)}…`
                           : "-"}
                       </p>
-                      <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.12em] text-amber-950">
+                      <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-950">
                         {payment.ageMinutes} min
                       </span>
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-cinstit-brown/70">
                       <span>{payment.status ?? "-"}</span>
-                      <span>·</span>
                       <span>{payment.gatewayStatus ?? "-"}</span>
-                      <span>·</span>
                       <span>{formatDateTime(payment.lastCallbackAt)}</span>
                     </div>
                   </div>
@@ -170,15 +168,13 @@ export function PaymentOperationsDashboard({
                         <p className="truncate text-sm font-semibold text-cinstit-brown">
                           {incident.processingNote ?? "invalid_signature"}
                         </p>
-                        <span className="shrink-0 text-xs font-bold uppercase tracking-[0.14em] text-cinstit-brown/60">
+                        <span className="shrink-0 text-xs font-semibold text-cinstit-brown/60">
                           {formatDateTime(incident.createdAt)}
                         </span>
                       </div>
                       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-cinstit-brown/70">
                         <span>{incident.orderPublicId ? `#${incident.orderPublicId.slice(0, 8)}…` : "-"}</span>
-                        <span>·</span>
                         <span>IP: {incident.sourceIp ?? "-"}</span>
-                        <span>·</span>
                         <span>Semn: {incident.signatureValid ? "ok" : "invalid"}</span>
                       </div>
                     </div>
@@ -215,17 +211,15 @@ export function PaymentOperationsDashboard({
                         <p className="truncate text-sm font-semibold text-cinstit-brown">
                           {payment.orderPublicId ? `#${payment.orderPublicId.slice(0, 8)}…` : "-"}
                         </p>
-                        <span className="shrink-0 text-xs font-bold uppercase tracking-[0.14em] text-cinstit-brown/60">
+                        <span className="shrink-0 text-xs font-semibold text-cinstit-brown/60">
                           {formatDateTime(payment.eventAt)}
                         </span>
                       </div>
                       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-cinstit-brown/70">
                         <span>{payment.status ?? "-"}</span>
-                        <span>·</span>
                         <span>{payment.gatewayStatus ?? "-"}</span>
                         {payment.gatewayStatusMessage ? (
                           <>
-                            <span>·</span>
                             <span className="truncate">{payment.gatewayStatusMessage}</span>
                           </>
                         ) : null}

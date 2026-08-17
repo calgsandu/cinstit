@@ -87,7 +87,7 @@ function BrandSelectWithCreate({
           <div className="rounded-xl border border-cinstit-brown/20 p-3">
             <p
               className={cn(
-                "text-xs uppercase tracking-wide font-bold text-cinstit-brown/60 mb-2",
+                "text-xs font-semibold text-cinstit-brown/60 mb-2",
                 "font-anton",
               )}
             >

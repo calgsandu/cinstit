@@ -76,7 +76,7 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
 
           <Reveal delay={0.14} className="xl:hidden">
             <section className="rounded-[1.75rem] border border-cinstit-brown/8 bg-[linear-gradient(150deg,rgba(78,31,0,0.94),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-secondary/70">
+              <p className="text-xs font-semibold text-cinstit-secondary/70">
                 Plata ta este în siguranță
               </p>
               <ul className="mt-4 space-y-3 text-sm leading-6 text-cinstit-secondary/88">
@@ -215,7 +215,7 @@ export default function CheckoutPageContent({ data }: CheckoutPageContentProps) 
           </section>
 
           <section className="hidden rounded-[1.75rem] border border-cinstit-brown/8 bg-[linear-gradient(150deg,rgba(78,31,0,0.94),rgba(116,81,45,0.96))] p-5 text-cinstit-secondary xl:block">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-secondary/70">
+            <p className="text-xs font-semibold text-cinstit-secondary/70">
               Plata ta este în siguranță
             </p>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-cinstit-secondary/88">

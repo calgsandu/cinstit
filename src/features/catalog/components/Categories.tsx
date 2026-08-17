@@ -13,7 +13,6 @@ async function Categories() {
       id="categorii"
       className="section-spacing relative overflow-hidden bg-cinstit-secondary"
     >
-      <div className="pointer-events-none absolute inset-0 pattern-dots opacity-30" />
       <div className="pointer-events-none absolute right-10 top-10 h-36 w-36 rounded-full bg-cinstit-main/15 blur-3xl" />
       <div className="pointer-events-none absolute -left-20 top-24 h-56 w-56 rounded-full border-[8px] border-cinstit-main/12" />
       <div className="pointer-events-none absolute right-[6%] bottom-20 h-48 w-48 rounded-full border-[8px] border-cinstit-main/12" />
@@ -155,11 +154,7 @@ async function Categories() {
         <div className="site-container relative">
         <div className="mb-12 flex flex-col gap-5 md:mb-16 md:flex-row md:items-end md:justify-between">
           <Reveal className="max-w-2xl space-y-4 text-left">
-            <p className="section-kicker">Universul de categorii Cinstit</p>
             <h2 className="section-title">Categorii</h2>
-            <p className="section-copy">
-              De la electronică, electrocasnice și casă & grădină până la construcții, pet shop, fashion, frumusețe, hobby, copii, auto și produse pentru business, găsești rapid categoria potrivită.
-            </p>
           </Reveal>
 
           <Reveal delay={0.08}>

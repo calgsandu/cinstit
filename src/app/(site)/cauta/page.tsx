@@ -140,7 +140,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               { label: "Acasa", href: "/" },
               { label: "Cautare" },
             ],
-        kicker: campaign ? "Campanie promotionala" : "Rezultate pentru cautare",
         title: campaign ? campaign.name : query.length >= 2 ? `Rezultate pentru "${query}"` : "Cautare produse",
         titleClassName: query.length >= 2 ? "break-words" : "",
         description:
@@ -149,7 +148,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             : query.length >= 2
             ? "Descopera produsele relevante pentru cautarea ta si foloseste filtrele existente pentru a ajunge mai rapid la ce te intereseaza."
             : "Scrie produsul dorit in bara de cautare, apoi apasa Enter pentru a vedea toate rezultatele intr-o pagina dedicata.",
-        selectionLabel: "Rezultate disponibile",
         resultsCountLabel: "produse gasite",
         showBrandStrip: false,
         heroContent: campaign ? <SearchCampaignHero campaign={campaign} /> : undefined,

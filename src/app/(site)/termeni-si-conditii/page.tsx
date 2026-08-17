@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <LegalPageShell
-      kicker="Conformare legislativă"
       title="Termeni și Condiții"
       description="Condițiile contractuale aplicabile comenzilor plasate pe platforma Cinstit."
     >

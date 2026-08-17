@@ -124,7 +124,7 @@ export function GuestCodVerificationPanel({
       <div className="flex items-start gap-3">
         <MailCheck className="mt-1 h-5 w-5 text-cinstit-brown/70" />
         <div className="flex-1">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/72">
+          <p className="text-sm font-semibold text-cinstit-browndeschis/72">
             Confirmare COD
           </p>
           <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/86">
@@ -172,7 +172,7 @@ export function GuestCodVerificationPanel({
       </div>
 
       {expiresAt ? (
-        <p className="mt-3 text-xs uppercase tracking-[0.12em] text-cinstit-browndeschis/70">
+        <p className="mt-3 text-xs text-cinstit-browndeschis/70">
           Expira la {new Date(expiresAt).toLocaleTimeString("ro-RO", {
             hour: "2-digit",
             minute: "2-digit",
@@ -194,7 +194,7 @@ export function GuestCodVerificationPanel({
       ) : null}
 
       {requiresVerification && !verificationToken ? (
-        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-cinstit-browndeschis/68">
+        <p className="mt-4 text-xs font-semibold text-cinstit-browndeschis/68">
           Comanda nu poate fi trimisa pana cand emailul nu este confirmat.
         </p>
       ) : null}

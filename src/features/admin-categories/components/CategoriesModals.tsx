@@ -918,7 +918,7 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
 
                 {customAttributeIds.length > 0 && (
                   <div className="space-y-2">
-                    <p className="text-xs uppercase tracking-wide text-cinstit-brown/60 font-semibold">
+                    <p className="text-xs text-cinstit-brown/60 font-semibold">
                       Atribute create in aceasta sesiune
                     </p>
                     {customAttributeIds.map((attrId) => {

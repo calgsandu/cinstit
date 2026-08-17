@@ -15,7 +15,7 @@ export function AdminRouteLoading({
         <div className="h-full min-h-[420px] flex items-center justify-center">
           <div className="flex flex-col items-center gap-3 text-cinstit-brown">
             <LoadingSpinner className="h-10 w-10 border-4" />
-            <p className={cn("text-xl uppercase", "font-anton")}>{title}</p>
+            <p className={cn("text-xl", "font-anton")}>{title}</p>
           </div>
         </div>
       </AdminPanel>

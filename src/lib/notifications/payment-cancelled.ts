@@ -64,12 +64,11 @@ export const buildPaymentCancelledCustomerEmail = (
       `Suport: ${companyProfile.supportEmail} | ${companyProfile.supportPhone}`,
     ].join("\n"),
     html: buildEmailShell({
-      kicker: "Plata nereusita",
       title: `Plata pentru comanda ${payload.orderPublicId} nu a reusit`,
       intro: `Din pacate, plata pentru comanda ta nu a putut fi procesata. Poti incerca din nou direct pe site.`,
       headerMetaHtml: `
         <div style="font-size:13px;line-height:1.5;color:#8a6139;text-align:right;">
-          <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Data</div>
+          <div style="font-weight:700;">Data</div>
           <div>${cancelledAtLabel}</div>
         </div>
       `,
@@ -128,12 +127,11 @@ export const buildPaymentCancelledAdminEmail = (
       `Admin: ${adminOrdersUrl}`,
     ].join("\n"),
     html: buildEmailShell({
-      kicker: "Plata anulata",
       title: `Plata pentru comanda ${payload.orderPublicId} a esuat`,
       intro: `Plata nu a putut fi procesata. Comanda a fost marcata ca anulata.`,
       headerMetaHtml: `
         <div style="font-size:13px;line-height:1.5;color:#8a6139;text-align:right;">
-          <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Data</div>
+          <div style="font-weight:700;">Data</div>
           <div>${cancelledAtLabel}</div>
         </div>
       `,

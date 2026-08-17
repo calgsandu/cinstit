@@ -36,7 +36,6 @@ export default function ActivePaymentBanner({
     <section className="rounded-[1.75rem] border border-amber-300/70 bg-white p-5 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-2">
-          <p className="section-kicker text-cinstit-browndeschis/72">Sesiune activă</p>
           <h2 className="text-2xl font-semibold text-cinstit-brown">{title}</h2>
           <p className="max-w-[54ch] text-sm leading-6 text-cinstit-browndeschis/84 sm:text-base">
             {description}

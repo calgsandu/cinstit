@@ -3,14 +3,12 @@ import Link from "next/link";
 import { ChevronRight, ShieldCheck } from "lucide-react";
 
 type LegalPageShellProps = {
-  kicker: string;
   title: string;
   description: string;
   children: ReactNode;
 };
 
 export function LegalPageShell({
-  kicker,
   title,
   description,
   children,
@@ -32,7 +30,6 @@ export function LegalPageShell({
           </nav>
 
           <div className="max-w-[64rem]">
-            <p className="section-kicker text-cinstit-browndeschis/74">{kicker}</p>
             <h1 className="mt-3 font-anton text-[clamp(2.4rem,5vw,5rem)] leading-[0.95] text-cinstit-brown">
               {title}
             </h1>

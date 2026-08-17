@@ -67,9 +67,6 @@ export function RewardsPanel({ rewards }: { rewards: UserGameReward[] }) {
         <div className="flex items-start gap-3">
           <Gift className="mt-1 h-4 w-4 shrink-0 text-cinstit-brown/60 sm:h-5 sm:w-5" />
           <div className="min-w-0">
-            <p className="section-kicker text-cinstit-browndeschis/72">
-              Flappy Cinstit
-            </p>
             <h2 className="text-xl font-semibold text-cinstit-brown sm:text-2xl">
               Premiile mele
             </h2>
@@ -109,7 +106,7 @@ export function RewardsPanel({ rewards }: { rewards: UserGameReward[] }) {
                       {describeReward(reward)}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${STATUS_CLASS[status]}`}
+                      className={`rounded-full px-2 py-0.5 text-sm font-semibold ${STATUS_CLASS[status]}`}
                     >
                       {STATUS_LABEL[status]}
                     </span>
@@ -127,7 +124,7 @@ export function RewardsPanel({ rewards }: { rewards: UserGameReward[] }) {
 
                 <div className="flex shrink-0 items-center gap-2">
                   <code
-                    className={`rounded-lg border px-3 py-1.5 font-mono text-sm font-bold tracking-wider ${
+                    className={`rounded-lg border px-3 py-1.5 font-mono text-sm font-bold ${
                       usable
                         ? "border-cinstit-brown/20 bg-cinstit-secondary/60 text-cinstit-brown"
                         : "border-cinstit-brown/10 bg-cinstit-brown/5 text-cinstit-brown/50 line-through"

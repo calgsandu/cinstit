@@ -10,7 +10,6 @@ export const metadata: Metadata = {
 export default function PrivacyPolicyPage() {
   return (
     <LegalPageShell
-      kicker="Protecția datelor — Legea nr. 133/2011"
       title="Politica de confidențialitate"
       description="Informații despre datele colectate, temeiurile prelucrării, drepturile dvs. și modul în care vă protejăm confidențialitatea."
     >

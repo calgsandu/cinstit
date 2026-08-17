@@ -350,7 +350,7 @@ export function VariantAttributeDialog({
           </p>
 
           <div className="space-y-3 rounded-[1.6rem] border border-cinstit-brown/14 bg-cinstit-highlight/32 p-4">
-            <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
+            <p className="text-xs text-cinstit-brown/60">
               Atribut
             </p>
 
@@ -393,7 +393,7 @@ export function VariantAttributeDialog({
             {attributeSource === "existing" ? (
               <div className="space-y-3">
                 <div>
-                  <p className="mb-2 text-xs uppercase tracking-[0.2em] text-cinstit-brown/60">
+                  <p className="mb-2 text-xs text-cinstit-brown/60">
                     Afisare
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -562,7 +562,7 @@ export function VariantAttributeDialog({
           </div>
 
           <div className="space-y-3 rounded-[1.6rem] border border-cinstit-brown/14 bg-cinstit-highlight/32 p-4">
-            <p className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60">
+            <p className="text-xs text-cinstit-brown/60">
               Valoare
             </p>
 

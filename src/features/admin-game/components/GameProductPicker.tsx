@@ -96,7 +96,7 @@ export function GameProductPicker({ excludeIds = [], onPick }: Props) {
                     <span className="block truncate font-medium">{item.name}</span>
                     <span className="block text-xs opacity-60">
                       SKU {item.sku ?? "—"}
-                      {item.price ? ` · ${Number(item.price)} MDL` : ""}
+                      {item.price ? `, ${Number(item.price)} MDL` : ""}
                     </span>
                   </span>
                   <Check className="h-4 w-4 shrink-0 opacity-0" />

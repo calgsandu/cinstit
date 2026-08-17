@@ -19,7 +19,7 @@ export function StatChip({ label, value, accent, className }: StatChipProps) {
       >
         <p
           className={cn(
-            "text-[0.52rem] uppercase tracking-[0.2em] text-cinstit-brown/56 sm:text-[0.6rem] sm:tracking-[0.32em]",
+            "text-xs text-cinstit-brown/56 sm:text-[0.6rem] sm:",
             "font-anton",
           )}
         >

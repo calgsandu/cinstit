@@ -165,14 +165,6 @@
   }
 }
 
-.section-kicker {
-  color: color-mix(in srgb, var(--color-cinstit-brown) 72%, white);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
 .section-title {
   font-family: var(--font-anton, "Arial Black", Arial, Helvetica, sans-serif);
   color: var(--color-cinstit-brown);
@@ -186,12 +178,6 @@
   color: color-mix(in srgb, var(--color-cinstit-brown) 78%, white);
   font-size: clamp(1rem, 2vw, 1.1rem);
   line-height: 1.7;
-}
-
-.pattern-dots {
-  background-image:
-    radial-gradient(circle at 1px 1px, rgba(78, 31, 0, 0.11) 1px, transparent 0);
-  background-size: 22px 22px;
 }
 
 .pattern-confetti {

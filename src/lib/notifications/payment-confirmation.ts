@@ -70,12 +70,11 @@ export const buildPaymentConfirmationEmail = (
       `Suport: ${companyProfile.supportEmail} | ${companyProfile.supportPhone}`,
     ].join("\n"),
     html: buildEmailShell({
-      kicker: "Confirmare plata",
       title: `Comanda ${payload.orderPublicId} a fost achitata`,
       intro: `Plata a fost confirmata prin ${companyProfile.merchantName}. Mai jos ai sumarul tranzactiei.`,
       headerMetaHtml: `
         <div style="font-size:13px;line-height:1.5;color:#8a6139;text-align:right;">
-          <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Data</div>
+          <div style="font-weight:700;">Data</div>
           <div>${paidAtLabel}</div>
         </div>
       `,

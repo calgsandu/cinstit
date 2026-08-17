@@ -446,15 +446,12 @@ export function AdminNewsletterShell({
                     >
                       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-cinstit-brown/48">
-                            Abonat newsletter
-                          </p>
                           <h2 className="mt-2 truncate font-anton text-2xl text-cinstit-brown">
                             {subscriber.email}
                           </h2>
                           <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/75">
-                            Abonat: {formatNewsletterDate(subscriber.subscribedAt)} ·
-                            Consimtamant: {subscriber.consentSource ?? "-"} ·
+                            Abonat: {formatNewsletterDate(subscriber.subscribedAt)},
+                            Consimtamant: {subscriber.consentSource ?? "-"},
                             Versiune: {subscriber.consentTextVersion ?? "-"}
                           </p>
                         </div>

@@ -36,7 +36,6 @@ function Newsletter() {
   return (
     <MotionProvider>
       <section className="section-spacing relative overflow-hidden bg-cinstit-main py-20 md:py-24">
-      <div className="absolute inset-0 pattern-confetti opacity-60" />
       <div className="pointer-events-none absolute -left-16 top-20 h-48 w-48 rounded-full border-[8px] border-cinstit-secondary/25" />
       <div className="pointer-events-none absolute right-[8%] top-16 h-3 w-3 rounded-full bg-cinstit-red/55" />
       <div className="pointer-events-none absolute left-[12%] top-[24%] h-2.5 w-2.5 rounded-full bg-[#1d6fb8]/90" />
@@ -143,16 +142,14 @@ function Newsletter() {
 
       <div className="site-container relative">
         <Reveal>
-          <div className="rounded-[2rem] bg-white/40 p-8 shadow-[0_30px_70px_-40px_rgba(78,31,0,0.42)] backdrop-blur-sm md:p-10 xl:px-12">
+          <div className="py-2 md:py-4">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1.04fr)_minmax(390px,520px)] lg:items-center lg:gap-12 xl:grid-cols-[minmax(0,1.08fr)_minmax(430px,560px)]">
             <Reveal delay={0.06} className="space-y-4">
-              <p className="section-kicker">Newsletter</p>
               <h2 className="section-title max-w-[16ch] [text-wrap:balance] lg:max-w-[18ch]">
                 Oferte noi direct în inbox.
               </h2>
               <p className="section-copy max-w-2xl">
-                Primești reduceri, produse noi și selecții utile fără să cauți
-                prin tot site-ul. Un email scurt, când chiar avem ceva bun.
+                Reduceri și produse noi, doar când chiar avem ceva bun.
               </p>
             </Reveal>
 

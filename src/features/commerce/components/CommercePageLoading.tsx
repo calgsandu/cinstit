@@ -18,7 +18,9 @@ export default function CommercePageLoading({
 
       <div className="relative overflow-hidden bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
         <div className="site-container py-8 sm:py-10 md:py-12">
-          <p className="section-kicker text-cinstit-browndeschis/78">{title}</p>
+          <h1 className="font-anton text-[clamp(2.2rem,5vw,3.6rem)] leading-[0.96] text-cinstit-brown">
+            {title}
+          </h1>
         </div>
       </div>
 

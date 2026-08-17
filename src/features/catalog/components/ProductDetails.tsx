@@ -38,7 +38,7 @@ export default function ProductDetails({
             <Truck className="h-3.5 w-3.5 text-cinstit-brown sm:h-4 sm:w-4" />
           </span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-cinstit-browndeschis/80 sm:text-[11px] sm:tracking-[0.16em] md:text-xs">
+            <p className="text-xs font-semibold text-cinstit-browndeschis/80 sm:text-sm sm: md:text-xs">
               Livrare
             </p>
             <p className="mt-0.5 text-xs font-semibold text-cinstit-brown sm:mt-1.5 sm:text-sm md:text-[0.92rem] lg:text-[0.95rem] xl:text-base">
@@ -52,7 +52,7 @@ export default function ProductDetails({
             <RefreshCw className="h-3.5 w-3.5 text-cinstit-brown sm:h-4 sm:w-4" />
           </span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-cinstit-browndeschis/80 sm:text-[11px] sm:tracking-[0.16em] md:text-xs">
+            <p className="text-xs font-semibold text-cinstit-browndeschis/80 sm:text-sm sm: md:text-xs">
               Returnare
             </p>
             <p className="mt-0.5 text-xs font-semibold text-cinstit-brown sm:mt-1.5 sm:text-sm md:text-[0.92rem] lg:text-[0.95rem] xl:text-base">

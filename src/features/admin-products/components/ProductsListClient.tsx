@@ -199,7 +199,7 @@ export function ProductsListClient({
           <div className="flex flex-col gap-2 min-w-0">
             <span
               className={cn(
-                "text-xs uppercase tracking-wide font-bold text-cinstit-brown/60",
+                "text-xs font-semibold text-cinstit-brown/60",
                 "font-anton",
               )}
             >
@@ -229,7 +229,7 @@ export function ProductsListClient({
           <div className="flex flex-col gap-2 min-w-0">
             <span
               className={cn(
-                "text-xs uppercase tracking-wide font-bold text-cinstit-brown/60",
+                "text-xs font-semibold text-cinstit-brown/60",
                 "font-anton",
               )}
             >
@@ -256,7 +256,7 @@ export function ProductsListClient({
           <div className="flex flex-col gap-2 min-w-0">
             <span
               className={cn(
-                "text-xs uppercase tracking-wide font-bold text-cinstit-brown/60",
+                "text-xs font-semibold text-cinstit-brown/60",
                 "font-anton",
               )}
             >
@@ -346,7 +346,7 @@ export function ProductsListClient({
                     <div className="flex flex-col gap-3 min-w-0">
                       <p
                         className={cn(
-                          "text-xs uppercase tracking-wide font-bold text-left",
+                          "text-xs font-semibold text-left",
                           isExpanded
                             ? "text-cinstit-secondary/70"
                             : "text-cinstit-brown/50",
@@ -669,7 +669,7 @@ export function ProductsListClient({
 
                           <div className="mt-4 grid grid-cols-2 gap-3">
                             <div className="bg-cinstit-secondary/60 rounded-xl p-3">
-                              <p className="text-xs text-cinstit-brown/60 font-bold uppercase tracking-wide">
+                              <p className="text-xs text-cinstit-brown/60 font-semibold">
                                 Stoc
                               </p>
                               <div className="mt-1 flex items-center gap-2">
@@ -685,7 +685,7 @@ export function ProductsListClient({
                               </div>
                             </div>
                             <div className="bg-cinstit-secondary/60 rounded-xl p-3">
-                              <p className="text-xs text-cinstit-brown/60 font-bold uppercase tracking-wide">
+                              <p className="text-xs text-cinstit-brown/60 font-semibold">
                                 Pret
                               </p>
                               <p className={cn("mt-1 font-bold text-cinstit-brown", "font-anton")}>

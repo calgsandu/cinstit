@@ -24,13 +24,12 @@ export const buildGuestCodVerificationEmail = (
       `Suport: ${companyProfile.supportEmail} | ${companyProfile.supportPhone}`,
     ].join("\n"),
     html: buildEmailShell({
-      kicker: "Confirmare ramburs",
       title: "Verifica plata la livrare",
       intro:
         "Pentru a plasa o comanda cu plata la livrare, confirma adresa ta de email cu codul de mai jos.",
       bodyHtml: `
         <div style="padding:28px;border-radius:28px;background:#fffdfa;border:1px solid #eadfce;text-align:center;">
-          <div style="font-size:14px;letter-spacing:0.14em;text-transform:uppercase;color:#976b3f;font-weight:700;">
+          <div style="font-size:14px;color:#976b3f;font-weight:700;">
             Cod de verificare
           </div>
           <div style="margin-top:14px;font-size:42px;line-height:1.1;font-weight:900;letter-spacing:0.2em;color:#4e1f00;">

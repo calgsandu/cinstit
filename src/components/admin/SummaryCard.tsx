@@ -21,7 +21,7 @@ export function SummaryCard({ icon, title, value, subtitle, className }: Summary
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.28em] text-cinstit-brown/56">
+          <p className="text-xs text-cinstit-brown/56">
             {title}
           </p>
           <p className={cn("text-3xl font-bold text-cinstit-brown", "font-anton")}>

@@ -32,13 +32,12 @@ export const buildGameRewardEmail = (payload: GameRewardEmailPayload) => ({
     `Suport: ${companyProfile.supportEmail} | ${companyProfile.supportPhone}`,
   ].join("\n"),
   html: buildEmailShell({
-    kicker: "Premiu câștigat",
     title: "Ai câștigat un premiu!",
     intro:
       "Felicitări pentru scorul tău la Flappy Cinstit. Mai jos e codul promoțional — îl folosești la checkout.",
     bodyHtml: `
       <div style="margin-top:18px;padding:24px;border-radius:26px;background:#fffdfa;border:1px solid #eadcc8;text-align:center;">
-        <div style="font-size:13px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#976b3f;margin:0 0 10px;">
+        <div style="font-size:13px;font-weight:700;color:#976b3f;margin:0 0 10px;">
           ${payload.rewardLabel}
         </div>
         <div style="font-size:30px;font-weight:800;letter-spacing:0.12em;color:#4e1f00;font-family:'Courier New',monospace;">

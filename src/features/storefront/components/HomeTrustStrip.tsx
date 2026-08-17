@@ -13,21 +13,21 @@ const trustItems: TrustItem[] = [
     title: "Livrare rapidă și clară",
     accent: "text-cinstit-red/72",
     description:
-      "Expediem simplu și transparent, cu actualizări clare despre comandă și timpi de livrare.",
+      "Expediem rapid, cu status clar pe toată comanda.",
   },
   {
     icon: CreditCard,
     title: "Plată sigură și flexibilă",
     accent: "text-[#1d6fb8]/80",
     description:
-      "Checkout securizat, metode de plată familiare și confirmări operaționale fără pași confuzi.",
+      "Checkout securizat, cu metodele de plată uzuale.",
   },
   {
     icon: RotateCcw,
     title: "Retur fără complicații",
     accent: "text-cinstit-brown/72",
     description:
-      "Dacă produsul nu ți se potrivește, procesul de retur rămâne clar, rapid și ușor de urmărit.",
+      "Retur simplu, dacă produsul nu ți se potrivește.",
   },
 ];
 
@@ -52,7 +52,6 @@ function TrustCard({
         isWide ? "md:col-span-2 md:px-6 md:py-6" : ""
       }`}
     >
-      <div className="pointer-events-none absolute right-4 top-5 h-16 w-16 rounded-full bg-white/18 blur-2xl" />
       {isWide ? (
         <div className="pointer-events-none absolute -right-6 bottom-0 h-32 w-32 rounded-full border-[10px] border-cinstit-main/14" />
       ) : null}
@@ -72,7 +71,6 @@ function TrustCard({
 export default function HomeTrustStrip() {
   return (
     <section className="relative overflow-hidden bg-cinstit-main py-20 md:py-24">
-      <div className="pointer-events-none absolute inset-0 pattern-confetti opacity-55" />
       <div className="pointer-events-none absolute -left-16 top-12 h-40 w-40 rounded-full border-[8px] border-cinstit-secondary/24" />
       <div className="pointer-events-none absolute right-[8%] top-12 h-3 w-3 rounded-full bg-cinstit-red/55" />
       <div className="pointer-events-none absolute left-[16%] top-[24%] h-2.5 w-2.5 rounded-full bg-[#1d6fb8]/90" />
@@ -121,16 +119,9 @@ export default function HomeTrustStrip() {
         <div className="grid gap-6 lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.22fr)] lg:items-stretch lg:gap-8 xl:gap-10">
           <div className="relative flex h-full items-center overflow-hidden px-2 py-3 lg:px-1 lg:py-2">
             <div className="w-full space-y-6">
-              <div className="flex items-center gap-3">
-                <span className="h-1.5 w-14 rounded-full bg-cinstit-brown/20" />
-                <span className="h-2.5 w-2.5 rounded-full bg-cinstit-red/55" />
-              </div>
               <h2 className="font-anton text-[3.1rem] leading-[0.9] text-cinstit-brown sm:text-[4.35rem] lg:text-[4.75rem] lg:leading-[0.95]">
                 De ce să ne alegi pe noi
               </h2>
-              <p className="section-copy text-cinstit-brown/92">
-                Construim o experiență simplă, clară și serioasă, de la alegerea produsului până la livrare, plată și eventual retur.
-              </p>
             </div>
           </div>
 

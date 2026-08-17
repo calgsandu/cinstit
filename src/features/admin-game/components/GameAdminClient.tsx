@@ -229,9 +229,6 @@ export function GameAdminClient({ initial }: { initial: GameAdminSnapshot }) {
         <section className={cn(adminSurfaceClass, "mt-6 p-4 md:p-6")}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/58">
-                Recompense
-              </p>
               <h2 className="mt-1 text-2xl font-semibold text-cinstit-brown">
                 Reguli de premiere
               </h2>
@@ -438,7 +435,7 @@ export function GameAdminClient({ initial }: { initial: GameAdminSnapshot }) {
           <div className="mt-5 overflow-x-auto">
             <table className="w-full min-w-[42rem] text-left text-sm">
               <thead>
-                <tr className="border-b border-cinstit-brown/10 text-xs font-bold uppercase tracking-[0.14em] text-cinstit-browndeschis/62">
+                <tr className="border-b border-cinstit-brown/10 text-xs font-semibold text-cinstit-browndeschis/62">
                   <th className="px-3 py-3">Prag</th>
                   <th className="px-3 py-3">Premiu</th>
                   <th className="px-3 py-3">Valabilitate</th>
@@ -461,10 +458,9 @@ export function GameAdminClient({ initial }: { initial: GameAdminSnapshot }) {
                       </td>
                       <td className="px-3 py-4 text-cinstit-browndeschis">
                         <span className="font-semibold text-cinstit-brown">
-                          {TIP_LABELS[rule.tipPremiu]}
+                          {TIP_LABELS[rule.tipPremiu]}{" "}
                         </span>
-                        <span className="mx-2 text-cinstit-brown/30">·</span>
-                        {describeRule(rule)}
+                                                {describeRule(rule)}
                       </td>
                       <td className="px-3 py-4 text-cinstit-browndeschis">
                         {rule.valabilitateZile} zile
@@ -588,9 +584,6 @@ export function GameAdminClient({ initial }: { initial: GameAdminSnapshot }) {
 
           <section className={cn(adminSurfaceClass, "min-w-0 p-4 md:p-6")}>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/58">
-                Istoric
-              </p>
               <h2 className="mt-1 text-2xl font-semibold text-cinstit-brown">
                 Premii revendicate
               </h2>
@@ -602,7 +595,7 @@ export function GameAdminClient({ initial }: { initial: GameAdminSnapshot }) {
             <div className="mt-5 overflow-x-auto">
               <table className="w-full min-w-[48rem] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-cinstit-brown/10 text-xs font-bold uppercase tracking-[0.14em] text-cinstit-browndeschis/62">
+                  <tr className="border-b border-cinstit-brown/10 text-xs font-semibold text-cinstit-browndeschis/62">
                     <th className="px-3 py-3">Cod</th>
                     <th className="px-3 py-3">Scor</th>
                     <th className="px-3 py-3">Premiu</th>
@@ -630,7 +623,7 @@ export function GameAdminClient({ initial }: { initial: GameAdminSnapshot }) {
                         </td>
                         <td className="px-3 py-4 text-cinstit-browndeschis">
                           {TIP_LABELS[reward.tipPremiu]}
-                          {reward.valoare ? ` · ${Number(reward.valoare)}` : ""}
+                          {reward.valoare ? `, ${Number(reward.valoare)}` : ""}
                         </td>
                         <td className="px-3 py-4">
                           <StatusBadge

@@ -33,11 +33,7 @@ export default async function GameTeaser() {
         <div className="relative grid gap-6 p-6 sm:p-10 md:grid-cols-[1.25fr_0.75fr] md:items-center">
           {/* stanga: titlu + CTA */}
           <div className="min-w-0">
-            <p className="text-[11px] font-black uppercase tracking-[0.35em] text-[#2a1404]/70">
-              ▸ Arcade · Cinstit
-            </p>
-
-            <h2 className="mt-3 text-[clamp(2.1rem,8vw,3.6rem)] font-black uppercase leading-[0.9] tracking-tight text-[#f8f4e1] [text-shadow:4px_4px_0_#2a1404]">
+            <h2 className="text-[clamp(2.1rem,8vw,3.6rem)] font-black uppercase leading-[0.9] tracking-tight text-[#f8f4e1] [text-shadow:4px_4px_0_#2a1404]">
               FLAPPY
               <br />
               <span className="text-[#feba17] [text-shadow:4px_4px_0_#2a1404]">
@@ -45,13 +41,8 @@ export default async function GameTeaser() {
               </span>
             </h2>
 
-            <div className="mt-5 inline-flex items-center gap-2 border-2 border-[#2a1404] bg-[#c21807] px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-[#f8f4e1] shadow-[3px_3px_0_0_#2a1404]">
-              <span className="flappy-blink">●</span> Joacă. Câștigă. Repetă.
-            </div>
-
-            <p className="mt-4 max-w-md text-sm font-bold uppercase leading-6 tracking-wide text-[#2a1404]/85">
-              Zboară printre țevi. Cele câteva puncte pe care le prinzi devin
-              coduri de reducere sau produse gratuite.
+            <p className="mt-5 max-w-md text-sm font-bold uppercase leading-6 tracking-wide text-[#2a1404]/85">
+              Zboară printre țevi. Punctele devin coduri de reducere.
             </p>
 
             <Link

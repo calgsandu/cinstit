@@ -203,7 +203,7 @@ export function VariantImageManager({
           Trage imaginile aici
         </p>
         <p className="text-sm text-cinstit-brown/60">
-          sau lipeste (Ctrl+V) ·{" "}
+          sau lipeste (Ctrl+V), sau{" "}
           <label
             htmlFor={fileInputId}
             className="underline cursor-pointer hover:text-cinstit-brown"

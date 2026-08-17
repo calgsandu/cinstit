@@ -103,7 +103,7 @@ function AttributeCard({ attribute, titleClassName }: AttributeCardProps) {
           <div className="flex flex-col gap-2 min-w-0">
             <p
               className={cn(
-                "text-xs tracking-wide font-bold",
+                "text-xs font-bold",
                 isExpanded
                   ? "text-cinstit-secondary/80"
                   : isActive

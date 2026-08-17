@@ -110,12 +110,12 @@ export default function ProductCard({
       </div>
 
       {isNew && inStock && (
-        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-main px-3 py-1 text-xs font-bold tracking-[0.14em] text-cinstit-brown">
+        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-main px-3 py-1 text-xs font-bold text-cinstit-brown">
           NOU
         </div>
       )}
       {!inStock && (
-        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-brown/18 px-3 py-1 text-xs font-bold tracking-[0.14em] text-cinstit-browndeschis">
+        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-brown/18 px-3 py-1 text-xs font-bold text-cinstit-browndeschis">
           Stoc epuizat
         </div>
       )}

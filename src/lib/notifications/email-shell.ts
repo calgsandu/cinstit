@@ -33,7 +33,6 @@ export const formatEmailDateTime = (value: string) =>
   });
 
 export const buildEmailShell = (args: {
-  kicker: string;
   title: string;
   intro: string;
   headerMetaHtml?: string;
@@ -63,9 +62,6 @@ export const buildEmailShell = (args: {
             </tr>
           </table>
         </div>
-        <p style="margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#976b3f;">
-          ${args.kicker}
-        </p>
         <h1 style="margin:0 0 12px;font-size:42px;line-height:1.06;color:#4e1f00;font-weight:800;">${args.title}</h1>
         <p style="margin:0;max-width:620px;font-size:18px;line-height:1.7;color:#7a5631;">${args.intro}</p>
       </div>

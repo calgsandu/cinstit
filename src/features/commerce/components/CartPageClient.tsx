@@ -83,9 +83,6 @@ export default function CartPageClient({
         <>
           <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-5">
             <div className="max-w-[54rem] space-y-4">
-              <p className="section-kicker text-cinstit-browndeschis/78">
-                Comandă în pregătire
-              </p>
               <h1 className="font-anton text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
                 Coșul Meu
               </h1>
@@ -218,9 +215,6 @@ export default function CartPageClient({
 
             <Reveal delay={0.12}>
               <div className="sticky top-24 rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-5 sm:p-6">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-cinstit-browndeschis/72">
-                  Sumar
-                </p>
                 <h2 className="mt-2 text-2xl font-semibold text-cinstit-brown">
                   Sumar Comandă
                 </h2>

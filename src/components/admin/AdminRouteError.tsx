@@ -43,7 +43,7 @@ export function AdminRouteError({
           <div className="w-full max-w-xl rounded-[1.8rem] border border-cinstit-brown/10 bg-white/82 p-6 text-cinstit-brown md:p-8">
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-6 w-6 text-red-600" />
-              <h1 className={cn("text-2xl uppercase", "font-anton")}>{title}</h1>
+              <h1 className={cn("text-2xl", "font-anton")}>{title}</h1>
             </div>
             <p className="mt-3 text-sm font-medium text-cinstit-brown/80">
               {subtitle}

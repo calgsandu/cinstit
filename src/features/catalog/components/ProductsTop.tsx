@@ -209,7 +209,6 @@ export default async function ProductsTop() {
       id="produse-top"
       className="section-spacing relative overflow-hidden bg-cinstit-secondary"
     >
-      <div className="pointer-events-none absolute inset-0 pattern-dots opacity-40" />
       <div className="pointer-events-none absolute -left-20 top-24 h-56 w-56 rounded-full border-[8px] border-cinstit-main/18" />
       <div className="pointer-events-none absolute -right-24 bottom-16 h-64 w-64 rounded-full border-[8px] border-cinstit-main/18" />
       <div className="pointer-events-none absolute left-[10%] top-[20%] h-4 w-24 rounded-full bg-cinstit-red/16" />
@@ -349,12 +348,9 @@ export default async function ProductsTop() {
         <div className="site-container relative">
         <div className="mb-12 flex flex-col gap-6 md:mb-16 md:flex-row md:items-end md:justify-between">
           <Reveal className="max-w-2xl space-y-4 text-left">
-            <p className="section-kicker">Selectie recomandata de Cinstit</p>
             <h2 className="section-title">Produse Top</h2>
             <p className="section-copy max-w-[38rem]">
-              Descoperă articolele care definesc selecția noastră actuală, de la
-              electronică și electrocasnice până la casă, gradină, auto, sport
-              și produse utile pentru ritmul de zi cu zi.
+              Selecția noastră curentă, actualizată săptămânal.
             </p>
           </Reveal>
 

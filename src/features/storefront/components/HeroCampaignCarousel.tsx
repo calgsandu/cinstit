@@ -244,7 +244,7 @@ function CampaignSlide({
 
           {!countdown.isExpired ? (
             <div className="relative lg:my-auto">
-              <p className="mb-2.5 text-[0.58rem] font-bold uppercase tracking-[0.2em] text-cinstit-browndeschis/46">
+              <p className="mb-2.5 text-xs font-semibold text-cinstit-browndeschis/46">
                 Se termină în
               </p>
               <div className="grid grid-cols-4 gap-1.5">
@@ -259,7 +259,7 @@ function CampaignSlide({
                     >
                       {segment.value}
                     </div>
-                    <div className="mt-1 text-[0.4rem] font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/42 sm:mt-1.5 sm:text-[0.52rem]">
+                    <div className="mt-1 text-xs font-semibold text-cinstit-browndeschis/42 sm:mt-1.5 sm:text-xs">
                       {segment.label}
                     </div>
                   </div>
@@ -385,9 +385,6 @@ export default function HeroCampaignCarousel({
       >
         {variant === "secondary" ? (
           <div className="mb-4 sm:mb-5">
-            <p className="section-kicker text-cinstit-brown/78">
-              Campanii promotionale active
-            </p>
             <h2 className="font-anton text-[2.1rem] leading-[0.95] text-cinstit-brown sm:text-[2.6rem]">
               Promotii selectate
             </h2>

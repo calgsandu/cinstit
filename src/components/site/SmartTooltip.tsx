@@ -102,7 +102,7 @@ export default function SmartTooltip({
   const tooltip = (
     <span
       ref={ref}
-      className={`pointer-events-none fixed z-[80] whitespace-nowrap rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 ${visible ? "opacity-100" : "opacity-0"} ${className}`}
+      className={`pointer-events-none fixed z-[80] whitespace-nowrap rounded-full border border-cinstit-brown/10 bg-cinstit-main px-3 py-1 text-[11px] font-semibold text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.35)] transition duration-150 ${visible ? "opacity-100" : "opacity-0"} ${className}`}
       style={{ left: position.left, top: position.top }}
     >
       {children}

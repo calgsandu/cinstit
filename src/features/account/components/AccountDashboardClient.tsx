@@ -337,7 +337,7 @@ export function AccountDashboardClient({
       <section className="space-y-4 sm:space-y-5">
         <Reveal className="lg:hidden">
           <div className="sticky top-20 z-10 flex justify-center">
-            <div className="flex w-full max-w-[28rem] items-stretch justify-center gap-1 rounded-[1.6rem] border border-cinstit-brown/8 bg-white/60 p-1.5 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)] backdrop-blur">
+            <div className="flex w-full max-w-[28rem] items-stretch justify-center gap-1 rounded-[1.6rem] border border-cinstit-brown/10 bg-cinstit-secondary p-1.5">
               {sections.map((section) => {
                 const Icon = section.icon;
                 const isActive = activeSection === section.id;
@@ -390,7 +390,7 @@ export function AccountDashboardClient({
         <div className="grid gap-4 lg:grid-cols-[15.5rem_minmax(0,1fr)] xl:grid-cols-[16.5rem_minmax(0,1fr)]">
           <Reveal className="hidden lg:block lg:sticky lg:top-28 lg:self-start">
             <aside className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/60 p-3.5 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)]">
-              <p className="px-2.5 pb-3 pt-1 text-xs font-semibold uppercase tracking-[0.16em] text-cinstit-browndeschis/62">
+              <p className="px-2.5 pb-3 pt-1 text-xs font-semibold text-cinstit-browndeschis/62">
                 Navigare cont
               </p>
 
@@ -460,7 +460,6 @@ export function AccountDashboardClient({
                     <div className="flex items-start gap-3">
                       <UserRound className="mt-1 h-4 w-4 shrink-0 text-cinstit-brown/60 sm:h-5 sm:w-5" />
                       <div className="min-w-0">
-                        <p className="section-kicker text-cinstit-browndeschis/72">Date cont</p>
                         <h2 className="text-xl font-semibold text-cinstit-brown sm:text-2xl">
                           Profil
                         </h2>
@@ -598,7 +597,6 @@ export function AccountDashboardClient({
                 <div className="w-full max-w-md rounded-[1.6rem] border border-red-200/90 bg-[#fff8f8] p-5 shadow-[0_40px_90px_-40px_rgba(120,0,0,0.35)] sm:p-6">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="section-kicker text-red-600/72">Stergere date</p>
                       <h3 className="mt-1 text-xl font-semibold text-red-700 sm:text-2xl">
                         Stergerea datelor este definitiva.
                       </h3>
@@ -652,7 +650,6 @@ export function AccountDashboardClient({
                 <div className="mb-4 flex items-start gap-3">
                   <ClipboardList className="mt-1 h-4 w-4 shrink-0 text-cinstit-brown/60 sm:h-5 sm:w-5" />
                   <div className="min-w-0">
-                    <p className="section-kicker text-cinstit-browndeschis/72">Comenzi</p>
                     <h2 className="text-xl font-semibold text-cinstit-brown sm:text-2xl">
                       Istoric comenzi
                     </h2>
@@ -693,7 +690,7 @@ export function AccountDashboardClient({
                                   Comanda #{order.id}
                                 </p>
                                 <span
-                                  className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] sm:text-xs ${statusMeta.className}`}
+                                  className={`rounded-full border px-2.5 py-1 text-xs font-semibold sm:text-xs ${statusMeta.className}`}
                                 >
                                   {statusMeta.label}
                                 </span>
@@ -798,7 +795,6 @@ export function AccountDashboardClient({
                     <div className="flex items-start gap-3">
                       <MapPin className="mt-1 h-4 w-4 shrink-0 text-cinstit-brown/60 sm:h-5 sm:w-5" />
                       <div className="min-w-0">
-                        <p className="section-kicker text-cinstit-browndeschis/72">Adrese</p>
                         <h2 className="text-xl font-semibold text-cinstit-brown sm:text-2xl">
                           Date livrare
                         </h2>
@@ -937,7 +933,7 @@ export function AccountDashboardClient({
                                 {address.label || "Adresa"}
                               </p>
                               {address.esteDefault ? (
-                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-emerald-800">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
                                   <Check className="h-3.5 w-3.5" />
                                   Implicita
                                 </span>

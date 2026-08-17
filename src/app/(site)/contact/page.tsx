@@ -10,13 +10,12 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <LegalPageShell
-      kicker="Date de contact"
       title="Contact și identitate juridică"
       description="Informațiile publice pe care clientul trebuie să le poată consulta ușor înainte de plată."
     >
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-[1.4rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/70">
+          <p className="text-xs font-semibold text-cinstit-browndeschis/70">
             Denumire juridică
           </p>
           <p className="mt-3 text-lg font-semibold text-cinstit-brown">
@@ -25,14 +24,14 @@ export default function ContactPage() {
         </div>
 
         <div className="rounded-[1.4rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/70">
+          <p className="text-xs font-semibold text-cinstit-browndeschis/70">
             IDNO
           </p>
           <p className="mt-3 text-lg font-semibold text-cinstit-brown">{companyProfile.idno}</p>
         </div>
 
         <div className="rounded-[1.4rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/70">
+          <p className="text-xs font-semibold text-cinstit-browndeschis/70">
             Adresă juridică
           </p>
           <p className="mt-3 text-lg font-semibold text-cinstit-brown">
@@ -41,7 +40,7 @@ export default function ContactPage() {
         </div>
 
         <div className="rounded-[1.4rem] border border-cinstit-brown/8 bg-cinstit-secondary/45 p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/70">
+          <p className="text-xs font-semibold text-cinstit-browndeschis/70">
             Suport clienți
           </p>
           <div className="mt-3 space-y-2 text-sm leading-6 text-cinstit-browndeschis/86">

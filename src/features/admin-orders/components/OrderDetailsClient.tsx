@@ -326,9 +326,6 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
 
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="text-sm text-cinstit-brown/60 uppercase tracking-[0.2em]">
-                ID comanda #{resolvedOrder.id}
-              </p>
               <h1
                 className={cn(
                   "text-3xl text-cinstit-brown word-break-words",
@@ -337,6 +334,9 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
               >
                 {formatMoney(resolvedOrder.total)}
               </h1>
+              <p className="text-sm text-cinstit-brown/60">
+                ID comanda #{resolvedOrder.id}
+              </p>
               <p className="text-cinstit-brown/70 font-medium">
                 {formatDateTime(resolvedOrder.createdAt)} • {customerName}
                 {customerEmail ? ` • ${customerEmail}` : ""}
@@ -345,13 +345,13 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
               <div className="flex flex-wrap gap-2 mt-3">
                 <span
                   className={cn(
-                    "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide",
+                    "px-3 py-1 rounded-full text-xs font-semibold",
                     statusMeta.color,
                   )}
                 >
                   {statusMeta.label}
                 </span>
-                <span className="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide bg-cinstit-main text-cinstit-brown">
+                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-cinstit-main text-cinstit-brown">
                   {itemsCount} buc
                 </span>
               </div>
@@ -675,46 +675,46 @@ export function OrderDetailsClient({ order }: OrderDetailsClientProps) {
             </h3>
             <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
               <div>
-                <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Destinatar</p>
+                <p className="text-xs text-cinstit-brown/50 mb-0.5">Destinatar</p>
                 <p className="font-semibold text-cinstit-brown">{customerName}</p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Email</p>
+                <p className="text-xs text-cinstit-brown/50 mb-0.5">Email</p>
                 <p className="font-semibold text-cinstit-brown break-all">{customerEmail ?? resolvedOrder.emailVizitator ?? "-"}</p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Telefon</p>
+                <p className="text-xs text-cinstit-brown/50 mb-0.5">Telefon</p>
                 <p className="font-semibold text-cinstit-brown">{resolvedOrder.telefon ?? "-"}</p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Localitate</p>
+                <p className="text-xs text-cinstit-brown/50 mb-0.5">Localitate</p>
                 <p className="font-semibold text-cinstit-brown">{resolvedOrder.adresa?.oras ?? "-"}</p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Stradă</p>
+                <p className="text-xs text-cinstit-brown/50 mb-0.5">Stradă</p>
                 <p className="font-semibold text-cinstit-brown">{resolvedOrder.adresa?.strada ?? "-"}</p>
               </div>
               {resolvedOrder.adresa?.regiune ? (
                 <div>
-                  <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Regiune</p>
+                  <p className="text-xs text-cinstit-brown/50 mb-0.5">Regiune</p>
                   <p className="font-semibold text-cinstit-brown">{resolvedOrder.adresa.regiune}</p>
                 </div>
               ) : null}
               {resolvedOrder.adresa?.codPostal ? (
                 <div>
-                  <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Cod poștal</p>
+                  <p className="text-xs text-cinstit-brown/50 mb-0.5">Cod poștal</p>
                   <p className="font-semibold text-cinstit-brown">{resolvedOrder.adresa.codPostal}</p>
                 </div>
               ) : null}
               {resolvedOrder.adresa?.tara ? (
                 <div>
-                  <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Țară</p>
+                  <p className="text-xs text-cinstit-brown/50 mb-0.5">Țară</p>
                   <p className="font-semibold text-cinstit-brown">{resolvedOrder.adresa.tara}</p>
                 </div>
               ) : null}
               {!resolvedOrder.esteGuest && resolvedOrder.userId ? (
                 <div className="sm:col-span-2">
-                  <p className="text-xs uppercase tracking-wider text-cinstit-brown/50 mb-0.5">Cont</p>
+                  <p className="text-xs text-cinstit-brown/50 mb-0.5">Cont</p>
                   <Link
                     href={`/dashboard/utilizatori/${encodeURIComponent(resolvedOrder.userId)}`}
                     className="text-sm font-semibold text-cinstit-brown underline underline-offset-2 hover:opacity-70"

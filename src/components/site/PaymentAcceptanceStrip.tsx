@@ -39,9 +39,7 @@ function PaymentMark({
   if (!assetPath) {
     return (
       <span
-        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] sm:px-3 sm:py-1.5 sm:text-xs ${
-          badgeClassByLabel[label]
-        }`}
+        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-sm font-semibold sm:px-3 sm:py-1.5 sm:text-xs ${ badgeClassByLabel[label] }`}
       >
         {label}
       </span>

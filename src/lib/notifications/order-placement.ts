@@ -64,14 +64,13 @@ export const buildOrderPlacedCustomerEmail = (payload: OrderPlacementPayload) =>
       `Suport: ${companyProfile.supportEmail} | ${companyProfile.supportPhone}`,
     ].join("\n"),
     html: buildEmailShell({
-      kicker: "Comanda înregistrată",
       title: `Comanda ${payload.orderPublicId} a fost înregistrată`,
       intro: isFreeOrder
         ? "Am primit comanda ta gratuită. Nu ai nimic de achitat, iar noi vom continua pregătirea ei."
         : "Am primit comanda ta. Plata va fi efectuată la livrare, iar noi vom continua pregătirea ei.",
       headerMetaHtml: `
         <div style="font-size:13px;line-height:1.5;color:#8a6139;text-align:right;">
-          <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Data</div>
+          <div style="font-weight:700;">Data</div>
           <div>${createdAtLabel}</div>
         </div>
       `,
@@ -132,14 +131,13 @@ export const buildOrderPlacedAdminEmail = (payload: OrderPlacementPayload) => {
       `Admin: ${adminOrdersUrl}`,
     ].join("\n"),
     html: buildEmailShell({
-      kicker: "Comandă nouă",
       title: "Ai primit o comandă nouă",
       intro: isFreeOrder
         ? "Comanda gratuită a fost plasată și este gata pentru procesare internă."
         : "Comanda a fost plasată cu plata la livrare și este gata pentru procesare internă.",
       headerMetaHtml: `
         <div style="font-size:13px;line-height:1.5;color:#8a6139;text-align:right;">
-          <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Data</div>
+          <div style="font-weight:700;">Data</div>
           <div>${createdAtLabel}</div>
         </div>
       `,

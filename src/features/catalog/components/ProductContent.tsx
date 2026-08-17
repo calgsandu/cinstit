@@ -77,7 +77,7 @@ export default function ProductContent({ product }: Props) {
               <div className="space-y-5">
                 {product.variantSelectors.map((group) => (
                   <div key={group.attributeSlug} className="space-y-3">
-                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-cinstit-browndeschis/80">
+                    <p className="text-xs font-semibold text-cinstit-browndeschis/80">
                       {group.attributeName}
                     </p>
                     <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">

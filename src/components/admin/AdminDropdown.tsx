@@ -481,7 +481,7 @@ export function AdminDropdown({
                   return groups.map((group, groupIndex) => (
                     <div key={group.name ?? `group-${groupIndex}`}>
                       {group.name ? (
-                        <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-cinstit-brown/58">
+                        <p className="px-4 pb-1 pt-3 text-sm font-semibold text-cinstit-brown/58">
                           {group.name}
                         </p>
                       ) : null}
@@ -553,7 +553,7 @@ export function AdminDropdown({
                 return groups.map((group, groupIndex) => (
                   <div key={group.name ?? `group-${groupIndex}`}>
                     {group.name ? (
-                      <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-cinstit-brown/58">
+                      <p className="px-4 pb-1 pt-3 text-sm font-semibold text-cinstit-brown/58">
                         {group.name}
                       </p>
                     ) : null}

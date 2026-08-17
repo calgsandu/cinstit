@@ -51,7 +51,6 @@ export const buildAdminNewsletterBaseEmail = () => {
       buildNewsletterUnsubscribeText(previewRecipient),
     ].join("\n"),
     html: buildEmailShell({
-      kicker: "Newsletter",
       title: `Noutati de la ${companyProfile.siteName}`,
       intro:
         "Adauga aici introducerea scurta a newsletter-ului. Pastreaza mesajul clar, scurt si util.",
@@ -60,7 +59,7 @@ export const buildAdminNewsletterBaseEmail = () => {
           <img src="${heroImageUrl}" alt="Hero ${companyProfile.siteName}" width="740" height="370" style="display:block;width:100%;height:auto;object-fit:cover;" />
         </div>
         <div style="margin-top:20px;padding:24px;border-radius:26px;background:#fffdfa;border:1px solid #eadcc8;">
-          <div style="font-size:13px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#976b3f;margin:0 0 12px;">
+          <div style="font-size:13px;font-weight:700;color:#976b3f;margin:0 0 12px;">
             Mesaj principal
           </div>
           <div style="font-size:16px;line-height:1.85;color:#74512d;">

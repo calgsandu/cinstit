@@ -79,12 +79,11 @@ export const buildAdminOrderNotificationEmail = (
       `Admin: ${adminOrdersUrl}`,
     ].join("\n"),
     html: buildEmailShell({
-      kicker: "Comanda noua",
       title: `Ai primit o comanda noua`,
       intro: `Comanda ${payload.orderPublicId} a fost achitata cu succes si este gata pentru procesare.`,
       headerMetaHtml: `
         <div style="font-size:13px;line-height:1.5;color:#8a6139;text-align:right;">
-          <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Data</div>
+          <div style="font-weight:700;">Data</div>
           <div>${paidAtLabel}</div>
         </div>
       `,

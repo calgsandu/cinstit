@@ -72,9 +72,6 @@ export default async function CartPage({ searchParams }: CartPageProps) {
 
           {hasItems ? (
             <div className="space-y-5">
-              <p className="section-kicker text-cinstit-browndeschis/78">
-                Comandă în pregătire
-              </p>
               <h1 className="font-anton text-[clamp(2.8rem,6vw,5.75rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
                 Coșul Meu
               </h1>

@@ -47,9 +47,6 @@ export default function ProductSpecifications({
         <div className="pattern-confetti pointer-events-none absolute right-3 top-3 h-14 w-14 rounded-[1rem] opacity-45 sm:right-4 sm:top-4 sm:h-16 sm:w-16 sm:rounded-[1.25rem]" />
         <div className="pointer-events-none absolute left-5 bottom-5 h-3 w-16 rounded-full bg-cinstit-main/35" />
         <div className="relative border-b border-cinstit-brown/10 pb-5">
-          <p className="section-kicker text-cinstit-browndeschis/80">
-            Detalii tehnice
-          </p>
           <h2 className="mt-3 font-anton text-3xl leading-none tracking-[0.01em] text-cinstit-brown sm:text-[2.45rem]">
             Specificații tehnice
           </h2>
@@ -62,7 +59,7 @@ export default function ProductSpecifications({
                 key={`${spec.label}-${spec.value}`}
                 className="grid gap-1 border-b border-cinstit-brown/8 px-4 py-3.5 last:border-none sm:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] sm:items-start sm:gap-8 sm:px-5 sm:py-4"
               >
-                <dt className="text-[0.76rem] font-black uppercase tracking-[0.22em] text-cinstit-brown sm:text-sm">
+                <dt className="text-sm font-semibold text-cinstit-brown sm:text-sm">
                   {spec.label}
                 </dt>
                 <dd className="text-[0.95rem] leading-6 text-cinstit-browndeschis/78 sm:text-[0.98rem] sm:leading-7 sm:text-right">

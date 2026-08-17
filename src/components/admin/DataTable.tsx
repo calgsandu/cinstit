@@ -162,7 +162,7 @@ export function DataTable<T>({
                     <th
                       key={column.key}
                       className={cn(
-                        "border-b border-cinstit-brown/12 px-4 py-3 text-xs font-bold uppercase tracking-wide text-cinstit-brown/72",
+                        "border-b border-cinstit-brown/12 px-4 py-3 text-xs font-semibold text-cinstit-brown/72",
                         headerAlignClass,
                         column.headerClassName,
                       )}

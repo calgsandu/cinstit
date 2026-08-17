@@ -129,7 +129,7 @@ function CategoryCard({ category, titleClassName }: CategoryCardProps) {
         >
           <p
             className={cn(
-              "text-xs tracking-wide font-bold text-left",
+              "text-xs font-bold text-left",
               isExpanded
                 ? "text-cinstit-secondary/70"
                 : isActive
@@ -524,7 +524,7 @@ function SubcategoryCard({
           </p>
           <p
             className={cn(
-              "text-xs tracking-wide font-bold mt-1",
+              "text-xs font-bold mt-1",
               isActive ? "text-cinstit-brown/50" : "text-gray-600",
             )}
           >
@@ -539,7 +539,7 @@ function SubcategoryCard({
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs uppercase tracking-[0.2em] text-cinstit-brown/50 font-semibold">
+        <p className="text-xs text-cinstit-brown/50 font-semibold">
           Atribute
         </p>
         {subcategory.attributeIds.length > 0 ? (
@@ -570,7 +570,7 @@ function SubcategoryCard({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="bg-cinstit-secondary/60 rounded-xl p-3 flex items-center justify-between">
-          <p className="text-xs text-cinstit-brown/60 font-bold uppercase tracking-wide">
+          <p className="text-xs text-cinstit-brown/60 font-semibold">
             Produse
           </p>
           <p className="text-lg font-bold text-cinstit-brown">
@@ -579,7 +579,7 @@ function SubcategoryCard({
         </div>
 
         <div className="bg-cinstit-secondary/60 rounded-xl p-3 flex items-center justify-between">
-          <p className="text-xs text-cinstit-brown/60 font-bold uppercase tracking-wide">
+          <p className="text-xs text-cinstit-brown/60 font-semibold">
             Actiuni
           </p>
           <div className="flex items-center gap-2 flex-wrap">
@@ -730,7 +730,7 @@ function SubcategoryRow({
             {subcategory.name}
           </span>
           {!isActive && (
-            <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">
               Inactiva
             </span>
           )}

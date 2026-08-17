@@ -49,7 +49,6 @@ export const buildRefundConfirmationEmail = (
       `Suport: ${companyProfile.supportEmail} | ${companyProfile.supportPhone}`,
     ].join("\n"),
     html: buildEmailShell({
-      kicker: "Confirmare rambursare",
       title: `Comanda ${payload.orderPublicId} a fost rambursata`,
       intro: `Rambursarea a fost confirmata prin ${companyProfile.merchantName}. Mai jos ai sumarul operatiunii.`,
       bodyHtml: `

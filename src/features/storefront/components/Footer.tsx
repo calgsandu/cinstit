@@ -43,7 +43,7 @@ function Footer() {
               </h3>
               <div className="space-y-3">
                 <p className="text-sm leading-7 text-cinstit-browndeschis/80 text-center sm:text-left">
-                 Un magazin online construit în Republica Moldova, cu selecție clară, design memorabil și produse alese pentru casă, familie și ritmul de zi cu zi.
+                 Magazin online din Republica Moldova.
                 </p>
                 <div className="flex space-x-4 pt-1 justify-center sm:justify-start">
                   {socialLinks.map((item) => {
@@ -140,7 +140,7 @@ function Footer() {
                   Istoricul comenzilor
                 </Link>
                 <div className="space-y-3 pt-2">
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-cinstit-browndeschis/72 text-center sm:text-left">
+                  <p className="text-xs font-semibold text-cinstit-browndeschis/72 text-center sm:text-left">
                     Sisteme de plată afișate
                   </p>
                   <PaymentAcceptanceStrip compact />

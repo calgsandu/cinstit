@@ -190,7 +190,7 @@ const SearchInput = () => {
                       searchOpen ? "hidden" : "border-r"
                     } lg:block`}
                   >
-                    <div className="mb-2 text-[11px] font-black uppercase tracking-[0.16em] text-cinstit-browndeschis/72">
+                    <div className="mb-2 text-sm font-semibold text-cinstit-browndeschis/72">
                       Categorii
                     </div>
                     <div className="space-y-1.5">
@@ -277,11 +277,8 @@ const SearchInput = () => {
                       {trimmedQuery.length >= 2 ? (
                         <div className="flex items-center justify-between gap-4">
                           <div>
-                            <p className="text-[11px] font-black uppercase tracking-[0.16em] text-cinstit-browndeschis/68">
-                              Rezultate pentru
-                            </p>
-                            <h2 className="text-[2rem] font-black leading-none text-cinstit-brown">
-                              {trimmedQuery}
+                            <h2 className="text-2xl font-bold leading-tight text-cinstit-brown">
+                              Rezultate pentru „{trimmedQuery}&rdquo;
                             </h2>
                           </div>
                           <div className="text-right text-sm font-semibold text-cinstit-browndeschis/75">
@@ -331,7 +328,7 @@ const SearchInput = () => {
                               <div className="min-w-0 flex-1">
                                 <div className="mb-1 flex items-center gap-2">
                                   {item.isNew ? (
-                                    <span className="rounded-full bg-cinstit-main px-2 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-cinstit-brown">
+                                    <span className="rounded-full bg-cinstit-main px-2 py-1 text-xs font-semibold text-cinstit-brown">
                                       Nou
                                     </span>
                                   ) : null}

@@ -26,7 +26,7 @@ export default function WishlistPageContent({
         {hasItems ? (
           <>
             <Reveal delay={0.06} className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/78">
+              <p className="text-sm font-semibold text-cinstit-browndeschis/78">
                 Produse salvate
               </p>
               <div className="ml-auto flex w-full items-center justify-between gap-3 sm:ml-0 sm:w-auto sm:justify-end">

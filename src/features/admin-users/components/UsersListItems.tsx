@@ -109,7 +109,7 @@ function UserCard({ user, titleClassName }: UserCardProps) {
         >
           <p
             className={cn(
-              "text-xs uppercase tracking-[0.3em] font-semibold",
+              "text-xs font-semibold",
               isExpanded
                 ? "text-cinstit-secondary/70"
                 : "text-cinstit-brown/50",
@@ -237,7 +237,7 @@ function UserExpanded({ user, ordersList }: UserExpandedProps) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-white rounded-xl p-4 border border-cinstit-brown/10">
-          <h3 className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60 font-semibold mb-3">
+          <h3 className="text-xs text-cinstit-brown/60 font-semibold mb-3">
             Adrese
           </h3>
           <div className="space-y-2">
@@ -256,7 +256,7 @@ function UserExpanded({ user, ordersList }: UserExpandedProps) {
           </div>
         </div>
         <div className="bg-white rounded-xl p-4 border border-cinstit-brown/10">
-          <h3 className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60 font-semibold mb-3">
+          <h3 className="text-xs text-cinstit-brown/60 font-semibold mb-3">
             Favorite
           </h3>
           <div className="space-y-2">
@@ -278,7 +278,7 @@ function UserExpanded({ user, ordersList }: UserExpandedProps) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-white rounded-xl p-4 border border-cinstit-brown/10">
-          <h3 className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60 font-semibold mb-3">
+          <h3 className="text-xs text-cinstit-brown/60 font-semibold mb-3">
             Cos
           </h3>
           <div className="space-y-2">
@@ -297,7 +297,7 @@ function UserExpanded({ user, ordersList }: UserExpandedProps) {
           </div>
         </div>
         <div className="bg-white rounded-xl p-4 border border-cinstit-brown/10">
-          <h3 className="text-xs uppercase tracking-[0.3em] text-cinstit-brown/60 font-semibold mb-3">
+          <h3 className="text-xs text-cinstit-brown/60 font-semibold mb-3">
             Comenzi recente
           </h3>
           <div className="space-y-2">

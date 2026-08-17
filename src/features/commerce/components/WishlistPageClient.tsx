@@ -60,9 +60,6 @@ export default function WishlistPageClient({
         <>
           <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-5">
             <div className="max-w-[50rem] space-y-4">
-              <p className="section-kicker text-cinstit-browndeschis/78">
-                Favorite salvate
-              </p>
               <h1 className="font-anton text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
                 Listă Favorite
               </h1>
@@ -83,7 +80,7 @@ export default function WishlistPageClient({
           </Reveal>
 
           <Reveal delay={0.06} className="mb-6 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/78">
+            <p className="text-sm font-semibold text-cinstit-browndeschis/78">
               Produse salvate
             </p>
             <div className="rounded-full bg-cinstit-highlight/45 px-4 py-2 text-sm font-semibold text-cinstit-brown sm:text-base">

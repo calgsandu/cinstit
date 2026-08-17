@@ -160,9 +160,6 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
 
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="text-sm text-cinstit-brown/60 uppercase tracking-[0.2em]">
-                ID utilizator #{resolvedUser.id}
-              </p>
               <h1
                 className={cn(
                   "text-3xl text-cinstit-brown break-all",
@@ -171,6 +168,9 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
               >
                 {resolvedUser.email}
               </h1>
+              <p className="text-sm text-cinstit-brown/60">
+                ID utilizator #{resolvedUser.id}
+              </p>
               <p className="text-cinstit-brown/70 font-medium">
                 {resolvedUser.name ?? "-"} • Creat:{" "}
                 {formatDate(resolvedUser.createdAt)} • Actualizat:{" "}
@@ -179,7 +179,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
               <div className="flex flex-wrap gap-2 mt-3">
                 <span
                   className={cn(
-                    "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide border",
+                    "px-3 py-1 rounded-full text-xs font-semibold border",
                     roleBadgeColors[resolvedUser.role],
                   )}
                 >
@@ -187,7 +187,7 @@ export function UserDetailsClient({ user, orders }: UserDetailsClientProps) {
                 </span>
                 <span
                   className={cn(
-                    "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide border",
+                    "px-3 py-1 rounded-full text-xs font-semibold border",
                     banColors[String(currentBanned) as "true" | "false"],
                   )}
                 >

@@ -123,13 +123,9 @@ export default function HeroDefault() {
                 Internet-magazin pentru casă, familie și business.
               </h1>
 
-              <div className="max-w-none space-y-3 text-cinstit-brown/88 sm:max-w-[48ch] sm:space-y-4 md:max-w-none lg:max-w-[52ch]">
-                <p className="text-[1.04rem] leading-8 sm:text-[1.08rem] sm:leading-8">
-                  Cinstit adună într-un singur loc electronică, electrocasnice,
-                  casă și gradină, auto, sport, pet shop și alte categorii
-                  esențiale pentru fiecare zi.
-                </p>
-              </div>
+              <p className="max-w-none text-base leading-7 text-cinstit-brown/88 sm:text-[1.08rem] sm:leading-8 lg:max-w-[52ch]">
+                Electronică, casă, auto, sport și pet shop, într-un singur loc.
+              </p>
 
               <div className="grid grid-cols-2 gap-2.5 pt-1 sm:flex sm:flex-row sm:gap-4 sm:pt-2">
                 <Link

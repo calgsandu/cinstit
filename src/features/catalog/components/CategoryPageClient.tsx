@@ -95,11 +95,9 @@ type CategoryPageClientProps = {
   initialFilters?: Partial<Filters>;
   headerContent?: {
     breadcrumbItems?: Array<{ label: string; href?: string }>;
-    kicker?: string;
     title?: string;
     titleClassName?: string;
     description?: string;
-    selectionLabel?: string;
     resultsCountLabel?: string;
     emptyTitle?: string;
     showBrandStrip?: boolean;
@@ -582,10 +580,8 @@ export default function CategoryPageClient({
         : [{ label: data.category.label }]),
     ];
 
-  const headerKicker = headerContent?.kicker ?? "Colecție selectată";
   const headerTitle = headerContent?.title ?? fixedSubcategoryLabel ?? data.category.label;
   const headerTitleClassName = headerContent?.titleClassName ?? "";
-  const selectionLabel = headerContent?.selectionLabel ?? "Selecție disponibilă";
   const resultsCountLabel = totalResultCount === 1 ? "produs găsit" : "produse găsite";
   const emptyTitle =
     headerContent?.emptyTitle ?? "Nu am găsit produse care să corespundă criteriilor tale";
@@ -676,9 +672,6 @@ export default function CategoryPageClient({
             <Reveal delay={0.06}>{heroContent}</Reveal>
           ) : (
             <Reveal delay={0.06} className="max-w-[58rem] space-y-5">
-              <p className="section-kicker text-cinstit-browndeschis/78">
-                {headerKicker}
-              </p>
               <h1
                 className={`font-anton text-[clamp(2.8rem,6vw,5.75rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown ${headerTitleClassName}`}
               >
@@ -750,7 +743,7 @@ export default function CategoryPageClient({
           </div>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18.75rem_minmax(0,1fr)] xl:gap-6 2xl:grid-cols-[19.25rem_minmax(0,1fr)]">
+        <div className="mt-6 grid gap-4 lg:mt-0 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18.75rem_minmax(0,1fr)] xl:gap-6 2xl:grid-cols-[19.25rem_minmax(0,1fr)]">
           <aside className="flex-shrink-0">
             <div className="lg:hidden">
               <button
@@ -812,9 +805,6 @@ export default function CategoryPageClient({
               ref={resultsTopRef}
               className="mb-4 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-3 scroll-mt-24"
             >
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cinstit-browndeschis/78">
-                {selectionLabel}
-              </p>
               <div className="text-base font-semibold text-cinstit-brown sm:text-lg">
                 {totalResultCount} {resultsCountLabel}
               </div>

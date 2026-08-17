@@ -27,7 +27,6 @@ export const buildAccountWelcomeEmail = (payload: AccountWelcomePayload) => ({
     `Suport: ${companyProfile.supportEmail} | ${companyProfile.supportPhone}`,
   ].join("\n"),
   html: buildEmailShell({
-    kicker: "Cont nou",
     title: `Bine ai venit la ${companyProfile.siteName}`,
     intro:
       "Contul tau a fost creat cu succes. De acum poti comanda mai rapid, salva adrese si urmari istoricul comenzilor dintr-un singur loc.",
@@ -37,7 +36,7 @@ export const buildAccountWelcomeEmail = (payload: AccountWelcomePayload) => ({
         Ai folosit adresa <strong>${payload.to}</strong> pentru noul tau cont ${companyProfile.siteName}.
       </div>
       <div style="margin-top:18px;padding:24px;border-radius:26px;background:#fffdfa;border:1px solid #eadcc8;">
-        <div style="font-size:13px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#976b3f;margin:0 0 12px;">
+        <div style="font-size:13px;font-weight:700;color:#976b3f;margin:0 0 12px;">
           Ce poti face acum
         </div>
         <div style="font-size:16px;line-height:1.8;color:#74512d;">

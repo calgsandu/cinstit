@@ -162,7 +162,7 @@ function CampaignAssetPreview({
 
   return (
     <div className="rounded-[1.2rem] border border-cinstit-brown/10 bg-white p-3">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
+      <p className="text-xs font-semibold text-cinstit-brown/52">
         {label}
       </p>
       <div
@@ -253,7 +253,7 @@ function CampaignHeroPreview({ campaign }: { campaign: HeroCampaign }) {
                 className="object-cover"
                 unoptimized={mobilePreviewImage?.unoptimized ?? false}
               />
-              <div className="absolute inset-x-0 bottom-0 bg-[rgba(27,11,1,0.42)] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
+              <div className="absolute inset-x-0 bottom-0 bg-[rgba(27,11,1,0.42)] px-2 py-1 text-xs font-semibold text-white">
                 Mobil
               </div>
             </div>
@@ -582,7 +582,7 @@ export function HeroCampaignsAdminClient({
                 <CampaignHeroPreview campaign={campaign} />
 
                 <div className="mt-4 rounded-[1.15rem] border border-cinstit-brown/10 bg-cinstit-highlight/18 px-4 py-3.5">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
+                  <p className="text-xs font-semibold text-cinstit-brown/52">
                     Link campanie
                   </p>
                   <p className="mt-2 break-words text-sm leading-6 text-cinstit-browndeschis/78">
@@ -603,7 +603,7 @@ export function HeroCampaignsAdminClient({
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-[1.15rem] border border-cinstit-brown/10 bg-cinstit-highlight/18 px-4 py-3.5">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
+                    <p className="text-xs font-semibold text-cinstit-brown/52">
                       Data start
                     </p>
                     <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/78">
@@ -614,7 +614,7 @@ export function HeroCampaignsAdminClient({
                     </p>
                   </div>
                   <div className="rounded-[1.15rem] border border-cinstit-brown/10 bg-cinstit-highlight/18 px-4 py-3.5">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cinstit-brown/52">
+                    <p className="text-xs font-semibold text-cinstit-brown/52">
                       Data sfarsit
                     </p>
                     <p className="mt-2 text-sm leading-6 text-cinstit-browndeschis/78">

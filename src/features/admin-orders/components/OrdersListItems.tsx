@@ -98,7 +98,7 @@ function OrderCard({ order, titleClassName }: OrderCardProps) {
         >
           <p
             className={cn(
-              "text-xs uppercase tracking-[0.3em] font-semibold",
+              "text-xs font-semibold",
               isExpanded
                 ? "text-cinstit-secondary/70"
                 : "text-cinstit-brown/50",
@@ -126,13 +126,13 @@ function OrderCard({ order, titleClassName }: OrderCardProps) {
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={cn(
-              "px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide",
+              "px-3 py-1 rounded-full text-xs font-semibold",
               statusMeta.color,
             )}
           >
             {statusMeta.label}
           </span>
-          <span className="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide bg-cinstit-main text-cinstit-brown">
+          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-cinstit-main text-cinstit-brown">
             {itemsCount} buc
           </span>
           <Link
@@ -221,7 +221,7 @@ function OrderExpanded({ order, itemsCount }: OrderExpandedProps) {
       </div>
 
       <div className="border border-cinstit-brown/10 rounded-xl overflow-hidden">
-        <div className="bg-white px-4 py-3 text-xs uppercase tracking-[0.3em] text-cinstit-brown/60 font-semibold">
+        <div className="bg-white px-4 py-3 text-xs text-cinstit-brown/60 font-semibold">
           Produse
         </div>
         <div className="divide-y divide-cinstit-brown/10 bg-white">

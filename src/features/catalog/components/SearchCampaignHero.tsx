@@ -167,7 +167,7 @@ export default function SearchCampaignHero({
             <div className="flex min-h-full w-full flex-col justify-center rounded-[1.6rem] border border-cinstit-brown/10 bg-cinstit-secondary/88 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
                 <div>
-                  <p className="text-[0.72rem] font-black uppercase tracking-[0.18em] text-cinstit-browndeschis/62">
+                  <p className="text-sm font-semibold text-cinstit-browndeschis/62">
                     Disponibilitate
                   </p>
                   <p className="mt-2 text-lg font-bold text-cinstit-brown">
@@ -193,7 +193,7 @@ export default function SearchCampaignHero({
                       <div className="text-[1.08rem] font-black leading-none text-cinstit-brown sm:text-[1.32rem]">
                         {segment.value}
                       </div>
-                      <div className="mt-1 text-[0.52rem] font-bold uppercase tracking-[0.14em] text-cinstit-browndeschis/70 sm:text-[0.62rem]">
+                      <div className="mt-1 text-xs font-semibold text-cinstit-browndeschis/70 sm:text-xs">
                         {segment.label}
                       </div>
                     </div>
