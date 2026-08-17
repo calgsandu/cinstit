@@ -39,10 +39,13 @@ const methodNotAllowed = () =>
   NextResponse.json({ ok: false, message: "Method not allowed." }, { status: 405 });
 
 export async function POST(request: Request) {
+  // cf-connecting-ip is overwritten by Cloudflare on every request, so it comes
+  // first: x-forwarded-for is caller-supplied and Cloudflare only appends to it,
+  // which would let anyone prepend a trusted MAIB ip and pass the allowlist.
   const sourceIp = extractBestEffortIpv4([
+    request.headers.get("cf-connecting-ip"),
     request.headers.get("x-forwarded-for"),
     request.headers.get("x-real-ip"),
-    request.headers.get("cf-connecting-ip"),
   ]);
   const trustedCallbackIps = getAllowedMaibCallbackIps();
   const isTrustedCallbackSource = Boolean(sourceIp && trustedCallbackIps.includes(sourceIp));
