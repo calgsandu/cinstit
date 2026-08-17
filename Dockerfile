@@ -32,6 +32,10 @@ ENV NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=$NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
 ENV NEON_AUTH_BASE_URL=https://stub.neon-auth.local
 ENV NEON_AUTH_COOKIE_SECRET=stub-cookie-secret-32-chars-minimum
 ENV APP_URL=https://stub.app.local
+# src/lib/db/index.ts throws on a missing DATABASE_URL at module evaluation, and
+# `next build` evaluates it while collecting page data. Pool connects lazily, so
+# a stub is enough and keeps the real connection string out of the image layers.
+ENV DATABASE_URL=postgres://stub:stub@stub.local:5432/stub
 
 RUN pnpm build
 
