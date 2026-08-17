@@ -8,9 +8,11 @@ import { authClient } from "@/lib/auth-client";
 import {
   buildAuthCallbackPath,
   buildAuthDialogHomePath,
+  buildPasswordResetRedirectUrl,
   DEFAULT_AUTH_REDIRECT,
   getFriendlyAuthErrorMessage,
   getAuthDialogErrorMessage,
+  getFriendlyPasswordResetError,
   POST_AUTH_REDIRECT_KEY,
   POST_AUTH_SYNC_KEY,
   sanitizeRedirectTo,
@@ -43,7 +45,11 @@ export default function AccountAuthDialog({
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
-  const [pending, setPending] = useState<"email" | "google" | null>(null);
+  // "auth" = tab-urile normale; "forgot"/"sent" = fluxul de resetare parola.
+  const [view, setView] = useState<"auth" | "forgot" | "sent">("auth");
+  const [pending, setPending] = useState<"email" | "google" | "reset" | null>(
+    null,
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(
     getAuthDialogErrorMessage(initialErrorCode),
   );
@@ -134,13 +140,23 @@ export default function AccountAuthDialog({
     };
   }, [onClose]);
 
-  const subtitle = useMemo(
-    () =>
-      mode === "sign-in"
-        ? "Intră în contul tău pentru Favorite, comenzi și checkout mai rapid."
-        : "Creează-ți contul și păstrează totul într-un singur loc.",
-    [mode],
-  );
+  const title = useMemo(() => {
+    if (view === "forgot") return "Ai uitat parola?";
+    if (view === "sent") return "Verifică emailul";
+    return mode === "sign-in" ? "Conectare" : "Creeaza cont";
+  }, [mode, view]);
+
+  const subtitle = useMemo(() => {
+    if (view === "forgot") {
+      return "Îți trimitem un link de resetare pe email.";
+    }
+    if (view === "sent") {
+      return "Dacă adresa are cont, linkul ajunge în câteva momente. Expiră în 15 minute.";
+    }
+    return mode === "sign-in"
+      ? "Intră în contul tău pentru Favorite, comenzi și checkout mai rapid."
+      : "Creează-ți contul și păstrează totul într-un singur loc.";
+  }, [mode, view]);
 
   const isPending = pending !== null;
 
@@ -224,6 +240,35 @@ export default function AccountAuthDialog({
     }
   };
 
+  const handlePasswordResetRequest = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+    resetFeedback();
+
+    if (!email.trim()) {
+      setErrorMessage("Introdu adresa de email.");
+      return;
+    }
+
+    setPending("reset");
+
+    try {
+      await authClient.requestPasswordReset({
+        email: email.trim(),
+        redirectTo: buildPasswordResetRedirectUrl(window.location.origin),
+        fetchOptions: { throw: true },
+      });
+
+      // Raspuns neutru: nu confirmam daca adresa exista sau nu.
+      setView("sent");
+    } catch (error) {
+      setErrorMessage(getFriendlyPasswordResetError(error));
+    } finally {
+      setPending(null);
+    }
+  };
+
   const handleGoogleSubmit = async () => {
     resetFeedback();
     setPending("google");
@@ -289,20 +334,82 @@ export default function AccountAuthDialog({
 
           <div className="space-y-3.5 sm:space-y-5">
             <div className="space-y-2.5 pr-14 sm:space-y-3 sm:pr-10">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-cinstit-browndeschis/68 sm:text-sm sm:tracking-[0.16em]">
-                Cinstit Account
-              </p>
               <h2
                 id="account-auth-title"
                 className="font-anton text-[2rem] leading-[0.94] tracking-[0.005em] sm:text-[2.5rem] sm:tracking-[0.01em]"
               >
-                {mode === "sign-in" ? "Conectare" : "Creeaza cont"}
+                {title}
               </h2>
               <p className="max-w-[16rem] text-[13px] leading-5 text-cinstit-browndeschis/82 sm:max-w-none sm:text-sm sm:leading-6">
                 {subtitle}
               </p>
             </div>
 
+            {view === "sent" ? (
+              <div className="space-y-3.5">
+                <p className="rounded-[1rem] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-800">
+                  Am trimis linkul către <strong>{email.trim()}</strong>. Verifică
+                  și folderul Spam.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetFeedback();
+                    setView("auth");
+                  }}
+                  className="inline-flex min-h-[3.2rem] w-full items-center justify-center rounded-full bg-cinstit-brown px-5 py-3 text-[15px] font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis sm:min-h-[3.6rem] sm:text-base"
+                >
+                  Înapoi la conectare
+                </button>
+              </div>
+            ) : view === "forgot" ? (
+              <form className="space-y-3.5" onSubmit={handlePasswordResetRequest}>
+                <label className="block">
+                  <span className="mb-1.5 block text-[13px] font-semibold sm:mb-2 sm:text-sm">Email</span>
+                  <span className="flex items-center gap-2.5 rounded-[1.1rem] border border-cinstit-brown/10 bg-white/80 px-3.5 py-2.5 focus-within:border-cinstit-brown/20 focus-within:ring-2 focus-within:ring-cinstit-brown/12 sm:gap-3 sm:rounded-[1.2rem] sm:px-4 sm:py-3">
+                    <Mail className="h-4.5 w-4.5 text-cinstit-brown/55 sm:h-5 sm:w-5" />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="nume@exemplu.com"
+                      className="w-full bg-transparent outline-none placeholder:text-cinstit-brown/35"
+                      autoComplete="email"
+                      required
+                    />
+                  </span>
+                </label>
+
+                {errorMessage ? (
+                  <p className="rounded-[1rem] border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">
+                    {errorMessage}
+                  </p>
+                ) : null}
+
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="inline-flex min-h-[3.2rem] w-full items-center justify-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-[15px] font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 disabled:cursor-not-allowed disabled:opacity-70 sm:min-h-[3.6rem] sm:text-base"
+                >
+                  <span>
+                    {pending === "reset" ? "Se trimite..." : "Trimite linkul"}
+                  </span>
+                  <ArrowRight className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetFeedback();
+                    setView("auth");
+                  }}
+                  className="w-full text-[13px] font-semibold text-cinstit-browndeschis/85 underline underline-offset-4 transition hover:text-cinstit-brown sm:text-sm"
+                >
+                  Înapoi la conectare
+                </button>
+              </form>
+            ) : (
+              <>
             <div className="grid grid-cols-2 rounded-full border border-cinstit-brown/10 bg-white/72 p-1">
               <button
                 type="button"
@@ -407,15 +514,27 @@ export default function AccountAuthDialog({
                   </span>
                 </label>
               ) : (
-                <label className="flex items-center gap-2 text-[13px] text-cinstit-browndeschis/85 sm:text-sm">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(event) => setRememberMe(event.target.checked)}
-                    className="h-4 w-4 accent-cinstit-brown"
-                  />
-                  <span>Ține-mă minte</span>
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-[13px] text-cinstit-browndeschis/85 sm:text-sm">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(event) => setRememberMe(event.target.checked)}
+                      className="h-4 w-4 accent-cinstit-brown"
+                    />
+                    <span>Ține-mă minte</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetFeedback();
+                      setView("forgot");
+                    }}
+                    className="text-[13px] font-semibold text-cinstit-browndeschis/85 underline underline-offset-4 transition hover:text-cinstit-brown sm:text-sm"
+                  >
+                    Ai uitat parola?
+                  </button>
+                </div>
               )}
 
               {errorMessage ? (
@@ -464,6 +583,8 @@ export default function AccountAuthDialog({
               />
               <span>{pending === "google" ? "Se deschide Google..." : "Google"}</span>
             </button>
+              </>
+            )}
           </div>
         </div>
       </div>

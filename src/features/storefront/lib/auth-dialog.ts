@@ -217,6 +217,49 @@ export const getFriendlyAuthErrorMessage = (
   );
 };
 
+export const PASSWORD_RESET_PATH = "/parola-noua";
+export const MIN_PASSWORD_LENGTH = 8;
+
+/**
+ * Neon Auth (Better Auth) trimite linkul de resetare catre
+ * `${origin}${PASSWORD_RESET_PATH}?token=...`, iar linkul expira in 15 minute.
+ * Originea trebuie sa fie in trusted_origins-ul proiectului Neon.
+ */
+export const buildPasswordResetRedirectUrl = (origin: string) =>
+  `${origin}${PASSWORD_RESET_PATH}`;
+
+export const getFriendlyPasswordResetError = (error: unknown) => {
+  const rawMessage = extractErrorMessage(error);
+  const normalized = rawMessage?.toLowerCase() ?? "";
+
+  if (
+    includesAny(normalized, [
+      "too many requests",
+      "rate limit",
+      "too many attempts",
+    ])
+  ) {
+    return "Ai cerut prea multe linkuri intr-un timp scurt. Asteapta putin si incearca din nou.";
+  }
+
+  if (includesAny(normalized, ["invalid token", "token", "expired"])) {
+    return "Linkul de resetare a expirat sau a fost deja folosit. Cere unul nou.";
+  }
+
+  if (
+    includesAny(normalized, [
+      "failed to fetch",
+      "network",
+      "fetch failed",
+      "load failed",
+    ])
+  ) {
+    return "Conexiunea a esuat. Verifica reteaua si incearca din nou.";
+  }
+
+  return rawMessage?.trim() || "Parola nu a putut fi schimbata. Incearca din nou.";
+};
+
 export const buildAuthCallbackPath = (redirectTo?: string | null) => {
   const params = new URLSearchParams({
     [AUTH_REDIRECT_QUERY_PARAM]: sanitizeRedirectTo(redirectTo),
