@@ -30,8 +30,7 @@ export default async function CategoryShowcases() {
           key={showcase.id}
           title={showcase.name}
           href={`/categorie/${showcase.slug}`}
-          linkLabel="Vezi toate"
-          products={withWishlistFlags(showcase.products, wishlist.items)}
+              products={withWishlistFlags(showcase.products, wishlist.items)}
         />
       ))}
     </>

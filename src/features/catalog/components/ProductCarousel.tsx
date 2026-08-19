@@ -1,18 +1,22 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import ProductCard, { type HomeTopProduct } from "./ProductCard";
-import SmartTooltip from "@/components/site/SmartTooltip";
 
 interface ProductCarouselProps {
   topproducts: HomeTopProduct[];
+  title?: string;
+  titleHref?: string;
   prioritizeFirstImages?: boolean;
 }
 
 export default function ProductCarousel({
   topproducts,
+  title,
+  titleHref,
   prioritizeFirstImages = false,
 }: ProductCarouselProps) {
   const [emblaRef, emblaApi] = useEmblaCarousel({
@@ -59,6 +63,33 @@ export default function ProductCarousel({
 
   return (
     <div className="relative overflow-visible">
+      {title ? (
+        <div className="mb-4 flex items-end justify-between gap-4 md:mb-5">
+          <h2 className="section-title min-w-0">
+            {titleHref ? (
+              <Link href={titleHref} className="transition-colors hover:text-cinstit-browndeschis">
+                {title}
+              </Link>
+            ) : (
+              title
+            )}
+          </h2>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <NavigationButton
+              onClick={scrollPrev}
+              disabled={!prevBtnEnabled}
+              direction="left"
+            />
+            <NavigationButton
+              onClick={scrollNext}
+              disabled={!nextBtnEnabled}
+              direction="right"
+            />
+          </div>
+        </div>
+      ) : null}
+
       <div
         className="-mx-5 overflow-hidden px-5 pb-1 cursor-grab active:cursor-grabbing sm:-mx-6 sm:px-6 sm:pb-2"
         ref={emblaRef}
@@ -84,19 +115,6 @@ export default function ProductCarousel({
           ))}
         </div>
       </div>
-
-      <div className="mt-2 flex justify-center gap-4">
-        <NavigationButton
-          onClick={scrollPrev}
-          disabled={!prevBtnEnabled}
-          direction="left"
-        />
-        <NavigationButton
-          onClick={scrollNext}
-          disabled={!nextBtnEnabled}
-          direction="right"
-        />
-      </div>
     </div>
   );
 }
@@ -110,29 +128,24 @@ function NavigationButton({
   disabled: boolean;
   direction: "left" | "right";
 }) {
-  const label = direction === "left" ? "Înapoi" : "Inainte";
+  const label = direction === "left" ? "Înapoi" : "Înainte";
 
   return (
-    <div className="group relative flex items-center justify-center">
-      <button
-        onClick={onClick}
-        disabled={disabled}
-        aria-label={label}
-        className={`inline-flex h-11 w-11 items-center justify-center rounded-full border border-cinstit-brown/10 bg-white/94 text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.32)] transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:h-14 sm:w-14
-          ${
-            disabled
-              ? "cursor-not-allowed opacity-35"
-              : "cursor-pointer hover:-translate-y-0.5 hover:bg-cinstit-secondary/70 hover:shadow-[0_20px_36px_-26px_rgba(78,31,0,0.4)] active:translate-y-0 active:scale-95"
-          }
-        `}
-      >
-        {direction === "left" ? (
-          <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
-        ) : (
-          <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
-        )}
-      </button>
-      {!disabled ? <SmartTooltip>{label}</SmartTooltip> : null}
-    </div>
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-cinstit-brown/10 bg-white text-cinstit-brown transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 sm:h-11 sm:w-11 ${
+        disabled
+          ? "cursor-not-allowed opacity-35"
+          : "cursor-pointer hover:bg-cinstit-secondary/70"
+      }`}
+    >
+      {direction === "left" ? (
+        <ChevronLeft className="h-5 w-5" />
+      ) : (
+        <ChevronRight className="h-5 w-5" />
+      )}
+    </button>
   );
 }

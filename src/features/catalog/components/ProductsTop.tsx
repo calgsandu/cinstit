@@ -26,7 +26,6 @@ export default async function ProductsTop() {
       id="produse-top"
       title="Produse Top"
       href="/produse-top"
-      linkLabel="Vezi toate"
       products={withWishlistFlags(topProducts, wishlist.items)}
       prioritizeImages
     />
