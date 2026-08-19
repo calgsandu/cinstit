@@ -52,10 +52,10 @@ export default async function Home() {
       <Suspense fallback={null}>
         <CategoryShowcases />
       </Suspense>
+      <HomeTrustStrip />
       <Suspense fallback={<CategoriesSectionFallback />}>
         <Categories />
       </Suspense>
-      <HomeTrustStrip />
       <GameTeaser />
       <Newsletter />
     </main>

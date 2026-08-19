@@ -25,9 +25,10 @@ export default async function CategoryShowcases() {
 
   return (
     <>
-      {showcases.map((showcase) => (
+      {showcases.map((showcase, index) => (
         <HomeProductRow
           key={showcase.id}
+          flipDecor={index % 2 === 0}
           title={showcase.name}
           href={`/categorie/${showcase.slug}`}
               products={withWishlistFlags(showcase.products, wishlist.items)}

@@ -1,10 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import ProductCard, { type HomeTopProduct } from "./ProductCard";
+
+const SLIDE_CLASS =
+  "min-w-0 flex-[0_0_calc(50%-0.375rem)] sm:flex-[0_0_calc(50%-0.5rem)] md:flex-[0_0_calc((100%-2.5rem)/3)] lg:flex-[0_0_calc((100%-3.75rem)/4)] xl:flex-[0_0_calc((100%-6rem)/5)]";
 
 interface ProductCarouselProps {
   topproducts: HomeTopProduct[];
@@ -96,23 +99,25 @@ export default function ProductCarousel({
       >
         <div className="flex gap-3 py-3 sm:gap-4 md:gap-5 xl:gap-6">
           {topproducts.map((product, index) => (
-            <div
-              key={product.id}
-              className="
-                min-w-0
-                flex-[0_0_calc(50%-0.375rem)]
-                sm:flex-[0_0_calc(50%-0.5rem)]
-                md:flex-[0_0_calc((100%-2.5rem)/3)]
-                lg:flex-[0_0_calc((100%-3.75rem)/4)]
-                xl:flex-[0_0_calc((100%-6rem)/5)]
-              "
-            >
+            <div key={product.id} className={SLIDE_CLASS}>
               <ProductCard
                 product={product}
                 priority={prioritizeFirstImages && index < 2}
               />
             </div>
           ))}
+
+          {titleHref ? (
+            <div className={SLIDE_CLASS}>
+              <Link
+                href={titleHref}
+                className="group flex h-full min-h-[220px] w-full flex-col items-center justify-center gap-2 px-4 py-6 text-center text-cinstit-brown/55 transition-colors hover:text-cinstit-brown sm:min-w-[220px]"
+              >
+                <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+                <span className="text-[0.9rem] font-semibold">Vezi toate</span>
+              </Link>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
