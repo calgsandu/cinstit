@@ -121,6 +121,7 @@ const categoryPayloadSchema = z.object({
   image: optionalImageUrlSchema,
   metaTitle: optionalMetaTitleSchema,
   metaDescription: optionalMetaDescriptionSchema,
+  showOnHome: z.boolean().optional(),
 });
 const subcategoryPayloadSchema = z.object({
   categoryId: positiveIdSchema,
@@ -214,6 +215,7 @@ const buildCategoriesList = async (): Promise<Category[]> => {
     image: item.imagine ?? undefined,
     metaTitle: item.metaTitle ?? undefined,
     metaDescription: item.metaDescription ?? undefined,
+    showOnHome: item.afisataPeHome,
     subcategories: subcategoriesByCategory.get(item.id) ?? [],
   }));
 
@@ -435,6 +437,7 @@ export const getCategoriesPageDataPaginated = async ({
       image: item.imagine ?? undefined,
       metaTitle: item.metaTitle ?? undefined,
       metaDescription: item.metaDescription ?? undefined,
+      showOnHome: item.afisataPeHome,
       subcategories: subcategoriesByCategory.get(item.id) ?? [],
     })),
     pagination,
@@ -463,6 +466,7 @@ export const createCategory = async (payload: CategoryPayload) => {
       imagine: normalizeOptional(input.image),
       metaTitle: normalizeOptional(input.metaTitle),
       metaDescription: normalizeOptional(input.metaDescription),
+      afisataPeHome: input.showOnHome ?? false,
     })
     .returning({ id: categorii.id });
 
@@ -485,6 +489,7 @@ export const updateCategory = async (id: number, payload: CategoryPayload) => {
       imagine: normalizeOptional(input.image),
       metaTitle: normalizeOptional(input.metaTitle),
       metaDescription: normalizeOptional(input.metaDescription),
+      afisataPeHome: input.showOnHome ?? false,
     })
     .where(and(eq(categorii.id, parsedId), isNull(categorii.deletedAt)))
     .returning({ id: categorii.id });

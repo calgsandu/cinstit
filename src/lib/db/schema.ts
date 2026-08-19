@@ -670,6 +670,7 @@ export const categorii = pgTable(
     metaTitle: varchar("meta_title", { length: 255 }),
     metaDescription: varchar("meta_description", { length: 500 }),
     sortOrder: integer("sort_order").notNull().default(0),
+    afisataPeHome: boolean("afisata_pe_home").notNull().default(false),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",

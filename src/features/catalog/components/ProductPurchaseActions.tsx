@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { ShoppingCart, Zap } from "lucide-react";
+import { Minus, Plus, ShoppingCart, Zap } from "lucide-react";
 import QuickOrderDialog from "@/features/catalog/components/QuickOrderDialog";
+import { showAddedToCartToast } from "@/features/commerce/components/CartToast";
 import { addToCartAction } from "@/features/commerce/actions/product";
 
 type ProductPurchaseActionsProps = {
@@ -11,7 +12,11 @@ type ProductPurchaseActionsProps = {
   price: number;
   image: string;
   inStock: boolean;
+  stockCount?: number;
 };
+
+// ponytail: sub acest prag aratam cate bucati mai sunt; peste el nu spunem nimic.
+const LOW_STOCK_THRESHOLD = 5;
 
 export default function ProductPurchaseActions({
   variantId,
@@ -19,10 +24,20 @@ export default function ProductPurchaseActions({
   price,
   image,
   inStock,
+  stockCount,
 }: ProductPurchaseActionsProps) {
   const [isAddedToCart, setIsAddedToCart] = useState(false);
   const [isQuickOrderOpen, setIsQuickOrderOpen] = useState(false);
+  const [quantity, setQuantity] = useState(1);
   const [isPending, startTransition] = useTransition();
+
+  const maxQuantity =
+    typeof stockCount === "number" && stockCount > 0 ? stockCount : 99;
+  const isLowStock =
+    inStock &&
+    typeof stockCount === "number" &&
+    stockCount > 0 &&
+    stockCount <= LOW_STOCK_THRESHOLD;
 
   useEffect(() => {
     if (!isAddedToCart) return;
@@ -34,19 +49,59 @@ export default function ProductPurchaseActions({
     return () => window.clearTimeout(timeoutId);
   }, [isAddedToCart]);
 
+  const changeQuantity = (delta: number) => {
+    setQuantity((current) =>
+      Math.min(maxQuantity, Math.max(1, current + delta)),
+    );
+  };
+
   const handleAddToCart = () => {
     startTransition(async () => {
       try {
-        await addToCartAction(variantId, 1);
+        await addToCartAction(variantId, quantity);
         setIsAddedToCart(true);
+        showAddedToCartToast({ title, image, price, quantity });
       } catch {}
     });
   };
 
   return (
     <>
-      <div className="pt-1 md:pt-0.5 lg:pt-0.5 xl:pt-1">
+      <div className="space-y-3 pt-1 md:pt-0.5 lg:pt-0.5 xl:pt-1">
+        {isLowStock ? (
+          <p className="text-sm font-semibold text-cinstit-red">
+            Ultimele {stockCount} bucăți în stoc
+          </p>
+        ) : null}
+
         <div className="flex items-center gap-3">
+          <div className="inline-flex min-h-[56px] shrink-0 items-center gap-1 rounded-full border border-cinstit-brown/12 bg-white/60 px-1.5 md:min-h-[50px] lg:min-h-[52px] xl:min-h-[56px]">
+            <button
+              type="button"
+              onClick={() => changeQuantity(-1)}
+              disabled={!inStock || quantity <= 1}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-cinstit-brown transition hover:bg-cinstit-main/20 disabled:opacity-35"
+              aria-label="Scade cantitatea"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <span
+              aria-live="polite"
+              className="min-w-7 text-center text-base font-bold text-cinstit-brown"
+            >
+              {quantity}
+            </span>
+            <button
+              type="button"
+              onClick={() => changeQuantity(1)}
+              disabled={!inStock || quantity >= maxQuantity}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-cinstit-brown transition hover:bg-cinstit-main/20 disabled:opacity-35"
+              aria-label="Crește cantitatea"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={handleAddToCart}

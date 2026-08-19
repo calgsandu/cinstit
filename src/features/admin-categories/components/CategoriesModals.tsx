@@ -415,6 +415,31 @@ export function CategoriesModals({ titleClassName }: CategoriesModalsProps) {
                   </p>
                 ) : null}
               </div>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-cinstit-brown/12 p-3">
+                <input
+                  type="checkbox"
+                  checked={categoryForm.showOnHome}
+                  onChange={(event) =>
+                    setCategoryForm((prev) => ({
+                      ...prev,
+                      showOnHome: event.target.checked,
+                    }))
+                  }
+                  className="mt-0.5 h-4 w-4 accent-cinstit-brown"
+                />
+                <span className="min-w-0">
+                  <span
+                    className={cn("block text-sm text-cinstit-brown", titleClassName)}
+                  >
+                    Afiseaza pe home
+                  </span>
+                  <span className="mt-1 block text-xs text-cinstit-browndeschis/68">
+                    Adauga un carusel cu ultimele produse din categorie pe pagina
+                    principala. Ordinea randurilor urmeaza ordinea categoriilor.
+                  </span>
+                </span>
+              </label>
             </>
           )}
 

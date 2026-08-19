@@ -10,6 +10,7 @@ import {
   toggleWishlistAction,
 } from "@/features/commerce/actions/product";
 import QuickOrderDialog from "@/features/catalog/components/QuickOrderDialog";
+import { showAddedToCartToast } from "@/features/commerce/components/CartToast";
 import SmartTooltip from "@/components/site/SmartTooltip";
 import { getCatalogImageProps } from "@/lib/utils/catalog-image";
 
@@ -32,7 +33,6 @@ type ProductCardProps = {
   priority?: boolean;
   onWishlistChange?: (isWishlisted: boolean) => void;
   refreshOnWishlistChange?: boolean;
-  animationIndex?: number;
 };
 
 export default function ProductCard({
@@ -40,12 +40,15 @@ export default function ProductCard({
   priority = false,
   onWishlistChange,
   refreshOnWishlistChange = false,
-  animationIndex = 0,
 }: ProductCardProps) {
   const { title, description, price, oldPrice, image, isNew, isDiscounted, slug } = product;
   const inStock = product.inStock !== false;
   const variantId = Number(product.id);
   const cardImage = getCatalogImageProps(image, "productCard");
+  const discountPct =
+    isDiscounted && oldPrice && oldPrice > price
+      ? Math.round(((oldPrice - price) / oldPrice) * 100)
+      : null;
   const [isImageLoaded, setIsImageLoaded] = useState(false);
   const [isAddedToCart, setIsAddedToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
@@ -53,7 +56,6 @@ export default function ProductCard({
   const [suppressQuickOrderTooltip, setSuppressQuickOrderTooltip] = useState(false);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  void animationIndex;
 
   useEffect(() => {
     if (!isAddedToCart) return;
@@ -71,6 +73,8 @@ export default function ProductCard({
       try {
         await addToCartAction(variantId, 1);
         setIsAddedToCart(true);
+        showAddedToCartToast({ title, image, price, quantity: 1 });
+        router.refresh();
       } catch {}
     });
   };
@@ -90,7 +94,7 @@ export default function ProductCard({
   };
 
   return (
-    <div className="group relative flex h-full min-w-0 w-full flex-col overflow-visible rounded-[1.25rem] border border-cinstit-brown/7 bg-white px-3 pb-4 pt-3 shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:border-cinstit-brown/12 hover:shadow-[0_30px_60px_-28px_rgba(78,31,0,0.36)] sm:min-w-[220px] sm:rounded-[1.5rem] sm:px-5 sm:pb-5 sm:pt-4">
+    <div className="group relative flex h-full min-w-0 w-full flex-col overflow-visible rounded-[1.25rem] border border-cinstit-brown/7 bg-white px-3 pb-4 pt-3 shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:border-cinstit-brown/12 hover:shadow-[0_30px_60px_-28px_rgba(78,31,0,0.36)] sm:min-w-[220px] sm:rounded-[1.5rem] sm:px-4 sm:pb-4 sm:pt-3.5">
       <div className="group/wishlist absolute left-3 top-3 z-20 sm:left-4 sm:top-4">
         <button
           onClick={handleAddToWishlist}
@@ -109,11 +113,15 @@ export default function ProductCard({
         </SmartTooltip>
       </div>
 
-      {isNew && inStock && (
-        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-main px-3 py-1 text-xs font-bold text-cinstit-brown">
-          NOU
+      {inStock && discountPct ? (
+        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-red px-3 py-1 text-xs font-bold text-white">
+          -{discountPct}%
         </div>
-      )}
+      ) : isNew && inStock ? (
+        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-main px-3 py-1 text-xs font-bold text-cinstit-brown">
+          Nou
+        </div>
+      ) : null}
       {!inStock && (
         <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-brown/18 px-3 py-1 text-xs font-bold text-cinstit-browndeschis">
           Stoc epuizat
@@ -121,8 +129,8 @@ export default function ProductCard({
       )}
 
       <Link href={`/product/${slug}`} className="flex h-full flex-col">
-        <div className="mb-3 flex min-h-[136px] items-center justify-center rounded-[1rem] bg-white px-2 py-3 sm:mb-4 sm:min-h-[232px] sm:rounded-[1.35rem] sm:px-4 sm:py-4">
-          <div className="relative h-[126px] w-full sm:h-[224px]">
+        <div className="mb-2.5 flex min-h-[120px] items-center justify-center rounded-[1rem] bg-white px-2 py-2 sm:mb-3 sm:min-h-[176px] sm:rounded-[1.35rem] sm:px-3 sm:py-3">
+          <div className="relative h-[112px] w-full sm:h-[170px]">
             {!isImageLoaded && (
               <div className="absolute inset-0 animate-pulse rounded-[0.75rem] bg-cinstit-brown/6" />
             )}
@@ -139,30 +147,30 @@ export default function ProductCard({
           </div>
         </div>
 
-        <div className="mb-4 px-0.5 sm:mb-6 sm:px-1">
-          <div className="mb-2 space-y-1 sm:mb-3">
-            <h3 className="line-clamp-2 text-[0.95rem] font-semibold leading-[1.25] tracking-[-0.015em] text-cinstit-browndeschis transition-colors group-hover:text-cinstit-brown sm:text-[1.35rem] sm:leading-[1.35]">
+        <div className="mb-3 px-0.5 sm:mb-3.5 sm:px-1">
+          <div className="mb-2 space-y-1 sm:mb-2.5">
+            <h3 className="line-clamp-2 text-[0.95rem] font-semibold leading-[1.25] tracking-[-0.015em] text-cinstit-browndeschis transition-colors group-hover:text-cinstit-brown sm:text-[1.02rem] sm:leading-[1.3]">
               {title}
             </h3>
             {description ? (
-              <p className="line-clamp-2 text-[0.72rem] leading-[1.35] text-cinstit-browndeschis/60 sm:text-[0.85rem] sm:leading-[1.45]">
+              <p className="line-clamp-2 text-[0.72rem] leading-[1.35] text-cinstit-browndeschis/60 max-sm:hidden sm:text-[0.8rem] sm:leading-[1.4]">
                 {description}
               </p>
             ) : null}
           </div>
           <div className="flex items-end justify-between gap-4">
-            <div className="flex min-h-[3.2rem] flex-col justify-end gap-1 sm:min-h-[4.5rem]">
+            <div className="flex min-h-[2.2rem] flex-col justify-end gap-0.5 sm:min-h-[3rem]">
               {isDiscounted && oldPrice ? (
                 <span className="text-[0.78rem] font-medium text-cinstit-browndeschis/58 line-through sm:text-[0.92rem]">
                   {oldPrice} LEI
                 </span>
               ) : null}
               <span
-                className={`text-[1.6rem] font-black leading-none tracking-[-0.04em] sm:text-[2.4rem] ${
+                className={`text-[1.35rem] font-black leading-none tracking-[-0.03em] sm:text-[1.6rem] ${
                   isDiscounted && oldPrice ? "text-cinstit-red" : "text-cinstit-brown"
                 }`}
               >
-                {price} <span className="text-[0.72rem] font-bold tracking-[0.02em] sm:text-[1rem]">LEI</span>
+                {price} <span className="text-[0.7rem] font-bold tracking-[0.02em] sm:text-[0.8rem]">LEI</span>
               </span>
             </div>
           </div>
@@ -173,7 +181,7 @@ export default function ProductCard({
         <button
           onClick={handleAddToCart}
           disabled={isPending || !inStock}
-          className={`flex min-h-11 min-w-0 flex-[1_1_auto] items-center justify-center gap-1.5 rounded-full px-3 py-2.5 text-[0.9rem] font-bold transition-colors sm:min-h-12 sm:gap-2 sm:px-5 sm:py-3 sm:text-[1rem] ${
+          className={`flex min-h-11 min-w-0 flex-[1_1_auto] items-center justify-center gap-1.5 rounded-full px-3 py-2.5 text-[0.9rem] font-bold transition-colors sm:min-h-11 sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[0.92rem] ${
             !inStock
               ? "cursor-not-allowed bg-cinstit-brown/15 text-cinstit-brown/40"
               : isAddedToCart
@@ -200,7 +208,7 @@ export default function ProductCard({
                 setSuppressQuickOrderTooltip(false);
               }
             }}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-cinstit-brown/12 bg-cinstit-main/14 text-cinstit-brown transition-colors hover:bg-cinstit-main/24 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-cinstit-main/14 sm:h-12 sm:w-12"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-cinstit-brown/12 bg-cinstit-main/14 text-cinstit-brown transition-colors hover:bg-cinstit-main/24 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-cinstit-main/14 sm:h-11 sm:w-11"
             aria-label={inStock ? "Comandă instant" : "Stoc epuizat"}
           >
             <Zap size={18} className="sm:h-5 sm:w-5" />

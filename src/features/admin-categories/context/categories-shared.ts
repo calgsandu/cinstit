@@ -10,6 +10,7 @@ export type CategoryFormState = {
   image: string;
   metaTitle: string;
   metaDescription: string;
+  showOnHome: boolean;
 };
 
 export type SubcategoryFormState = {
@@ -62,6 +63,7 @@ export const defaultCategoryForm: CategoryFormState = {
   image: "",
   metaTitle: "",
   metaDescription: "",
+  showOnHome: false,
 };
 
 export const defaultSubcategoryForm: SubcategoryFormState = {

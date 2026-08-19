@@ -16,6 +16,7 @@ import {
   getWebsiteJsonLd,
 } from "@/lib/site/organization-json-ld";
 import { companyProfile } from "@/lib/site/compliance";
+import { StorefrontToastProvider } from "@/features/commerce";
 import { CookieConsentBanner } from "@/components/site/CookieConsentBanner";
 import ScrollToTop from "@/components/site/ScrollToTop";
 import { safeJsonLd } from "@/lib/utils/normalizers";
@@ -119,6 +120,7 @@ export default async function RootLayout({
       </div>
       <AccountWelcomeBeacon />
       <CookieConsentBanner />
+      <StorefrontToastProvider />
     </>
   );
 }

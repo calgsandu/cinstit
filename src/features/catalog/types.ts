@@ -33,6 +33,8 @@ export type Category = {
   image?: string;
   metaTitle?: string;
   metaDescription?: string;
+  /** Categoria are un carusel propriu pe home. */
+  showOnHome?: boolean;
   subcategories: Subcategory[];
 };
 

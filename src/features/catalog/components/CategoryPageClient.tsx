@@ -818,7 +818,6 @@ export default function CategoryPageClient({
                       key={product.id}
                       product={product}
                       priority={shouldPrioritizeCategoryProductCard(index)}
-                      animationIndex={index}
                     />
                   ))}
                 </div>

@@ -4,7 +4,7 @@ import {
   CategoriesSectionFallback,
   ProductsTopSectionFallback,
 } from "@/features/catalog";
-import { Categories, ProductsTop } from "@/features/catalog/server";
+import { Categories, CategoryShowcases, ProductsTop } from "@/features/catalog/server";
 import { GameTeaser, Hero, HomeTrustStrip, Newsletter } from "@/features/storefront";
 import { companyProfile } from "@/lib/site/compliance";
 import {
@@ -49,11 +49,14 @@ export default async function Home() {
       <Suspense fallback={<ProductsTopSectionFallback />}>
         <ProductsTop />
       </Suspense>
-      <HomeTrustStrip />
-      <GameTeaser />
+      <Suspense fallback={null}>
+        <CategoryShowcases />
+      </Suspense>
       <Suspense fallback={<CategoriesSectionFallback />}>
         <Categories />
       </Suspense>
+      <HomeTrustStrip />
+      <GameTeaser />
       <Newsletter />
     </main>
   );

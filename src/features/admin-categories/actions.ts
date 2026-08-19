@@ -37,6 +37,7 @@ import { createAdminMutationGuard } from "@/lib/security/admin-mutation";
 import { assertAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 import { CATALOG_NAV_CACHE_TAG } from "@/features/storefront/cache";
 import { purgeCloudflareStorefrontCache } from "@/lib/cloudflare/cache";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/cache";
 
 const categoriesPath = "/dashboard/categorii";
 const mutationGuard = createAdminMutationGuard({
@@ -52,6 +53,8 @@ const revalidateCategories = () => {
   revalidatePath(categoriesPath);
   revalidateTag("catalog-categories", "max");
   revalidateTag(CATALOG_NAV_CACHE_TAG, "max");
+  // Bifa „Afiseaza pe home" schimba randurile de categorii de pe home.
+  revalidateTag(STOREFRONT_HOME_CACHE_TAG, "max");
   void purgeCloudflareStorefrontCache();
 };
 
@@ -92,6 +95,7 @@ export const saveCategoryAction = async (payload: {
   image?: string;
   metaTitle?: string;
   metaDescription?: string;
+  showOnHome?: boolean;
 }) => {
   const input = validateAdminInput(categorySaveSchema, payload, {
     summary: "Verifica datele categoriei:",
@@ -103,6 +107,7 @@ export const saveCategoryAction = async (payload: {
       image: "Categorie > Imagine",
       metaTitle: "Categorie > Meta title",
       metaDescription: "Categorie > Meta description",
+      showOnHome: "Categorie > Afiseaza pe home",
     },
   });
   const action = input.id ? "updateCategory" : "createCategory";

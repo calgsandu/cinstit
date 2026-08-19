@@ -1,5 +1,6 @@
 export { default as ActivePaymentBanner } from "./components/ActivePaymentBanner";
 export { default as CartPageContent } from "./components/CartPageContent";
+export { StorefrontToastProvider } from "./components/CartToast";
 export { default as CommercePageLoading } from "./components/CommercePageLoading";
 export { default as CheckoutPageContent } from "./components/CheckoutPageContent";
 export { default as CheckoutResultView } from "./components/CheckoutResultView";

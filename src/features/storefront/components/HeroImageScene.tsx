@@ -59,7 +59,7 @@ export default function HeroImageScene() {
 
       <Reveal
         delay={0.12}
-        className="absolute left-1/2 top-1/2 w-full max-w-[340px] -translate-x-1/2 -translate-y-1/2 sm:max-w-[420px] md:max-w-[34rem] lg:max-w-[540px]"
+        className="absolute left-1/2 top-1/2 w-full max-w-[280px] -translate-x-1/2 -translate-y-1/2 sm:max-w-[340px] md:max-w-[27rem] lg:max-w-[430px]"
       >
         <div className="relative">
           <div className="absolute inset-x-12 bottom-6 h-10 rounded-full bg-cinstit-brown/10 blur-2xl sm:inset-x-14 sm:bottom-8 sm:h-14 sm:bg-cinstit-brown/12" />
@@ -70,7 +70,7 @@ export default function HeroImageScene() {
             height={620}
             className="relative z-10 h-auto w-full object-contain"
             priority
-            sizes="(max-width: 640px) 340px, (max-width: 768px) 420px, (max-width: 1024px) 544px, (max-width: 1280px) 540px, 760px"
+            sizes="(max-width: 640px) 280px, (max-width: 768px) 340px, (max-width: 1024px) 432px, 430px"
           />
         </div>
       </Reveal>

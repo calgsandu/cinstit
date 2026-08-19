@@ -32,7 +32,7 @@ const trustItems: TrustItem[] = [
 ];
 
 const cardTitleClass =
-  "min-w-0 text-[1.4rem] font-semibold leading-tight text-cinstit-brown";
+  "min-w-0 text-[1.05rem] font-semibold leading-tight text-cinstit-brown sm:text-[1.4rem]";
 const iconBoxClass =
   "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white";
 const iconClass = "h-5 w-5";
@@ -61,7 +61,7 @@ function TrustCard({
         </div>
         <h3 className={cardTitleClass}>{item.title}</h3>
       </div>
-      <p className="text-[0.95rem] leading-7 text-cinstit-browndeschis/88 sm:text-[0.97rem]">
+      <p className="text-[0.85rem] leading-6 text-cinstit-browndeschis/88 sm:text-[0.97rem] sm:leading-7">
         {item.description}
       </p>
     </article>
@@ -70,7 +70,7 @@ function TrustCard({
 
 export default function HomeTrustStrip() {
   return (
-    <section className="relative overflow-hidden bg-cinstit-main py-20 md:py-24">
+    <section className="relative overflow-hidden bg-cinstit-main py-12 md:py-24">
       <div className="pointer-events-none absolute -left-16 top-12 h-40 w-40 rounded-full border-[8px] border-cinstit-secondary/24" />
       <div className="pointer-events-none absolute right-[8%] top-12 h-3 w-3 rounded-full bg-cinstit-red/55" />
       <div className="pointer-events-none absolute left-[16%] top-[24%] h-2.5 w-2.5 rounded-full bg-[#1d6fb8]/90" />
@@ -118,10 +118,14 @@ export default function HomeTrustStrip() {
       <div className="site-container relative">
         <div className="grid gap-6 lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.22fr)] lg:items-stretch lg:gap-8 xl:gap-10">
           <div className="relative flex h-full items-center overflow-hidden px-2 py-3 lg:px-1 lg:py-2">
-            <div className="w-full space-y-6">
-              <h2 className="font-anton text-[3.1rem] leading-[0.9] text-cinstit-brown sm:text-[4.35rem] lg:text-[4.75rem] lg:leading-[0.95]">
+            <div className="w-full space-y-4">
+              <h2 className="display-title">
                 De ce să ne alegi pe noi
               </h2>
+              <p className="section-copy">
+                Magazin din Republica Moldova. Comanzi simplu și primești exact
+                ce ai văzut.
+              </p>
             </div>
           </div>
 

@@ -6,161 +6,42 @@ export default function HeroDefault() {
   return (
     <section className="relative overflow-hidden bg-cinstit-main">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.22),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.08),transparent_45%)]" />
-      <div className="pointer-events-none absolute -left-28 top-36 h-52 w-52 rounded-full border-[8px] border-cinstit-secondary/26 sm:h-72 sm:w-72 sm:border-[10px] sm:border-cinstit-secondary/30" />
-      <div className="pointer-events-none absolute -right-24 top-24 h-56 w-56 rounded-full border-[8px] border-cinstit-secondary/26 sm:h-80 sm:w-80 sm:border-[10px] sm:border-cinstit-secondary/32" />
-      <div className="pointer-events-none absolute left-[10%] top-[20%] h-4 w-16 rounded-full bg-cinstit-red/18 sm:top-[22%] sm:h-5 sm:w-24 sm:bg-cinstit-red/22" />
-      <div className="pointer-events-none absolute right-[12%] top-[22%] h-4 w-4 rounded-full bg-cinstit-secondary/70 sm:h-6 sm:w-6 sm:bg-cinstit-secondary/80" />
+      <div className="pointer-events-none absolute -left-28 top-20 h-52 w-52 rounded-full border-[8px] border-cinstit-secondary/26 sm:h-72 sm:w-72 sm:border-[10px] sm:border-cinstit-secondary/30" />
+      <div className="pointer-events-none absolute -right-24 top-10 h-56 w-56 rounded-full border-[8px] border-cinstit-secondary/26 sm:h-80 sm:w-80 sm:border-[10px] sm:border-cinstit-secondary/32" />
 
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 240 240"
-        className="pointer-events-none absolute left-[1%] top-[28%] h-28 w-28 text-cinstit-secondary/45 sm:left-[3%] sm:top-[24%] sm:h-40 sm:w-40 sm:text-cinstit-secondary/55"
-      >
-        <path
-          d="M200 24C110 18 52 84 52 146c0 38-17 59-28 70"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="10"
-          strokeLinecap="round"
-        />
-      </svg>
-
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 220 220"
-        className="pointer-events-none absolute right-[4%] top-[18%] h-20 w-20 text-[#1d6fb8]/70 sm:right-[6%] sm:h-32 sm:w-32 sm:text-[#1d6fb8]"
-      >
-        <path
-          d="M26 166c41 0 78-33 78-75 0-24 15-43 44-61"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="10"
-          strokeLinecap="round"
-        />
-        <path
-          d="M154 42c-14 5-27 18-33 34"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="8"
-          strokeLinecap="round"
-        />
-      </svg>
-
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 120 120"
-        className="pointer-events-none absolute left-[12%] top-[70%] h-10 w-10 text-cinstit-red/55 sm:left-[14%] sm:top-[66%] sm:h-16 sm:w-16 sm:text-cinstit-red/65"
-      >
-        <path
-          d="M60 16c-2 18-8 26-20 28 12 2 18 10 20 28 2-18 8-26 20-28-12-2-18-10-20-28Z"
-          fill="currentColor"
-        />
-      </svg>
-
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 120 120"
-        className="pointer-events-none absolute right-[12%] top-[68%] h-8 w-8 text-[#1d6fb8]/80 sm:right-[18%] sm:top-[64%] sm:h-12 sm:w-12 sm:text-[#1d6fb8]"
-      >
-        <path
-          d="M60 16c-2 18-8 26-20 28 12 2 18 10 20 28 2-18 8-26 20-28-12-2-18-10-20-28Z"
-          fill="currentColor"
-        />
-      </svg>
-
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 200 80"
-        className="pointer-events-none absolute left-[18%] top-[14%] h-7 w-16 text-cinstit-red/30 sm:top-[16%] sm:h-10 sm:w-24 sm:text-cinstit-red/40"
-      >
-        <path
-          d="M12 48c20-26 42-26 64 0s44 26 64 0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="8"
-          strokeLinecap="round"
-        />
-      </svg>
-
-      <div className="pointer-events-none absolute left-[8%] top-[17%] h-2.5 w-2.5 rounded-full bg-cinstit-red/45 sm:h-3 sm:w-3 sm:bg-cinstit-red/55" />
-      <div className="pointer-events-none absolute left-[13%] top-[15%] hidden h-2 w-2 rounded-full bg-[#1d6fb8] sm:block" />
-      <div className="pointer-events-none absolute left-[28%] top-[12%] hidden h-2.5 w-2.5 rounded-full bg-cinstit-red/45 sm:block" />
-      <div className="pointer-events-none absolute right-[14%] top-[30%] h-2.5 w-2.5 rounded-full bg-cinstit-red/45 sm:h-3 sm:w-3 sm:bg-cinstit-red/55" />
-      <div className="pointer-events-none absolute right-[10%] top-[34%] hidden h-2 w-2 rounded-full bg-[#1d6fb8] sm:block" />
-      <div className="pointer-events-none absolute right-[22%] top-[17%] hidden h-4 w-10 rotate-[35deg] rounded-full bg-cinstit-red/18 sm:block" />
-      <div className="pointer-events-none absolute right-[24%] top-[74%] hidden h-4 w-16 -rotate-[28deg] rounded-full bg-[#1d6fb8]/25 sm:block" />
-
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 120 120"
-        className="pointer-events-none absolute left-[38%] top-[18%] hidden h-10 w-10 text-[#1d6fb8]/80 sm:block"
-      >
-        <path
-          d="M60 16c-2 18-8 26-20 28 12 2 18 10 20 28 2-18 8-26 20-28-12-2-18-10-20-28Z"
-          fill="currentColor"
-        />
-      </svg>
-
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 180 80"
-        className="pointer-events-none absolute right-[30%] top-[14%] hidden h-8 w-20 text-[#1d6fb8]/35 sm:block"
-      >
-        <path
-          d="M10 52c16-20 34-20 50 0s34 20 50 0 34-20 50 0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="7"
-          strokeLinecap="round"
-        />
-      </svg>
-
-      <div className="site-container relative pb-16 pt-20 sm:pb-20 sm:pt-24 md:pb-20 md:pt-28 lg:pb-20 lg:pt-24">
-        <div className="mx-auto grid items-center gap-10 lg:grid-cols-[minmax(0,1.06fr)_minmax(430px,0.94fr)] lg:gap-16 xl:grid-cols-[minmax(0,1.02fr)_minmax(500px,0.98fr)] xl:gap-20">
+      <div className="site-container relative pb-10 pt-10 sm:pb-12 sm:pt-12 lg:pb-14 lg:pt-14">
+        <div className="mx-auto grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)] lg:gap-12">
           <div className="relative z-10 text-left">
-            <div className="w-full max-w-none space-y-5 sm:space-y-7 md:space-y-8 lg:max-w-[52rem]">
-              <h1 className="section-title max-w-none leading-[0.98] tracking-[0.008em] text-cinstit-brown [text-wrap:balance] sm:max-w-none sm:leading-[0.96] md:max-w-none md:leading-[0.98] md:tracking-[0.01em] lg:max-w-[18ch] lg:leading-[1.01] lg:tracking-[0.012em] xl:max-w-[19ch]">
-                Internet-magazin pentru casă, familie și business.
+            <div className="w-full space-y-5 lg:max-w-[40rem]">
+              <h1 className="display-title">
+                Electronică, casă, auto, sport și pet shop.
               </h1>
 
-              <p className="max-w-none text-base leading-7 text-cinstit-brown/88 sm:text-[1.08rem] sm:leading-8 lg:max-w-[52ch]">
-                Electronică, casă, auto, sport și pet shop, într-un singur loc.
+              <p className="text-base leading-7 text-cinstit-brown/88 sm:text-[1.05rem]">
+                Peste 20 de categorii, livrare în toată Moldova.
               </p>
 
-              <div className="grid grid-cols-2 gap-2.5 pt-1 sm:flex sm:flex-row sm:gap-4 sm:pt-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-row sm:gap-3.5">
                 <Link
                   href="#categorii"
-                  className="group inline-flex w-full items-center justify-between gap-1.5 rounded-full bg-cinstit-brown px-2.5 py-3 text-xs font-bold text-cinstit-secondary shadow-[0_22px_40px_-26px_rgba(78,31,0,0.7)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-cinstit-browndeschis hover:shadow-[0_28px_46px_-24px_rgba(78,31,0,0.72)] sm:min-w-[230px] sm:gap-4 sm:px-5 sm:text-sm"
+                  className="group inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-cinstit-brown px-3 py-3 text-sm font-bold text-cinstit-secondary shadow-[0_22px_40px_-26px_rgba(78,31,0,0.7)] transition hover:bg-cinstit-browndeschis sm:w-auto sm:px-6"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cinstit-secondary/12 transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11">
-                    <LayoutGrid className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
-                  </span>
-                  <span className="min-w-0 flex-1 text-center leading-tight tracking-[-0.01em]">
-                    Explorează categoriile
-                  </span>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cinstit-secondary/12 transition-transform duration-300 group-hover:translate-x-0.5 sm:h-11 sm:w-11">
-                    <ArrowRight className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
-                  </span>
+                  <LayoutGrid className="h-4 w-4 shrink-0" />
+                  <span>Cumpără acum</span>
+                  <ArrowRight className="hidden h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 sm:block" />
                 </Link>
                 <Link
-                  href="#produse-top"
-                  className="group inline-flex w-full items-center justify-between gap-1.5 rounded-full border border-cinstit-brown/16 bg-cinstit-secondary/72 px-2.5 py-3 text-xs font-semibold text-cinstit-brown shadow-[0_16px_30px_-24px_rgba(78,31,0,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-cinstit-secondary hover:shadow-[0_24px_42px_-24px_rgba(78,31,0,0.34)] sm:min-w-[230px] sm:gap-4 sm:px-5 sm:text-sm"
+                  href="/produse-top"
+                  className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-cinstit-brown/16 bg-cinstit-secondary/72 px-3 py-3 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary sm:w-auto sm:px-6"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cinstit-main/22 transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11">
-                    <Star className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
-                  </span>
-                  <span className="min-w-0 flex-1 text-center leading-tight tracking-[-0.01em]">
-                    Vezi produsele top
-                  </span>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-cinstit-brown/10 bg-white/35 transition-transform duration-300 group-hover:translate-x-0.5 sm:h-11 sm:w-11">
-                    <ArrowRight className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
-                  </span>
+                  <Star className="h-4 w-4 shrink-0" />
+                  <span>Produse top</span>
                 </Link>
               </div>
             </div>
           </div>
 
-          <div className="relative min-h-[300px] sm:min-h-[360px] md:mx-auto md:w-full md:max-w-[40rem] md:min-h-[420px] lg:mx-0 lg:min-h-[570px] lg:max-w-none xl:min-h-[620px]">
+          <div className="relative min-h-[190px] sm:min-h-[240px] md:mx-auto md:w-full md:max-w-[27rem] md:min-h-[270px] lg:mx-0 lg:min-h-[320px] lg:max-w-none">
             <HeroImageScene />
           </div>
         </div>

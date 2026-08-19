@@ -118,6 +118,7 @@ export const categorySaveSchema = z.object({
   image: optionalUrlSchema,
   metaTitle: optionalMetaTitleSchema,
   metaDescription: optionalLongTextSchema,
+  showOnHome: z.boolean().optional(),
 });
 
 export const subcategorySaveSchema = z.object({

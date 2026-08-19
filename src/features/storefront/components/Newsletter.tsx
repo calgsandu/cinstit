@@ -145,7 +145,7 @@ function Newsletter() {
           <div className="py-2 md:py-4">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1.04fr)_minmax(390px,520px)] lg:items-center lg:gap-12 xl:grid-cols-[minmax(0,1.08fr)_minmax(430px,560px)]">
             <Reveal delay={0.06} className="space-y-4">
-              <h2 className="section-title max-w-[16ch] [text-wrap:balance] lg:max-w-[18ch]">
+              <h2 className="display-title max-w-[16ch] lg:max-w-[18ch]">
                 Oferte noi direct în inbox.
               </h2>
               <p className="section-copy max-w-2xl">

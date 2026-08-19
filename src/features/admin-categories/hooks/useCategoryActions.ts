@@ -221,6 +221,7 @@ export function useCategoryActions({
         image: categoryForm.image,
         metaTitle: categoryForm.metaTitle,
         metaDescription: categoryForm.metaDescription,
+        showOnHome: categoryForm.showOnHome,
       };
 
       validateAdminInput(
@@ -236,6 +237,7 @@ export function useCategoryActions({
             image: "Categorie > Imagine",
             metaTitle: "Categorie > Meta title",
             metaDescription: "Categorie > Meta description",
+            showOnHome: "Categorie > Afiseaza pe home",
           },
         },
       );

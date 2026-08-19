@@ -168,8 +168,21 @@
 .section-title {
   font-family: var(--font-anton, "Arial Black", Arial, Helvetica, sans-serif);
   color: var(--color-cinstit-brown);
-  font-size: clamp(2.5rem, 6vw, 4.75rem);
-  line-height: 0.95;
+  font-size: clamp(1.5rem, 2.9vw, 2.35rem);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+
+/* Treapta mare de titlu: hero + panourile mari de pe home (de ce sa ne alegi,
+   newsletter), unde titlul e continutul principal al coloanei, nu o eticheta
+   deasupra unei liste. Titlurile de deasupra randurilor de continut folosesc
+   .section-title, care sta o treapta mai jos. */
+.display-title {
+  font-family: var(--font-anton, "Arial Black", Arial, Helvetica, sans-serif);
+  color: var(--color-cinstit-brown);
+  font-size: clamp(1.85rem, 3.6vw, 2.9rem);
+  line-height: 1.02;
   letter-spacing: 0.01em;
   text-wrap: balance;
 }
@@ -252,6 +265,33 @@
 
 .admin-toast .Toastify__close-button:hover {
   opacity: 1;
+}
+
+.cart-toast {
+  background: #fffaf0 !important;
+  color: #4e1f00 !important;
+  border: 1px solid rgba(78, 31, 0, 0.12) !important;
+  border-radius: 1.25rem !important;
+  padding: 14px !important;
+  width: min(92vw, 380px) !important;
+  box-shadow: 0 26px 46px -28px rgba(78, 31, 0, 0.42) !important;
+}
+
+.cart-toast .Toastify__toast-body {
+  margin: 0;
+  padding: 0;
+  align-items: flex-start;
+}
+
+.cart-toast .Toastify__close-button {
+  color: #4e1f00;
+  opacity: 0.6;
+}
+
+/* Bannerul de cookies sta tot in dreapta-jos (z-50); toastul de cos trebuie
+   sa ramana vizibil peste el, altfel butoanele „Vezi cosul" dispar. */
+.Toastify__toast-container {
+  z-index: 60;
 }
 
 /* Flappy Cinstit — animatii teaser homepage (mutate din componenta ca sa

@@ -233,6 +233,7 @@ export function CategoriesProvider({
       image: category.image || "",
       metaTitle: category.metaTitle || "",
       metaDescription: category.metaDescription || "",
+      showOnHome: Boolean(category.showOnHome),
     });
     setCategorySlugEdited(true);
     setCategoryFieldErrors({});

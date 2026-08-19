@@ -99,6 +99,7 @@ export default function ProductDetails({
           price={priceNumber}
           image={product.image}
           inStock={product.inStock}
+          stockCount={product.stockCount}
         />
       </div>
     </section>

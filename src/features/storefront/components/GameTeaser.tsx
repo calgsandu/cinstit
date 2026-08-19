@@ -33,7 +33,7 @@ export default async function GameTeaser() {
         <div className="relative grid gap-6 p-6 sm:p-10 md:grid-cols-[1.25fr_0.75fr] md:items-center">
           {/* stanga: titlu + CTA */}
           <div className="min-w-0">
-            <h2 className="text-[clamp(2.1rem,8vw,3.6rem)] font-black uppercase leading-[0.9] tracking-tight text-[#f8f4e1] [text-shadow:4px_4px_0_#2a1404]">
+            <h2 className="text-[clamp(1.9rem,6vw,2.9rem)] font-black uppercase leading-[0.9] tracking-tight text-[#f8f4e1] [text-shadow:4px_4px_0_#2a1404]">
               FLAPPY
               <br />
               <span className="text-[#feba17] [text-shadow:4px_4px_0_#2a1404]">

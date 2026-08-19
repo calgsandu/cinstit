@@ -1,7 +1,8 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   administrareStock,
+  categorii,
   imaginiProduse,
   preturi,
   produse,
@@ -86,30 +87,18 @@ const getPriceSnapshot = (
   };
 };
 
-export const getTopProducts = async (limit = 12): Promise<TopProduct[]> => {
-  const normalizedLimit = Math.max(1, Math.min(12, Math.trunc(limit)));
+type VariantRow = {
+  id: number;
+  title: string;
+  slug: string;
+  isNew: boolean | null;
+  description: string | null;
+};
 
-  const variantRows = await db
-    .select({
-      id: varianteProduse.id,
-      title: varianteProduse.nume,
-      slug: varianteProduse.slug,
-      isNew: varianteProduse.esteNou,
-      description: produse.descriere,
-    })
-    .from(varianteProduse)
-    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .where(
-      and(
-        isNull(varianteProduse.deletedAt),
-        isNull(produse.deletedAt),
-        varianteProduse.esteActiva,
-        varianteProduse.esteTop,
-      ),
-    )
-    .orderBy(desc(varianteProduse.createdAt))
-    .limit(normalizedLimit);
-
+/** Imbraca randurile de varianta cu imagine, pret activ si stoc. */
+const hydrateVariants = async (
+  variantRows: VariantRow[],
+): Promise<TopProduct[]> => {
   if (variantRows.length === 0) return [];
 
   const variantIds = variantRows.map((item) => item.id);
@@ -186,4 +175,118 @@ export const getTopProducts = async (limit = 12): Promise<TopProduct[]> => {
         slug: item.slug,
       };
     });
+};
+
+const liveVariantFilters = [
+  isNull(varianteProduse.deletedAt),
+  isNull(produse.deletedAt),
+  varianteProduse.esteActiva,
+];
+
+export const getTopProducts = async (limit = 12): Promise<TopProduct[]> => {
+  const normalizedLimit = Math.max(1, Math.min(24, Math.trunc(limit)));
+
+  const variantRows = await db
+    .select({
+      id: varianteProduse.id,
+      title: varianteProduse.nume,
+      slug: varianteProduse.slug,
+      isNew: varianteProduse.esteNou,
+      description: produse.descriere,
+    })
+    .from(varianteProduse)
+    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+    .where(and(...liveVariantFilters, varianteProduse.esteTop))
+    .orderBy(desc(varianteProduse.createdAt))
+    // ponytail: cerem mai multe randuri fiindca filtrul de stoc se aplica dupa hidratare.
+    .limit(normalizedLimit * 3);
+
+  return (await hydrateVariants(variantRows)).slice(0, normalizedLimit);
+};
+
+export type CategoryShowcase = {
+  id: number;
+  name: string;
+  slug: string;
+  products: TopProduct[];
+};
+
+/**
+ * Randurile de categorie de pe home: categoriile bifate din admin, in ordinea
+ * lor de sortare, fiecare cu ultimele variante adaugate care mai au stoc.
+ */
+export const getHomeCategoryShowcases = async (
+  perCategory = 12,
+): Promise<CategoryShowcase[]> => {
+  const normalizedPerCategory = Math.max(4, Math.min(24, Math.trunc(perCategory)));
+
+  const categoryRows = await db
+    .select({
+      id: categorii.id,
+      name: categorii.nume,
+      slug: categorii.slug,
+    })
+    .from(categorii)
+    .where(and(isNull(categorii.deletedAt), categorii.afisataPeHome))
+    .orderBy(categorii.sortOrder, categorii.id);
+
+  if (categoryRows.length === 0) return [];
+
+  const categoryIds = categoryRows.map((category) => category.id);
+  // Cerem mai multe randuri per categorie fiindca filtrul de stoc se aplica
+  // dupa hidratare, in hydrateVariants.
+  const candidatesPerCategory = normalizedPerCategory * 3;
+
+  const rankedRows = await db.execute<{
+    id: number;
+    title: string;
+    slug: string;
+    isNew: boolean;
+    description: string | null;
+    categorieId: number;
+  }>(sql`
+    select id, title, slug, is_new as "isNew", description, categorie_id as "categorieId"
+    from (
+      select
+        v.id,
+        v.nume as title,
+        v.slug,
+        v.este_nou as is_new,
+        p.descriere as description,
+        p.categorie_id,
+        row_number() over (
+          partition by p.categorie_id order by v.created_at desc, v.id desc
+        ) as rn
+      from variante_produse v
+      join produse p on p.id = v.produs_id
+      where v.deleted_at is null
+        and p.deleted_at is null
+        and v.este_activa
+        and p.categorie_id in (${sql.join(categoryIds.map((id) => sql`${id}`), sql`, `)})
+    ) ranked
+    where rn <= ${candidatesPerCategory}
+  `);
+
+  const rows = rankedRows.rows;
+  const categoryIdByVariantId = new Map(
+    rows.map((row) => [String(row.id), row.categorieId]),
+  );
+  const hydrated = await hydrateVariants(rows);
+
+  const productsByCategory = new Map<number, TopProduct[]>();
+  hydrated.forEach((product) => {
+    const categoryId = categoryIdByVariantId.get(product.id);
+    if (categoryId === undefined) return;
+    const bucket = productsByCategory.get(categoryId) ?? [];
+    if (bucket.length >= normalizedPerCategory) return;
+    bucket.push(product);
+    productsByCategory.set(categoryId, bucket);
+  });
+
+  return categoryRows
+    .map((category) => ({
+      ...category,
+      products: productsByCategory.get(category.id) ?? [],
+    }))
+    .filter((category) => category.products.length > 0);
 };

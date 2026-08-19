@@ -8,9 +8,13 @@ import SmartTooltip from "@/components/site/SmartTooltip";
 
 interface ProductCarouselProps {
   topproducts: HomeTopProduct[];
+  prioritizeFirstImages?: boolean;
 }
 
-export default function ProductCarousel({ topproducts }: ProductCarouselProps) {
+export default function ProductCarousel({
+  topproducts,
+  prioritizeFirstImages = false,
+}: ProductCarouselProps) {
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: "start",
     loop: false,
@@ -56,10 +60,10 @@ export default function ProductCarousel({ topproducts }: ProductCarouselProps) {
   return (
     <div className="relative overflow-visible">
       <div
-        className="-mx-5 overflow-hidden px-5 pb-4 cursor-grab active:cursor-grabbing sm:-mx-6 sm:px-6 sm:pb-5"
+        className="-mx-5 overflow-hidden px-5 pb-1 cursor-grab active:cursor-grabbing sm:-mx-6 sm:px-6 sm:pb-2"
         ref={emblaRef}
       >
-        <div className="flex gap-3 py-4 sm:gap-4 md:gap-5 xl:gap-6">
+        <div className="flex gap-3 py-3 sm:gap-4 md:gap-5 xl:gap-6">
           {topproducts.map((product, index) => (
             <div
               key={product.id}
@@ -67,11 +71,15 @@ export default function ProductCarousel({ topproducts }: ProductCarouselProps) {
                 min-w-0
                 flex-[0_0_calc(50%-0.375rem)]
                 sm:flex-[0_0_calc(50%-0.5rem)]
-                md:flex-[0_0_calc((100%-2rem)/3)]
-                2xl:flex-[0_0_calc((100%-4.5rem)/4)]
+                md:flex-[0_0_calc((100%-2.5rem)/3)]
+                lg:flex-[0_0_calc((100%-3.75rem)/4)]
+                xl:flex-[0_0_calc((100%-6rem)/5)]
               "
             >
-              <ProductCard product={product} priority={index < 2} />
+              <ProductCard
+                product={product}
+                priority={prioritizeFirstImages && index < 2}
+              />
             </div>
           ))}
         </div>
