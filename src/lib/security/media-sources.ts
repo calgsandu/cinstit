@@ -143,5 +143,23 @@ export const isApprovedImageUrl = (value: string) => {
   );
 };
 
-export const getApprovedImageUrlValidationMessage = () =>
-  "URL-ul imaginii trebuie sa foloseasca origin-ul aplicatiei sau Cloudinary-ul configurat.";
+export const getApprovedImageUrlValidationMessage = () => {
+  // Numim ce e configurat: fara asta, un cloud name gresit in env arata
+  // identic cu un URL gresit si se depaneaza foarte greu din admin.
+  const cloudName = normalizeCloudinaryCloudName();
+  const origins = getApprovedImageOrigins()
+    .map((origin) => origin.origin)
+    .join(", ");
+  const accepted = [
+    origins || null,
+    cloudName ? `https://${CLOUDINARY_HOSTNAME}/${cloudName}/` : null,
+  ]
+    .filter(Boolean)
+    .join(" sau ");
+
+  if (!accepted) {
+    return "URL-ul imaginii nu poate fi validat: nu e configurat niciun origin de aplicatie si niciun cloud Cloudinary.";
+  }
+
+  return `URL-ul imaginii trebuie sa inceapa cu ${accepted}.`;
+};
