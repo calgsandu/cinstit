@@ -43,7 +43,7 @@ export function CategoriesSectionFallback() {
       <div className="site-container relative">
         <SectionHeaderSkeleton />
 
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-4 md:grid-cols-4 md:gap-5 xl:grid-cols-5">
+        <div className="grid grid-cols-3 gap-2.5 [&>*:nth-child(10)]:hidden sm:gap-4 md:grid-cols-4 md:gap-5 md:[&>*:nth-child(9)]:hidden xl:grid-cols-5 xl:[&>*:nth-child(9)]:block xl:[&>*:nth-child(10)]:block">
           {Array.from({ length: 10 }).map((_, index) => (
             <div
               key={index}
