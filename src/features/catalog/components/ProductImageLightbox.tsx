@@ -41,6 +41,10 @@ export default function ProductImageLightbox({
 }: ProductImageLightboxProps) {
   if (!isOpen) return null;
   const currentImage = getCatalogImageProps(currentSrc, "lightbox");
+  // The gallery already downloaded this exact url, so it paints while the
+  // zoomable full-size version is still being derived by Cloudinary.
+  const cachedImage = getCatalogImageProps(currentSrc, "productGallery");
+  const showCachedLayer = cachedImage.src !== currentImage.src;
 
   const handleBackdropClick = () => {
     if (zoom > 1) {
@@ -132,6 +136,19 @@ export default function ProductImageLightbox({
             else onZoomOut();
           }}
         >
+          {showCachedLayer ? (
+            <Image
+              src={cachedImage.src}
+              alt=""
+              aria-hidden
+              fill
+              sizes="100vw"
+              className="pointer-events-none select-none object-contain transition-transform duration-200"
+              style={{ transform: `scale(${zoom})` }}
+              unoptimized={cachedImage.unoptimized}
+            />
+          ) : null}
+
           <Image
             src={currentImage.src}
             alt={title}

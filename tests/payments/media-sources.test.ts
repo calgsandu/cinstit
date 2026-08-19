@@ -185,6 +185,15 @@ test("cloudinary named image presets generate bounded transforms", () => {
   }
 });
 
+test("product card and product gallery reuse the same cached transform", () => {
+  const source = "https://res.cloudinary.com/dimpoje9p/image/upload/v1/catalog/product.png";
+
+  assert.equal(
+    getCloudinaryPresetImageUrl(source, "productGallery"),
+    getCloudinaryPresetImageUrl(source, "productCard"),
+  );
+});
+
 test("cloudinary image props mark only transformed Cloudinary urls as unoptimized", () => {
   assert.deepEqual(
     getCloudinaryImageProps(
@@ -192,7 +201,7 @@ test("cloudinary image props mark only transformed Cloudinary urls as unoptimize
       "productCard",
     ),
     {
-      src: "https://res.cloudinary.com/dimpoje9p/image/upload/f_auto,q_auto,c_limit,w_640,h_640/v1/catalog/product.png",
+      src: "https://res.cloudinary.com/dimpoje9p/image/upload/f_auto,q_auto,c_limit,w_800,h_800/v1/catalog/product.png",
       unoptimized: true,
     },
   );

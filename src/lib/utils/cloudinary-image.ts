@@ -9,9 +9,14 @@ type CloudinaryImageTransformOptions = {
   format?: "f_auto" | `f_${string}`;
 };
 
+// Cards and the product gallery share one transform on purpose: the listing
+// already warmed this exact URL, so opening a product paints the image from
+// cache instead of waiting for a fresh Cloudinary derivation.
+const productImage = { width: 800, height: 800, crop: "c_limit" } as const;
+
 export const cloudinaryImagePresets = {
   categoryCard: { width: 640, height: 640, crop: "c_limit" },
-  productCard: { width: 640, height: 640, crop: "c_limit" },
+  productCard: productImage,
   adminThumb: { width: 160, height: 160, crop: "c_fit" },
   adminPreview: { width: 960, height: 960, crop: "c_fit" },
   cartThumb: { width: 256, height: 256, crop: "c_fit" },
@@ -21,7 +26,7 @@ export const cloudinaryImagePresets = {
   heroMobile: { width: 1080, height: 1350, crop: "c_fill" },
   adminHeroDesktop: { width: 960, height: 540, crop: "c_fill" },
   adminHeroMobile: { width: 540, height: 675, crop: "c_fill" },
-  productGallery: { width: 1600, height: 1600, crop: "c_limit" },
+  productGallery: productImage,
   productGalleryThumb: { width: 192, height: 192, crop: "c_fit" },
   lightbox: { width: 2200, height: 2200, crop: "c_limit" },
   emailThumb: { width: 176, height: 176, crop: "c_fit" },
