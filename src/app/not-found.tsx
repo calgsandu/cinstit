@@ -15,7 +15,7 @@ export default function GlobalNotFound() {
       </div>
 
       <div className="space-y-4">
-        <h1 className="font-anton text-5xl text-cinstit-brown">
+        <h1 className="display-title">
           Pagina nu a fost gasita
         </h1>
         <p className="max-w-md text-base leading-7 text-cinstit-browndeschis/80">

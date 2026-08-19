@@ -11,7 +11,7 @@ export default function PasswordResetPage() {
   return (
     <main className="min-h-screen bg-cinstit-secondary px-4 py-16">
       <div className="mx-auto max-w-3xl">
-        <h1 className="font-anton text-4xl leading-none text-cinstit-brown md:text-5xl">
+        <h1 className="display-title">
           Parolă nouă
         </h1>
         <p className="mt-3 max-w-[56ch] text-base leading-7 text-cinstit-browndeschis/86">

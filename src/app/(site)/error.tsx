@@ -11,7 +11,7 @@ export default function SiteError({
   return (
     <div className="site-container flex min-h-[60vh] flex-col items-center justify-center gap-6 py-20 text-center">
       <div className="space-y-2">
-        <h1 className="font-anton text-4xl text-cinstit-brown">
+        <h1 className="display-title">
           Ceva nu a mers bine
         </h1>
         <p className="text-sm leading-7 text-cinstit-browndeschis/80">

@@ -11,7 +11,7 @@ export default function ProductError({
   return (
     <div className="site-container flex min-h-[60vh] flex-col items-center justify-center gap-6 py-20 text-center">
       <div className="space-y-2">
-        <h1 className="font-anton text-3xl text-cinstit-brown">
+        <h1 className="display-title">
           Produsul nu a putut fi incarcat
         </h1>
         <p className="text-sm leading-7 text-cinstit-browndeschis/80">

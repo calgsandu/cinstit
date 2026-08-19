@@ -385,7 +385,7 @@ export default function HeroCampaignCarousel({
       >
         {variant === "secondary" ? (
           <div className="mb-4 sm:mb-5">
-            <h2 className="font-anton text-[2.1rem] leading-[0.95] text-cinstit-brown sm:text-[2.6rem]">
+            <h2 className="display-title">
               Promotii selectate
             </h2>
           </div>

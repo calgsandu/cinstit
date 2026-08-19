@@ -32,7 +32,7 @@ export default function WishlistPageLoadingSkeleton() {
           <div className="h-10 w-36 rounded-full bg-cinstit-highlight/45" />
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {Array.from({ length: 6 }).map((_, index) => (
             <div
               key={index}

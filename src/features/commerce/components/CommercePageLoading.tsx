@@ -28,9 +28,6 @@ export default function CommercePageLoading({
         <div className="flex min-h-[420px] items-center justify-center p-8 text-center">
           <div className="flex max-w-[28rem] flex-col items-center gap-4">
             <LoadingSpinner className="h-10 w-10 border-4" />
-            <h1 className="text-3xl font-semibold text-cinstit-brown sm:text-4xl">
-              {title}
-            </h1>
             <p className="text-sm leading-7 text-cinstit-browndeschis/82 sm:text-base">
               {description}
             </p>

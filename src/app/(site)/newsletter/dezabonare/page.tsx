@@ -37,7 +37,7 @@ export default async function NewsletterUnsubscribePage({
   return (
     <main className="min-h-screen bg-cinstit-secondary px-4 py-16">
       <div className="mx-auto max-w-3xl rounded-[2rem] border border-cinstit-brown/10 bg-white/80 p-8 shadow-[0_30px_70px_-40px_rgba(78,31,0,0.35)] md:p-10">
-        <h1 className="mt-4 font-anton text-4xl leading-none text-cinstit-brown md:text-5xl">
+        <h1 className="display-title mt-4">
           {content.title}
         </h1>
         <p className="mt-4 max-w-[56ch] text-base leading-7 text-cinstit-browndeschis/86">
