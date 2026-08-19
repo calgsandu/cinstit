@@ -30,7 +30,7 @@ export function LegalPageShell({
           </nav>
 
           <div className="max-w-[64rem]">
-            <h1 className="mt-3 font-anton text-[clamp(2.4rem,5vw,5rem)] leading-[0.95] text-cinstit-brown">
+            <h1 className="display-title mt-3">
               {title}
             </h1>
             <p className="mt-4 max-w-[60ch] text-base leading-7 text-cinstit-browndeschis/86 sm:text-lg">

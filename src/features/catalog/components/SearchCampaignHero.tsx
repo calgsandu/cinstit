@@ -105,7 +105,7 @@ export default function SearchCampaignHero({
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="space-y-2">
-        <h1 className="font-anton text-[clamp(2.4rem,5vw,4.8rem)] leading-[0.95] text-cinstit-brown">
+        <h1 className="display-title">
           {campaign.name}
         </h1>
       </div>

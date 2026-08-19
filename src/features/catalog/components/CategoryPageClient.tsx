@@ -673,7 +673,7 @@ export default function CategoryPageClient({
           ) : (
             <Reveal delay={0.06} className="max-w-[58rem] space-y-5">
               <h1
-                className={`font-anton text-[clamp(2.8rem,6vw,5.75rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown ${headerTitleClassName}`}
+                className={`display-title ${headerTitleClassName}`}
               >
                 {headerTitle}
               </h1>

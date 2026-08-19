@@ -72,7 +72,7 @@ export default async function CartPage({ searchParams }: CartPageProps) {
 
           {hasItems ? (
             <div className="space-y-5">
-              <h1 className="font-anton text-[clamp(2.8rem,6vw,5.75rem)] leading-[0.94] tracking-[0.01em] text-cinstit-brown">
+              <h1 className="display-title">
                 Coșul Meu
               </h1>
               <p className="text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
