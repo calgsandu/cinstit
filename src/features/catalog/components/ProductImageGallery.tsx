@@ -84,6 +84,27 @@ export default function ProductImageGallery({
     };
   }, [isLightboxOpen, imageCount]);
 
+  // Switching thumbnails swaps the src of a live <img>, and the browser keeps
+  // showing the previous frame until the new file lands. Warming the gallery
+  // sized files once the page is idle makes every switch a cache hit.
+  useEffect(() => {
+    if (images.length < 2) return;
+
+    const warm = () => {
+      for (const source of images) {
+        const { src, unoptimized } = getCatalogImageProps(source, "productGallery");
+        // Optimized sources are served through /_next/image under a url we
+        // cannot rebuild here, so warming them would fetch the wrong file.
+        if (!unoptimized) continue;
+        const preloader = new window.Image();
+        preloader.src = src;
+      }
+    };
+
+    const timeoutId = window.setTimeout(warm, 400);
+    return () => window.clearTimeout(timeoutId);
+  }, [images]);
+
   useEffect(() => {
     thumbnailRefs.current[safeSelectedIndex]?.scrollIntoView({
       behavior: "smooth",
