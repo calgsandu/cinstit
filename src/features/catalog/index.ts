@@ -32,6 +32,8 @@ export type {
   AttributeValue,
   BrandOption,
   Category,
+  NavCategory,
+  NavSubcategory,
   Pret,
   Product,
   ProductVariant,

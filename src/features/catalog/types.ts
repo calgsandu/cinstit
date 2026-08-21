@@ -38,6 +38,20 @@ export type Category = {
   subcategories: Subcategory[];
 };
 
+/**
+ * Ce randeaza chiar navigatia (sidebar-ul de categorii + grila de pe home).
+ * `Category`/`Subcategory` complete duc si attributeIds, meta si productCount:
+ * 117 KB de RSC payload pe FIECARE pagina, degeaba.
+ */
+export type NavSubcategory = Pick<Subcategory, "id" | "name" | "slug">;
+
+export type NavCategory = Pick<
+  Category,
+  "id" | "name" | "slug" | "isActive" | "icon" | "image"
+> & {
+  subcategories: NavSubcategory[];
+};
+
 export type TipPret = "standard" | "reducere" | "promo";
 
 export type VariantaProdus = {

@@ -13,7 +13,7 @@ import {
   varianteProduseAtribute,
   valoriAtribute,
 } from "@/lib/db/schema";
-import type { Attribute, Category } from "@/features/catalog/types";
+import type { Attribute, Category, NavCategory } from "@/features/catalog/types";
 import { buildPaginationMeta, ensurePaginatedWindow } from "@/lib/pagination";
 import {
   getApprovedImageUrlValidationMessage,
@@ -275,8 +275,20 @@ const getCategoriesPageDataUncached = async (): Promise<CategoriesPageData> => {
 // Shared across public requests so crawler traffic does not hit Neon for the
 // navbar category tree on every page render.
 export const getCategoriesNavData = unstable_cache(
-  async (): Promise<{ categories: Category[] }> => ({
-    categories: await buildCategoriesList(),
+  async (): Promise<{ categories: NavCategory[] }> => ({
+    categories: (await buildCategoriesList()).map((category) => ({
+      id: category.id,
+      name: category.name,
+      slug: category.slug,
+      isActive: category.isActive,
+      icon: category.icon,
+      image: category.image,
+      subcategories: category.subcategories.map((subcategory) => ({
+        id: subcategory.id,
+        name: subcategory.name,
+        slug: subcategory.slug,
+      })),
+    })),
   }),
   ["catalog-categories-nav"],
   { tags: [CATALOG_NAV_CACHE_TAG] },

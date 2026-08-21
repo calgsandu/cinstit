@@ -87,6 +87,18 @@ const getPriceSnapshot = (
   };
 };
 
+// Cardul de produs afiseaza 2 randuri de descriere (line-clamp-2). Textele Ultra/Nex
+// au cateva mii de caractere fiecare, iar la ~140 de carduri pe home asta insemna
+// sute de KB de HTML degeaba.
+const DESCRIPTION_MAX_LENGTH = 180;
+
+const clampDescription = (value: string | null) => {
+  if (!value) return value;
+  const normalized = value.replace(/\s+/g, " ").trim();
+  if (normalized.length <= DESCRIPTION_MAX_LENGTH) return normalized;
+  return `${normalized.slice(0, DESCRIPTION_MAX_LENGTH).trimEnd()}…`;
+};
+
 type VariantRow = {
   id: number;
   title: string;
@@ -104,13 +116,17 @@ const hydrateVariants = async (
   const variantIds = variantRows.map((item) => item.id);
   const [imageRows, priceRows, stockRows] = await Promise.all([
     db
-      .select({
+      .selectDistinctOn([imaginiProduse.variantaProdusId], {
         variantId: imaginiProduse.variantaProdusId,
         url: imaginiProduse.url,
       })
       .from(imaginiProduse)
       .where(inArray(imaginiProduse.variantaProdusId, variantIds))
-      .orderBy(desc(imaginiProduse.estePrincipala), desc(imaginiProduse.createdAt)),
+      .orderBy(
+        imaginiProduse.variantaProdusId,
+        desc(imaginiProduse.estePrincipala),
+        desc(imaginiProduse.createdAt),
+      ),
     db
       .select({
         variantId: preturi.variantaProdusId,
@@ -123,13 +139,17 @@ const hydrateVariants = async (
       .from(preturi)
       .where(inArray(preturi.variantaProdusId, variantIds)),
     db
-      .select({
+      .selectDistinctOn([administrareStock.variantaProdusId], {
         variantId: administrareStock.variantaProdusId,
         stock: administrareStock.stocActual,
-        createdAt: administrareStock.createdAt,
       })
       .from(administrareStock)
-      .where(inArray(administrareStock.variantaProdusId, variantIds)),
+      .where(inArray(administrareStock.variantaProdusId, variantIds))
+      .orderBy(
+        administrareStock.variantaProdusId,
+        desc(administrareStock.createdAt),
+        desc(administrareStock.id),
+      ),
   ]);
 
   const imageByVariant = new Map<number, string>();
@@ -147,17 +167,9 @@ const hydrateVariants = async (
   });
 
   const latestStockByVariant = new Map<number, number>();
-  stockRows
-    .sort(
-      (left, right) =>
-        new Date(right.createdAt ?? 0).getTime() -
-        new Date(left.createdAt ?? 0).getTime(),
-    )
-    .forEach((item) => {
-      if (!latestStockByVariant.has(item.variantId)) {
-        latestStockByVariant.set(item.variantId, item.stock);
-      }
-    });
+  stockRows.forEach((item) => {
+    latestStockByVariant.set(item.variantId, item.stock);
+  });
 
   return variantRows
     .filter((item) => (latestStockByVariant.get(item.id) ?? 0) > 0)
@@ -166,7 +178,7 @@ const hydrateVariants = async (
       return {
         id: String(item.id),
         title: item.title,
-        description: item.description,
+        description: clampDescription(item.description),
         price: priceSnapshot.price,
         oldPrice: priceSnapshot.oldPrice,
         image: imageByVariant.get(item.id) ?? "/logoresized.png",

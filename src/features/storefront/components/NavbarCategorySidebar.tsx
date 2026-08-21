@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, X, ChevronLeft, Store } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useNavbar } from "@/features/storefront/context/NavbarContext";
-import type { Category } from "@/features/catalog";
+import type { NavCategory, NavSubcategory } from "@/features/catalog";
 import { CategoryIconGlyph } from "@/lib/icons/category-icons";
 import SmartTooltip from "@/components/site/SmartTooltip";
 
@@ -14,7 +14,7 @@ export default function NavbarCategorySidebar({
   categories,
   compact = false,
 }: {
-  categories: Category[];
+  categories: NavCategory[];
   compact?: boolean;
 }) {
   const mounted = useSyncExternalStore(
@@ -139,7 +139,7 @@ export default function NavbarCategorySidebar({
                       </p>
                     )}
 
-                    {activeSubcategories.map((sub) => (
+                    {activeSubcategories.map((sub: NavSubcategory) => (
                       <Link
                         key={sub.id}
                         href={`/categorie/${activeCategory}?sub=${sub.slug}`}

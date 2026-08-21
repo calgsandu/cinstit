@@ -469,9 +469,34 @@ export const varianteProduse = pgTable(
       mode: "string",
     }).defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }),
+    // Denormalizari intretinute de triggere (migrarea 0028) ca rasfoirea unei
+    // categorii sa se rezolve dintr-un index, nu dintr-un join + lateral de stoc.
+    // NU le scrie din aplicatie: sursa adevarului ramane produse.categorie_id,
+    // respectiv ultimul rand din administrare_stock.
+    categorieId: integer("categorie_id"),
+    stocCurent: integer("stoc_curent").notNull().default(0),
+    searchText: text("search_text").notNull().default(""),
   },
   (table) => [
     index("variante_produse_produs_id_idx").on(table.produsId),
+    index("variante_produse_browse_idx")
+      .on(
+        table.categorieId,
+        sql`((${table.stocCurent} > 0)) desc`,
+        sql`${table.createdAt} desc nulls last`,
+        table.id.desc(),
+      )
+      .where(sql`${table.deletedAt} is null and ${table.esteActiva}`),
+    index("variante_produse_top_live_idx")
+      .on(table.createdAt.desc(), table.id.desc())
+      .where(
+        sql`${table.deletedAt} is null and ${table.esteActiva} and ${table.esteTop}`,
+      ),
+    index("variante_produse_live_produs_idx")
+      .on(table.produsId, table.createdAt.desc(), table.id.desc())
+      .where(sql`${table.deletedAt} is null and ${table.esteActiva}`),
+    index("variante_produse_search_text_trgm_idx")
+      .using("gin", sql`${table.searchText} gin_trgm_ops`),
     foreignKey({
       columns: [table.produsId],
       foreignColumns: [produse.id],
@@ -581,6 +606,9 @@ export const produse = pgTable(
   (table) => [
     index("produse_brand_id_idx").on(table.brandId),
     index("produse_categorie_id_idx").on(table.categorieId),
+    index("produse_live_categorie_idx")
+      .on(table.categorieId, table.id)
+      .where(sql`${table.deletedAt} is null`),
     index("produse_subcategorie_id_idx").on(table.subcategorieId),
     foreignKey({
       columns: [table.brandId],

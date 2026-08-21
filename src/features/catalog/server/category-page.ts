@@ -62,15 +62,26 @@ const currentPriceLateral = `
   ) price_snapshot on true
 `;
 
+// Subcategoria si brandul stau pe produs, deci filtrele pe ele au nevoie de
+// join-uri. Fara ele ramanem doar pe variante_produse: la o categorie cu 8.800
+// de produse, join-ul catre produse costa singur ~20 ms din query.
+const needsProductJoins = (query: CategoryQueryState) =>
+  query.subcategories.length > 0 || query.brands.length > 0;
+
 const buildProductFilterSql = (
   categoryId: number,
   query: CategoryQueryState,
   builder: QueryBuilder,
+  withProductJoins = true,
 ) => {
   const where = [
-    `p.categorie_id = ${builder.add(categoryId)}`,
+    // Coloana e tinuta in sinc de trigger (migrarea 0028); asa ordonarea si
+    // filtrul intra pe variante_produse_browse_idx, fara sa scaneze categoria.
+    `v.categorie_id = ${builder.add(categoryId)}`,
     "v.deleted_at is null",
-    "p.deleted_at is null",
+    // Stergerea unui produs stinge si variantele lui (softDeleteProduct + trigger
+    // produse_propaga_deleted_at), deci fara join-uri filtrul de mai sus e destul.
+    ...(withProductJoins ? ["p.deleted_at is null"] : []),
     "v.este_activa = true",
   ];
 
@@ -157,7 +168,13 @@ const getProductPage = async (
   query: CategoryQueryState,
 ) => {
   const builder = createQueryBuilder();
-  const whereSql = buildProductFilterSql(categoryId, query, builder);
+  const withProductJoins = needsProductJoins(query);
+  const whereSql = buildProductFilterSql(
+    categoryId,
+    query,
+    builder,
+    withProductJoins,
+  );
   const offset = (query.page - 1) * CATEGORY_PAGE_SIZE;
   const limitPlaceholder = builder.add(CATEGORY_PAGE_SIZE);
   const offsetPlaceholder = builder.add(offset);
@@ -173,21 +190,16 @@ const getProductPage = async (
         v.id,
         count(*) over() as total_count
       from variante_produse v
-      join produse p on p.id = v.produs_id
+      ${
+        withProductJoins
+          ? `join produse p on p.id = v.produs_id
       left join subcategorii s on s.id = p.subcategorie_id and s.deleted_at is null
-      left join branduri b on b.id = p.brand_id
+      left join branduri b on b.id = p.brand_id`
+          : ""
+      }
       ${needsPriceSnapshot ? currentPriceLateral : ""}
-      left join lateral (
-        select
-          coalesce((
-            select st.stoc_actual from administrare_stock st
-            where st.varianta_produs_id = v.id
-            order by st.created_at desc, st.id desc
-            limit 1
-          ), 0) > 0 as in_stock
-      ) stock_snapshot on true
       where ${whereSql}
-      order by stock_snapshot.in_stock desc, ${getOrderSql(query.sort)}
+      order by (v.stoc_curent > 0) desc, ${getOrderSql(query.sort)}
       limit ${limitPlaceholder} offset ${offsetPlaceholder}
     `,
     builder.params,
@@ -214,12 +226,7 @@ const getProductPage = async (
           order by i.este_principala desc, i.created_at desc
           limit 1
         ) as main_image,
-        coalesce((
-          select st.stoc_actual from administrare_stock st
-          where st.varianta_produs_id = v.id
-          order by st.created_at desc
-          limit 1
-        ), 0) > 0 as in_stock,
+        v.stoc_curent > 0 as in_stock,
         price_snapshot.price,
         price_snapshot.old_price,
         price_snapshot.is_discounted

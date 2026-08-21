@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import type { Category } from "@/features/catalog/types";
+import type { NavCategory } from "@/features/catalog/types";
 import { CategoryIconGlyph } from "@/lib/icons/category-icons";
 import { getCloudinaryImageProps } from "@/lib/utils/cloudinary-image";
 
@@ -82,7 +82,7 @@ type DisplayMode = "image" | "icon" | "logo";
 const CategoryCard = ({
   category,
 }: {
-  category: Category;
+  category: NavCategory;
 }) => {
   const imageRaw = category.image?.trim();
 

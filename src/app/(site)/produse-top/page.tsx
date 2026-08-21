@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 export const revalidate = 3600;
@@ -37,6 +38,7 @@ import {
   varianteProduseAtribute,
 } from "@/lib/db/schema";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
+import { STOREFRONT_HOME_CACHE_TAG } from "@/features/storefront/cache";
 
 type PageProps = {
   searchParams?: Promise<{
@@ -111,33 +113,6 @@ const getPriceSnapshot = (
 };
 
 const getTopProductsListingData = async (): Promise<CategoryPageInitialData> => {
-  const subcategoryRows = await db
-    .select({
-      id: subcategorii.id,
-      slug: subcategorii.slug,
-      name: subcategorii.nume,
-      deletedAt: subcategorii.deletedAt,
-    })
-    .from(subcategorii)
-    .where(isNull(subcategorii.deletedAt))
-    .orderBy(subcategorii.nume);
-
-  const subcategoryIds = subcategoryRows.map((row) => row.id);
-
-  const subcategoryAttributeRows = subcategoryIds.length
-    ? await db
-        .select({
-          subcategoryId: subcategoriiAtribute.subcategorieId,
-          attributeId: subcategoriiAtribute.atributId,
-        })
-        .from(subcategoriiAtribute)
-        .where(inArray(subcategoriiAtribute.subcategorieId, subcategoryIds))
-    : [];
-
-  const linkedAttributeIds = Array.from(
-    new Set(subcategoryAttributeRows.map((row) => row.attributeId)),
-  );
-
   const variantRows = await db
     .select({
       id: varianteProduse.id,
@@ -146,6 +121,7 @@ const getTopProductsListingData = async (): Promise<CategoryPageInitialData> => 
       isNew: varianteProduse.esteNou,
       isTop: varianteProduse.esteTop,
       createdAt: varianteProduse.createdAt,
+      subcategoryId: subcategorii.id,
       subcategorySlug: subcategorii.slug,
       brandName: branduri.nume,
       brandLogoUrl: branduri.logoUrl,
@@ -164,6 +140,48 @@ const getTopProductsListingData = async (): Promise<CategoryPageInitialData> => 
       ),
     )
     .orderBy(desc(varianteProduse.createdAt));
+
+  // Filtrele laterale descriu doar produsele de pe pagina asta, deci pornim de
+  // la subcategoriile care chiar au produse top. Inainte trimiteam toate cele
+  // ~386 de subcategorii cu toate valorile lor de atribut (HTML de megaocteti).
+  const subcategoryIds = Array.from(
+    new Set(
+      variantRows
+        .map((row) => row.subcategoryId)
+        .filter((id): id is number => typeof id === "number"),
+    ),
+  );
+
+  const subcategoryRows = subcategoryIds.length
+    ? await db
+        .select({
+          id: subcategorii.id,
+          slug: subcategorii.slug,
+          name: subcategorii.nume,
+        })
+        .from(subcategorii)
+        .where(
+          and(
+            inArray(subcategorii.id, subcategoryIds),
+            isNull(subcategorii.deletedAt),
+          ),
+        )
+        .orderBy(subcategorii.nume)
+    : [];
+
+  const subcategoryAttributeRows = subcategoryIds.length
+    ? await db
+        .select({
+          subcategoryId: subcategoriiAtribute.subcategorieId,
+          attributeId: subcategoriiAtribute.atributId,
+        })
+        .from(subcategoriiAtribute)
+        .where(inArray(subcategoriiAtribute.subcategorieId, subcategoryIds))
+    : [];
+
+  const linkedAttributeIds = Array.from(
+    new Set(subcategoryAttributeRows.map((row) => row.attributeId)),
+  );
 
   const variantIds = variantRows.map((row) => row.id);
 
@@ -368,6 +386,10 @@ const getTopProductsListingData = async (): Promise<CategoryPageInitialData> => 
 
   const valuesByAttribute = new Map<string, CategoryAttributeDefinition["values"]>();
   attributeValueRows.forEach((row) => {
+    // O valoare pe care n-o are niciun produs din listare da filtru gol, deci nu
+    // are ce cauta in HTML: erau ~3.000 de valori trimise pentru 6 produse top.
+    const count = valueCountByAttributeValue.get(`${row.attributeId}:${row.id}`) ?? 0;
+    if (count === 0) return;
     const key = String(row.attributeId);
     const bucket = valuesByAttribute.get(key) ?? [];
     bucket.push({
@@ -375,7 +397,7 @@ const getTopProductsListingData = async (): Promise<CategoryPageInitialData> => 
       label: row.label,
       value: row.value,
       slug: row.slug,
-      count: valueCountByAttributeValue.get(`${row.attributeId}:${row.id}`) ?? 0,
+      count,
     });
     valuesByAttribute.set(key, bucket);
   });
@@ -430,12 +452,21 @@ const getTopProductsListingData = async (): Promise<CategoryPageInitialData> => 
   };
 };
 
+// Listarea nu depinde de utilizator (wishlist-ul se aplica dupa), iar ruta e
+// dinamica din cauza nonce-ului CSP din layout, deci fara asta fiecare hit de
+// crawler refacea ~10 query-uri.
+const getTopProductsListingDataCached = unstable_cache(
+  getTopProductsListingData,
+  ["storefront-top-products-listing"],
+  { tags: [STOREFRONT_HOME_CACHE_TAG], revalidate: 300 },
+);
+
 export default async function TopProductsPage({ searchParams }: PageProps) {
   const resolvedSearchParams = searchParams ? await searchParams : {};
   const selectedSubcategorySlug = resolvedSearchParams.sub?.trim() || undefined;
 
   const [data, userId] = await Promise.all([
-    getTopProductsListingData(),
+    getTopProductsListingDataCached(),
     getExistingEffectiveUserId(),
   ]);
 

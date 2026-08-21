@@ -26,7 +26,9 @@ export type SearchSuggestion = {
   subcategory: string;
 };
 
-const MAX_CANDIDATES = 96;
+// Prefiltrul SQL cade acum pe indexul trigram, nu pe un seq scan al catalogului,
+// deci ne permitem un bazin de candidati mai mare inainte de scorul fuzzy din JS.
+const MAX_CANDIDATES = 240;
 const DEFAULT_LIMIT = 6;
 const MAX_RESULTS = 48;
 
@@ -232,30 +234,13 @@ export async function searchProductSuggestions(
       .map((token) => token.slice(0, Math.min(3, token.length))),
   );
 
-  const searchConditions = [
-    ...tokens.flatMap((token) => {
-      const likeToken = `%${token}%`;
-      return [
-        sql`lower(${varianteProduse.nume}) like ${likeToken}`,
-        sql`lower(${produse.nume}) like ${likeToken}`,
-        sql`lower(coalesce(${branduri.nume}, '')) like ${likeToken}`,
-        sql`lower(${categorii.nume}) like ${likeToken}`,
-        sql`lower(${subcategorii.nume}) like ${likeToken}`,
-        sql`lower(${varianteProduse.slug}) like ${likeToken}`,
-        sql`lower(coalesce(${varianteProduse.sku}, '')) like ${likeToken}`,
-      ];
-    }),
-    ...prefixTokens.flatMap((token) => {
-      const likeToken = `%${token}%`;
-      return [
-        sql`lower(${varianteProduse.nume}) like ${likeToken}`,
-        sql`lower(${produse.nume}) like ${likeToken}`,
-        sql`lower(coalesce(${branduri.nume}, '')) like ${likeToken}`,
-        sql`lower(${varianteProduse.slug}) like ${likeToken}`,
-        sql`lower(coalesce(${varianteProduse.sku}, '')) like ${likeToken}`,
-      ];
-    }),
-  ];
+  // variante_produse.search_text concateneaza numele variantei, al produsului,
+  // brandul, categoria, subcategoria, slug-ul si sku-ul (trigger + migrarea 0029)
+  // si are index GIN trigram. Inainte cautam cu 12-35 de `like` peste 5 tabele,
+  // ceea ce insemna seq scan pe tot catalogul la fiecare tasta.
+  const searchConditions = unique([...tokens, ...prefixTokens]).map(
+    (token) => sql`${varianteProduse.searchText} like ${`%${token}%`}`,
+  );
 
   const candidateRows = await db
     .select({
