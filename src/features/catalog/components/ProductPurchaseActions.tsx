@@ -76,7 +76,10 @@ export default function ProductPurchaseActions({
 
         {/* Pe telefon cele trei controale nu incap pe un rand: „Adauga in cos" se
             rupea in doua randuri si butonul crestea la ~110px. Grila da stepper +
-            CTA pe primul rand si Instant pe al doilea, pe toata latimea. */}
+            CTA pe primul rand si Instant pe al doilea, pe toata latimea.
+            Ierarhia o duce contrastul (plin maro vs. sters), nu latimea: Instant
+            ramane usor de atins fiindca e calea de comanda fara cont, dar e mai
+            scund si mai palid ca sa nu concureze cu CTA-ul. */}
         <div className="grid grid-cols-[auto_1fr] items-center gap-3 sm:flex">
           <div className="inline-flex min-h-[56px] shrink-0 items-center gap-1 rounded-full border border-cinstit-brown/12 bg-white/60 px-1.5 max-sm:gap-0.5 max-sm:px-1 md:min-h-[50px] lg:min-h-[52px] xl:min-h-[56px]">
             <button
@@ -125,9 +128,9 @@ export default function ProductPurchaseActions({
             type="button"
             onClick={() => setIsQuickOrderOpen(true)}
             disabled={!inStock}
-            className="col-span-2 inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 sm:col-auto sm:w-auto sm:shrink-0 bg-cinstit-main/14 px-5 py-3 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-main/24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 disabled:opacity-60 md:min-h-[50px] md:px-4 md:py-2.5 md:text-[0.88rem] lg:min-h-[52px] lg:px-4.5 lg:py-2.5 lg:text-[0.9rem] xl:min-h-[56px] xl:px-5 xl:py-3 xl:text-sm"
+            className="col-span-2 inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 sm:col-auto sm:w-auto sm:shrink-0 bg-cinstit-main/14 px-5 py-3 text-sm font-semibold text-cinstit-brown max-sm:min-h-[48px] max-sm:bg-cinstit-main/10 max-sm:py-2.5 max-sm:text-[0.82rem] transition hover:bg-cinstit-main/24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 disabled:opacity-60 md:min-h-[50px] md:px-4 md:py-2.5 md:text-[0.88rem] lg:min-h-[52px] lg:px-4.5 lg:py-2.5 lg:text-[0.9rem] xl:min-h-[56px] xl:px-5 xl:py-3 xl:text-sm"
           >
-            <Zap className="h-[1.05rem] w-[1.05rem] md:h-4 md:w-4 lg:h-[1.05rem] lg:w-[1.05rem] xl:h-[1.05rem] xl:w-[1.05rem]" />
+            <Zap className="h-[1.05rem] w-[1.05rem] max-sm:h-4 max-sm:w-4 md:h-4 md:w-4 lg:h-[1.05rem] lg:w-[1.05rem] xl:h-[1.05rem] xl:w-[1.05rem]" />
             <span>Instant</span>
           </button>
         </div>
