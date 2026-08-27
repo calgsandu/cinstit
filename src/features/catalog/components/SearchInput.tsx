@@ -184,9 +184,9 @@ const SearchInput = () => {
               }}
             >
               <div data-search-layer className="overflow-hidden border-t border-white/8 bg-[#f4efdf] shadow-[0_28px_70px_-24px_rgba(19,8,1,0.58)] lg:rounded-b-[1.35rem] lg:border-x lg:border-b lg:border-t-0">
-                <div className="grid max-h-[calc(100dvh-8.5rem)] min-h-[26rem] lg:grid-cols-[15rem_minmax(0,1fr)]">
+                <div className="grid min-h-[26rem] lg:grid-cols-[15rem_minmax(0,1fr)]">
                   <aside
-                    className={`border-[#d8cfbc] bg-[#ebe4d2] p-3 ${
+                    className={`max-h-[calc(100dvh-8.5rem)] overflow-y-auto overscroll-contain border-[#d8cfbc] bg-[#ebe4d2] p-3 ${
                       searchOpen ? "hidden" : "border-r"
                     } lg:block`}
                   >
@@ -226,12 +226,12 @@ const SearchInput = () => {
                     </div>
                   </aside>
 
-                  <section className="min-w-0 bg-[#f4efdf]">
+                  <section className="flex max-h-[calc(100dvh-8.5rem)] min-w-0 flex-col bg-[#f4efdf]">
                     {searchOpen ? (
                       <button
                         type="button"
                         onClick={() => setShowMobileFilters((prev) => !prev)}
-                        className="flex w-full items-center justify-center gap-3 border-b border-[#d8cfbc] bg-[#ebe4d2] px-4 py-4 text-center text-base font-bold text-cinstit-brown lg:hidden"
+                        className="flex w-full shrink-0 items-center justify-center gap-3 border-b border-[#d8cfbc] bg-[#ebe4d2] px-4 py-4 text-center text-base font-bold text-cinstit-brown lg:hidden"
                       >
                         <SlidersHorizontal className="h-5 w-5" />
                         <span>
@@ -273,7 +273,7 @@ const SearchInput = () => {
                       </div>
                     ) : null}
 
-                    <div className="border-b border-[#d8cfbc] px-5 py-3">
+                    <div className="shrink-0 border-b border-[#d8cfbc] px-5 py-3">
                       {trimmedQuery.length >= 2 ? (
                         <div className="flex items-center justify-between gap-4">
                           <div>
@@ -294,7 +294,7 @@ const SearchInput = () => {
                       )}
                     </div>
 
-                    <div className="overflow-y-auto px-3 py-3">
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
                       <div className="space-y-2.5 pr-1">
                         {loading ? (
                           Array.from({ length: 6 }).map((_, index) => (
