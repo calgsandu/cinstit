@@ -43,7 +43,7 @@ export function CategoriesSectionFallback() {
           <div className="h-10 w-32 rounded-full bg-white/70" />
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5 [&>*:nth-child(10)]:hidden sm:gap-4 md:grid-cols-4 md:gap-5 md:[&>*:nth-child(9)]:hidden xl:grid-cols-5 xl:[&>*:nth-child(9)]:block xl:[&>*:nth-child(10)]:block">
+        <div className="grid grid-cols-2 gap-2.5 [&>*:nth-child(9)]:hidden [&>*:nth-child(10)]:hidden sm:grid-cols-3 sm:gap-4 sm:[&>*:nth-child(9)]:block md:grid-cols-4 md:gap-5 md:[&>*:nth-child(9)]:hidden xl:grid-cols-5 xl:[&>*:nth-child(9)]:block xl:[&>*:nth-child(10)]:block">
           {Array.from({ length: 10 }).map((_, index) => (
             <div
               key={index}
