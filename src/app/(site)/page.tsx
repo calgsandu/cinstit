@@ -14,12 +14,17 @@ import {
 
 export const revalidate = 3600;
 
+// Lead with the bare brand: "cinstit" is the query people actually type. The
+// root layout template appends "| Cinstit", so this title is set absolute to
+// stop the brand printing twice.
+const HOME_TITLE = "Cinstit | Magazin online în Moldova";
+
 export const metadata: Metadata = {
-  title: `${companyProfile.siteName} | Magazin online pentru casa, familie si business`,
+  title: { absolute: HOME_TITLE },
   description: defaultSiteDescription,
   alternates: { canonical: "/" },
   openGraph: {
-    title: `${companyProfile.siteName} | Magazin online pentru casa, familie si business`,
+    title: HOME_TITLE,
     description: defaultSiteDescription,
     url: "/",
     type: "website",
@@ -36,7 +41,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `${companyProfile.siteName} | Magazin online pentru casa, familie si business`,
+    title: HOME_TITLE,
     description: defaultSiteDescription,
     images: [defaultSocialImage],
   },

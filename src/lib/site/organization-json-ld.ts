@@ -27,7 +27,12 @@ export const getOrganizationJsonLd = () => ({
   "@context": "https://schema.org",
   "@type": "OnlineStore",
   name: companyProfile.siteName,
-  alternateName: companyProfile.merchantName,
+  // The bare name collides with the Romanian adjective "cinstit", which Google
+  // answers with dictionary results. The domain and legal forms are what let it
+  // resolve the shop as its own entity.
+  alternateName: ["Cinstit.md", companyProfile.legalName],
+  legalName: companyProfile.legalName,
+  identifier: companyProfile.idno,
   url: companyProfile.websiteUrl,
   logo: `${companyProfile.websiteUrl}/logo.png`,
   sameAs: socialProfiles,
