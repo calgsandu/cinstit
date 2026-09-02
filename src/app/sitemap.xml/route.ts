@@ -1,0 +1,45 @@
+import { and, count, eq, isNull } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { varianteProduse, produse } from "@/lib/db/schema";
+import { companyProfile } from "@/lib/site/compliance";
+import { SITEMAP_CHUNK_SIZE, siteBase } from "@/lib/site/sitemap";
+
+// One sitemap with every product URL took >5s to build and timed out at the
+// proxy, so Google never read it. Serve a sitemap index over paged chunks
+// instead; each chunk is a single small query.
+export const revalidate = 3600;
+
+export async function GET() {
+  const base = siteBase(companyProfile.websiteUrl);
+
+  const [{ value: products }] = await db
+    .select({ value: count() })
+    .from(varianteProduse)
+    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+    .where(
+      and(
+        isNull(varianteProduse.deletedAt),
+        isNull(produse.deletedAt),
+        eq(varianteProduse.esteActiva, true),
+      ),
+    );
+
+  // Chunk 0 holds the static pages and the categories; products start at 1.
+  const chunks = 1 + Math.ceil(products / SITEMAP_CHUNK_SIZE);
+  const lastModified = new Date().toISOString();
+
+  const body = `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${Array.from(
+  { length: chunks },
+  (_, i) => `<sitemap><loc>${base}/sitemap/${i}.xml</loc><lastmod>${lastModified}</lastmod></sitemap>`,
+).join("\n")}
+</sitemapindex>`;
+
+  return new Response(body, {
+    headers: {
+      "Content-Type": "application/xml",
+      "Cache-Control": "public, max-age=3600, s-maxage=3600",
+    },
+  });
+}
