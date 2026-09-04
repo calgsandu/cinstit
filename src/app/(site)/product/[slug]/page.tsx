@@ -433,7 +433,7 @@ export default async function ProductPage({ params }: PageProps) {
         />
       </svg>
 
-      <div className="site-container relative py-16 md:py-20">
+      <div className="site-container relative py-10 md:py-14">
         <ProductContent product={product} />
         <div className="mt-14 md:mt-18 xl:mt-24">
           <ProductRecommendations products={relatedProducts} />

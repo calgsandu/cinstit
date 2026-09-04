@@ -17,7 +17,7 @@ export default function ProductDescription({ text }: ProductDescriptionProps) {
   return (
     <div>
       <p
-        className={`max-w-[58ch] whitespace-pre-line text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg md:text-[0.96rem] md:leading-6 lg:text-[1.02rem] lg:leading-7 xl:text-lg ${
+        className={`max-w-[58ch] whitespace-pre-line text-[0.95rem] leading-7 text-cinstit-browndeschis/88 sm:text-base ${
           expanded ? "" : "line-clamp-5 md:line-clamp-4"
         }`}
       >

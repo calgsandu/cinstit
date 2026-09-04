@@ -27,14 +27,9 @@ export default function ProductPageLoadingSkeleton() {
 
             {/* Right: details in the real order */}
             <div className="space-y-6">
-              <div className="space-y-3">
-                <div className="h-9 w-4/5 rounded-full bg-cinstit-brown/12" />
-                <div className="h-9 w-3/5 rounded-full bg-cinstit-brown/12" />
-                <div className="space-y-2 pt-2">
-                  <div className="h-4 w-full rounded-full bg-cinstit-brown/10" />
-                  <div className="h-4 w-11/12 rounded-full bg-cinstit-brown/10" />
-                  <div className="h-4 w-10/12 rounded-full bg-cinstit-brown/10" />
-                </div>
+              <div className="space-y-2.5">
+                <div className="h-7 w-4/5 rounded-full bg-cinstit-brown/12" />
+                <div className="h-7 w-3/5 rounded-full bg-cinstit-brown/12" />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -68,6 +63,12 @@ export default function ProductPageLoadingSkeleton() {
               <div className="grid grid-cols-[minmax(0,1fr)_3.5rem] gap-3 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,9rem)]">
                 <div className="h-14 rounded-full bg-cinstit-brown/16" />
                 <div className="h-14 rounded-full bg-cinstit-main/22" />
+              </div>
+
+              <div className="space-y-2">
+                <div className="h-4 w-full rounded-full bg-cinstit-brown/10" />
+                <div className="h-4 w-11/12 rounded-full bg-cinstit-brown/10" />
+                <div className="h-4 w-10/12 rounded-full bg-cinstit-brown/10" />
               </div>
             </div>
           </section>

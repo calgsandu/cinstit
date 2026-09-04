@@ -22,15 +22,9 @@ export default function ProductDetails({
 
   return (
     <section className="flex flex-col gap-6 text-left md:gap-5 lg:gap-7 xl:gap-8">
-      <div className="space-y-3 md:space-y-2.5 lg:space-y-3.5 xl:space-y-4">
-        <h1 className="text-[clamp(1.95rem,2.8vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-cinstit-brown [text-wrap:balance] md:text-[clamp(2rem,3.6vw,2.5rem)] lg:text-[clamp(2.2rem,3.2vw,3.2rem)] xl:text-[clamp(1.95rem,2.8vw,3rem)]">
-          {product.title}
-        </h1>
-
-        {product.description && (
-          <ProductDescription text={product.description} />
-        )}
-      </div>
+      <h1 className="text-[clamp(1.5rem,2.1vw,2.3rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-cinstit-brown [text-wrap:balance]">
+        {product.title}
+      </h1>
 
       <div className="grid grid-cols-2 gap-2 sm:gap-3 md:gap-2.5 lg:gap-2.5 xl:gap-3">
         <div className="flex items-center gap-2 rounded-xl border border-cinstit-brown/8 bg-white/40 px-2.5 py-2 sm:gap-3 sm:rounded-2xl sm:px-4 sm:py-3 md:px-3 md:py-2.5 lg:px-3.5 lg:py-3 xl:px-4 xl:py-3">
@@ -102,6 +96,10 @@ export default function ProductDetails({
           stockCount={product.stockCount}
         />
       </div>
+
+      {/* Below the buy row: read more used to sit above the price and pushed it
+          off the fold every time it expanded. */}
+      {product.description && <ProductDescription text={product.description} />}
     </section>
   );
 }
