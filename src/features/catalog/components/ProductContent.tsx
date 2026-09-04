@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import type { ProductView } from "@/features/catalog/product-types";
+import ProductDescription from "@/features/catalog/components/ProductDescription";
 import ProductDetails from "@/features/catalog/components/ProductDetails";
 import ProductImageGallery from "@/features/catalog/components/ProductImageGallery";
 import ProductSpecifications from "@/features/catalog/components/ProductSpecifications";
@@ -50,16 +51,23 @@ export default function ProductContent({ product }: Props) {
   return (
     <MotionProvider>
       <div className="space-y-14 md:space-y-18 xl:space-y-24">
-      <section className="grid grid-cols-1 items-start gap-7 md:gap-8 lg:grid-cols-[minmax(0,44%)_minmax(0,56%)] lg:gap-8 xl:grid-cols-[minmax(0,46%)_minmax(0,54%)] xl:gap-14">
-        <ProductImageGallery
-          title={product.title}
-          image={product.image}
-          images={product.images}
-          variantId={product.variantId}
-          isWishlisted={product.isWishlisted}
-        />
+      {/* The gallery floats so the description can start beside it and then run
+          the full width once it clears the image. A grid could not do that: its
+          columns end level with each other. */}
+      <section className="after:block after:clear-both after:content-['']">
+        <div className="lg:float-left lg:w-[44%] lg:pr-8 xl:w-[46%] xl:pr-14">
+          <ProductImageGallery
+            title={product.title}
+            image={product.image}
+            images={product.images}
+            variantId={product.variantId}
+            isWishlisted={product.isWishlisted}
+          />
+        </div>
 
-        <Reveal delay={0.08} className="relative">
+        {/* flow-root keeps the buy column beside the float instead of running
+            under it — and unlike overflow-hidden it clips nothing. */}
+        <Reveal delay={0.08} className="relative mt-7 md:mt-8 lg:mt-0 lg:flow-root">
           <div className="pointer-events-none absolute -left-1 top-3 h-3 w-14 rounded-full bg-cinstit-red/18 md:hidden" />
           <div className="pointer-events-none absolute right-2 top-0 h-4 w-4 rounded-full bg-cinstit-blue/24 md:hidden" />
           <svg
@@ -123,21 +131,13 @@ export default function ProductContent({ product }: Props) {
             )}
           </ProductDetails>
         </Reveal>
-      </section>
 
-      {/* Its own box, printed whole: clamping it here only bought a read-more
-          toggle whose every click shoved the rest of the page down. */}
-      {product.description && (
-        <Reveal delay={0.1}>
-          <div className="relative overflow-hidden rounded-[1.75rem] border border-cinstit-brown/10 bg-[#fffaf0] px-5 py-6 sm:px-7 sm:py-7">
-            <div className="pointer-events-none absolute right-5 top-6 h-3 w-14 rounded-full bg-cinstit-main/35" />
-            <h2 className="section-title relative">Descriere</h2>
-            <p className="relative mt-5 max-w-[70ch] whitespace-pre-line text-[0.95rem] leading-7 text-cinstit-browndeschis/88 sm:text-base">
-              {product.description}
-            </p>
+        {product.description && (
+          <div className="mt-7 md:mt-8">
+            <ProductDescription text={product.description} />
           </div>
-        </Reveal>
-      )}
+        )}
+      </section>
 
       <Reveal delay={0.12} className="relative">
         <div className="pointer-events-none absolute -top-2 left-[8%] h-3 w-12 rounded-full bg-cinstit-main/36" />

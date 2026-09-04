@@ -8,9 +8,9 @@ export default function ProductPageLoadingSkeleton() {
 
       <div className="site-container animate-pulse py-10 md:py-14">
         <div className="space-y-14 md:space-y-18 xl:space-y-24">
-          <section className="grid grid-cols-1 items-start gap-7 md:gap-8 lg:grid-cols-[minmax(0,44%)_minmax(0,56%)] lg:gap-8 xl:grid-cols-[minmax(0,46%)_minmax(0,54%)] xl:gap-14">
+          <section className="after:block after:clear-both after:content-['']">
             {/* Left: image card with thumbnails overlaid at the bottom */}
-            <div className="relative rounded-[1.75rem] bg-white p-3 shadow-[0_24px_50px_-32px_rgba(78,31,0,0.18)]">
+            <div className="relative rounded-[1.75rem] bg-white p-3 shadow-[0_24px_50px_-32px_rgba(78,31,0,0.18)] lg:float-left lg:w-[44%] lg:pr-8 xl:w-[46%] xl:pr-14">
               <div className="relative flex h-[26.75rem] items-center justify-center sm:h-[29.25rem] md:h-[31rem] xl:aspect-[351/390] xl:h-auto">
                 <div className="aspect-[351/427] w-full max-w-[22rem] rounded-[1rem] bg-cinstit-secondary sm:max-w-[24rem] md:h-[88%] md:w-[88%] md:max-w-[26rem] lg:h-full lg:w-full lg:max-w-none" />
 
@@ -26,7 +26,7 @@ export default function ProductPageLoadingSkeleton() {
             </div>
 
             {/* Right: details in the real order */}
-            <div className="space-y-6">
+            <div className="mt-7 space-y-6 md:mt-8 lg:mt-0 lg:flow-root lg:space-y-0 lg:[&>*+*]:mt-6">
               <div className="space-y-2.5">
                 <div className="h-7 w-4/5 rounded-full bg-cinstit-brown/12" />
                 <div className="h-7 w-3/5 rounded-full bg-cinstit-brown/12" />
@@ -65,16 +65,13 @@ export default function ProductPageLoadingSkeleton() {
                 <div className="h-14 rounded-full bg-cinstit-main/22" />
               </div>
             </div>
-          </section>
 
-          <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/60 p-6">
-            <div className="h-6 w-32 rounded-full bg-cinstit-brown/12" />
-            <div className="mt-5 space-y-3">
+            <div className="mt-7 space-y-3 md:mt-8">
               {Array.from({ length: 4 }).map((_, index) => (
                 <div key={index} className="h-4 rounded-full bg-cinstit-brown/10" />
               ))}
             </div>
-          </div>
+          </section>
 
           <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/60 p-6">
             <div className="h-6 w-48 rounded-full bg-cinstit-brown/12" />
