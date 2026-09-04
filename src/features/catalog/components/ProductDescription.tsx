@@ -27,9 +27,11 @@ export default function ProductDescription({ text }: ProductDescriptionProps) {
   const collapsed = isLong && !expanded;
 
   return (
-    <div className="relative">
+    <div>
+      {/* The fade lives inside the clipped box, not around it: on the wrapper it
+          also covered the toggle underneath and greyed it out. */}
       <div
-        className={`text-[0.95rem] leading-7 text-cinstit-browndeschis/88 sm:text-base ${
+        className={`relative text-[0.95rem] leading-7 text-cinstit-browndeschis/88 sm:text-base ${
           collapsed ? "max-md:max-h-72 max-md:overflow-hidden" : ""
         }`}
       >
@@ -64,14 +66,14 @@ export default function ProductDescription({ text }: ProductDescriptionProps) {
             </p>
           );
         })}
-      </div>
 
-      {collapsed && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-cinstit-secondary to-transparent md:hidden"
-        />
-      )}
+        {collapsed && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-cinstit-secondary to-transparent md:hidden"
+          />
+        )}
+      </div>
 
       {isLong && (
         <button
