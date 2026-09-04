@@ -15,9 +15,6 @@ type ProductPurchaseActionsProps = {
   stockCount?: number;
 };
 
-// ponytail: sub acest prag aratam cate bucati mai sunt; peste el nu spunem nimic.
-const LOW_STOCK_THRESHOLD = 5;
-
 export default function ProductPurchaseActions({
   variantId,
   title,
@@ -33,11 +30,6 @@ export default function ProductPurchaseActions({
 
   const maxQuantity =
     typeof stockCount === "number" && stockCount > 0 ? stockCount : 99;
-  const isLowStock =
-    inStock &&
-    typeof stockCount === "number" &&
-    stockCount > 0 &&
-    stockCount <= LOW_STOCK_THRESHOLD;
 
   useEffect(() => {
     if (!isAddedToCart) return;
@@ -68,12 +60,6 @@ export default function ProductPurchaseActions({
   return (
     <>
       <div className="space-y-3 pt-1 md:pt-0.5 lg:pt-0.5 xl:pt-1">
-        {isLowStock ? (
-          <p className="text-sm font-semibold text-cinstit-red">
-            Ultimele {stockCount} bucăți în stoc
-          </p>
-        ) : null}
-
         {/* Pe telefon cele trei controale nu incap pe un rand: „Adauga in cos" se
             rupea in doua randuri si butonul crestea la ~110px. Grila da stepper +
             CTA pe primul rand si Instant pe al doilea, pe toata latimea.
