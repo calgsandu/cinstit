@@ -7,6 +7,10 @@ import { SITEMAP_CHUNK_SIZE, siteBase } from "@/lib/site/sitemap";
 // One sitemap with every product URL took >5s to build and timed out at the
 // proxy, so Google never read it. Serve a sitemap index over paged chunks
 // instead; each chunk is a single small query.
+// Generated on-demand rather than prerendered: the Docker build runs with a
+// stub DATABASE_URL, so prerendering this route made an unreachable DB fail the
+// whole deploy. The chunk routes are already dynamic (dynamic segment).
+export const dynamic = "force-dynamic";
 export const revalidate = 3600;
 
 export async function GET() {
