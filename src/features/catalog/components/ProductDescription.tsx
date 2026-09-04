@@ -14,11 +14,13 @@ interface ProductDescriptionProps {
 // content is actually hidden.
 const COLLAPSE_THRESHOLD = 450;
 
-// Markers render inside the line box (list-inside) so the list wraps around the
-// floated gallery like any other text. A hanging indent would leave the bullets
-// stranded underneath the image.
+// From md up the gallery floats, so markers have to render inside the line box:
+// a hanging indent there would leave the bullets stranded under the image,
+// because only inline content flows around a float, never the block itself.
+// Below md nothing floats and the hanging indent is simply easier to read — the
+// wrapped lines of an item line up under its text instead of under its marker.
 const LIST_CLASS =
-  "mt-2 list-disc list-inside space-y-1.5 marker:text-cinstit-main";
+  "mt-2 list-disc space-y-1.5 marker:text-cinstit-main max-md:list-outside max-md:pl-5 md:list-inside";
 
 export default function ProductDescription({ text }: ProductDescriptionProps) {
   const [expanded, setExpanded] = useState(false);
