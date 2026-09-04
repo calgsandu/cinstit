@@ -125,7 +125,21 @@ export default function ProductContent({ product }: Props) {
         </Reveal>
       </section>
 
-      <Reveal delay={0.1} className="relative border-t border-cinstit-brown/8 pt-10 md:pt-14">
+      {/* Its own box, printed whole: clamping it here only bought a read-more
+          toggle whose every click shoved the rest of the page down. */}
+      {product.description && (
+        <Reveal delay={0.1}>
+          <div className="relative overflow-hidden rounded-[1.75rem] border border-cinstit-brown/10 bg-[#fffaf0] px-5 py-6 sm:px-7 sm:py-7">
+            <div className="pointer-events-none absolute right-5 top-6 h-3 w-14 rounded-full bg-cinstit-main/35" />
+            <h2 className="section-title relative">Descriere</h2>
+            <p className="relative mt-5 max-w-[70ch] whitespace-pre-line text-[0.95rem] leading-7 text-cinstit-browndeschis/88 sm:text-base">
+              {product.description}
+            </p>
+          </div>
+        </Reveal>
+      )}
+
+      <Reveal delay={0.12} className="relative">
         <div className="pointer-events-none absolute -top-2 left-[8%] h-3 w-12 rounded-full bg-cinstit-main/36" />
         <div className="pointer-events-none absolute top-4 right-[6%] h-4 w-4 rounded-full bg-cinstit-blue/24" />
         <ProductSpecifications

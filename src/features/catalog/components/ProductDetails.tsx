@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { RefreshCw, Truck } from "lucide-react";
 import type { ProductView } from "@/features/catalog/product-types";
-import ProductDescription from "@/features/catalog/components/ProductDescription";
 import ProductPurchaseActions from "@/features/catalog/components/ProductPurchaseActions";
 
 interface ProductDetailsProps {
@@ -96,10 +95,6 @@ export default function ProductDetails({
           stockCount={product.stockCount}
         />
       </div>
-
-      {/* Below the buy row: read more used to sit above the price and pushed it
-          off the fold every time it expanded. */}
-      {product.description && <ProductDescription text={product.description} />}
     </section>
   );
 }

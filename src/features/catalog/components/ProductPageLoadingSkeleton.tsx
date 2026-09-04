@@ -64,26 +64,24 @@ export default function ProductPageLoadingSkeleton() {
                 <div className="h-14 rounded-full bg-cinstit-brown/16" />
                 <div className="h-14 rounded-full bg-cinstit-main/22" />
               </div>
-
-              <div className="space-y-2">
-                <div className="h-4 w-full rounded-full bg-cinstit-brown/10" />
-                <div className="h-4 w-11/12 rounded-full bg-cinstit-brown/10" />
-                <div className="h-4 w-10/12 rounded-full bg-cinstit-brown/10" />
-              </div>
             </div>
           </section>
 
-          <div className="border-t border-cinstit-brown/8 pt-10 md:pt-14">
-            <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/60 p-6">
-              <div className="h-6 w-48 rounded-full bg-cinstit-brown/12" />
-              <div className="mt-5 space-y-3">
-                {Array.from({ length: 6 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="h-5 rounded-full bg-cinstit-brown/10"
-                  />
-                ))}
-              </div>
+          <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/60 p-6">
+            <div className="h-6 w-32 rounded-full bg-cinstit-brown/12" />
+            <div className="mt-5 space-y-3">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div key={index} className="h-4 rounded-full bg-cinstit-brown/10" />
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/60 p-6">
+            <div className="h-6 w-48 rounded-full bg-cinstit-brown/12" />
+            <div className="mt-5 space-y-3">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div key={index} className="h-5 rounded-full bg-cinstit-brown/10" />
+              ))}
             </div>
           </div>
         </div>

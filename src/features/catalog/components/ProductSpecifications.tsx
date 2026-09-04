@@ -46,11 +46,7 @@ export default function ProductSpecifications({
       <div className="relative overflow-hidden rounded-[1.75rem] border border-cinstit-brown/10 bg-[#fffaf0] px-5 py-6 sm:px-7 sm:py-7">
         <div className="pattern-confetti pointer-events-none absolute right-3 top-3 h-14 w-14 rounded-[1rem] opacity-45 sm:right-4 sm:top-4 sm:h-16 sm:w-16 sm:rounded-[1.25rem]" />
         <div className="pointer-events-none absolute left-5 bottom-5 h-3 w-16 rounded-full bg-cinstit-main/35" />
-        <div className="relative border-b border-cinstit-brown/10 pb-5">
-          <h2 className="section-title mt-3">
-            Specificații tehnice
-          </h2>
-        </div>
+        <h2 className="section-title relative">Specificații tehnice</h2>
 
         {hasSpecifications ? (
           <dl className="relative mt-6 overflow-hidden rounded-[1.25rem] border border-cinstit-brown/8 bg-white">
