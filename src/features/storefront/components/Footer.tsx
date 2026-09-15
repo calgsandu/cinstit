@@ -151,10 +151,32 @@ function Footer() {
         </div>
 
       <div className="bg-cinstit-brown py-3">
-        <div className="site-container flex flex-col items-center justify-between gap-2 sm:flex-row">
-          <p className="text-sm text-cinstit-secondary/80">
-            © {currentYear} {companyProfile.siteName}. Toate drepturile rezervate.
-          </p>
+        <div className="site-container flex flex-col flex-wrap items-center justify-between gap-2 sm:flex-row">
+          <div className="flex flex-col items-center gap-1 text-sm text-cinstit-secondary/80 sm:flex-row sm:gap-4">
+            <p>© {currentYear} {companyProfile.siteName}. Toate drepturile rezervate.</p>
+            {/* Creditul studioului care a construit magazinul. Link normal, fara nofollow. */}
+            <a
+              href="https://tasta.dev"
+              className="group inline-flex items-center gap-1.5 hover:text-white"
+            >
+              <span>Magazin construit de</span>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 100 100"
+                aria-hidden="true"
+                className="transition-transform duration-150 group-hover:translate-y-[2px]"
+              >
+                <mask id="tasta-keycap" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+                  <rect x="2" y="2" width="96" height="96" rx="18" fill="#fff" />
+                  <rect x="20" y="20" width="60" height="60" rx="10" stroke="#000" strokeWidth="5" fill="none" />
+                  <path d="M36 34 H64 V42 H54 V66 H46 V42 H36 Z" fill="#000" />
+                </mask>
+                <rect x="2" y="2" width="96" height="96" rx="18" fill="currentColor" mask="url(#tasta-keycap)" />
+              </svg>
+              <span className="border-b border-current pb-px font-semibold">Tasta</span>
+            </a>
+          </div>
           <div className="flex space-x-6 text-sm">
             <Link href={complianceLinks.terms} className="text-cinstit-secondary/80 hover:text-white">
               Termeni și condiții
