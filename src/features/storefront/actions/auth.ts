@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { createPublicMutationGuard } from "@/lib/security/public-mutation";
-import { auth } from "@/lib/server/neon-auth";
+import { auth } from "@/lib/server/auth";
 
 const signOutMutationGuard = createPublicMutationGuard({
   scope: "sign-out",
@@ -19,7 +20,7 @@ export const signOutAction = async () => {
     },
     async () => {
       try {
-        await auth.signOut();
+        await auth.api.signOut({ headers: await headers() });
       } finally {
         revalidatePath("/");
         revalidatePath("/account");

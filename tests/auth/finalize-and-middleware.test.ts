@@ -149,33 +149,67 @@ test("finalizeAuthenticatedSession clears the guest cookie after a successful me
   assert.equal(clearCartCalls, 1);
 });
 
+// `better-auth/cookies` este ESM-only, iar testele ruleaza pe CommonJS, deci
+// il inlocuim cu o implementare minima: middleware-ul face oricum doar o
+// verificare optimista de prezenta a cookie-ului.
+const sessionCookieMock = (sessionToken: string | null) => ({
+  getSessionCookie: () => sessionToken,
+});
+
+const loadMiddleware = (sessionToken: string | null) =>
+  loadWithMocks<MiddlewareModule>(middlewareModulePath, {
+    "@/features/storefront/lib/auth-dialog": authDialog,
+    "better-auth/cookies": sessionCookieMock(sessionToken),
+  });
+
 test("middleware redirects unauthenticated account traffic to auth dialog URL", async () => {
-  await withEnv(
-    {
-      NODE_ENV: "development",
-      NEON_AUTH_BASE_URL: "https://neon.example",
-      NEON_AUTH_URL: undefined,
-    },
-    async () => {
-      const middlewareModule = loadWithMocks<MiddlewareModule>(middlewareModulePath, {
-        "@/features/storefront/lib/auth-dialog": authDialog,
-      });
+  await withEnv({ NODE_ENV: "development" }, async () => {
+    const middlewareModule = loadMiddleware(null);
 
-      const response = await middlewareModule.default(
-        new NextRequest("https://cinstit.test/account/orders?step=1"),
-      );
+    const response = await middlewareModule.default(
+      new NextRequest("https://cinstit.test/account/orders?step=1"),
+    );
 
-      assert.deepEqual(middlewareModule.config.matcher, [
-        "/((?!_next/static|_next/image|favicon\\.ico).*)",
-      ]);
-      assert.equal(
-        response.headers.get("location"),
-        "https://cinstit.test/?authDialog=1&authMode=sign-in&redirectTo=%2Faccount%2Forders%3Fstep%3D1",
-      );
-      assert.match(
-        response.headers.get("content-security-policy") ?? "",
-        /default-src 'self'/,
-      );
-    },
-  );
+    assert.deepEqual(middlewareModule.config.matcher, [
+      "/((?!_next/static|_next/image|favicon\\.ico).*)",
+    ]);
+    assert.equal(
+      response.headers.get("location"),
+      "https://cinstit.test/?authDialog=1&authMode=sign-in&redirectTo=%2Faccount%2Forders%3Fstep%3D1",
+    );
+    assert.match(
+      response.headers.get("content-security-policy") ?? "",
+      /default-src 'self'/,
+    );
+  });
+});
+
+test("middleware lets a request with a session cookie through to the page", async () => {
+  await withEnv({ NODE_ENV: "development" }, async () => {
+    const middlewareModule = loadMiddleware("signed-session-token");
+
+    const response = await middlewareModule.default(
+      new NextRequest("https://cinstit.test/account/orders?step=1"),
+    );
+
+    // Validarea reala se face in pagina, nu aici; middleware-ul doar nu mai
+    // trimite utilizatorul la dialogul de login.
+    assert.equal(response.headers.get("location"), null);
+    assert.match(
+      response.headers.get("content-security-policy") ?? "",
+      /default-src 'self'/,
+    );
+  });
+});
+
+test("middleware never gates public traffic on the session cookie", async () => {
+  await withEnv({ NODE_ENV: "development" }, async () => {
+    const middlewareModule = loadMiddleware(null);
+
+    const response = await middlewareModule.default(
+      new NextRequest("https://cinstit.test/produs/ceva"),
+    );
+
+    assert.equal(response.headers.get("location"), null);
+  });
 });

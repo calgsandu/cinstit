@@ -1,22 +1,17 @@
 /**
- * Session invalidation for privilege changes (ban, role change).
+ * Invalidarea sesiunilor la schimbari de privilegii (ban, schimbare de rol).
  *
- * Two layers:
- * 1. Neon Auth API call — attempts to revoke all sessions for a user via the
- *    auth service.  Best-effort; if the API is unavailable the in-process
- *    blocklist still catches it.
- * 2. In-process blocklist — a short-lived cache of user IDs whose sessions
- *    should be rejected by the middleware.  Covers the window between the API
- *    call and the next Neon Auth session validation.  Entries expire after
- *    SESSION_BLOCKLIST_TTL_MS (default 10 minutes).
- *
- * The middleware calls `isUserSessionBlocked(userId)` on every protected-route
- * request AFTER Neon Auth confirms the session token is valid.
+ * Doua straturi:
+ * 1. Stergerea sesiunilor din baza — cu Better Auth gazduit de noi, sesiunile
+ *    sunt randuri in `neon_auth.session`, deci stergerea le omoara pe loc.
+ *    Inainte de migrare asta era un apel HTTP best-effort catre Neon Auth.
+ * 2. Blocklist in proces — un cache scurt de ID-uri respinse de
+ *    `getAuthenticatedUserId`. Acopera fereastra dintre stergere si replicarea
+ *    ei in alte instante, si tine loc de plasa daca stergerea esueaza.
+ *    Intrarile expira dupa SESSION_BLOCKLIST_TTL_MS (implicit 10 minute).
  */
 
-const NEON_AUTH_URL = (
-  process.env.NEON_AUTH_BASE_URL || process.env.NEON_AUTH_URL
-)?.trim();
+import { auth } from "@/lib/server/auth";
 
 const SESSION_BLOCKLIST_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_BLOCKLIST_SIZE = 500;
@@ -40,8 +35,8 @@ const pruneExpired = () => {
 
 /**
  * Add a user to the in-process session blocklist.
- * This ensures the middleware rejects their session even if the Neon Auth
- * revocation API call fails or hasn't propagated yet.
+ * This ensures requests are rejected even if the database deletion fails or
+ * another instance still holds a cached session.
  */
 export const blockUserSessions = (userId: string, reason: string) => {
   const normalizedUserId = userId.trim();
@@ -60,7 +55,7 @@ export const blockUserSessions = (userId: string, reason: string) => {
 
 /**
  * Check whether a user's sessions are currently blocked.
- * Called by the middleware after Neon Auth confirms the session is valid.
+ * Called by `getAuthenticatedUserId` after Better Auth validates the session.
  */
 export const isUserSessionBlocked = (userId: string): boolean => {
   const normalizedUserId = userId.trim();
@@ -85,41 +80,20 @@ export const unblockUserSessions = (userId: string) => {
 };
 
 /**
- * Attempt to revoke all active sessions for a user via the Neon Auth API.
- * Best-effort — logs errors but never throws.
+ * Delete every stored session for a user.
+ * Best-effort — logs errors but never throws, because the blocklist is the
+ * fallback.
  */
-export const revokeNeonAuthSessions = async (userId: string) => {
-  if (!NEON_AUTH_URL) {
-    console.warn("[session-invalidation] NEON_AUTH_URL not configured; skipping API revocation.");
-    return;
-  }
-
+export const revokeStoredSessions = async (userId: string) => {
   const normalizedUserId = userId.trim();
   if (!normalizedUserId) return;
 
   try {
-    // Neon Auth (Stack Auth) server API: revoke all sessions for a user.
-    const response = await fetch(
-      `${NEON_AUTH_URL}/api/v1/users/${encodeURIComponent(normalizedUserId)}/sessions`,
-      {
-        method: "DELETE",
-        headers: {
-          "x-neon-auth-proxy": "next",
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-      },
-    );
-
-    if (!response.ok) {
-      // Log but don't throw — the in-process blocklist is the fallback.
-      console.warn(
-        `[session-invalidation] Neon Auth session revocation returned ${response.status} for user ${normalizedUserId}.`,
-      );
-    }
+    const context = await auth.$context;
+    await context.internalAdapter.deleteUserSessions(normalizedUserId);
   } catch (error) {
     console.error(
-      "[session-invalidation] Failed to call Neon Auth session revocation API:",
+      "[session-invalidation] Nu am putut sterge sesiunile utilizatorului:",
       error instanceof Error ? error.message : error,
     );
   }
@@ -127,12 +101,12 @@ export const revokeNeonAuthSessions = async (userId: string) => {
 
 /**
  * Invalidate all sessions for a user after a privilege change.
- * Combines the Neon Auth API call with the in-process blocklist.
+ * Combines the database deletion with the in-process blocklist.
  */
 export const invalidateUserSessions = async (
   userId: string,
   reason: string,
 ) => {
   blockUserSessions(userId, reason);
-  await revokeNeonAuthSessions(userId);
+  await revokeStoredSessions(userId);
 };

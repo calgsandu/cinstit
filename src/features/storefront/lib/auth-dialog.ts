@@ -1,8 +1,6 @@
 export type AuthDialogMode = "sign-in" | "sign-up";
 export type AuthDialogErrorCode = "google" | "session";
 
-export const AUTH_CALLBACK_PATH = "/auth/callback";
-export const AUTH_GOOGLE_START_PATH = "/auth/google/start";
 export const AUTH_DIALOG_QUERY_PARAM = "authDialog";
 export const AUTH_MODE_QUERY_PARAM = "authMode";
 export const AUTH_REDIRECT_QUERY_PARAM = "redirectTo";
@@ -258,22 +256,6 @@ export const getFriendlyPasswordResetError = (error: unknown) => {
   }
 
   return rawMessage?.trim() || "Parola nu a putut fi schimbata. Incearca din nou.";
-};
-
-export const buildAuthCallbackPath = (redirectTo?: string | null) => {
-  const params = new URLSearchParams({
-    [AUTH_REDIRECT_QUERY_PARAM]: sanitizeRedirectTo(redirectTo),
-  });
-
-  return `${AUTH_CALLBACK_PATH}?${params.toString()}`;
-};
-
-export const buildGoogleAuthStartPath = (redirectTo?: string | null) => {
-  const params = new URLSearchParams({
-    [AUTH_REDIRECT_QUERY_PARAM]: sanitizeRedirectTo(redirectTo),
-  });
-
-  return `${AUTH_GOOGLE_START_PATH}?${params.toString()}`;
 };
 
 export const buildAuthDialogHomePath = ({

@@ -28,9 +28,10 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ENV NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=$NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
 
-# Server-only build stubs (real values injected at runtime via env vars)
-ENV NEON_AUTH_BASE_URL=https://stub.neon-auth.local
-ENV NEON_AUTH_COOKIE_SECRET=stub-cookie-secret-32-chars-minimum
+# Server-only build stubs (real values injected at runtime via env vars).
+# src/lib/server/auth.ts valideaza secretul la incarcarea modulului, iar
+# `next build` evalueaza modulul cand colecteaza datele paginilor.
+ENV BETTER_AUTH_SECRET=stub-auth-secret-32-chars-minimum
 ENV APP_URL=https://stub.app.local
 # src/lib/db/index.ts throws on a missing DATABASE_URL at module evaluation, and
 # `next build` evaluates it while collecting page data. Pool connects lazily, so

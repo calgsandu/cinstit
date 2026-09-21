@@ -1,6 +1,6 @@
 # e-cinstit
 
-E-commerce platform pentru Cinstit — Next.js 16, React 19, Neon Postgres, MAIB hosted checkout.
+E-commerce platform pentru Cinstit — Next.js 16, React 19, PostgreSQL self-hosted, MAIB hosted checkout.
 
 ---
 
@@ -9,8 +9,8 @@ E-commerce platform pentru Cinstit — Next.js 16, React 19, Neon Postgres, MAIB
 | Layer | Tehnologie |
 |---|---|
 | Framework | Next.js 16 App Router |
-| Auth | Neon Auth (`@neondatabase/neon-js`) |
-| DB | Neon Postgres + Drizzle ORM |
+| Auth | Better Auth self-hosted, peste schema `neon_auth` |
+| DB | PostgreSQL 17 pe Contabo (Coolify) + Drizzle ORM |
 | Payments | MAIB hosted checkout (v1/pay) |
 | Images | Cloudinary |
 | Email | Resend |
@@ -41,8 +41,10 @@ Toate variabilele sunt documentate în `.env.example`. Cele marcate mai jos sunt
 ```bash
 # Core
 DATABASE_URL=
-NEON_AUTH_BASE_URL=
-NEON_AUTH_COOKIE_SECRET=           # min 32 caractere
+BETTER_AUTH_SECRET=                # min 32 caractere
+GOOGLE_CLIENT_ID=                  # OAuth Google; fara el, login-ul social e dezactivat
+GOOGLE_CLIENT_SECRET=
+NEON_USERS_TABLE=neon_auth.user
 APP_URL=https://cinstit.md
 NEXT_PUBLIC_APP_URL=https://cinstit.md
 
