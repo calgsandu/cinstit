@@ -31,8 +31,9 @@ const requiredScripts = [
 
 const requiredEnvNames = [
   "DATABASE_URL",
-  "NEON_AUTH_BASE_URL",
-  "NEON_AUTH_COOKIE_SECRET",
+  "BETTER_AUTH_SECRET",
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
   "APP_URL",
   "NEXT_PUBLIC_APP_URL",
   "TRUSTED_CLIENT_IP_HEADER",

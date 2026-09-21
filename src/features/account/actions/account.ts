@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { createPublicMutationGuard } from "@/lib/security/public-mutation";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
-import { auth } from "@/lib/server/neon-auth";
+import { auth } from "@/lib/server/auth";
 import {
   deleteAccount,
   deleteAccountAddress,
@@ -153,7 +154,7 @@ export const deleteAccountAction = async () => {
         // Invalidate the server-side session so the browser can no longer
         // operate with the deleted account's credentials.
         try {
-          await auth.signOut();
+          await auth.api.signOut({ headers: await headers() });
         } catch {
           // Best-effort — the account data is already anonymized.
         }

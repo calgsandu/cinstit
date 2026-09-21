@@ -1,16 +1,10 @@
 import "dotenv/config";
 
-import { Pool, neonConfig } from "@neondatabase/serverless";
+import { Pool } from "pg";
 
 if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL is not defined.");
 }
-
-if (!globalThis.WebSocket) {
-  throw new Error("WebSocket is not available in this runtime.");
-}
-
-neonConfig.webSocketConstructor = globalThis.WebSocket;
 
 const getEmailArg = () => {
   const email = process.argv[2]?.trim().toLowerCase();

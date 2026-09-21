@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { Pool, neonConfig } from "@neondatabase/serverless";
+import { Pool } from "pg";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -14,12 +14,6 @@ const projectRoot = path.resolve(__dirname, "..");
 if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL is not defined.");
 }
-
-if (!globalThis.WebSocket) {
-  throw new Error("WebSocket is not available in this runtime.");
-}
-
-neonConfig.webSocketConstructor = globalThis.WebSocket;
 
 const AUTH_DATA_TABLES = [
   `neon_auth.account`,

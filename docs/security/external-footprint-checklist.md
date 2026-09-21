@@ -12,7 +12,7 @@ Folosește acest checklist pentru partea din audit care nu poate fi dedusă doar
 
 ## Neon Auth / Postgres
 
-- [ ] `NEON_AUTH_BASE_URL` și origin-urile permise sunt limitate la domeniile reale.
+- [ ] `APP_URL` (originea de incredere a Better Auth) si redirect URI-ul din Google Cloud Console sunt limitate la domeniile reale.
 - [ ] Cookie policies, TTL și secure settings corespund cu fluxurile din repo.
 - [ ] Rolurile DB și aplicație respectă least privilege.
 - [ ] Backup, restore și retenția sunt documentate și testate.
