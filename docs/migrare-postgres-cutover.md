@@ -102,10 +102,14 @@ acolo, ridica intai cota.
 
 ### Acum
 
-- [ ] **Testeaza login-ul cu Google si cu parola** pe un cont real. Restul
-      lantului e verificat automat, dar autentificarea efectiva cere un om.
-      Daca o parola nu merge, fluxul de resetare exista si trimite acum prin
-      Resend, nu prin Neon.
+- [x] **Login testat pe 21 septembrie, 18:40** — merge. Doua sesiuni create
+      prin Google de pe iPhone, cu id-uri uuid valide; hook-ul
+      `finalizeAuthenticatedSession` a rulat (scope-ul `merge` apare in loguri,
+      fara eroare) si emailul de bun venit a plecat. Cele doua `status: 'error'`
+      din loguri sunt limitatorul de rata pe `account-welcome-route`, fiindcă
+      logarea s-a facut de doua ori la cateva secunde — comportament corect.
+      **Login-ul cu parola** (6 conturi) ramane netestat; formatul hash-ului e
+      compatibil, iar resetarea prin Resend e plasa daca vreunul nu intra.
 - [ ] Muta `~/.config/cinstit-google-secret` in managerul de parole.
 
 ### Dupa ~2 saptamani stabile
