@@ -78,6 +78,15 @@ export const auth = betterAuth({
       });
     },
   },
+  advanced: {
+    database: {
+      // Tabelele din `neon_auth` au fost create de Neon cu chei `uuid`
+      // (`id uuid default gen_random_uuid()`, iar `userId` tot uuid). Better
+      // Auth genereaza implicit id-uri base62 de 32 de caractere, pe care
+      // Postgres le respinge cu `invalid input syntax for type uuid`.
+      generateId: "uuid",
+    },
+  },
   ...(googleClientId && googleClientSecret
     ? {
         socialProviders: {

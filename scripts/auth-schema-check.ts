@@ -72,6 +72,27 @@ const main = async () => {
     describe("Tabele care lipsesc", toBeCreated);
     describe("Coloane care lipsesc", toBeAdded);
 
+    // getMigrations verifica doar ce EXISTA, nu si ce TIP are. Tabelele create
+    // de Neon folosesc chei `uuid`, iar generatorul implicit de id-uri din
+    // Better Auth produce siruri base62 pe care Postgres le respinge cu
+    // `invalid input syntax for type uuid`. Verificarea asta a lipsit o data.
+    const idTypes = await pool.query<{ table_name: string; data_type: string }>(
+      `select distinct table_name, data_type
+         from information_schema.columns
+        where table_schema = 'neon_auth'
+          and (column_name = 'id' or column_name like '%Id')
+          and data_type = 'uuid'
+        order by table_name`,
+    );
+
+    if (idTypes.rows.length > 0) {
+      const tables = idTypes.rows.map((r) => r.table_name).join(", ");
+      console.log(`\nChei uuid in: ${tables}`);
+      console.log(
+        'Deci src/lib/server/auth.ts are nevoie de advanced.database.generateId: "uuid".',
+      );
+    }
+
     if (mode === "apply") {
       if (toBeCreated.length === 0 && toBeAdded.length === 0) {
         console.log("Nimic de aplicat.");
