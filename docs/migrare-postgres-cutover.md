@@ -49,68 +49,32 @@ token-ul Coolify in `~/.config/coolify-token` si variabila:
 export CT=$(cat ~/.config/coolify-token)
 ```
 
-### 1. Dump din Neon
+### 1–3. Dump, restore si paritate
 
-Endpointul **fara** `-pooler`: pooler-ul e in mod tranzactie si rupe `pg_dump`.
-
-```bash
-ssh cinstit 'docker run --rm -v /root/migrare:/dump postgres:17-alpine pg_dump "postgresql://neondb_owner:PAROLA@ep-billowing-king-ag2z1nn8.c-2.eu-central-1.aws.neon.tech/neondb?sslmode=require" -Fc --no-owner --no-acl -f /dump/cinstit-pre-migrare.dump'
-```
-
-Parola e in `DATABASE_URL` din Coolify (`goeooc751s8dwep3hhaiiqsy`).
-
-Verifica imediat ca arhiva e valida si trage o copie pe Mac:
+Neon raspunde doar cat tine cota, deci pasii astia nu se scriu de mana. Toata
+secventa e in [`scripts/migrate-from-neon.sh`](../scripts/migrate-from-neon.sh):
+dump in containerul Postgres, validare cu `pg_restore -l`, copie pe server
+**si** pe Mac inainte de orice restore, restore, apoi numarul de randuri pentru
+fiecare tabel din `public` si `neon_auth`.
 
 ```bash
-ssh cinstit 'mkdir -p /root/migrare && ls -la /root/migrare && docker run --rm -v /root/migrare:/dump postgres:17-alpine pg_restore -l /dump/cinstit-pre-migrare.dump | head -20'
-scp cinstit:/root/migrare/cinstit-pre-migrare.dump ~/Backups/cinstit-db/
+NEON_URL="postgresql://neondb_owner:PAROLA@ep-billowing-king-ag2z1nn8.c-2.eu-central-1.aws.neon.tech/neondb?sslmode=require" \
+  ./scripts/migrate-from-neon.sh
 ```
 
-### 2. Restore pe Postgres-ul local
+Endpointul **direct**, fara `-pooler` — pooler-ul e in mod tranzactie si rupe
+`pg_dump`. Scriptul refuza singur un string cu `-pooler`, ca sa nu ajungi cu un
+dump corupt. Parola e in `DATABASE_URL` din Coolify (`goeooc751s8dwep3hhaiiqsy`).
 
-Baza `cinstit_test` a fost folosita pentru verificarile din septembrie si nu
-mai e necesara:
+`pg_restore` poate raporta erori pe `CREATE EXTENSION` si `COMMENT ON EXTENSION`
+(exista deja) — sunt asteptate. Orice altceva se investigheaza inainte de a
+merge mai departe.
 
-```bash
-ssh cinstit 'docker exec wyopdqfvuzw3gxyy5gsaunhk psql -U cinstit -d postgres -c "drop database if exists cinstit_test"'
-```
-
-`--no-owner` pentru ca rolul `neondb_owner` nu exista local:
-
-```bash
-ssh cinstit 'docker cp /root/migrare/cinstit-pre-migrare.dump wyopdqfvuzw3gxyy5gsaunhk:/tmp/in.dump && docker exec wyopdqfvuzw3gxyy5gsaunhk pg_restore --no-owner --no-acl -U cinstit -d cinstit /tmp/in.dump'
-```
-
-`pg_restore` poate raporta erori pe `CREATE EXTENSION` (exista deja) si pe
-`COMMENT ON EXTENSION` — sunt asteptate. Orice alta eroare se investigheaza
-inainte de a merge mai departe.
-
-### 3. Verificare de paritate
-
-Compara numarul de randuri, tabel cu tabel, intre Neon si local. Ruleaza
-aceeasi interogare pe ambele si compara iesirea:
-
-```sql
-select table_schema || '.' || table_name as t,
-       (xpath('/row/c/text()',
-              query_to_xml(format('select count(*) c from %I.%I', table_schema, table_name),
-                           false, true, '')))[1]::text::int as n
-from information_schema.tables
-where table_schema in ('public','neon_auth') and table_type = 'BASE TABLE'
-order by 1;
-```
-
-Obligatoriu sa coincida: `produse`, `variante_produse`, `comenzi`, `plati`,
-`neon_auth.user` (22 de randuri), `neon_auth.account` (22).
-
-Verifica si structurile care nu sunt randuri:
-
-```sql
-select count(*) from pg_trigger where not tgisinternal;               -- 13
-select indexname from pg_indexes
-where indexname in ('variante_produse_browse_idx',
-                    'variante_produse_search_text_trgm_idx');
-```
+Compara numerele de randuri cu Neon cat timp mai e pornit. Obligatoriu sa
+coincida: `produse`, `variante_produse`, `comenzi`, `plati`, `neon_auth.user`
+(22 de randuri), `neon_auth.account` (22). Scriptul verifica si cele 13 triggere
+si indexurile `variante_produse_browse_idx` /
+`variante_produse_search_text_trgm_idx`.
 
 ### 4. Schema de auth
 
