@@ -23,20 +23,27 @@ primele ore ale zilei de 1 octombrie, nu mai tarziu.
 | Backup la 3h + rotatie 30 | `/usr/local/bin/cinstit-db-backup.sh`, cron root | gata |
 | Copie off-site pe Mac la 6h | `~/.local/bin/cinstit-db-pull`, launchd `md.cinstit.dbpull` | gata |
 | `BETTER_AUTH_SECRET` in Coolify | env `hwd1motclvjbamjzfan8t4pu` | gata |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in Coolify | — | **de facut de utilizator** |
+| Redirect URI-uri in Google Cloud Console | client `757193055903-44g8qs2q…` | gata |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in Coolify | env `msfvtbnt…` / `lagrhbhg…` | gata |
 
-### Singurul pas care depinde de tine
+### Google OAuth — facut pe 21 septembrie
 
-In [Google Cloud Console](https://console.cloud.google.com/apis/credentials),
-pe clientul OAuth folosit azi de Neon Auth:
+Pe clientul OAuth `Cinstit` din proiectul `cinstit` sunt acum trei redirect URI:
 
-1. Adauga redirect URI: `https://cinstit.md/api/auth/callback/google`.
-   Lasa si URI-ul vechi catre Neon pana confirmam ca merge.
-2. Copiaza Client ID si Client Secret si pune-le in Coolify (vezi pasul 4).
+1. `https://ep-billowing-king-…neonauth…` — cel vechi, pastrat pentru rollback
+2. `https://cinstit.md/api/auth/callback/google` — Better Auth in productie
+3. `http://localhost:3000/api/auth/callback/google` — Better Auth in dev
 
-Fara ele, aplicatia porneste normal dar logarea cu Google e dezactivata —
-`src/lib/server/auth.ts` scrie un warning la pornire si sare peste provider.
-16 din 22 de conturi sunt Google, deci pasul asta nu e optional in practica.
+**Google nu mai lasa sa citesti un client secret existent** („Viewing and
+downloading client secrets is no longer available"), iar cel vechi nu era
+salvat nicaieri local — traia doar in configul Neon Auth. De aceea clientul are
+acum doua secrete active: cel vechi (`****jwx`, folosit in continuare de Neon)
+si unul nou (`****QroU`, folosit de Better Auth). Google permite explicit asta
+pentru rotatie fara downtime.
+
+Copia noastra a secretului nou e in `~/.config/cinstit-google-secret` (chmod
+600). E singurul loc din afara Coolify unde mai exista — muta-l intr-un manager
+de parole.
 
 ---
 
@@ -96,6 +103,14 @@ si `-- --apply` il aplica. Schema canonica pe care o asteapta codul e in
 
 **Individual per cheie, niciodata bulk** — endpointul bulk creeaza duplicate.
 
+Si un `POST /envs` simplu are doua efecte secundare, verificate pe 21
+septembrie: creeaza o copie `is_preview: true` a variabilei, si o marcheaza
+`is_buildtime: true`. A doua e problema reala — un secret build-time ajunge in
+straturile imaginii Docker. Dupa fiecare `POST` de secret: sterge copia de
+preview (`DELETE /envs/{uuid}`) si trimite un `PATCH` cu
+`{"is_buildtime": false, "is_runtime": true}`. Campul se numeste `is_buildtime`,
+nu `is_build_time`. Verifica la final ca nu exista chei duplicate.
+
 ```bash
 APP=alsh2f1hvnzvjzwx35ohnemh
 PGPASS=$(ssh cinstit 'docker exec wyopdqfvuzw3gxyy5gsaunhk printenv POSTGRES_PASSWORD')
@@ -105,13 +120,8 @@ curl -sS -X PATCH -H "Authorization: Bearer $CT" -H "Content-Type: application/j
   -d "{\"key\":\"DATABASE_URL\",\"value\":\"postgres://cinstit:$PGPASS@wyopdqfvuzw3gxyy5gsaunhk:5432/cinstit\"}" \
   "http://localhost:8000/api/v1/applications/$APP/envs"
 
-# Google OAuth (valorile tale din Google Cloud Console)
-curl -sS -X POST -H "Authorization: Bearer $CT" -H "Content-Type: application/json" \
-  -d '{"key":"GOOGLE_CLIENT_ID","value":"..."}' \
-  "http://localhost:8000/api/v1/applications/$APP/envs"
-curl -sS -X POST -H "Authorization: Bearer $CT" -H "Content-Type: application/json" \
-  -d '{"key":"GOOGLE_CLIENT_SECRET","value":"..."}' \
-  "http://localhost:8000/api/v1/applications/$APP/envs"
+# GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET si BETTER_AUTH_SECRET sunt deja
+# setate (21 septembrie). Singura cheie de schimbat la cutover e DATABASE_URL.
 ```
 
 Variabilele Neon raman pe loc pana dupa fereastra de observatie — sunt ignorate
@@ -212,7 +222,9 @@ din dump-urile de la 3h. De aceea fereastra de cutover se tine scurta.
    `NEON_AUTH_COOKIE_SECRET` (`cjdvu8s5sygcb1ssy8soy4jl`).
    **Nu** sterge `AUTH_SESSION_SECRET` — semneaza token-urile de cos invitat si
    linkurile de dezabonare de la newsletter.
-2. Scoate redirect URI-ul vechi din Google Cloud Console.
+2. Scoate redirect URI-ul vechi din Google Cloud Console si **dezactiveaza apoi
+   sterge secretul vechi** (`****jwx`) — Google avertizeaza singur ca doua
+   secrete active cresc riscul.
 3. Abia apoi sterge proiectul Neon.
 
 ## Ce ramane in afara migrarii
