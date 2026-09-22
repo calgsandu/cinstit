@@ -24,6 +24,7 @@
     "tests/helpers/**/*.ts",
     "src/features/game/engine/**/*.ts",
     "src/features/catalog/category-query-state.ts",
+    "src/features/catalog/search-ranking.ts",
     "src/features/catalog/description-blocks.ts",
     "src/features/catalog/nex-spec-block.ts",
     "src/lib/cloudflare/cache.ts",

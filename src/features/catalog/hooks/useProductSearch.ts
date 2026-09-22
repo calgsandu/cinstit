@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { SearchSuggestion } from "@/features/catalog/server/search";
 
 const DEFAULT_DEBOUNCE_MS = 1000;
-const DEFAULT_QUERY_LIMIT = 24;
+const DEFAULT_QUERY_LIMIT = 48;
 
 export type SearchGroup = {
   key: string;
