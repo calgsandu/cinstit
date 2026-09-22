@@ -24,6 +24,12 @@ import {
   varianteProduse,
   varianteProduseAtribute,
 } from "@/lib/db/schema";
+import {
+  buildVariantSelectors,
+  splitAttributeUnit,
+  withUnit,
+  type VariantSelectorRow,
+} from "@/features/catalog/variant-selectors";
 import { companyProfile } from "@/lib/site/compliance";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 import { safeJsonLd } from "@/lib/utils/normalizers";
@@ -128,45 +134,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
   };
 }
-
-// Importul tine unitatea in numele atributului, intre acolade: „Capacitate
-// stocare{GB}". Asa ajungea si pe ecran. O scoatem din eticheta si o lipim de
-// valoare, unde inseamna ceva: „Capacitate stocare: 512 GB".
-const ATTRIBUTE_UNIT_PATTERN = /\s*\{([^}]+)\}\s*/;
-
-const splitAttributeUnit = (name: string) => {
-  const match = name.match(ATTRIBUTE_UNIT_PATTERN);
-  if (!match) return { label: name.trim(), unit: null as string | null };
-  return {
-    label: name.replace(ATTRIBUTE_UNIT_PATTERN, " ").trim(),
-    unit: match[1].trim() || null,
-  };
-};
-
-const withUnit = (value: string, unit: string | null) => {
-  const trimmed = value.trim();
-  if (!unit || !trimmed) return trimmed;
-  return trimmed.toLowerCase().endsWith(unit.toLowerCase()) ? trimmed : `${trimmed} ${unit}`;
-};
-
-const normalizeHexColor = (value?: string | null) => {
-  const input = value?.trim();
-  if (!input) return null;
-  const withHash = input.startsWith("#") ? input : `#${input}`;
-  const valid = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(withHash);
-  return valid ? withHash.toUpperCase() : null;
-};
-
-type VariantSelectorRow = {
-  variantSlug: string;
-  attributeName: string;
-  attributeSlug: string;
-  attributeType: "text" | "color" | "number" | "boolean";
-  attributeIsSelector: boolean;
-  valueLabel: string;
-  value: string;
-};
-
 
 export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
@@ -276,143 +243,10 @@ export default async function ProductPage({ params }: PageProps) {
       ),
     );
 
-  const selectorRows = productSelectorRows as VariantSelectorRow[];
-  const variantAttributesMap = new Map<string, Map<string, VariantSelectorRow>>();
-  const selectorValuesByAttribute = new Map<string, Set<string>>();
-
-  for (const row of selectorRows) {
-    const variantBucket = variantAttributesMap.get(row.variantSlug) ?? new Map();
-    variantBucket.set(row.attributeSlug, row);
-    variantAttributesMap.set(row.variantSlug, variantBucket);
-
-    const valuesBucket =
-      selectorValuesByAttribute.get(row.attributeSlug) ?? new Set<string>();
-    valuesBucket.add(row.value);
-    selectorValuesByAttribute.set(row.attributeSlug, valuesBucket);
-  }
-
-  const currentVariantAttributes =
-    variantAttributesMap.get(variantMeta.variantSlug) ?? new Map();
-
-  // Doua atribute pot imparti variantele exact la fel — „Culoare" (Albastru /
-  // Neagra) si „Nuanta culoare" (Albastru / Negru) — si atunci pagina arata
-  // doua selectoare care fac acelasi lucru. Pastram doar primul dintr-un grup
-  // redundant, cu atributele de tip `color` puse in fata, ca alegerea ramasa sa
-  // fie cea cu pastile colorate. Cel eliminat ramane in tabelul de specificatii.
-  // Comparam gruparea variantelor, nu valorile: „Culoare" tine un hex, iar
-  // „Nuanta culoare" un cuvant, deci sirurile brute nu s-ar potrivi niciodata.
-  // Numerotam valorile in ordinea aparitiei si comparam sablonul rezultat.
-  const partitionKey = (attributeSlug: string) => {
-    const groupIds = new Map<string, number>();
-    return Array.from(variantAttributesMap.keys())
-      .sort()
-      .map((variantSlug) => {
-        const value = variantAttributesMap.get(variantSlug)?.get(attributeSlug)?.value ?? "";
-        if (!groupIds.has(value)) groupIds.set(value, groupIds.size);
-        return groupIds.get(value);
-      })
-      .join(",");
-  };
-
-  // Unirea produselor in variante a facut ca orice atribut care difera intre
-  // variante sa devina selector — inclusiv „grafica integrata" sau „rezolutia
-  // display-ului", care sunt diferente incidentale intre unitati, nu alegeri.
-  // Selectoarele vin acum din atributele marcate `este_selector`. Daca niciunul
-  // marcat nu difera, cadem inapoi pe vechea regula, ca variantele sa ramana
-  // accesibile din pagina, nu doar din cautare.
-  const allDiffering = Array.from(selectorValuesByAttribute.entries())
-    .map(([attributeSlug, values]) => ({
-      attributeSlug,
-      values,
-      row: selectorRows.find((row) => row.attributeSlug === attributeSlug),
-    }))
-    .filter((entry): entry is typeof entry & { row: VariantSelectorRow } => {
-      if (!entry.row) return false;
-      if (entry.row.attributeType === "color") return true;
-      return entry.values.size > 1;
-    });
-
-  const flagged = allDiffering.filter((entry) => entry.row.attributeIsSelector);
-  const candidateAttributes = (flagged.length > 0 ? flagged : allDiffering).sort((a, b) => {
-    const aColor = a.row.attributeType === "color" ? 0 : 1;
-    const bColor = b.row.attributeType === "color" ? 0 : 1;
-    return aColor - bColor;
-  });
-
-  const seenPartitions = new Set<string>();
-  const selectorAttributes = candidateAttributes
-    .filter((entry) => {
-      const key = partitionKey(entry.attributeSlug);
-      if (seenPartitions.has(key)) return false;
-      seenPartitions.add(key);
-      return true;
-    })
-    .map((entry) => entry.row);
-
-  const variantSelectors = selectorAttributes.map((attribute) => {
-    const { label: attributeLabel, unit: attributeUnit } = splitAttributeUnit(
-      attribute.attributeName,
-    );
-    const optionsMap = new Map<
-      string,
-      {
-        label: string;
-        value: string;
-        variantSlug: string;
-        isCurrent: boolean;
-        hex?: string;
-      }
-    >();
-
-    const distinctOptions = selectorRows.filter(
-      (row) => row.attributeSlug === attribute.attributeSlug,
-    );
-
-    for (const optionRow of distinctOptions) {
-      if (optionsMap.has(optionRow.value)) continue;
-
-      const exactMatchVariant = Array.from(variantAttributesMap.entries()).find(
-        ([, attributes]) => {
-          const candidate = attributes.get(attribute.attributeSlug);
-          if (!candidate || candidate.value !== optionRow.value) return false;
-
-          for (const [selectedAttributeSlug, selectedAttribute] of currentVariantAttributes.entries()) {
-            if (selectedAttributeSlug === attribute.attributeSlug) continue;
-            const candidateAttribute = attributes.get(selectedAttributeSlug);
-            if (!candidateAttribute || candidateAttribute.value !== selectedAttribute.value) {
-              return false;
-            }
-          }
-
-          return true;
-        },
-      );
-
-      const fallbackVariant = variantAttributesMap.get(optionRow.variantSlug)
-        ? optionRow.variantSlug
-        : variantMeta.variantSlug;
-
-      const hex = normalizeHexColor(optionRow.value);
-      const shouldUseColor = optionRow.attributeType === "color" || Boolean(hex);
-
-      optionsMap.set(optionRow.value, {
-        label: withUnit(optionRow.valueLabel, attributeUnit),
-        value: optionRow.value,
-        variantSlug: exactMatchVariant?.[0] ?? fallbackVariant,
-        isCurrent:
-          (currentVariantAttributes.get(attribute.attributeSlug)?.value ?? "") ===
-          optionRow.value,
-        hex: shouldUseColor && hex ? hex : undefined,
-      });
-    }
-
-    return {
-      attributeName: attributeLabel,
-      attributeSlug: attribute.attributeSlug,
-      valueType: attribute.attributeType,
-      options: Array.from(optionsMap.values()),
-    };
-  });
+  const variantSelectors = buildVariantSelectors(
+    productSelectorRows as VariantSelectorRow[],
+    variantMeta.variantSlug,
+  );
 
   const colorOptions = variantSelectors
     .find((group) => group.valueType === "color")

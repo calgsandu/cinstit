@@ -27,6 +27,7 @@
     "src/features/catalog/search-ranking.ts",
     "src/features/catalog/description-blocks.ts",
     "src/features/catalog/nex-spec-block.ts",
+    "src/features/catalog/variant-selectors.ts",
     "src/lib/cloudflare/cache.ts",
     "src/lib/security/bot-policy.ts",
     "src/app/robots.ts",
