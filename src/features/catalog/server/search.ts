@@ -1,7 +1,6 @@
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
-  administrareStock,
   branduri,
   categorii,
   imaginiProduse,
@@ -11,6 +10,7 @@ import {
   varianteProduse,
 } from "@/lib/db/schema";
 import {
+  ACCESSORY_HEAD_NOUNS,
   applyRelevanceTiers,
   getFuzzyScore,
   normalizeText,
@@ -37,7 +37,7 @@ export type SearchSuggestion = {
 // deci ne permitem un bazin de candidati mai mare inainte de scorul fuzzy din JS.
 const MAX_CANDIDATES = 240;
 const DEFAULT_LIMIT = 6;
-const MAX_RESULTS = 60;
+const MAX_RESULTS = 120;
 
 
 export async function searchProductSuggestions(
@@ -69,13 +69,36 @@ export async function searchProductSuggestions(
   // (`%pro%`, `%15%`) si, ordonat dupa createdAt, taia husele iPhone reale
   // inainte sa ajunga la scor. Numaram in SQL cate cuvinte intregi prinde
   // fiecare rand, ca bazinul sa contina intai potrivirile complete.
+  // Un cuvant la inceput de cuvant valoreaza 2 ("17" in "iPhone 17"), unul
+  // prins in mijloc 1 ("17" in "1710W"), iar prefixul de 3 litere tot 1, ca un
+  // typo ("iphne 17") sa tina iPhone-urile inaintea cafetierelor de 1710W.
+  // Tokenii sunt doar litere si cifre (tokenizeText), deci sunt siguri in regex.
   const tokenHitCount = sql<number>`(${sql.join(
-    tokens.map(
-      (token) =>
-        sql`(case when ${varianteProduse.searchText} like ${`%${token}%`} then 1 else 0 end)`,
-    ),
+    [
+      ...tokens.map(
+        (token) =>
+          sql`(case when ${varianteProduse.searchText} ~ ${`(^|[^[:alnum:]])${token}`} then 2 when ${varianteProduse.searchText} like ${`%${token}%`} then 1 else 0 end)`,
+      ),
+      ...prefixTokens
+        .filter((prefix) => !tokens.includes(prefix))
+        .map(
+          (prefix) =>
+            sql`(case when ${varianteProduse.searchText} like ${`%${prefix}%`} then 1 else 0 end)`,
+        ),
+    ],
     sql` + `,
   )})`;
+
+  // Acelasi semnal de accesoriu ca in getFuzzyScore, dar aplicat bazinului:
+  // "iphone" prinde ~1400 de variante, majoritatea huse, iar cele 240 luate
+  // dupa createdAt nu mai contineau aproape niciun telefon de sortat.
+  const queryAsksAccessory = tokens.some((token) => ACCESSORY_HEAD_NOUNS.has(token));
+  const accessoryLast = queryAsksAccessory
+    ? []
+    : [sql`(case when translate(lower(split_part(${varianteProduse.nume}, ' ', 1)), 'ăâîșşțţ', 'aaissstt') in (${sql.join(
+        [...ACCESSORY_HEAD_NOUNS].map((noun) => sql`${noun}`),
+        sql`, `,
+      )}) or lower(${varianteProduse.nume}) like '% pentru %' then 1 else 0 end)`];
 
   const candidateRows = await db
     .select({
@@ -103,15 +126,18 @@ export async function searchProductSuggestions(
         isNull(categorii.deletedAt),
         or(...searchConditions),
         varianteProduse.esteActiva,
+        // Stocul se filtra in JS dupa LIMIT, deci bazinul se umplea cu produse
+        // epuizate. stoc_curent e intretinut de trigger (migrarea 0028).
+        gt(varianteProduse.stocCurent, 0),
       ),
     )
-    .orderBy(desc(tokenHitCount), desc(varianteProduse.createdAt))
+    .orderBy(desc(tokenHitCount), ...accessoryLast, desc(varianteProduse.createdAt))
     .limit(MAX_CANDIDATES);
 
   if (candidateRows.length === 0) return [];
 
   const variantIds = candidateRows.map((item) => item.id);
-  const [imageRows, priceRows, stockRows] = await Promise.all([
+  const [imageRows, priceRows] = await Promise.all([
     db
       .select({
         variantId: imaginiProduse.variantaProdusId,
@@ -131,14 +157,6 @@ export async function searchProductSuggestions(
       })
       .from(preturi)
       .where(inArray(preturi.variantaProdusId, variantIds)),
-    db
-      .selectDistinctOn([administrareStock.variantaProdusId], {
-        variantId: administrareStock.variantaProdusId,
-        stock: administrareStock.stocActual,
-      })
-      .from(administrareStock)
-      .where(inArray(administrareStock.variantaProdusId, variantIds))
-      .orderBy(administrareStock.variantaProdusId, desc(administrareStock.createdAt)),
   ]);
 
   const imageByVariant = new Map<number, string>();
@@ -155,13 +173,7 @@ export async function searchProductSuggestions(
     pricesByVariant.set(item.variantId, bucket);
   });
 
-  const latestStockByVariant = new Map<number, number>();
-  stockRows.forEach((item) => {
-    latestStockByVariant.set(item.variantId, item.stock);
-  });
-
   const scored = candidateRows
-    .filter((item) => (latestStockByVariant.get(item.id) ?? 0) > 0)
     .map((item) => {
       const priceSnapshot = getPriceSnapshot(pricesByVariant.get(item.id) ?? []);
       const relevance = getFuzzyScore(normalizedQuery, tokens, item);

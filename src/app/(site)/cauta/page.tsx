@@ -85,7 +85,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const campaignId = resolvedSearchParams.campanie?.trim() ?? "";
   const campaign = campaignId ? await getHeroCampaignById(campaignId) : null;
 
-  const items = query.length >= 2 ? await searchProductSuggestions(query, 48) : [];
+  const items = query.length >= 2 ? await searchProductSuggestions(query, 120) : [];
 
   const products: CategoryProductCard[] = items.map((item) => ({
     id: item.id,

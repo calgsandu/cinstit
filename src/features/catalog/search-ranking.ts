@@ -1,7 +1,9 @@
 // Scorul de relevanta al cautarii, scos din `server/search.ts` ca sa poata fi
 // testat fara conexiune la baza de date.
 
-export const MIN_TIER_RESULTS = 6;
+// Jumatate din pagina de 24: sub atat, "casti bluetooth" arata 7 produse si
+// ascunde castile ale caror titluri nu scriu "bluetooth".
+export const MIN_TIER_RESULTS = 12;
 
 export const normalizeText = (value: string) =>
   value
@@ -21,7 +23,7 @@ export const unique = <T,>(items: T[]) => Array.from(new Set(items));
 // deci primul cuvant spune daca produsul E lucrul cautat sau doar un accesoriu
 // pentru el. Fara asta, "iphone" scotea 24 de huse inaintea telefonului Apple.
 // ponytail: e un reglaj, nu o regula — completeaza lista daca apar tipuri noi.
-const ACCESSORY_HEAD_NOUNS = new Set([
+export const ACCESSORY_HEAD_NOUNS = new Set([
   "husa",
   "huse",
   "sticla",
@@ -216,9 +218,11 @@ export const getFuzzyScore = (
 
   // Accesoriul coboara sub produsul principal doar cand cautarea nu l-a cerut:
   // "husa iphone" pastreaza husele in fata, "iphone" scoate telefonul primul.
+  // "pentru" prinde accesoriile care nu incep cu tipul lor: "Gamepad Razer
+  // Kishi V2 pentru iPhone", "Etteri Silicone Mag case pentru iPhone 16".
   const headNoun = primary.split(" ")[0] ?? "";
   const isUnaskedAccessory =
-    ACCESSORY_HEAD_NOUNS.has(headNoun) &&
+    (ACCESSORY_HEAD_NOUNS.has(headNoun) || primary.includes(" pentru ")) &&
     !tokens.some((token) => ACCESSORY_HEAD_NOUNS.has(token));
 
   return {

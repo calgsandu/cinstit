@@ -122,3 +122,14 @@ test("cand cautarea cere accesoriul, accesoriul ramane primul", () => {
 
   assert.equal(ranked[0].title.startsWith("Husă"), true);
 });
+
+test("accesoriul cu \"pentru\" in titlu coboara si el sub telefon", () => {
+  const gamepad = {
+    ...phone,
+    title: "Gamepad Razer Kishi V2 pentru iPhone, Negru",
+    productName: "Gamepad Razer Kishi V2 pentru iPhone",
+  };
+  const ranked = rank("iphone", [gamepad, phone]);
+
+  assert.equal(ranked[0].title.startsWith("Smartphone"), true);
+});
