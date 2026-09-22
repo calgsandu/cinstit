@@ -177,14 +177,17 @@ function Footer() {
               <span className="border-b border-current pb-px font-semibold">Tasta</span>
             </a>
           </div>
-          <div className="flex space-x-6 text-sm">
-            <Link href={complianceLinks.terms} className="text-cinstit-secondary/80 hover:text-white">
+          {/* Cele trei linkuri cer 428px la 14px, iar containerul are 343px pe
+              telefon: pe un rand se rup urat, iar micsorarea pana la incap ar
+              cere 11px. Deci coloana pe telefon, rand de la sm in sus. */}
+          <div className="flex w-full flex-col items-center gap-1 text-sm sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-6">
+            <Link href={complianceLinks.terms} className="whitespace-nowrap text-cinstit-secondary/80 hover:text-white">
               Termeni și condiții
             </Link>
-            <Link href={complianceLinks.privacy} className="text-cinstit-secondary/80 hover:text-white">
+            <Link href={complianceLinks.privacy} className="whitespace-nowrap text-cinstit-secondary/80 hover:text-white">
               Politica de confidențialitate
             </Link>
-            <Link href={complianceLinks.shippingReturns} className="text-cinstit-secondary/80 hover:text-white">
+            <Link href={complianceLinks.shippingReturns} className="whitespace-nowrap text-cinstit-secondary/80 hover:text-white">
               Livrare și retur
             </Link>
           </div>
