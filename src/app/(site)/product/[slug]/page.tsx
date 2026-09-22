@@ -272,19 +272,52 @@ export default async function ProductPage({ params }: PageProps) {
   const currentVariantAttributes =
     variantAttributesMap.get(variantMeta.variantSlug) ?? new Map();
 
-  const selectorAttributes = Array.from(selectorValuesByAttribute.entries())
-    .filter(([attributeSlug, values]) => {
-      const attribute = selectorRows.find(
-        (row) => row.attributeSlug === attributeSlug,
-      );
-      if (!attribute) return false;
-      if (attribute.attributeType === "color") return true;
-      return values.size > 1;
+  // Doua atribute pot imparti variantele exact la fel — „Culoare" (Albastru /
+  // Neagra) si „Nuanta culoare" (Albastru / Negru) — si atunci pagina arata
+  // doua selectoare care fac acelasi lucru. Pastram doar primul dintr-un grup
+  // redundant, cu atributele de tip `color` puse in fata, ca alegerea ramasa sa
+  // fie cea cu pastile colorate. Cel eliminat ramane in tabelul de specificatii.
+  // Comparam gruparea variantelor, nu valorile: „Culoare" tine un hex, iar
+  // „Nuanta culoare" un cuvant, deci sirurile brute nu s-ar potrivi niciodata.
+  // Numerotam valorile in ordinea aparitiei si comparam sablonul rezultat.
+  const partitionKey = (attributeSlug: string) => {
+    const groupIds = new Map<string, number>();
+    return Array.from(variantAttributesMap.keys())
+      .sort()
+      .map((variantSlug) => {
+        const value = variantAttributesMap.get(variantSlug)?.get(attributeSlug)?.value ?? "";
+        if (!groupIds.has(value)) groupIds.set(value, groupIds.size);
+        return groupIds.get(value);
+      })
+      .join(",");
+  };
+
+  const candidateAttributes = Array.from(selectorValuesByAttribute.entries())
+    .map(([attributeSlug, values]) => ({
+      attributeSlug,
+      values,
+      row: selectorRows.find((row) => row.attributeSlug === attributeSlug),
+    }))
+    .filter((entry): entry is typeof entry & { row: VariantSelectorRow } => {
+      if (!entry.row) return false;
+      if (entry.row.attributeType === "color") return true;
+      return entry.values.size > 1;
     })
-    .map(([attributeSlug]) =>
-      selectorRows.find((row) => row.attributeSlug === attributeSlug),
-    )
-    .filter((row): row is VariantSelectorRow => Boolean(row));
+    .sort((a, b) => {
+      const aColor = a.row.attributeType === "color" ? 0 : 1;
+      const bColor = b.row.attributeType === "color" ? 0 : 1;
+      return aColor - bColor;
+    });
+
+  const seenPartitions = new Set<string>();
+  const selectorAttributes = candidateAttributes
+    .filter((entry) => {
+      const key = partitionKey(entry.attributeSlug);
+      if (seenPartitions.has(key)) return false;
+      seenPartitions.add(key);
+      return true;
+    })
+    .map((entry) => entry.row);
 
   const variantSelectors = selectorAttributes.map((attribute) => {
     const optionsMap = new Map<
