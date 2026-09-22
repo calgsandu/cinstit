@@ -313,3 +313,15 @@
   background-position: 14% 0, 14% 100%, 64% 0, 64% 100%;
   animation: flappyScroll 2.4s linear infinite;
 }
+
+/* Aparitia randurilor de specificatii ascunse sub <details>. */
+@keyframes spec-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProductImageLightbox from "@/features/catalog/components/ProductImageLightbox";
 import ProductWishlistButton from "@/features/catalog/components/ProductWishlistButton";
+import QuickOrderIconButton from "@/features/catalog/components/QuickOrderIconButton";
 import { getCatalogImageProps } from "@/lib/utils/catalog-image";
 
 type ProductImageGalleryProps = {
@@ -13,6 +14,8 @@ type ProductImageGalleryProps = {
   images: string[];
   variantId?: number;
   isWishlisted?: boolean;
+  price?: number;
+  inStock?: boolean;
 };
 
 export default function ProductImageGallery({
@@ -21,6 +24,8 @@ export default function ProductImageGallery({
   images: initialImages,
   variantId,
   isWishlisted,
+  price,
+  inStock,
 }: ProductImageGalleryProps) {
   const images = useMemo(() => {
     const list = initialImages.length > 0 ? initialImages : [image];
@@ -125,8 +130,26 @@ export default function ProductImageGallery({
             />
           ) : null}
 
-          <div className="relative flex h-[26.75rem] w-full items-center justify-center sm:h-[29.25rem] md:h-[31rem] xl:aspect-[351/390] xl:h-auto">
-            <div className="relative aspect-[351/427] w-full max-w-[22rem] sm:max-w-[24rem] md:h-[88%] md:w-[88%] md:max-w-[26rem] lg:h-full lg:w-full lg:max-w-none">
+          {/* Comanda instant sta in coltul opus favoritelor, la fel ca pe cardul
+              din categorie. E scurtatura, nu actiunea principala: aceea ramane
+              „Adauga in cos" sub galerie. */}
+          {typeof variantId === "number" && typeof price === "number" && inStock ? (
+            <QuickOrderIconButton
+              variantId={variantId}
+              title={title}
+              price={price}
+              image={mainSrc}
+              className="absolute right-4 top-4 z-20 sm:right-5 sm:top-5"
+              sizeClassName="h-10 w-10 sm:h-11 sm:w-11"
+              iconClassName="h-[1.05rem] w-[1.05rem] sm:h-[1.15rem] sm:w-[1.15rem]"
+            />
+          ) : null}
+
+          {/* Pe telefon galeria e plafonata la 44vh ca titlul si pretul sa intre
+              in primul ecran; imaginea se scaleaza dupa inaltime (h-full +
+              aspect), nu dupa latime, ca sa nu iasa din container. */}
+          <div className="relative flex h-[min(26.75rem,44vh)] w-full items-center justify-center sm:h-[29.25rem] md:h-[31rem] xl:aspect-[351/390] xl:h-auto">
+            <div className="relative aspect-[351/427] h-full w-auto max-w-full sm:h-auto sm:w-full sm:max-w-[24rem] md:h-[88%] md:w-[88%] md:max-w-[26rem] lg:h-full lg:w-full lg:max-w-none">
               <button
                 type="button"
                 onClick={() => openLightbox()}

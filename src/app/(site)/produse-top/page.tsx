@@ -5,7 +5,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Produse Top | Cinstit",
+  title: "Produse Top",
   description: "Cele mai populare produse din magazinul Cinstit. Descoperă selecția noastră de top cu prețuri corecte și livrare rapidă în Moldova.",
   alternates: { canonical: "/produse-top" },
   openGraph: {

@@ -301,23 +301,30 @@ const FilterSidebar = ({
                 />
               </div>
             </div>
+            {/* Sagetile de spinner plus padding-ul mancau ~45px din cei ~115px
+                ai campului, iar preturile de 6 cifre se taiau. Le scoatem si
+                pastram tastatura numerica pe telefon. */}
             <div className="flex items-center gap-2">
               <input
                 type="number"
+                inputMode="numeric"
+                aria-label="Preț minim"
                 min={minPrice}
                 max={filters.priceRange.max}
                 value={filters.priceRange.min}
                 onChange={(event) => handlePriceChange("min", event.target.value)}
-                className="w-full rounded-xl border border-cinstit-brown/10 bg-white px-3 py-2 text-cinstit-brown font-semibold focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25"
+                className="w-full min-w-0 rounded-xl border border-cinstit-brown/10 bg-white px-2.5 py-2 text-[0.95rem] font-semibold text-cinstit-brown tabular-nums focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
-              <span className="text-cinstit-brown font-bold">-</span>
+              <span className="shrink-0 font-bold text-cinstit-brown">-</span>
               <input
                 type="number"
+                inputMode="numeric"
+                aria-label="Preț maxim"
                 min={filters.priceRange.min}
                 max={maxPrice}
                 value={filters.priceRange.max}
                 onChange={(event) => handlePriceChange("max", event.target.value)}
-                className="w-full rounded-xl border border-cinstit-brown/10 bg-white px-3 py-2 text-cinstit-brown font-semibold focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25"
+                className="w-full min-w-0 rounded-xl border border-cinstit-brown/10 bg-white px-2.5 py-2 text-[0.95rem] font-semibold text-cinstit-brown tabular-nums focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
             </div>
           </div>

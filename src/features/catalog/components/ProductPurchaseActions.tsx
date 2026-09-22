@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { Minus, Plus, ShoppingCart, Zap } from "lucide-react";
-import QuickOrderDialog from "@/features/catalog/components/QuickOrderDialog";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Minus, Plus, ShoppingCart } from "lucide-react";
 import { showAddedToCartToast } from "@/features/commerce/components/CartToast";
 import { addToCartAction } from "@/features/commerce/actions/product";
 
@@ -24,12 +23,30 @@ export default function ProductPurchaseActions({
   stockCount,
 }: ProductPurchaseActionsProps) {
   const [isAddedToCart, setIsAddedToCart] = useState(false);
-  const [isQuickOrderOpen, setIsQuickOrderOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [isPending, startTransition] = useTransition();
+  const actionsRef = useRef<HTMLDivElement | null>(null);
+  const [showStickyBar, setShowStickyBar] = useState(false);
 
   const maxQuantity =
     typeof stockCount === "number" && stockCount > 0 ? stockCount : 99;
+
+  // Pagina de produs are ~5000px pe telefon: dupa ce CTA-ul iese din ecran nu
+  // mai exista nicio cale de cumparare pana la subsol. Bara sticky apare exact
+  // cand butonul principal nu mai e vizibil.
+  useEffect(() => {
+    const target = actionsRef.current;
+    if (!target || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowStickyBar(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!isAddedToCart) return;
@@ -59,13 +76,10 @@ export default function ProductPurchaseActions({
 
   return (
     <>
-      <div className="space-y-3 pt-1 md:pt-0.5 lg:pt-0.5 xl:pt-1">
-        {/* Pe telefon cele trei controale nu incap pe un rand: „Adauga in cos" se
-            rupea in doua randuri si butonul crestea la ~110px. Grila da stepper +
-            CTA pe primul rand si Instant pe al doilea, pe toata latimea.
-            Ierarhia o duce contrastul (plin maro vs. sters), nu latimea: Instant
-            ramane usor de atins fiindca e calea de comanda fara cont, dar e mai
-            scund si mai palid ca sa nu concureze cu CTA-ul. */}
+      <div ref={actionsRef} className="space-y-3 pt-1 md:pt-0.5 lg:pt-0.5 xl:pt-1">
+        {/* Stepper + „Adauga in cos" pe un rand. Comanda instant a urcat in
+            coltul din dreapta al galeriei, langa Favorite, ca pe cardul din
+            categorie — aici ramane doar actiunea principala. */}
         <div className="grid grid-cols-[auto_1fr] items-center gap-3 sm:flex">
           <div className="inline-flex min-h-[56px] shrink-0 items-center gap-1 rounded-full border border-cinstit-brown/12 bg-white/60 px-1.5 max-sm:gap-0.5 max-sm:px-1 md:min-h-[50px] lg:min-h-[52px] xl:min-h-[56px]">
             <button
@@ -110,30 +124,43 @@ export default function ProductPurchaseActions({
             </span>
           </button>
 
+        </div>
+      </div>
+
+      <div
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-cinstit-brown/10 bg-cinstit-secondary px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-20px_rgba(78,31,0,0.45)] transition-transform duration-200 ease-out motion-reduce:transition-none lg:hidden ${
+          showStickyBar ? "translate-y-0" : "translate-y-full"
+        }`}
+        aria-hidden={!showStickyBar}
+      >
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 shrink">
+            <p className="truncate text-[0.72rem] font-semibold text-cinstit-browndeschis/90">
+              {title}
+            </p>
+            <p className="text-lg font-bold leading-tight text-cinstit-brown">
+              {price} LEI
+            </p>
+          </div>
           <button
             type="button"
-            onClick={() => setIsQuickOrderOpen(true)}
-            disabled={!inStock}
-            className="col-span-2 inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border border-cinstit-brown/10 sm:col-auto sm:w-auto sm:shrink-0 bg-cinstit-main/14 px-5 py-3 text-sm font-semibold text-cinstit-brown max-sm:min-h-[48px] max-sm:bg-cinstit-main/10 max-sm:py-2.5 max-sm:text-[0.82rem] transition hover:bg-cinstit-main/24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 disabled:opacity-60 md:min-h-[50px] md:px-4 md:py-2.5 md:text-[0.88rem] lg:min-h-[52px] lg:px-4.5 lg:py-2.5 lg:text-[0.9rem] xl:min-h-[56px] xl:px-5 xl:py-3 xl:text-sm"
+            onClick={handleAddToCart}
+            disabled={isPending || !inStock || !showStickyBar}
+            tabIndex={showStickyBar ? undefined : -1}
+            className={`inline-flex min-h-[3rem] flex-1 items-center justify-center gap-2 rounded-full px-4 text-[0.95rem] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/45 disabled:opacity-60 ${
+              isAddedToCart
+                ? "bg-emerald-600 text-white"
+                : "bg-cinstit-brown text-cinstit-secondary"
+            }`}
           >
-            <Zap className="h-[1.05rem] w-[1.05rem] max-sm:h-4 max-sm:w-4 md:h-4 md:w-4 lg:h-[1.05rem] lg:w-[1.05rem] xl:h-[1.05rem] xl:w-[1.05rem]" />
-            <span>Instant</span>
+            <ShoppingCart className="h-[1.1rem] w-[1.1rem] shrink-0" />
+            <span className="whitespace-nowrap">
+              {isAddedToCart ? "Adăugat" : "Adaugă în coș"}
+            </span>
           </button>
         </div>
       </div>
 
-      {isQuickOrderOpen ? (
-        <QuickOrderDialog
-          open={isQuickOrderOpen}
-          onClose={() => setIsQuickOrderOpen(false)}
-          product={{
-            variantId,
-            title,
-            price,
-            image,
-          }}
-        />
-      ) : null}
     </>
   );
 }

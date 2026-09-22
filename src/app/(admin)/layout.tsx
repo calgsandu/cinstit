@@ -7,7 +7,7 @@ import { requireAuthenticatedAdminUser } from "@/lib/server/admin-auth";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin | Cinstit",
+  title: "Admin",
   robots: {
     index: false,
     follow: false,

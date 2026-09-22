@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { ShoppingCart, Zap, Heart } from "lucide-react";
+import { ShoppingCart, Heart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +9,7 @@ import {
   addToCartAction,
   toggleWishlistAction,
 } from "@/features/commerce/actions/product";
-import QuickOrderDialog from "@/features/catalog/components/QuickOrderDialog";
+import QuickOrderIconButton from "@/features/catalog/components/QuickOrderIconButton";
 import { showAddedToCartToast } from "@/features/commerce/components/CartToast";
 import SmartTooltip from "@/components/site/SmartTooltip";
 import { getCatalogImageProps } from "@/lib/utils/catalog-image";
@@ -26,6 +26,7 @@ export type HomeTopProduct = {
   slug: string;
   isWishlisted?: boolean;
   inStock?: boolean;
+  brand?: string;
 };
 
 type ProductCardProps = {
@@ -41,10 +42,12 @@ export default function ProductCard({
   onWishlistChange,
   refreshOnWishlistChange = false,
 }: ProductCardProps) {
-  const { title, description, price, oldPrice, image, isNew, isDiscounted, slug } = product;
+  const { title, description, price, oldPrice, image, isNew, isDiscounted, slug, brand } = product;
   const inStock = product.inStock !== false;
   const variantId = Number(product.id);
   const cardImage = getCatalogImageProps(image, "productCard");
+  // Serverul pune "Fara brand" ca marcaj pentru lipsa, nu ca nume de afisat.
+  const brandLabel = brand && brand !== "Fara brand" ? brand : null;
   const discountPct =
     isDiscounted && oldPrice && oldPrice > price
       ? Math.round(((oldPrice - price) / oldPrice) * 100)
@@ -52,8 +55,6 @@ export default function ProductCard({
   const [isImageLoaded, setIsImageLoaded] = useState(false);
   const [isAddedToCart, setIsAddedToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(Boolean(product.isWishlisted));
-  const [isQuickOrderOpen, setIsQuickOrderOpen] = useState(false);
-  const [suppressQuickOrderTooltip, setSuppressQuickOrderTooltip] = useState(false);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
@@ -95,6 +96,9 @@ export default function ProductCard({
 
   return (
     <div className="group relative flex h-full min-w-0 w-full flex-col overflow-visible rounded-[1.25rem] border border-cinstit-brown/7 bg-white px-3 pb-4 pt-3 shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:border-cinstit-brown/12 hover:shadow-[0_30px_60px_-28px_rgba(78,31,0,0.36)] sm:min-w-[220px] sm:rounded-[1.5rem] sm:px-4 sm:pb-4 sm:pt-3.5">
+      {/* Favorite in stanga, Comanda instant in dreapta — simetric. Badge-ul
+          (reducere / Nou) coboara sub Instant, in aceeasi coloana din dreapta,
+          ca sa nu se bata cap in cap cu butonul. */}
       <div className="group/wishlist absolute left-3 top-3 z-20 sm:left-4 sm:top-4">
         <button
           onClick={handleAddToWishlist}
@@ -113,23 +117,37 @@ export default function ProductCard({
         </SmartTooltip>
       </div>
 
-      {inStock && discountPct ? (
-        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-red px-3 py-1 text-xs font-bold text-white">
-          -{discountPct}%
-        </div>
-      ) : isNew && inStock ? (
-        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-main px-3 py-1 text-xs font-bold text-cinstit-brown">
-          Nou
-        </div>
+      {inStock ? (
+        <QuickOrderIconButton
+          variantId={variantId}
+          title={title}
+          price={price}
+          image={image}
+          className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4"
+        />
       ) : null}
-      {!inStock && (
-        <div className="absolute right-4 top-4 z-10 rounded-full bg-cinstit-brown/18 px-3 py-1 text-xs font-bold text-cinstit-browndeschis">
-          Stoc epuizat
-        </div>
-      )}
 
       <Link href={`/product/${slug}`} className="flex h-full flex-col">
-        <div className="mb-2.5 flex min-h-[120px] items-center justify-center rounded-[1rem] bg-white px-2 py-2 sm:mb-3 sm:min-h-[176px] sm:rounded-[1.35rem] sm:px-3 sm:py-3">
+        {/* Colturile de sus raman pentru actiuni (Favorite, Instant). Eticheta
+            e informatie despre produs, nu buton, asa ca sta ca un sticker in
+            stanga jos a fotografiei. */}
+        <div className="relative mb-2.5 flex min-h-[120px] items-center justify-center rounded-[1rem] bg-white px-2 py-2 sm:mb-3 sm:min-h-[176px] sm:rounded-[1.35rem] sm:px-3 sm:py-3">
+          {inStock && discountPct ? (
+            <span className="absolute bottom-2 left-2 z-10 rounded-full bg-cinstit-red px-2.5 py-1 text-[0.7rem] font-bold text-white sm:bottom-2.5 sm:left-2.5 sm:px-3 sm:text-xs">
+              -{discountPct}%
+            </span>
+          ) : isNew && inStock ? (
+            <span className="absolute bottom-2 left-2 z-10 rounded-full bg-cinstit-main px-2.5 py-1 text-[0.7rem] font-bold text-cinstit-brown sm:bottom-2.5 sm:left-2.5 sm:px-3 sm:text-xs">
+              Nou
+            </span>
+          ) : null}
+
+          {!inStock ? (
+            <span className="absolute bottom-2 left-2 z-10 rounded-full bg-cinstit-brown/18 px-2.5 py-1 text-[0.7rem] font-bold text-cinstit-browndeschis sm:bottom-2.5 sm:left-2.5 sm:px-3 sm:text-xs">
+              Stoc epuizat
+            </span>
+          ) : null}
+
           <div className="relative h-[112px] w-full sm:h-[170px]">
             {!isImageLoaded && (
               <div className="absolute inset-0 animate-pulse rounded-[0.75rem] bg-cinstit-brown/6" />
@@ -147,9 +165,16 @@ export default function ProductCard({
           </div>
         </div>
 
-        <div className="mb-3 px-0.5 sm:mb-3.5 sm:px-1">
+        {/* flex-1 + mt-auto pe randul de pret: titlurile de 1 vs 3 randuri
+            lasau preturile si butoanele la inaltimi diferite pe acelasi rand. */}
+        <div className="mb-3 flex flex-1 flex-col px-0.5 sm:mb-3.5 sm:px-1">
           <div className="mb-2 space-y-1 sm:mb-2.5">
-            <h3 className="line-clamp-2 text-[0.95rem] font-semibold leading-[1.25] tracking-[-0.015em] text-cinstit-browndeschis transition-colors group-hover:text-cinstit-brown sm:text-[1.02rem] sm:leading-[1.3]">
+            {brandLabel ? (
+              <p className="truncate text-[0.7rem] font-bold text-cinstit-browndeschis/75 sm:text-[0.78rem]">
+                {brandLabel}
+              </p>
+            ) : null}
+            <h3 className="line-clamp-2 min-h-[2.4rem] text-[0.95rem] font-semibold leading-[1.25] tracking-[-0.015em] text-cinstit-browndeschis transition-colors group-hover:text-cinstit-brown sm:min-h-[2.66rem] sm:text-[1.02rem] sm:leading-[1.3]">
               {title}
             </h3>
             {description ? (
@@ -158,7 +183,7 @@ export default function ProductCard({
               </p>
             ) : null}
           </div>
-          <div className="flex items-end justify-between gap-4">
+          <div className="mt-auto flex items-end justify-between gap-4">
             <div className="flex min-h-[2.2rem] flex-col justify-end gap-0.5 sm:min-h-[3rem]">
               {isDiscounted && oldPrice ? (
                 <span className="text-[0.78rem] font-medium text-cinstit-browndeschis/58 line-through sm:text-[0.92rem]">
@@ -177,11 +202,11 @@ export default function ProductCard({
         </div>
       </Link>
 
-      <div className="mt-auto flex items-center gap-2 sm:gap-2.5">
+      <div className="mt-auto">
         <button
           onClick={handleAddToCart}
           disabled={isPending || !inStock}
-          className={`flex min-h-11 min-w-0 flex-[1_1_auto] items-center justify-center gap-1.5 rounded-full px-3 py-2.5 text-[0.9rem] font-bold transition-colors sm:min-h-11 sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[0.92rem] ${
+          className={`flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full px-3 py-2.5 text-[0.9rem] font-bold transition-colors sm:gap-2 sm:px-4 sm:text-[0.92rem] ${
             !inStock
               ? "cursor-not-allowed bg-cinstit-brown/15 text-cinstit-brown/40"
               : isAddedToCart
@@ -190,50 +215,10 @@ export default function ProductCard({
           }`}
         >
           <ShoppingCart size={18} className="shrink-0" />
-          <span className="whitespace-nowrap">{isAddedToCart ? "În coș" : "Coș"}</span>
+          <span className="whitespace-nowrap">{isAddedToCart ? "În coș" : "Adaugă în coș"}</span>
         </button>
-
-        <div className="group/quick relative shrink-0">
-          <button
-            type="button"
-            disabled={!inStock}
-            onClick={() => {
-              if (!inStock) return;
-              setSuppressQuickOrderTooltip(true);
-              setIsQuickOrderOpen(true);
-            }}
-            onPointerLeave={() => setSuppressQuickOrderTooltip(false)}
-            onBlur={() => {
-              if (!isQuickOrderOpen) {
-                setSuppressQuickOrderTooltip(false);
-              }
-            }}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-cinstit-brown/12 bg-cinstit-main/14 text-cinstit-brown transition-colors hover:bg-cinstit-main/24 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-cinstit-main/14 sm:h-11 sm:w-11"
-            aria-label={inStock ? "Comandă instant" : "Stoc epuizat"}
-          >
-            <Zap size={18} className="sm:h-5 sm:w-5" />
-          </button>
-          {inStock && !isQuickOrderOpen && !suppressQuickOrderTooltip ? (
-            <SmartTooltip>Comandă instant</SmartTooltip>
-          ) : null}
-        </div>
       </div>
 
-      {isQuickOrderOpen ? (
-        <QuickOrderDialog
-          open={isQuickOrderOpen}
-          onClose={() => {
-            setIsQuickOrderOpen(false);
-            setSuppressQuickOrderTooltip(true);
-          }}
-          product={{
-            variantId,
-            title,
-            price,
-            image,
-          }}
-        />
-      ) : null}
     </div>
   );
 }

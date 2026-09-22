@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, X } from "lucide-react";
 import type { CategoryAttributeDefinition } from "@/features/catalog/components/CategoryPageClient";
 import { type Filters } from "@/features/catalog/components/FilterSidebar";
@@ -21,6 +21,11 @@ interface SortControlsProps {
   attributes: CategoryAttributeDefinition[];
   defaultMinPrice: number;
   defaultMaxPrice: number;
+  // Randul de sortare e singurul rand de controale de pe mobil: butonul de
+  // filtre intra in stanga lui, numarul de rezultate in dreapta, ca sa nu mai
+  // fie trei bare pline pe latime inainte de primul produs.
+  leading?: ReactNode;
+  trailing?: ReactNode;
 }
 
 const SortControls = ({
@@ -32,6 +37,8 @@ const SortControls = ({
   attributes,
   defaultMinPrice,
   defaultMaxPrice,
+  leading,
+  trailing,
 }: SortControlsProps) => {
   const [showSortMenu, setShowSortMenu] = useState(false);
 
@@ -215,8 +222,9 @@ const SortControls = ({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <div className="relative">
+      <div className="flex items-center gap-2 sm:gap-3">
+        {leading}
+        <div className="relative min-w-0">
           <button
             onClick={() => setShowSortMenu((prev) => !prev)}
             className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-full border border-cinstit-brown/10 bg-cinstit-secondary px-3 py-2 text-[0.95rem] font-bold text-cinstit-brown transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25 sm:min-h-[3.25rem] sm:gap-2 sm:px-5 sm:py-3 sm:text-base"
@@ -249,6 +257,7 @@ const SortControls = ({
             </div>
           )}
         </div>
+        {trailing}
       </div>
     </div>
   );

@@ -16,7 +16,7 @@ import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Coș de cumpărături | Cinstit",
+  title: "Coș de cumpărături",
   robots: { index: false, follow: false },
 };
 

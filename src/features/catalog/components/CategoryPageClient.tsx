@@ -105,10 +105,13 @@ type CategoryPageClientProps = {
   };
 };
 
-// Divisible by 2, 3 and 4 so the grid (2 / 3 / 4 cols) fills rows evenly.
+// Divisible by 2, 3 and 4, adica exact cele trei latimi de grila. Grila se
+// opreste la 4 coloane: la 5 cardul coboara sub ~220px si titlul de doua
+// randuri plus pretul nu mai incap confortabil.
 const PRODUCTS_PER_PAGE = 24;
-// Desktop subcategory pills shown before the "Vezi toate" toggle.
-const SUBCATEGORY_PREVIEW_COUNT = 12;
+// Desktop subcategory pills shown before the "Vezi toate" toggle. Mobile
+// scrolls through all of them horizontally instead.
+const SUBCATEGORY_PREVIEW_COUNT = 6;
 
 const getAttributeIntersection = (
   selectedSubcategories: string[],
@@ -582,7 +585,6 @@ export default function CategoryPageClient({
 
   const headerTitle = headerContent?.title ?? fixedSubcategoryLabel ?? data.category.label;
   const headerTitleClassName = headerContent?.titleClassName ?? "";
-  const resultsCountLabel = totalResultCount === 1 ? "produs găsit" : "produse găsite";
   const emptyTitle =
     headerContent?.emptyTitle ?? "Nu am găsit produse care să corespundă criteriilor tale";
   // ponytail: brand strip hidden for now (looks off); flip back to
@@ -592,8 +594,12 @@ export default function CategoryPageClient({
 
   return (
     <MotionProvider>
+      {/* overflow-x-clip, nu overflow-hidden: `hidden` face din wrapper un
+          container de scroll si anuleaza `position: sticky` pe sidebar-ul de
+          filtre, care ramanea sus si lasa o coloana goala pe toata pagina.
+          `clip` taie la fel decorul lateral, fara sa strice sticky. */}
       <div
-        className={`relative min-h-screen overflow-hidden bg-cinstit-secondary transition-opacity ${
+        className={`relative min-h-screen overflow-x-clip bg-cinstit-secondary transition-opacity ${
           isNavigationPending ? "opacity-70" : ""
         }`}
         aria-busy={isNavigationPending}
@@ -630,7 +636,6 @@ export default function CategoryPageClient({
       </svg>
       <div className="relative overflow-hidden bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
         <div className="pointer-events-none absolute left-[4%] top-16 h-14 w-14 rounded-full border-[8px] border-cinstit-main/26" />
-        <div className="pointer-events-none absolute right-[7%] top-28 h-4 w-16 rounded-full bg-cinstit-red/22" />
         <div className="pointer-events-none absolute left-[8%] bottom-10 h-12 w-12 rounded-full bg-cinstit-blue/8" />
         <div className="pointer-events-none absolute right-[9%] bottom-12 h-4 w-4 rounded-full bg-cinstit-blue/28" />
         <div className="pattern-confetti pointer-events-none absolute left-[10%] bottom-10 h-16 w-16 rounded-[1.25rem] opacity-45" />
@@ -681,16 +686,19 @@ export default function CategoryPageClient({
             </Reveal>
           )}
 
-          {/* Subcategory quick-pills: hidden on mobile (too many to list; mobile
-              filters via the Filtru sheet). On desktop, capped to a preview with
-              a "vezi toate" toggle so big categories don't flood the page. */}
+          {/* Subcategoriile sunt navigatie, nu filtru, deci apar si pe telefon:
+              acolo sunt un carusel orizontal cu toate optiunile. Pe desktop
+              raman 6 + comutatorul „vezi toate", ca o categorie cu 29 de
+              subcategorii sa nu ocupe doua randuri intregi. */}
           {!hasFixedSubcategory && data.category.subcategories.length > 0 && (
-            <Reveal delay={0.1} className="mt-5 hidden flex-wrap gap-2.5 md:flex">
-              {(showAllSubcategories
-                ? data.category.subcategories
-                : data.category.subcategories.slice(0, SUBCATEGORY_PREVIEW_COUNT)
-              ).map((subcategory) => {
+            <Reveal
+              delay={0.1}
+              className="mt-5 -mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
+            >
+              {data.category.subcategories.map((subcategory, index) => {
                 const isSelected = filters.subcategories.includes(subcategory.slug);
+                const hiddenOnDesktop =
+                  !showAllSubcategories && index >= SUBCATEGORY_PREVIEW_COUNT;
                 return (
                   <button
                     key={subcategory.slug}
@@ -701,7 +709,9 @@ export default function CategoryPageClient({
                         subcategories: isSelected ? [] : [subcategory.slug],
                       }));
                     }}
-                    className={`inline-flex min-h-[2.5rem] items-center rounded-full border px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 ${
+                    className={`inline-flex min-h-[2.5rem] shrink-0 snap-start items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 md:shrink ${
+                      hiddenOnDesktop ? "md:hidden" : ""
+                    } ${
                       isSelected
                         ? "border-cinstit-brown bg-cinstit-highlight/45 text-cinstit-brown"
                         : "border-cinstit-brown/10 bg-white/65 text-cinstit-brown hover:border-cinstit-brown/30 hover:bg-white"
@@ -715,11 +725,11 @@ export default function CategoryPageClient({
                 <button
                   type="button"
                   onClick={() => setShowAllSubcategories((prev) => !prev)}
-                  className="inline-flex min-h-[2.5rem] items-center rounded-full border border-cinstit-brown/30 bg-cinstit-brown/5 px-3.5 py-1.5 text-sm font-bold text-cinstit-brown transition hover:bg-cinstit-brown/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30"
+                  className="hidden min-h-[2.5rem] shrink-0 items-center whitespace-nowrap rounded-full px-1 text-sm font-bold text-cinstit-brown underline decoration-cinstit-main decoration-2 underline-offset-4 transition hover:decoration-cinstit-brown focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 md:inline-flex"
                 >
                   {showAllSubcategories
                     ? "Vezi mai puține"
-                    : `Vezi toate (${data.category.subcategories.length})`}
+                    : `Toate (${data.category.subcategories.length})`}
                 </button>
               )}
             </Reveal>
@@ -744,18 +754,11 @@ export default function CategoryPageClient({
         )}
 
         <div className="mt-6 grid gap-4 lg:mt-0 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18.75rem_minmax(0,1fr)] xl:gap-6 2xl:grid-cols-[19.25rem_minmax(0,1fr)]">
-          <aside className="flex-shrink-0">
-            <div className="lg:hidden">
-              <button
-                onClick={() => setMobileFiltersOpen((prev) => !prev)}
-                className="inline-flex min-h-[3.5rem] w-full items-center justify-center gap-2 rounded-full bg-cinstit-brown px-5 py-3 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35"
-              >
-                {mobileFiltersOpen ? <X className="h-5 w-5" /> : <Filter className="h-5 w-5" />}
-                <span>{mobileFiltersOpen ? "Închide filtrele" : "Filtre și selecție"}</span>
-              </button>
-            </div>
-
-            <Reveal className="hidden lg:block lg:sticky lg:top-24">
+          <aside className="hidden flex-shrink-0 lg:block">
+            {/* Lista de filtre e mai inalta decat ecranul, deci panoul lipit
+                primeste propriul scroll: altfel brandurile de la baza raman de
+                neatins pana derulezi toata grila. */}
+            <Reveal className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:[-ms-overflow-style:none] lg:[scrollbar-width:thin]">
               <FilterSidebar
                 filters={filters}
                 onFiltersChange={updateFilters}
@@ -768,27 +771,14 @@ export default function CategoryPageClient({
                 maxPrice={data.maxPrice}
               />
             </Reveal>
-
-            {mobileFiltersOpen && (
-              <div className="mt-4 lg:hidden">
-                <FilterSidebar
-                  filters={filters}
-                  onFiltersChange={updateFilters}
-                  availableBrands={data.brands}
-                  availableSubcategories={data.category.subcategories}
-                  showSubcategoryFilter={!hasFixedSubcategory}
-                  showAttributeFilters={showDetailedAttributeFilters}
-                  availableAttributes={availableAttributes}
-                  minPrice={data.minPrice}
-                  maxPrice={data.maxPrice}
-                />
-              </div>
-            )}
           </aside>
 
           <Reveal delay={0.08} className="min-w-0">
             <main className="min-w-0">
-            <div className="mb-4 rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-4 sm:p-5">
+            <div
+              ref={resultsTopRef}
+              className="mb-4 border-b border-cinstit-brown/8 pb-3 scroll-mt-24"
+            >
               <SortControls
                 sortBy={sortBy}
                 onSortChange={handleSortChange}
@@ -798,21 +788,53 @@ export default function CategoryPageClient({
                 attributes={availableAttributes}
                 defaultMinPrice={data.minPrice}
                 defaultMaxPrice={data.maxPrice}
+                leading={
+                  <button
+                    onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                    aria-expanded={mobileFiltersOpen}
+                    className="inline-flex min-h-[2.75rem] shrink-0 items-center gap-1.5 rounded-full bg-cinstit-brown px-4 text-[0.95rem] font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 lg:hidden"
+                  >
+                    {mobileFiltersOpen ? (
+                      <X className="h-4 w-4" />
+                    ) : (
+                      <Filter className="h-4 w-4" />
+                    )}
+                    <span>{mobileFiltersOpen ? "Închide" : "Filtre"}</span>
+                  </button>
+                }
+                trailing={
+                  <span className="ml-auto shrink-0 whitespace-nowrap text-[0.85rem] font-semibold text-cinstit-browndeschis sm:text-base">
+                    {totalResultCount} {totalResultCount === 1 ? "produs" : "produse"}
+                    {/* „gasite" doar de la sm in sus: pe 390px randul de
+                        controale nu are loc pentru el si numarul se taia. */}
+                    <span className="hidden sm:inline">
+                      {" "}
+                      {totalResultCount === 1 ? "găsit" : "găsite"}
+                    </span>
+                  </span>
+                }
               />
-            </div>
 
-            <div
-              ref={resultsTopRef}
-              className="mb-4 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-3 scroll-mt-24"
-            >
-              <div className="text-base font-semibold text-cinstit-brown sm:text-lg">
-                {totalResultCount} {resultsCountLabel}
-              </div>
+              {mobileFiltersOpen && (
+                <div className="mt-3 lg:hidden">
+                  <FilterSidebar
+                    filters={filters}
+                    onFiltersChange={updateFilters}
+                    availableBrands={data.brands}
+                    availableSubcategories={data.category.subcategories}
+                    showSubcategoryFilter={!hasFixedSubcategory}
+                    showAttributeFilters={showDetailedAttributeFilters}
+                    availableAttributes={availableAttributes}
+                    minPrice={data.minPrice}
+                    maxPrice={data.maxPrice}
+                  />
+                </div>
+              )}
             </div>
 
             {totalResultCount > 0 ? (
               <>
-                <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 2xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
                   {paginatedProducts.map((product, index) => (
                     <ProductCard
                       key={product.id}

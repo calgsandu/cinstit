@@ -36,7 +36,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const meta = await getCategoryMeta(slug);
   if (!meta) return {};
 
-  const title = meta.metaTitle || `${meta.name} | Cinstit`;
+  // Layout-ul aplica deja template-ul `%s | Cinstit`; adaugarea manuala a
+  // sufixului producea „Categorie | Cinstit | Cinstit".
+  const title = meta.metaTitle || meta.name;
   const description =
     meta.metaDescription ||
     `Descoperă produse din categoria ${meta.name} la Cinstit. Prețuri corecte și livrare rapidă în Moldova.`;

@@ -8,6 +8,7 @@ import ProductSpecifications from "@/features/catalog/components/ProductSpecific
 
 type Props = {
   product: ProductView;
+  breadcrumb?: Array<{ label: string; href?: string }>;
 };
 
 const HEX_COLOR_NAME_MAP: Record<string, string> = {
@@ -47,7 +48,12 @@ const getSelectorLabel = (
   return option.label || option.value || attributeName;
 };
 
-export default function ProductContent({ product }: Props) {
+export default function ProductContent({ product, breadcrumb }: Props) {
+  // Un selector cu o singura optiune nu e o alegere — e zgomot deasupra CTA-ului.
+  const variantSelectors = product.variantSelectors.filter(
+    (group) => group.options.length > 1,
+  );
+
   return (
     <MotionProvider>
       <div className="space-y-14 md:space-y-18 xl:space-y-24">
@@ -62,28 +68,18 @@ export default function ProductContent({ product }: Props) {
             images={product.images}
             variantId={product.variantId}
             isWishlisted={product.isWishlisted}
+            price={Number(product.price)}
+            inStock={product.inStock}
           />
         </div>
 
         {/* flow-root keeps the buy column beside the float instead of running
             under it — and unlike overflow-hidden it clips nothing. */}
         <Reveal delay={0.08} className="relative mt-7 md:mt-8 lg:mt-0 lg:flow-root">
-          <div className="pointer-events-none absolute -left-1 top-3 h-3 w-14 rounded-full bg-cinstit-red/18 md:hidden" />
-          <div className="pointer-events-none absolute right-2 top-0 h-4 w-4 rounded-full bg-cinstit-blue/24 md:hidden" />
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 120 120"
-            className="pointer-events-none absolute right-10 top-8 h-8 w-8 text-cinstit-main/55 md:hidden"
-          >
-            <path
-              d="M60 16c-2 18-8 26-20 28 12 2 18 10 20 28 2-18 8-26 20-28-12-2-18-10-20-28Z"
-              fill="currentColor"
-            />
-          </svg>
-          <ProductDetails product={product}>
-            {product.variantSelectors.length > 0 && (
+          <ProductDetails product={product} breadcrumb={breadcrumb}>
+            {variantSelectors.length > 0 && (
               <div className="space-y-5">
-                {product.variantSelectors.map((group) => (
+                {variantSelectors.map((group) => (
                   <div key={group.attributeSlug} className="space-y-3">
                     <p className="text-xs font-semibold text-cinstit-browndeschis/80">
                       {group.attributeName}
@@ -140,8 +136,6 @@ export default function ProductContent({ product }: Props) {
       </section>
 
       <Reveal delay={0.12} className="relative">
-        <div className="pointer-events-none absolute -top-2 left-[8%] h-3 w-12 rounded-full bg-cinstit-main/36" />
-        <div className="pointer-events-none absolute top-4 right-[6%] h-4 w-4 rounded-full bg-cinstit-blue/24" />
         <ProductSpecifications
           specifications={product.specifications}
           className="w-full"
