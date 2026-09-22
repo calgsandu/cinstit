@@ -142,6 +142,7 @@ type VariantSelectorRow = {
   attributeName: string;
   attributeSlug: string;
   attributeType: "text" | "color" | "number" | "boolean";
+  attributeIsSelector: boolean;
   valueLabel: string;
   value: string;
 };
@@ -232,6 +233,7 @@ export default async function ProductPage({ params }: PageProps) {
       attributeName: atribute.nume,
       attributeSlug: atribute.slug,
       attributeType: atribute.tipValoare,
+      attributeIsSelector: atribute.esteSelector,
       valueLabel: valoriAtribute.eticheta,
       value: valoriAtribute.valoare,
     })
@@ -292,7 +294,13 @@ export default async function ProductPage({ params }: PageProps) {
       .join(",");
   };
 
-  const candidateAttributes = Array.from(selectorValuesByAttribute.entries())
+  // Unirea produselor in variante a facut ca orice atribut care difera intre
+  // variante sa devina selector — inclusiv „grafica integrata" sau „rezolutia
+  // display-ului", care sunt diferente incidentale intre unitati, nu alegeri.
+  // Selectoarele vin acum din atributele marcate `este_selector`. Daca niciunul
+  // marcat nu difera, cadem inapoi pe vechea regula, ca variantele sa ramana
+  // accesibile din pagina, nu doar din cautare.
+  const allDiffering = Array.from(selectorValuesByAttribute.entries())
     .map(([attributeSlug, values]) => ({
       attributeSlug,
       values,
@@ -302,12 +310,14 @@ export default async function ProductPage({ params }: PageProps) {
       if (!entry.row) return false;
       if (entry.row.attributeType === "color") return true;
       return entry.values.size > 1;
-    })
-    .sort((a, b) => {
-      const aColor = a.row.attributeType === "color" ? 0 : 1;
-      const bColor = b.row.attributeType === "color" ? 0 : 1;
-      return aColor - bColor;
     });
+
+  const flagged = allDiffering.filter((entry) => entry.row.attributeIsSelector);
+  const candidateAttributes = (flagged.length > 0 ? flagged : allDiffering).sort((a, b) => {
+    const aColor = a.row.attributeType === "color" ? 0 : 1;
+    const bColor = b.row.attributeType === "color" ? 0 : 1;
+    return aColor - bColor;
+  });
 
   const seenPartitions = new Set<string>();
   const selectorAttributes = candidateAttributes

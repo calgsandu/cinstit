@@ -1050,6 +1050,9 @@ export const atribute = pgTable(
     tipValoare: tipValoareAtribut("tip_valoare").notNull().default("text"),
     esteFiltrabil: boolean("este_filtrabil").default(true),
     esteVizibil: boolean("este_vizibil").default(true),
+    // Doar atributele marcate aici ajung selectoare pe pagina de produs; restul
+    // raman in tabelul de specificatii chiar daca difera intre variante.
+    esteSelector: boolean("este_selector").notNull().default(false),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
