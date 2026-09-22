@@ -30,7 +30,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!Number.isInteger(chunk) || chunk < 0) return new Response("Not found", { status: 404 });
 
   const base = siteBase(companyProfile.websiteUrl);
-  const now = new Date().toISOString();
 
   if (chunk === 0) {
     const categories = await db
@@ -40,15 +39,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     return xml(
       urlset([
+        // No lastmod: these change on deploy, and stamping now() on every
+        // fetch is what makes Google discard lastmod for the whole sitemap.
         ...STATIC_PATHS.map(([path, changefreq, priority]) => ({
           loc: `${base}${path}`,
-          lastmod: now,
           changefreq,
           priority,
         })),
         ...categories.map((c) => ({
           loc: `${base}/categorie/${c.slug}`,
-          lastmod: (c.createdAt ? new Date(c.createdAt) : new Date()).toISOString(),
+          lastmod: c.createdAt ? new Date(c.createdAt).toISOString() : undefined,
           changefreq: "daily",
           priority: 0.8,
         })),
@@ -79,7 +79,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     urlset(
       variants.map((v) => ({
         loc: `${base}/product/${v.slug}`,
-        lastmod: (v.createdAt ? new Date(v.createdAt) : new Date()).toISOString(),
+        lastmod: v.createdAt ? new Date(v.createdAt).toISOString() : undefined,
         changefreq: "weekly",
         priority: 0.7,
       })),

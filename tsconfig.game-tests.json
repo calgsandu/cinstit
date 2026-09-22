@@ -28,6 +28,7 @@
     "src/features/catalog/nex-spec-block.ts",
     "src/lib/cloudflare/cache.ts",
     "src/lib/security/bot-policy.ts",
-    "src/app/robots.ts"
+    "src/app/robots.ts",
+    "src/lib/site/sitemap.ts"
   ]
 }

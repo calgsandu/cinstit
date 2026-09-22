@@ -1,4 +1,4 @@
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull, max } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { varianteProduse, produse } from "@/lib/db/schema";
 import { companyProfile } from "@/lib/site/compliance";
@@ -16,8 +16,8 @@ export const revalidate = 3600;
 export async function GET() {
   const base = siteBase(companyProfile.websiteUrl);
 
-  const [{ value: products }] = await db
-    .select({ value: count() })
+  const [{ value: products, newest }] = await db
+    .select({ value: count(), newest: max(varianteProduse.createdAt) })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
     .where(
@@ -30,13 +30,15 @@ export async function GET() {
 
   // Chunk 0 holds the static pages and the categories; products start at 1.
   const chunks = 1 + Math.ceil(products / SITEMAP_CHUNK_SIZE);
-  const lastModified = new Date().toISOString();
+  // Must be the newest catalogue row, not now(): a lastmod that changes on
+  // every fetch is treated as untrustworthy and Google drops it entirely.
+  const lastModified = newest ? `<lastmod>${new Date(newest).toISOString()}</lastmod>` : "";
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${Array.from(
   { length: chunks },
-  (_, i) => `<sitemap><loc>${base}/sitemap/${i}.xml</loc><lastmod>${lastModified}</lastmod></sitemap>`,
+  (_, i) => `<sitemap><loc>${base}/sitemap/${i}.xml</loc>${lastModified}</sitemap>`,
 ).join("\n")}
 </sitemapindex>`;
 
