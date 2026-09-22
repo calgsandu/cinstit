@@ -129,6 +129,26 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+// Importul tine unitatea in numele atributului, intre acolade: „Capacitate
+// stocare{GB}". Asa ajungea si pe ecran. O scoatem din eticheta si o lipim de
+// valoare, unde inseamna ceva: „Capacitate stocare: 512 GB".
+const ATTRIBUTE_UNIT_PATTERN = /\s*\{([^}]+)\}\s*/;
+
+const splitAttributeUnit = (name: string) => {
+  const match = name.match(ATTRIBUTE_UNIT_PATTERN);
+  if (!match) return { label: name.trim(), unit: null as string | null };
+  return {
+    label: name.replace(ATTRIBUTE_UNIT_PATTERN, " ").trim(),
+    unit: match[1].trim() || null,
+  };
+};
+
+const withUnit = (value: string, unit: string | null) => {
+  const trimmed = value.trim();
+  if (!unit || !trimmed) return trimmed;
+  return trimmed.toLowerCase().endsWith(unit.toLowerCase()) ? trimmed : `${trimmed} ${unit}`;
+};
+
 const normalizeHexColor = (value?: string | null) => {
   const input = value?.trim();
   if (!input) return null;
@@ -330,6 +350,9 @@ export default async function ProductPage({ params }: PageProps) {
     .map((entry) => entry.row);
 
   const variantSelectors = selectorAttributes.map((attribute) => {
+    const { label: attributeLabel, unit: attributeUnit } = splitAttributeUnit(
+      attribute.attributeName,
+    );
     const optionsMap = new Map<
       string,
       {
@@ -373,7 +396,7 @@ export default async function ProductPage({ params }: PageProps) {
       const shouldUseColor = optionRow.attributeType === "color" || Boolean(hex);
 
       optionsMap.set(optionRow.value, {
-        label: optionRow.valueLabel,
+        label: withUnit(optionRow.valueLabel, attributeUnit),
         value: optionRow.value,
         variantSlug: exactMatchVariant?.[0] ?? fallbackVariant,
         isCurrent:
@@ -384,7 +407,7 @@ export default async function ProductPage({ params }: PageProps) {
     }
 
     return {
-      attributeName: attribute.attributeName,
+      attributeName: attributeLabel,
       attributeSlug: attribute.attributeSlug,
       valueType: attribute.attributeType,
       options: Array.from(optionsMap.values()),
@@ -424,10 +447,10 @@ export default async function ProductPage({ params }: PageProps) {
     isWishlisted,
     colorOptions,
     variantSelectors,
-    specifications: details.atribute.map((attribute) => ({
-      label: attribute.atribut.nume,
-      value: attribute.valoare.eticheta,
-    })),
+    specifications: details.atribute.map((attribute) => {
+      const { label, unit } = splitAttributeUnit(attribute.atribut.nume);
+      return { label, value: withUnit(attribute.valoare.eticheta, unit) };
+    }),
   };
 
   // Doar stramosii: ultimul nivel ar repeta titlul h1 aflat imediat dedesubt si
