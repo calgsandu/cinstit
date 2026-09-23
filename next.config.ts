@@ -2,6 +2,7 @@ import { dirname } from "path";
 import { fileURLToPath } from "url";
 import type { NextConfig } from "next";
 import { getApprovedImageRemotePatterns } from "./src/lib/security/media-sources";
+import removedVariantRedirects from "./src/lib/site/removed-variant-redirects.json";
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
 const isProduction = process.env.NODE_ENV === "production";
@@ -71,6 +72,14 @@ const nextConfig: NextConfig = {
         destination: "/categorie/:slug*",
         permanent: true,
       },
+      // Dublurile de varianta sterse pe 2026-09-23 (acelasi nume, alt cod de
+      // furnizor) trimit la varianta pastrata, inainte de randare: pagina
+      // porneste streaming-ul si un redirect de acolo iese 200 + meta refresh.
+      ...Object.entries(removedVariantRedirects).map(([from, to]) => ({
+        source: `/product/${from}`,
+        destination: `/product/${to}`,
+        permanent: true,
+      })),
     ];
   },
   async headers() {
