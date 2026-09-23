@@ -19,8 +19,8 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = "Confirma",
-  cancelLabel = "Anuleaza",
+  confirmLabel = "Confirmă",
+  cancelLabel = "Anulează",
   tone = "default",
   pending = false,
   onConfirm,
@@ -52,7 +52,7 @@ export function ConfirmDialog({
                 : "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis",
             )}
           >
-            {pending ? "Se proceseaza..." : confirmLabel}
+            {pending ? "Se procesează..." : confirmLabel}
           </button>
         </div>
       </div>

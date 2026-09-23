@@ -216,9 +216,6 @@ const SortControls = ({
             )}
           </div>
 
-          <div className="whitespace-nowrap rounded-full bg-cinstit-highlight/45 px-2.5 py-1 text-[0.85rem] font-semibold text-cinstit-brown sm:px-4 sm:py-2 sm:text-base">
-            {activeFiltersCount} filtre active
-          </div>
         </div>
       )}
 

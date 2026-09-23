@@ -25,17 +25,12 @@ export default function WishlistPageContent({
       <>
         {hasItems ? (
           <>
-            <Reveal delay={0.06} className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
-              <p className="text-sm font-semibold text-cinstit-browndeschis/78">
-                Produse salvate
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <p className="text-base font-semibold text-cinstit-browndeschis">
+                {snapshot.items.length} {snapshot.items.length === 1 ? "produs salvat" : "produse salvate"}
               </p>
-              <div className="ml-auto flex w-full items-center justify-between gap-3 sm:ml-0 sm:w-auto sm:justify-end">
-                <WishlistClearButton />
-                <div className="shrink-0 rounded-full bg-cinstit-highlight/45 px-3 py-2 text-sm font-semibold text-cinstit-brown sm:px-4 sm:text-base">
-                  {snapshot.items.length} {snapshot.items.length === 1 ? "produs" : "produse"} în listă
-                </div>
-              </div>
-            </Reveal>
+              <WishlistClearButton />
+            </div>
 
             <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {snapshot.items.map((item, index) => (

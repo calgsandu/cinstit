@@ -31,23 +31,13 @@ export default async function WishlistPage() {
         <div className={`site-container relative pt-8 sm:pt-10 md:pt-12 ${hasItems ? "pb-3 sm:pb-4 md:pb-5" : "pb-8 sm:pb-10 md:pb-12"}`}>
           <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-cinstit-browndeschis/82 sm:text-base">
             <Link href="/" className="transition-colors hover:text-cinstit-brown">
-              Acasa
+              Acasă
             </Link>
             <ChevronRight className="h-4 w-4 text-cinstit-brown/55" />
-            <span className="font-bold text-cinstit-brown">Lista Favorite</span>
+            <span className="font-bold text-cinstit-brown">Favorite</span>
           </nav>
 
-          {hasItems ? (
-            <div className="space-y-5">
-              <h1 className="display-title">
-                Listă Favorite
-              </h1>
-              <p className="text-base leading-7 text-cinstit-browndeschis/88 sm:text-lg">
-                Păstrează aici produsele pe care vrei să le compari, să le urmărești
-                sau să le comanzi mai târziu.
-              </p>
-            </div>
-          ) : null}
+          {hasItems ? <h1 className="display-title">Favorite</h1> : null}
         </div>
       </div>
 

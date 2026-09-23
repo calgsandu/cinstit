@@ -56,21 +56,21 @@ export default function CartItemControls({
         setError(null);
         router.refresh();
       } catch {
-        setError("Nu am putut sterge produsul din cos.");
+        setError("Nu am putut scoate produsul din coș.");
       }
     });
   };
 
   return (
-    <div className={cn("mt-5", controlsClassName)}>
-      <div className="flex items-center justify-between gap-2">
+    <div className={cn("mt-3", controlsClassName)}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="shrink-0 whitespace-nowrap text-left">
           {hasRewardDiscount ? (
             <>
               <p className="text-sm font-semibold text-cinstit-browndeschis/60 line-through">
                 {formatPrice(lineTotal)} LEI
               </p>
-              <p className="text-[1.7rem] font-extrabold leading-none text-emerald-700 sm:text-3xl">
+              <p className="text-lg font-extrabold leading-none text-emerald-700 tabular-nums sm:text-2xl">
                 {finalLineTotal <= 0 ? "Gratuit" : `${formatPrice(finalLineTotal)} LEI`}
               </p>
               {finalLineTotal > 0 ? (
@@ -80,43 +80,39 @@ export default function CartItemControls({
               ) : null}
             </>
           ) : (
-            <p className="text-[1.7rem] font-extrabold leading-none text-cinstit-brown sm:text-3xl">
+            <p className="text-lg font-extrabold leading-none text-cinstit-brown tabular-nums sm:text-2xl">
               {formatPrice(lineTotal)} LEI
             </p>
           )}
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-cinstit-brown/10 bg-cinstit-secondary/75 px-1.5 py-1 sm:gap-3 sm:px-2">
-            <button
-              type="button"
-              onClick={() => updateQuantity(optimisticQty - 1)}
-              disabled={isPending || optimisticQty <= 1}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-cinstit-brown transition hover:bg-white disabled:opacity-60 sm:h-10 sm:w-10"
-            >
-              <Minus className="h-4 w-4" />
-            </button>
-            <span className="min-w-7 text-center text-sm font-bold text-cinstit-brown sm:min-w-[2.5rem] sm:text-base">
-              {optimisticQty}
-            </span>
-            <button
-              type="button"
-              onClick={() => updateQuantity(optimisticQty + 1)}
-              disabled={isPending}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-cinstit-brown transition hover:bg-white disabled:opacity-60 sm:h-10 sm:w-10"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          </div>
-
+        {/* La cantitatea 1 minusul scoate produsul: un buton separat de
+            stergere nu mai incapea langa pret pe 390px. */}
+        <div className="inline-flex shrink-0 items-center rounded-full border border-cinstit-brown/10 bg-white/80">
           <button
             type="button"
-            onClick={removeItem}
+            onClick={() =>
+              optimisticQty <= 1 ? removeItem() : updateQuantity(optimisticQty - 1)
+            }
             disabled={isPending}
-            aria-label="Sterge produsul din cos"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-cinstit-brown/10 bg-white text-cinstit-red transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/25 disabled:opacity-60 sm:h-12 sm:w-12"
+            aria-label={optimisticQty <= 1 ? "Scoate din coș" : "Scade cantitatea"}
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-cinstit-secondary disabled:opacity-60 ${
+              optimisticQty <= 1 ? "text-cinstit-red" : "text-cinstit-brown"
+            }`}
           >
-            <Trash2 className="h-5 w-5" />
+            {optimisticQty <= 1 ? <Trash2 className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
+          </button>
+          <span className="min-w-7 text-center text-base font-bold text-cinstit-brown tabular-nums">
+            {optimisticQty}
+          </span>
+          <button
+            type="button"
+            onClick={() => updateQuantity(optimisticQty + 1)}
+            disabled={isPending}
+            aria-label="Crește cantitatea"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-cinstit-brown transition hover:bg-cinstit-secondary disabled:opacity-60"
+          >
+            <Plus className="h-4 w-4" />
           </button>
         </div>
       </div>

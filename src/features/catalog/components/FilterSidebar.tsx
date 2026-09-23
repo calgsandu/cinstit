@@ -33,6 +33,8 @@ interface FilterSidebarProps {
   onFiltersChange: (filters: Filters) => void;
   minPrice: number;
   maxPrice: number;
+  // Implicit e panoul din sidebar; foaia de pe mobil are deja fundal.
+  className?: string;
 }
 
 const normalizeColorHex = (value?: string | null) => {
@@ -253,6 +255,7 @@ const FilterSidebar = ({
   onFiltersChange,
   minPrice,
   maxPrice,
+  className = "rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-4 py-1 sm:px-5",
 }: FilterSidebarProps) => {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
   const [showAllAttributes, setShowAllAttributes] = useState(false);
@@ -449,7 +452,7 @@ const FilterSidebar = ({
     : 0;
 
   return (
-    <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-4 py-1 sm:px-5">
+    <div className={className}>
       {hasActiveFilters.size > 0 && (
         <button
           type="button"

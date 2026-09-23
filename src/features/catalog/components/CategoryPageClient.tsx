@@ -11,7 +11,8 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Filter, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Filter, LoaderCircle } from "lucide-react";
+import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
 import { MotionProvider, Reveal } from "@/components/site/MotionPrimitives";
 import BrandLogoStrip from "@/features/catalog/components/BrandLogoStrip";
 import FilterSidebar, { type Filters } from "@/features/catalog/components/FilterSidebar";
@@ -200,6 +201,7 @@ export default function CategoryPageClient({
   const [showAllSubcategories, setShowAllSubcategories] = useState(false);
   const resultsTopRef = useRef<HTMLDivElement>(null);
   const navigationTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [navigationQueued, setNavigationQueued] = useState(false);
   useEffect(() => () => clearTimeout(navigationTimer.current), []);
 
   const navigateServerListing = (
@@ -254,10 +256,11 @@ export default function CategoryPageClient({
       // Bifa se vede imediat; cererea pleaca abia cand utilizatorul se
       // opreste, altfel sliderul de pret facea o navigare la fiecare pixel.
       clearTimeout(navigationTimer.current);
-      navigationTimer.current = setTimeout(
-        () => navigateServerListing(nextFilters, sortBy, 1),
-        350,
-      );
+      setNavigationQueued(true);
+      navigationTimer.current = setTimeout(() => {
+        setNavigationQueued(false);
+        navigateServerListing(nextFilters, sortBy, 1);
+      }, 350);
     }
   };
 
@@ -822,16 +825,12 @@ export default function CategoryPageClient({
                 defaultMaxPrice={data.maxPrice}
                 leading={
                   <button
-                    onClick={() => setMobileFiltersOpen((prev) => !prev)}
-                    aria-expanded={mobileFiltersOpen}
+                    onClick={() => setMobileFiltersOpen(true)}
+                    aria-haspopup="dialog"
                     className="inline-flex min-h-[2.75rem] shrink-0 items-center gap-1.5 rounded-full bg-cinstit-brown px-4 text-[0.95rem] font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35 lg:hidden"
                   >
-                    {mobileFiltersOpen ? (
-                      <X className="h-4 w-4" />
-                    ) : (
-                      <Filter className="h-4 w-4" />
-                    )}
-                    <span>{mobileFiltersOpen ? "Închide" : "Filtre"}</span>
+                    <Filter className="h-4 w-4" />
+                    <span>Filtre</span>
                   </button>
                 }
                 trailing={
@@ -848,8 +847,17 @@ export default function CategoryPageClient({
               />
 
               {mobileFiltersOpen && (
-                <div className="mt-3 lg:hidden">
+                <AccessibleDialog
+                  title="Filtre"
+                  variant="sheet"
+                  closeLabel="Închide filtrele"
+                  onClose={() => setMobileFiltersOpen(false)}
+                  panelClassName="border-cinstit-brown/12 bg-cinstit-secondary lg:hidden"
+                  headerClassName="bg-cinstit-secondary/96 px-4 py-3"
+                  titleClassName="text-lg font-semibold"
+                >
                   <FilterSidebar
+                    className="px-4 pb-2"
                     filters={filters}
                     onFiltersChange={updateFilters}
                     availableBrands={data.brands}
@@ -858,7 +866,19 @@ export default function CategoryPageClient({
                     minPrice={data.minPrice}
                     maxPrice={data.maxPrice}
                   />
-                </div>
+                  <div className="sticky bottom-0 border-t border-cinstit-brown/10 bg-cinstit-secondary/96 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-sm">
+                    <button
+                      type="button"
+                      onClick={() => setMobileFiltersOpen(false)}
+                      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-cinstit-brown px-5 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35"
+                    >
+                      {navigationQueued || isNavigationPending ? (
+                        <LoaderCircle className="h-4 w-4 animate-spin" />
+                      ) : null}
+                      Arată {totalResultCount} {totalResultCount === 1 ? "produs" : "produse"}
+                    </button>
+                  </div>
+                </AccessibleDialog>
               )}
             </div>
 

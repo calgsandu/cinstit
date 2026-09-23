@@ -294,6 +294,23 @@
   z-index: 60;
 }
 
+/* Pe telefon react-toastify lipea toastul de marginea dreapta si de baza
+   ecranului, sub bara de gesturi a iPhone-ului. */
+@media (max-width: 480px) {
+  .Toastify__toast-container--bottom-right {
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    padding: 0 !important;
+  }
+
+  .cart-toast {
+    width: 100% !important;
+    margin-bottom: 8px;
+  }
+}
+
 /* Flappy Cinstit — animatii teaser homepage (mutate din componenta ca sa
    evitam dangerouslySetInnerHTML). */
 @keyframes flappyBob {

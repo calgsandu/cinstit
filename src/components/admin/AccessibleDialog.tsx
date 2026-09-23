@@ -14,6 +14,8 @@ type AccessibleDialogProps = {
   panelClassName?: string;
   titleClassName?: string;
   headerClassName?: string;
+  // „sheet" = foaie lipita de baza ecranului pe telefon, centrata de la sm.
+  variant?: "center" | "sheet";
 };
 
 const focusableSelector =
@@ -23,11 +25,13 @@ export function AccessibleDialog({
   title,
   onClose,
   children,
-  closeLabel = "Inchide dialogul",
+  closeLabel = "Închide dialogul",
   panelClassName,
   titleClassName,
   headerClassName,
+  variant = "center",
 }: AccessibleDialogProps) {
+  const isSheet = variant === "sheet";
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusedRef = useRef<HTMLElement | null>(null);
@@ -119,7 +123,10 @@ export function AccessibleDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(27,11,1,0.4)] p-4 backdrop-blur-[3px]"
+      className={cn(
+        "fixed inset-0 z-50 flex justify-center bg-[rgba(27,11,1,0.4)] backdrop-blur-[3px]",
+        isSheet ? "items-end sm:items-center sm:p-4" : "items-center p-4",
+      )}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -134,13 +141,16 @@ export function AccessibleDialog({
         tabIndex={-1}
         className={cn(
           adminFloatingSurfaceClass,
-          "max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[1.9rem] bg-[#f8f2e4] focus:outline-none",
+          "w-full max-w-lg overflow-y-auto bg-[#f8f2e4] focus:outline-none",
+          isSheet
+            ? "max-h-[92dvh] rounded-t-[1.75rem] sm:max-h-[90vh] sm:rounded-[1.9rem]"
+            : "max-h-[90vh] rounded-[1.9rem]",
           panelClassName,
         )}
       >
         <div
           className={cn(
-            "sticky top-0 flex items-center justify-between rounded-t-[1.9rem] border-b border-cinstit-brown/10 bg-[#f8f2e4]/96 px-6 py-4 backdrop-blur-sm",
+            "sticky top-0 z-10 flex items-center justify-between rounded-t-[inherit] border-b border-cinstit-brown/10 bg-[#f8f2e4]/96 px-6 py-4 backdrop-blur-sm",
             headerClassName,
           )}
         >
