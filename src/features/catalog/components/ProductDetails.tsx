@@ -79,12 +79,18 @@ export default function ProductDetails({
         <div className="inline-flex flex-col">
           <p
             className={`text-5xl font-bold leading-[0.92] tracking-[-0.055em] sm:text-6xl md:text-[3.15rem] lg:text-[3.7rem] xl:text-[4.25rem] ${
-              product.isDiscounted ? "text-cinstit-red" : "text-cinstit-brown"
+              !product.inStock
+                ? "text-cinstit-browndeschis/45"
+                : product.isDiscounted
+                  ? "text-cinstit-red"
+                  : "text-cinstit-brown"
             }`}
           >
             {product.price} LEI
           </p>
-          <span className="mt-3 h-2 w-full rounded-full bg-cinstit-main/80" />
+          <span
+            className={`mt-3 h-2 w-full rounded-full ${product.inStock ? "bg-cinstit-main/80" : "bg-cinstit-brown/10"}`}
+          />
         </div>
       </div>
 

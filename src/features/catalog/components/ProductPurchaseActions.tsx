@@ -81,6 +81,7 @@ export default function ProductPurchaseActions({
             coltul din dreapta al galeriei, langa Favorite, ca pe cardul din
             categorie — aici ramane doar actiunea principala. */}
         <div className="grid grid-cols-[auto_1fr] items-center gap-3 sm:flex">
+          {inStock ? (
           <div className="inline-flex min-h-[56px] shrink-0 items-center gap-1 rounded-full border border-cinstit-brown/12 bg-white/60 px-1.5 max-sm:gap-0.5 max-sm:px-1 md:min-h-[50px] lg:min-h-[52px] xl:min-h-[56px]">
             <button
               type="button"
@@ -107,20 +108,21 @@ export default function ProductPurchaseActions({
               <Plus className="h-4 w-4" />
             </button>
           </div>
+          ) : null}
 
           <button
             type="button"
             onClick={handleAddToCart}
             disabled={isPending || !inStock}
-            className={`inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-base font-bold max-sm:px-3 max-sm:text-[0.95rem] sm:w-auto sm:flex-1 shadow-[0_12px_28px_rgba(91,44,0,0.12)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/45 disabled:opacity-60 md:min-h-[50px] md:px-4 md:py-2.5 md:text-[0.94rem] lg:min-h-[52px] lg:px-4 lg:py-2.5 lg:text-[0.96rem] xl:min-h-[56px] xl:px-5 xl:py-3 xl:text-base ${
+            className={`inline-flex min-h-[56px] w-full min-w-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-base font-bold max-sm:px-3 max-sm:text-[0.95rem] sm:w-auto sm:flex-1 shadow-[0_12px_28px_rgba(91,44,0,0.12)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/45 disabled:opacity-60 md:min-h-[50px] ${inStock ? "" : "col-span-2 !bg-cinstit-brown/10 !text-cinstit-browndeschis/70 !opacity-100 shadow-none"} md:px-4 md:py-2.5 md:text-[0.94rem] lg:min-h-[52px] lg:px-4 lg:py-2.5 lg:text-[0.96rem] xl:min-h-[56px] xl:px-5 xl:py-3 xl:text-base ${
               isAddedToCart
                 ? "bg-emerald-600 text-white hover:bg-emerald-700"
                 : "bg-cinstit-brown text-cinstit-secondary hover:bg-cinstit-browndeschis"
             }`}
           >
-            <ShoppingCart className="h-5 w-5 shrink-0 max-sm:h-[1.1rem] max-sm:w-[1.1rem]" />
+            {inStock && <ShoppingCart className="h-5 w-5 shrink-0 max-sm:h-[1.1rem] max-sm:w-[1.1rem]" />}
             <span className="whitespace-nowrap">
-              {isAddedToCart ? "Adăugat în coș" : "Adaugă în coș"}
+              {!inStock ? "Stoc epuizat" : isAddedToCart ? "Adăugat în coș" : "Adaugă în coș"}
             </span>
           </button>
 
@@ -148,14 +150,16 @@ export default function ProductPurchaseActions({
             disabled={isPending || !inStock || !showStickyBar}
             tabIndex={showStickyBar ? undefined : -1}
             className={`inline-flex min-h-[3rem] flex-1 items-center justify-center gap-2 rounded-full px-4 text-[0.95rem] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/45 disabled:opacity-60 ${
-              isAddedToCart
+              !inStock
+                ? "bg-cinstit-brown/10 text-cinstit-browndeschis/70 disabled:opacity-100"
+                : isAddedToCart
                 ? "bg-emerald-600 text-white"
                 : "bg-cinstit-brown text-cinstit-secondary"
             }`}
           >
-            <ShoppingCart className="h-[1.1rem] w-[1.1rem] shrink-0" />
+            {inStock && <ShoppingCart className="h-[1.1rem] w-[1.1rem] shrink-0" />}
             <span className="whitespace-nowrap">
-              {isAddedToCart ? "Adăugat" : "Adaugă în coș"}
+              {!inStock ? "Stoc epuizat" : isAddedToCart ? "Adăugat" : "Adaugă în coș"}
             </span>
           </button>
         </div>

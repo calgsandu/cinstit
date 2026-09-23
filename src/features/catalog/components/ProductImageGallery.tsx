@@ -161,11 +161,16 @@ export default function ProductImageGallery({
                   alt={title}
                   fill
                   sizes="(max-width: 640px) 22rem, (max-width: 768px) 24rem, (max-width: 1024px) 42vw, (max-width: 1536px) 40vw, 38vw"
-                  className="scale-[0.9] object-contain object-top px-2 pb-14 pt-1 sm:px-3 sm:pb-18 sm:pt-2 md:px-4 md:pb-14 md:pt-3 lg:px-3 lg:pb-18 lg:pt-2 xl:px-4 xl:pb-20"
+                  className={`scale-[0.9] object-contain object-top ${inStock === false ? "opacity-45 grayscale" : ""} px-2 pb-14 pt-1 sm:px-3 sm:pb-18 sm:pt-2 md:px-4 md:pb-14 md:pt-3 lg:px-3 lg:pb-18 lg:pt-2 xl:px-4 xl:pb-20`}
                   priority
                   unoptimized={mainImage.unoptimized}
                 />
               </button>
+              {inStock === false ? (
+                <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cinstit-brown px-5 py-2.5 text-base font-bold text-cinstit-secondary shadow-lg">
+                  Stoc epuizat
+                </span>
+              ) : null}
             </div>
           </div>
 
