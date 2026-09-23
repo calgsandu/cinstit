@@ -25,6 +25,40 @@ export const variantBaseName = (name: string) =>
     .replace(/,?\s*\d+\s*GB\s*\/\s*\d+\s*(GB|TB)/gi, "")
     .trim();
 
+// Ultra scrie uneori litere chirilice identice cu cele latine („Computerе" cu
+// „е" rusesc, „ХМ 4625", „ААА"): categoria parea noua si se crea din nou, iar
+// cautarea nu gasea codul. Le inlocuim doar in cuvinte cu litere latine/cifre
+// sau scrise cu majuscule, ca textul rusesc real sa ramana detectabil.
+const HOMOGLYPHS: Record<string, string> = Object.fromEntries(
+  [..."АВЕКМНОРСТХаеорсх"].map((c, i) => [c, "ABEKMHOPCTXaeopcx"[i]]),
+);
+const CYRILLIC = /[\u0400-\u04FF]/;
+export const foldHomoglyphs = (text: string) =>
+  text.replace(/[\p{L}\p{N}_]+/gu, (word) => {
+    if (!CYRILLIC.test(word)) return word;
+    if ([...word].some((c) => CYRILLIC.test(c) && !(c in HOMOGLYPHS))) return word;
+    if (!/[A-Za-z0-9]/.test(word) && word !== word.toUpperCase()) return word;
+    return [...word].map((c) => HOMOGLYPHS[c] ?? c).join("");
+  });
+export const hasCyrillic = (text: string | null) => Boolean(text && CYRILLIC.test(text));
+
+// Cheie de potrivire pentru categorii: fara diacritice, litere mici, chirilice folosite ca latine.
+const matchKey = (name: string) =>
+  foldHomoglyphs(name)
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+// Subcategorii pe care Ultra le trimite in engleza, cu perechea lor existenta.
+const SUBCATEGORY_ALIASES: Record<string, string> = {
+  "rowing machine": "Aparate de canotaj",
+  "elliptical trainer": "Biciclete eliptice",
+  "exercise bike": "Biciclete fitness",
+  "aparate de cafea": "Cafetiere",
+};
+
 async function ensureUniqueSlug(
   table: typeof produse | typeof varianteProduse | typeof categorii | typeof subcategorii,
   base: string,
@@ -63,14 +97,17 @@ export async function findOrCreateCategory(
   slug: string | null,
 ): Promise<number | null> {
   if (!name || !slug) return null;
+  name = foldHomoglyphs(name);
   // Match by NAME, not slug: a globally-unique slug bump (ensureUniqueSlug)
   // would otherwise make the search slug never match the created row, causing
-  // a new category on every product.
-  const [existing] = await db
-    .select({ id: categorii.id })
-    .from(categorii)
-    .where(and(eq(categorii.nume, name), isNull(categorii.deletedAt)))
-    .limit(1);
+  // a new category on every product. Compared by matchKey, not exact text.
+  const key = matchKey(name);
+  const existing = (
+    await db
+      .select({ id: categorii.id, nume: categorii.nume })
+      .from(categorii)
+      .where(isNull(categorii.deletedAt))
+  ).find((row) => matchKey(row.nume) === key);
   if (existing) return existing.id;
   const uniqueSlug = await ensureUniqueSlug(categorii, slug);
   const [created] = await db
@@ -87,18 +124,20 @@ export async function findOrCreateSubcategory(
   slug: string | null,
 ): Promise<number | null> {
   if (!name || !slug) return null;
+  name = SUBCATEGORY_ALIASES[matchKey(name)] ?? foldHomoglyphs(name);
   // Match by NAME within the parent category (see findOrCreateCategory note).
-  const [existing] = await db
-    .select({ id: subcategorii.id })
-    .from(subcategorii)
-    .where(
-      and(
-        eq(subcategorii.categorieId, parentCategoryId),
-        eq(subcategorii.nume, name),
-        isNull(subcategorii.deletedAt),
-      ),
-    )
-    .limit(1);
+  const key = matchKey(name);
+  const existing = (
+    await db
+      .select({ id: subcategorii.id, nume: subcategorii.nume })
+      .from(subcategorii)
+      .where(
+        and(
+          eq(subcategorii.categorieId, parentCategoryId),
+          isNull(subcategorii.deletedAt),
+        ),
+      )
+  ).find((row) => matchKey(row.nume) === key);
   if (existing) return existing.id;
   const uniqueSlug = await ensureUniqueSlug(subcategorii, slug);
   const [created] = await db
@@ -191,9 +230,18 @@ async function insertImages(
 }
 
 export async function upsertDraftProduct(
-  mapped: MappedProduct,
+  rawMapped: MappedProduct,
   opts: { skipExisting?: boolean } = {},
 ): Promise<ImportOutcome> {
+  const mapped: MappedProduct = {
+    ...rawMapped,
+    productName: foldHomoglyphs(rawMapped.productName),
+    description: rawMapped.description ? foldHomoglyphs(rawMapped.description) : rawMapped.description,
+  };
+  // Fara nume romanesc Ultra da numele rusesc. Produsul intra inactiv, de
+  // tradus, iar un import ulterior nu suprascrie traducerea facuta in magazin.
+  const russianName = hasCyrillic(mapped.productName);
+  const russianDescription = hasCyrillic(mapped.description);
   // Match by SKU = Ultra ultra_code. SKU is uniquely indexed, and Ultra codes
   // are numeric while existing Cinstit SKUs are not (verified zero overlap), so
   // this never touches the shop's own products. Matching regardless of
@@ -210,6 +258,7 @@ export async function upsertDraftProduct(
       produsId: varianteProduse.produsId,
       esteActiva: varianteProduse.esteActiva,
       deletedAt: varianteProduse.deletedAt,
+      nume: varianteProduse.nume,
     })
     .from(varianteProduse)
     .where(eq(varianteProduse.sku, mapped.ultraCode))
@@ -253,8 +302,8 @@ export async function upsertDraftProduct(
       await db
         .update(produse)
         .set({
-          nume: mapped.productName,
-          descriere: mapped.description,
+          ...(russianName ? {} : { nume: mapped.productName }),
+          ...(russianDescription ? {} : { descriere: mapped.description }),
           brandId,
           categorieId: topCategoryId,
           subcategorieId: subCategoryId,
@@ -263,7 +312,11 @@ export async function upsertDraftProduct(
     }
     await db
       .update(varianteProduse)
-      .set({ nume: mapped.productName, esteActiva: mapped.active })
+      .set(
+        russianName
+          ? { esteActiva: mapped.active && !hasCyrillic(existingVariant.nume) }
+          : { nume: mapped.productName, esteActiva: mapped.active },
+      )
       .where(eq(varianteProduse.id, existingVariant.id));
     await setOpenPrice(existingVariant.id, "standard", mapped.priceMdl);
     await setOpenPrice(existingVariant.id, "reducere", 0); // promo not used: close any existing
@@ -314,7 +367,7 @@ export async function upsertDraftProduct(
         nume: mapped.productName,
         slug: variantSlug,
         sku: mapped.ultraCode,
-        esteActiva: mapped.active,
+        esteActiva: mapped.active && !russianName,
       })
       .returning({ id: varianteProduse.id });
     if (!attached) throw new Error(`Nu s-a putut crea varianta ${mapped.ultraCode}.`);
@@ -350,7 +403,8 @@ export async function upsertDraftProduct(
         nume: mapped.productName,
         slug: variantSlug,
         sku: mapped.ultraCode,
-        esteActiva: mapped.active, // active when Ultra provides a retail price
+        // active when Ultra provides a retail price and a Romanian name
+        esteActiva: mapped.active && !russianName,
       })
       .returning({ id: varianteProduse.id });
     if (!createdVariant) {
