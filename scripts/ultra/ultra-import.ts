@@ -312,7 +312,8 @@ export async function upsertDraftProduct(
       await db
         .update(produse)
         .set({
-          ...(russianName ? {} : { nume: mapped.productName }),
+          // Numele se seteaza doar la creare: in magazin e tradus/redenumit
+          // (Ultra da des numele in engleza sau rusa) si nu se rescrie.
           ...(russianDescription ? {} : { descriere: mapped.description }),
           brandId,
           categorieId: topCategoryId,
@@ -322,11 +323,7 @@ export async function upsertDraftProduct(
     }
     await db
       .update(varianteProduse)
-      .set(
-        russianName
-          ? { esteActiva: mapped.active && !hasCyrillic(existingVariant.nume) }
-          : { nume: mapped.productName, esteActiva: mapped.active },
-      )
+      .set({ esteActiva: mapped.active && !hasCyrillic(existingVariant.nume) })
       .where(eq(varianteProduse.id, existingVariant.id));
     await setOpenPrice(existingVariant.id, "standard", mapped.priceMdl);
     await setOpenPrice(existingVariant.id, "reducere", 0); // promo not used: close any existing
