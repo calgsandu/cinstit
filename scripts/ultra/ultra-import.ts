@@ -56,6 +56,7 @@ const SUBCATEGORY_ALIASES: Record<string, string> = {
   "rowing machine": "Aparate de canotaj",
   "elliptical trainer": "Biciclete eliptice",
   "exercise bike": "Biciclete fitness",
+  "weight bench": "Bănci pentru antrenament",
   "aparate de cafea": "Cafetiere",
 };
 
