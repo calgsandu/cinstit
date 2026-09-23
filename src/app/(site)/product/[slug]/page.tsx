@@ -79,7 +79,7 @@ const getVariantMeta = cache(async (slug: string) => {
 
 // Dublurile de varianta (acelasi nume, alt cod de furnizor) au fost sterse
 // logic; linkurile lor vechi, deja indexate, trimit la varianta pastrata.
-const getReplacementSlug = async (slug: string) => {
+const getReplacementSlug = cache(async (slug: string) => {
   const [deleted] = await db
     .select({ nume: varianteProduse.nume })
     .from(varianteProduse)
@@ -100,12 +100,18 @@ const getReplacementSlug = async (slug: string) => {
     )
     .limit(1);
   return live?.slug ?? null;
-};
+});
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const meta = await getVariantMeta(slug);
-  if (!meta) return {};
+  if (!meta) {
+    // Metadata se rezolva inainte de streaming pentru crawlere, deci aici
+    // redirectul iese ca 308 real; din pagina ar iesi 200 + meta refresh.
+    const replacement = await getReplacementSlug(slug);
+    if (replacement) permanentRedirect(`/product/${replacement}`);
+    return {};
+  }
 
   const displayName = meta.variantName || meta.productName;
   const title = meta.metaTitle || displayName;
