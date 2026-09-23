@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Script from "next/script";
 import { Anton, DM_Sans } from "next/font/google";
 import { companyProfile } from "@/lib/site/compliance";
@@ -59,11 +60,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="ro">
       <body className={`${anton.variable} ${dmSans.variable} antialiased`}>
@@ -83,8 +85,14 @@ export default function RootLayout({
         />
         {/* Polyfill crypto.randomUUID pentru contexte ne-sigure (LAN IP / http),
             unde API-ul lipseste. Injectat prin next/script beforeInteractive ca
-            sa NU intre in reconcilierea React (altfel hydration mismatch). */}
-        <Script id="crypto-randomuuid-polyfill" strategy="beforeInteractive">
+            sa NU intre in reconcilierea React (altfel hydration mismatch).
+            Nonce-ul e obligatoriu: Next re-creeaza scriptul pe client din
+            self.__next_s, iar fara el CSP-ul din middleware il blocheaza. */}
+        <Script
+          id="crypto-randomuuid-polyfill"
+          strategy="beforeInteractive"
+          nonce={nonce}
+        >
           {cryptoRandomUuidPolyfill}
         </Script>
         {children}
