@@ -19,6 +19,16 @@ export const tokenizeText = (value: string) =>
 
 export const unique = <T,>(items: T[]) => Array.from(new Set(items));
 
+// „iphone 12" trebuie sa prinda „iPhone 12, 128GB", nu „iPhone 17 Pro, 12GB":
+// cuvintele din cautare, in ordine, ca vecini, fiecare ca cuvant intreg.
+// Tokenii sunt doar litere si cifre (tokenizeText), deci sunt siguri in regex.
+export const matchesQueryPhrase = (tokens: string[], text: string) =>
+  tokens.length > 1 &&
+  new RegExp(
+    `(^|[^\\p{L}\\p{N}])${tokens.join("[^\\p{L}\\p{N}]+")}([^\\p{L}\\p{N}]|$)`,
+    "u",
+  ).test(normalizeText(text));
+
 // Titlurile din catalog incep cu tipul produsului ("Husa Nillkin iPhone 14"),
 // deci primul cuvant spune daca produsul E lucrul cautat sau doar un accesoriu
 // pentru el. Fara asta, "iphone" scotea 24 de huse inaintea telefonului Apple.

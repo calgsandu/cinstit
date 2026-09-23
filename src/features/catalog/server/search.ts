@@ -13,6 +13,7 @@ import {
   ACCESSORY_HEAD_NOUNS,
   applyRelevanceTiers,
   getFuzzyScore,
+  matchesQueryPhrase,
   normalizeText,
   tokenizeText,
   unique,
@@ -101,6 +102,13 @@ export async function searchProductSuggestions(
         sql`, `,
       )}) or lower(${varianteProduse.nume}) like '% pentru %' then 1 else 0 end)`];
 
+  // Fraza exacta intra prima in bazin, altfel „iphone 12" il umplea cu
+  // iPhone-uri de 12GB si modelul cautat nu mai ajungea la scor.
+  const phraseHit =
+    tokens.length > 1
+      ? [desc(sql`${varianteProduse.searchText} ~ ${`(^|[^[:alnum:]])${tokens.join("[^[:alnum:]]+")}([^[:alnum:]]|$)`}`)]
+      : [];
+
   const candidateRows = await db
     .select({
       id: varianteProduse.id,
@@ -134,6 +142,7 @@ export async function searchProductSuggestions(
     // potrivire, ca sa nu umple bazinul (inainte „iphone" arata 1 telefon in
     // stoc din 62). stoc_curent e intretinut de trigger (migrarea 0028).
     .orderBy(
+      ...phraseHit,
       desc(tokenHitCount),
       ...accessoryLast,
       desc(sql`${varianteProduse.stocCurent} > 0`),
@@ -203,8 +212,14 @@ export async function searchProductSuggestions(
     });
 
   const ranked = applyRelevanceTiers(scored);
-  // Sortare stabila: ordinea de relevanta ramane, epuizatele trec la final.
-  return [...ranked.filter((item) => item.inStock), ...ranked.filter((item) => !item.inStock)]
+  // Sortare stabila in patru grupe: fraza exacta in stoc, fraza exacta
+  // epuizata, restul in stoc, restul epuizat. Relevanta ramane ordinea din grupa.
+  const group = (item: (typeof ranked)[number]) =>
+    (matchesQueryPhrase(tokens, item.title) ? 0 : 2) + (item.inStock ? 0 : 1);
+  return ranked
+    .map((item, index) => ({ item, index, group: group(item) }))
+    .sort((left, right) => left.group - right.group || left.index - right.index)
+    .map(({ item }) => item)
     .slice(0, Math.max(1, Math.min(MAX_RESULTS, Math.trunc(limit))))
     .map((item) => ({
       id: item.id,

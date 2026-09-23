@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  matchesQueryPhrase,
   applyRelevanceTiers,
   getFuzzyScore,
   normalizeText,
@@ -132,4 +133,13 @@ test("accesoriul cu \"pentru\" in titlu coboara si el sub telefon", () => {
   const ranked = rank("iphone", [gamepad, phone]);
 
   assert.equal(ranked[0].title.startsWith("Smartphone"), true);
+});
+
+test("fraza exacta prinde modelul, nu memoria cu acelasi numar", () => {
+  const tokens = ["iphone", "12"];
+  assert.equal(matchesQueryPhrase(tokens, "Smartphone Apple iPhone 12, 128GB/4GB, Negru"), true);
+  assert.equal(matchesQueryPhrase(tokens, "Husă Apple iPhone 12 mini, Roz"), true);
+  assert.equal(matchesQueryPhrase(tokens, "Smartphone Apple iPhone 17 Pro, 12GB/256GB"), false);
+  assert.equal(matchesQueryPhrase(tokens, "Smartphone Apple iPhone 120"), false);
+  assert.equal(matchesQueryPhrase(["iphone"], "iPhone 12"), false);
 });
