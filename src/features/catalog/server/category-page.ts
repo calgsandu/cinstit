@@ -5,7 +5,6 @@ import {
   categorii,
   subcategorii,
   subcategoriiAtribute,
-  valoriAtribute,
 } from "@/lib/db/schema";
 import type {
   CategoryAttributeDefinition,
@@ -328,29 +327,40 @@ export const getCategoryPageData = async (
               ),
             )
         : Promise.resolve([]),
+      // Doar valorile pe care le au produsele din subcategorie: un atribut ca
+      // „Tehnologie Inverter" are sute de valori in tot catalogul, iar cele
+      // straine subcategoriei dadeau 0 rezultate si lungeau panoul de filtre.
       shouldLoadAttributeFilters
-        ? db
-            .select({
-              id: valoriAtribute.id,
-              attributeId: valoriAtribute.atributId,
-              label: valoriAtribute.eticheta,
-              value: valoriAtribute.valoare,
-              slug: valoriAtribute.slug,
-            })
-            .from(valoriAtribute)
-            .where(
-              and(
-                inArray(valoriAtribute.atributId, linkedAttributeIds),
-                isNull(valoriAtribute.deletedAt),
-              ),
+        ? pool
+            .query<{
+              id: number;
+              attributeId: number;
+              label: string;
+              value: string;
+              slug: string;
+              count: number;
+            }>(
+              `select va.id, va.atribut_id as "attributeId", va.eticheta as label,
+                 va.valoare as value, va.slug, count(distinct v.produs_id)::int as count
+               from variante_produse v
+               join produse p on p.id = v.produs_id and p.deleted_at is null
+               join variante_produse_atribute vpa on vpa.varianta_produs_id = v.id
+               join valori_atribute va on va.id = vpa.valoare_atribut_id and va.deleted_at is null
+               where v.categorie_id = $1 and v.deleted_at is null and v.este_activa = true
+                 and p.subcategorie_id = any($2::int[])
+                 and vpa.atribut_id = any($3::int[])
+               group by va.id`,
+              [category.id, selectedSubcategoryIds, linkedAttributeIds],
             )
+            .then((result) => result.rows)
         : Promise.resolve([]),
       pool.query<{ name: string; logo_url: string | null }>(
         `select distinct b.nume as name, b.logo_url
          from branduri b join produse p on p.brand_id = b.id
          where p.categorie_id = $1 and p.deleted_at is null
+           and ($2::int[] is null or p.subcategorie_id = any($2::int[]))
          order by b.nume`,
-        [category.id],
+        [category.id, hasSelectedSubcategory ? selectedSubcategoryIds : null],
       ),
       pool.query<{ min_price: string | number | null; max_price: string | number | null }>(
         `select min(price_snapshot.price) as min_price, max(price_snapshot.price) as max_price
@@ -404,7 +414,7 @@ export const getCategoryPageData = async (
       label: row.label,
       value: row.value,
       slug: row.slug,
-      count: 0,
+      count: row.count,
     });
     valuesByAttribute.set(key, bucket);
   });

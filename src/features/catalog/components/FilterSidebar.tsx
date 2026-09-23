@@ -1,13 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
 import type {
   CategoryAttributeDefinition,
   CategoryBrandOption,
 } from "@/features/catalog/components/CategoryPageClient";
 
-const DEFAULT_VISIBLE_FILTER_SECTIONS = 6;
+const DEFAULT_VISIBLE_FILTER_SECTIONS = 5;
+// Subcategoriile importate au pana la ~50 de atribute si branduri cu sute
+// de valori; fara plafon panoul trecea de 4000px.
+const VISIBLE_OPTIONS = 6;
+const VISIBLE_ATTRIBUTES = 6;
 
 export interface Filters {
   priceRange: { min: number; max: number };
@@ -23,8 +28,6 @@ export interface Filters {
 interface FilterSidebarProps {
   filters: Filters;
   availableBrands: CategoryBrandOption[];
-  availableSubcategories: Array<{ slug: string; label: string }>;
-  showSubcategoryFilter?: boolean;
   showAttributeFilters?: boolean;
   availableAttributes: CategoryAttributeDefinition[];
   onFiltersChange: (filters: Filters) => void;
@@ -41,11 +44,210 @@ const normalizeColorHex = (value?: string | null) => {
     : null;
 };
 
+// Numele din import vin ca „Adâncime {cm}".
+const displayAttributeName = (name: string) => name.replace(/\s*\{([^}]*)\}/g, " ($1)");
+
+const attributeCoverage = (attribute: CategoryAttributeDefinition) =>
+  attribute.values.reduce((sum, value) => sum + value.count, 0);
+
+const SLIDER_CLASS =
+  "pointer-events-none absolute h-2 w-full appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-cinstit-secondary [&::-webkit-slider-thumb]:bg-cinstit-brown [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-cinstit-secondary [&::-moz-range-thumb]:bg-cinstit-brown";
+
+// Sagetile de spinner plus padding-ul mancau ~45px din camp, iar preturile
+// de 6 cifre se taiau. Le scoatem si pastram tastatura numerica pe telefon.
+const NUMBER_INPUT_CLASS =
+  "w-full min-w-0 rounded-lg border border-cinstit-brown/10 bg-white px-2.5 py-1.5 text-sm font-semibold text-cinstit-brown tabular-nums focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+
+const FilterSection = ({
+  title,
+  expanded,
+  onToggle,
+  children,
+}: {
+  title: string;
+  expanded: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) => (
+  <section className="border-t border-cinstit-brown/8 first:border-t-0">
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={expanded}
+      className="flex w-full items-center justify-between gap-3 py-3 text-left text-[0.95rem] font-semibold text-cinstit-brown"
+    >
+      <span>{title}</span>
+      <ChevronDown
+        className={`h-4 w-4 shrink-0 text-cinstit-browndeschis transition-transform ${expanded ? "rotate-180" : ""}`}
+      />
+    </button>
+    {expanded && <div className="pb-3">{children}</div>}
+  </section>
+);
+
+type FilterOption = { key: string; label: string; checked: boolean; swatch?: string | null };
+
+const OptionList = ({
+  options,
+  onToggle,
+}: {
+  options: FilterOption[];
+  onToggle: (key: string) => void;
+}) => {
+  const [showAll, setShowAll] = useState(false);
+  // Un singur rand ascuns nu merita un buton in locul lui.
+  const canCollapse = options.length > VISIBLE_OPTIONS + 1;
+  const visible =
+    showAll || !canCollapse
+      ? options
+      : options.filter((option, index) => index < VISIBLE_OPTIONS || option.checked);
+
+  return (
+    <div>
+      <div className={showAll ? "max-h-72 overflow-y-auto overscroll-contain" : undefined}>
+        {visible.map((option) => (
+          <label
+            key={option.key}
+            className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-sm font-medium text-cinstit-brown transition-colors hover:bg-cinstit-main/35"
+          >
+            <input
+              type="checkbox"
+              checked={option.checked}
+              onChange={() => onToggle(option.key)}
+              className="h-4 w-4 shrink-0 accent-cinstit-brown"
+            />
+            {option.swatch && (
+              <span
+                className="h-4 w-4 shrink-0 rounded-full border border-cinstit-brown/20"
+                style={{ backgroundColor: option.swatch }}
+              />
+            )}
+            <span className="min-w-0 break-words">{option.label}</span>
+          </label>
+        ))}
+      </div>
+      {canCollapse && (
+        <button
+          type="button"
+          onClick={() => setShowAll((prev) => !prev)}
+          className="mt-1 px-1.5 text-sm font-semibold text-cinstit-browndeschis underline-offset-4 hover:text-cinstit-brown hover:underline"
+        >
+          {showAll ? "Arată mai puține" : `Arată toate (${options.length})`}
+        </button>
+      )}
+    </div>
+  );
+};
+
+// Valoarea se aplica la blur/Enter: aplicata la fiecare tasta, „1200" era
+// taiat la minim deja de la „1" si nu se putea scrie.
+const NumberField = ({
+  label,
+  value,
+  min,
+  max,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onCommit: (rawValue: string) => void;
+}) => {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft !== null && draft.trim() !== "") onCommit(draft);
+    setDraft(null);
+  };
+
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      aria-label={label}
+      min={min}
+      max={max}
+      value={draft ?? value}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") commit();
+      }}
+      className={NUMBER_INPUT_CLASS}
+    />
+  );
+};
+
+const RangeFilter = ({
+  label,
+  bounds,
+  value,
+  onChange,
+}: {
+  label: string;
+  bounds: { min: number; max: number };
+  value: { min: number; max: number };
+  onChange: (type: "min" | "max", rawValue: string) => void;
+}) => {
+  const span = Math.max(bounds.max - bounds.min, 1);
+
+  return (
+    <div className="space-y-3 pt-1">
+      <div className="relative mx-2 h-2 rounded-full bg-cinstit-main/70">
+        <div
+          className="absolute h-full rounded-full bg-cinstit-brown"
+          style={{
+            left: `${((value.min - bounds.min) / span) * 100}%`,
+            right: `${100 - ((value.max - bounds.min) / span) * 100}%`,
+          }}
+        />
+        <input
+          type="range"
+          aria-label={`${label} minim`}
+          min={bounds.min}
+          max={bounds.max}
+          value={value.min}
+          onChange={(event) => {
+            if (Number(event.target.value) <= value.max) onChange("min", event.target.value);
+          }}
+          className={SLIDER_CLASS}
+        />
+        <input
+          type="range"
+          aria-label={`${label} maxim`}
+          min={bounds.min}
+          max={bounds.max}
+          value={value.max}
+          onChange={(event) => {
+            if (Number(event.target.value) >= value.min) onChange("max", event.target.value);
+          }}
+          className={SLIDER_CLASS}
+        />
+      </div>
+      <div className="flex items-center gap-2">
+        <NumberField
+          label={`${label} minim`}
+          min={bounds.min}
+          max={value.max}
+          value={value.min}
+          onCommit={(rawValue) => onChange("min", rawValue)}
+        />
+        <span className="shrink-0 text-cinstit-browndeschis">–</span>
+        <NumberField
+          label={`${label} maxim`}
+          min={value.min}
+          max={bounds.max}
+          value={value.max}
+          onCommit={(rawValue) => onChange("max", rawValue)}
+        />
+      </div>
+    </div>
+  );
+};
+
 const FilterSidebar = ({
   filters,
   availableBrands,
-  availableSubcategories,
-  showSubcategoryFilter = true,
   showAttributeFilters = true,
   availableAttributes,
   onFiltersChange,
@@ -53,36 +255,38 @@ const FilterSidebar = ({
   maxPrice,
 }: FilterSidebarProps) => {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
+  const [showAllAttributes, setShowAllAttributes] = useState(false);
 
   const attributeById = useMemo(
     () => new Map(availableAttributes.map((attribute) => [attribute.id, attribute])),
     [availableAttributes],
   );
 
+  // Atributele pe care le au cele mai multe produse filtreaza cel mai util,
+  // deci urca sus; restul stau in spatele „Mai multe filtre".
+  const rankedAttributes = useMemo(
+    () => [...availableAttributes].sort((a, b) => attributeCoverage(b) - attributeCoverage(a)),
+    [availableAttributes],
+  );
+
   const defaultExpandedSections = useMemo(() => {
     const orderedSections = ["price", "productState"];
-
-    if (showSubcategoryFilter && availableSubcategories.length > 0) {
-      orderedSections.push("subcategories");
-    }
 
     if (availableBrands.length > 0) {
       orderedSections.push("brand");
     }
 
     if (showAttributeFilters) {
-      for (const attribute of availableAttributes) {
+      for (const attribute of rankedAttributes) {
         orderedSections.push(`attribute-${attribute.id}`);
       }
     }
 
     return new Set(orderedSections.slice(0, DEFAULT_VISIBLE_FILTER_SECTIONS));
   }, [
-    availableAttributes,
+    rankedAttributes,
     availableBrands.length,
-    availableSubcategories.length,
     showAttributeFilters,
-    showSubcategoryFilter,
   ]);
 
   const toggleSection = (section: string) => {
@@ -102,10 +306,6 @@ const FilterSidebar = ({
 
   if (filters.onlyNew || filters.onlyTop || filters.onlyDiscounted) {
     hasActiveFilters.add("productState");
-  }
-
-  if (filters.subcategories.length > 0) {
-    hasActiveFilters.add("subcategories");
   }
 
   if (filters.brands.length > 0) {
@@ -167,17 +367,6 @@ const FilterSidebar = ({
     onFiltersChange({
       ...filters,
       brands: next,
-    });
-  };
-
-  const handleSubcategoryToggle = (subcategorySlug: string) => {
-    const next = filters.subcategories.includes(subcategorySlug)
-      ? filters.subcategories.filter((item) => item !== subcategorySlug)
-      : [...filters.subcategories, subcategorySlug];
-
-    onFiltersChange({
-      ...filters,
-      subcategories: next,
     });
   };
 
@@ -244,334 +433,136 @@ const FilterSidebar = ({
     });
   };
 
+  const visibleAttributes = showAttributeFilters
+    ? rankedAttributes.filter(
+        (attribute, index) =>
+          showAllAttributes ||
+          index < VISIBLE_ATTRIBUTES ||
+          hasActiveFilters.has(`attribute-${attribute.id}`),
+      )
+    : [];
+  const hiddenAttributeCount = showAttributeFilters
+    ? rankedAttributes.filter(
+        (attribute, index) =>
+          index >= VISIBLE_ATTRIBUTES && !hasActiveFilters.has(`attribute-${attribute.id}`),
+      ).length
+    : 0;
+
   return (
-    <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 p-5 shadow-[0_20px_45px_-38px_rgba(78,31,0,0.45)] sm:p-6">
-      <div className="mb-5 flex items-center justify-between gap-3 border-b border-cinstit-brown/8 pb-4">
-        <div>
-          <h2 className="mt-2 text-xl font-semibold text-cinstit-brown">
-            Alege ce vrei sa vezi
-          </h2>
-        </div>
-      </div>
-      <div className="space-y-3">
-      <div>
+    <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/45 px-4 py-1 sm:px-5">
+      {hasActiveFilters.size > 0 && (
         <button
-          onClick={() => toggleSection("price")}
-          className="mb-3 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
+          type="button"
+          onClick={() =>
+            onFiltersChange({
+              priceRange: { min: minPrice, max: maxPrice },
+              brands: [],
+              // Subcategoria e navigatie (chips-urile de sus), nu filtru de sters.
+              subcategories: filters.subcategories,
+              onlyNew: false,
+              onlyTop: false,
+              onlyDiscounted: false,
+              attributeValues: {},
+              attributeRanges: {},
+            })
+          }
+          className="mt-3 text-sm font-semibold text-cinstit-browndeschis underline underline-offset-4 hover:text-cinstit-brown"
         >
-          <span>Preț</span>
-          {isSectionExpanded("price") ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+          Șterge filtrele
         </button>
-        {isSectionExpanded("price") && (
-          <div className="space-y-4 overflow-hidden rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-4">
-            <div className="px-1">
-              <div className="relative h-2 rounded-full bg-cinstit-main/70">
-                <div
-                  className="absolute h-full rounded-full bg-cinstit-brown"
-                  style={{
-                    left: `${((filters.priceRange.min - minPrice) / Math.max(maxPrice - minPrice, 1)) * 100}%`,
-                    right: `${100 - ((filters.priceRange.max - minPrice) / Math.max(maxPrice - minPrice, 1)) * 100}%`,
-                  }}
-                />
-                <input
-                  type="range"
-                  min={minPrice}
-                  max={maxPrice}
-                  value={filters.priceRange.min}
-                  onChange={(event) => {
-                    const value = Number(event.target.value);
-                    if (value <= filters.priceRange.max) {
-                      handlePriceChange("min", event.target.value);
-                    }
-                  }}
-                  className="absolute h-2 w-full appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-cinstit-secondary [&::-webkit-slider-thumb]:bg-cinstit-brown [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-cinstit-secondary [&::-moz-range-thumb]:bg-cinstit-brown"
-                />
-                <input
-                  type="range"
-                  min={minPrice}
-                  max={maxPrice}
-                  value={filters.priceRange.max}
-                  onChange={(event) => {
-                    const value = Number(event.target.value);
-                    if (value >= filters.priceRange.min) {
-                      handlePriceChange("max", event.target.value);
-                    }
-                  }}
-                  className="absolute h-2 w-full appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-cinstit-secondary [&::-webkit-slider-thumb]:bg-cinstit-brown [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-cinstit-secondary [&::-moz-range-thumb]:bg-cinstit-brown"
-                />
-              </div>
-            </div>
-            {/* Sagetile de spinner plus padding-ul mancau ~45px din cei ~115px
-                ai campului, iar preturile de 6 cifre se taiau. Le scoatem si
-                pastram tastatura numerica pe telefon. */}
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                inputMode="numeric"
-                aria-label="Preț minim"
-                min={minPrice}
-                max={filters.priceRange.max}
-                value={filters.priceRange.min}
-                onChange={(event) => handlePriceChange("min", event.target.value)}
-                className="w-full min-w-0 rounded-xl border border-cinstit-brown/10 bg-white px-2.5 py-2 text-[0.95rem] font-semibold text-cinstit-brown tabular-nums focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-              />
-              <span className="shrink-0 font-bold text-cinstit-brown">-</span>
-              <input
-                type="number"
-                inputMode="numeric"
-                aria-label="Preț maxim"
-                min={filters.priceRange.min}
-                max={maxPrice}
-                value={filters.priceRange.max}
-                onChange={(event) => handlePriceChange("max", event.target.value)}
-                className="w-full min-w-0 rounded-xl border border-cinstit-brown/10 bg-white px-2.5 py-2 text-[0.95rem] font-semibold text-cinstit-brown tabular-nums focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-              />
-            </div>
-          </div>
-        )}
-      </div>
+      )}
 
       <div>
-        <button
-          onClick={() => toggleSection("productState")}
-          className="mb-3 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
+        <FilterSection
+          title="Preț"
+          expanded={isSectionExpanded("price")}
+          onToggle={() => toggleSection("price")}
         >
-          <span>Tip produs</span>
-            {isSectionExpanded("productState") ? (
-              <ChevronUp className="h-5 w-5" />
-            ) : (
-              <ChevronDown className="h-5 w-5" />
-            )}
-          </button>
-        {isSectionExpanded("productState") && (
-          <div className="space-y-2 rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-3">
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl p-2 transition-colors hover:bg-cinstit-main/35">
-              <input
-                type="checkbox"
-                checked={filters.onlyNew}
-                onChange={() => handleToggleFlag("onlyNew")}
-                className="h-5 w-5 accent-cinstit-brown"
-              />
-              <span className="text-base font-semibold text-cinstit-brown">
-                Produse noi
-              </span>
-            </label>
+          <RangeFilter
+            label="Preț"
+            bounds={{ min: minPrice, max: maxPrice }}
+            value={filters.priceRange}
+            onChange={handlePriceChange}
+          />
+        </FilterSection>
 
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl p-2 transition-colors hover:bg-cinstit-main/35">
-              <input
-                type="checkbox"
-                checked={filters.onlyTop}
-                onChange={() => handleToggleFlag("onlyTop")}
-                className="h-5 w-5 accent-cinstit-brown"
-              />
-              <span className="text-base font-semibold text-cinstit-brown">
-                Produse Top
-              </span>
-            </label>
+        <FilterSection
+          title="Tip produs"
+          expanded={isSectionExpanded("productState")}
+          onToggle={() => toggleSection("productState")}
+        >
+          <OptionList
+            options={[
+              { key: "onlyNew", label: "Produse noi", checked: filters.onlyNew },
+              { key: "onlyTop", label: "Produse Top", checked: filters.onlyTop },
+              { key: "onlyDiscounted", label: "La reducere", checked: filters.onlyDiscounted },
+            ]}
+            onToggle={(key) => handleToggleFlag(key as "onlyNew" | "onlyTop" | "onlyDiscounted")}
+          />
+        </FilterSection>
 
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl p-2 transition-colors hover:bg-cinstit-main/35">
-              <input
-                type="checkbox"
-                checked={filters.onlyDiscounted}
-                onChange={() => handleToggleFlag("onlyDiscounted")}
-                className="h-5 w-5 accent-cinstit-brown"
-              />
-              <span className="text-base font-semibold text-cinstit-brown">
-                Produse la reducere
-              </span>
-            </label>
-          </div>
+        {availableBrands.length > 0 && (
+          <FilterSection
+            title="Brand"
+            expanded={isSectionExpanded("brand")}
+            onToggle={() => toggleSection("brand")}
+          >
+            <OptionList
+              options={availableBrands.map((brand) => ({
+                key: brand.name,
+                label: brand.name,
+                checked: filters.brands.includes(brand.name),
+              }))}
+              onToggle={handleBrandToggle}
+            />
+          </FilterSection>
         )}
-      </div>
 
-      {showSubcategoryFilter && availableSubcategories.length > 0 && (
-        <div>
-          <button
-            onClick={() => toggleSection("subcategories")}
-            className="mb-2 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
-          >
-            <span>Subcategorii</span>
-            {isSectionExpanded("subcategories") ? (
-              <ChevronUp className="h-5 w-5" />
-            ) : (
-              <ChevronDown className="h-5 w-5" />
-            )}
-          </button>
-          {isSectionExpanded("subcategories") && (
-            <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-2.5">
-              {availableSubcategories.map((subcategory) => (
-                <label
-                  key={subcategory.slug}
-                  className="flex cursor-pointer items-center gap-2 rounded-xl p-1.5 transition-colors hover:bg-cinstit-main/35"
-                >
-                  <input
-                    type="checkbox"
-                    checked={filters.subcategories.includes(subcategory.slug)}
-                    onChange={() => handleSubcategoryToggle(subcategory.slug)}
-                    className="h-4 w-4 accent-cinstit-brown"
-                  />
-                  <span className="text-sm font-semibold text-cinstit-brown">{subcategory.label}</span>
-                </label>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+        {visibleAttributes.map((attribute) => {
+          const sectionKey = `attribute-${attribute.id}`;
+          const title = displayAttributeName(attribute.name);
 
-      {availableBrands.length > 0 && (
-        <div>
-          <button
-            onClick={() => toggleSection("brand")}
-            className="mb-3 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
-          >
-            <span>Brand</span>
-            {isSectionExpanded("brand") ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-          </button>
-          {isSectionExpanded("brand") && (
-            <div className="max-h-64 space-y-2 overflow-y-auto rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-3">
-              {availableBrands.map((brand) => (
-                <label
-                  key={brand.name}
-                  className="flex cursor-pointer items-center gap-2 rounded-xl p-2 transition-colors hover:bg-cinstit-main/35"
-                >
-                  <input
-                    type="checkbox"
-                    checked={filters.brands.includes(brand.name)}
-                    onChange={() => handleBrandToggle(brand.name)}
-                    className="w-5 h-5 accent-cinstit-brown"
-                  />
-                  <span className="text-base font-semibold text-cinstit-brown">{brand.name}</span>
-                </label>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {showAttributeFilters && availableAttributes.map((attribute) => {
-        const sectionKey = `attribute-${attribute.id}`;
-        const isExpanded = isSectionExpanded(sectionKey);
-
-        return (
-          <div key={attribute.id}>
-            <button
-              onClick={() => toggleSection(sectionKey)}
-              className="mb-3 flex w-full items-center justify-between text-left text-lg font-semibold text-cinstit-brown"
+          return (
+            <FilterSection
+              key={attribute.id}
+              title={title}
+              expanded={isSectionExpanded(sectionKey)}
+              onToggle={() => toggleSection(sectionKey)}
             >
-              <span>{attribute.name}</span>
-              {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-            </button>
+              {attribute.valueType === "number" && attribute.range ? (
+                <RangeFilter
+                  label={title}
+                  bounds={attribute.range}
+                  value={filters.attributeRanges[attribute.id] ?? attribute.range}
+                  onChange={(type, rawValue) =>
+                    handleAttributeRangeChange(attribute.id, type, rawValue)
+                  }
+                />
+              ) : (
+                <OptionList
+                  options={attribute.values.map((value) => ({
+                    key: value.id,
+                    label: value.label,
+                    checked: (filters.attributeValues[attribute.id] ?? []).includes(value.id),
+                    swatch:
+                      attribute.valueType === "color" ? normalizeColorHex(value.value) : null,
+                  }))}
+                  onToggle={(valueId) => handleAttributeValueToggle(attribute.id, valueId)}
+                />
+              )}
+            </FilterSection>
+          );
+        })}
 
-            {isExpanded && attribute.valueType !== "number" && (
-              <div className="max-h-64 space-y-2 overflow-y-auto rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-3">
-                {attribute.values.map((value) => {
-                  const isChecked = (filters.attributeValues[attribute.id] ?? []).includes(value.id);
-                  const colorHex = attribute.valueType === "color" ? normalizeColorHex(value.value) : null;
-
-                  return (
-                    <label
-                      key={value.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-xl p-2 transition-colors hover:bg-cinstit-main/35"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => handleAttributeValueToggle(attribute.id, value.id)}
-                        className="w-5 h-5 accent-cinstit-brown"
-                      />
-                      {colorHex && (
-                        <span
-                          className="w-5 h-5 rounded-full border border-cinstit-browndeschis"
-                          style={{ backgroundColor: colorHex }}
-                        />
-                      )}
-                      <span className="text-base font-semibold text-cinstit-brown">{value.label}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-
-            {isExpanded && attribute.valueType === "number" && attribute.range && (
-              <div className="space-y-4 overflow-hidden rounded-2xl border border-cinstit-brown/8 bg-cinstit-secondary/55 p-4">
-                <div className="px-1">
-                  <div className="relative h-2 rounded-full bg-cinstit-main/70">
-                    <div
-                      className="absolute h-full rounded-full bg-cinstit-brown"
-                      style={{
-                        left: `${(((filters.attributeRanges[attribute.id]?.min ?? attribute.range.min) - attribute.range.min) /
-                          Math.max(attribute.range.max - attribute.range.min, 1)) * 100}%`,
-                        right: `${100 -
-                          (((filters.attributeRanges[attribute.id]?.max ?? attribute.range.max) - attribute.range.min) /
-                            Math.max(attribute.range.max - attribute.range.min, 1)) *
-                            100}%`,
-                      }}
-                    />
-                    <input
-                      type="range"
-                      min={attribute.range.min}
-                      max={attribute.range.max}
-                      value={filters.attributeRanges[attribute.id]?.min ?? attribute.range.min}
-                      onChange={(event) =>
-                        handleAttributeRangeChange(attribute.id, "min", event.target.value)
-                      }
-                      className="absolute h-2 w-full appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-cinstit-secondary [&::-webkit-slider-thumb]:bg-cinstit-brown [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-cinstit-secondary [&::-moz-range-thumb]:bg-cinstit-brown"
-                    />
-                    <input
-                      type="range"
-                      min={attribute.range.min}
-                      max={attribute.range.max}
-                      value={filters.attributeRanges[attribute.id]?.max ?? attribute.range.max}
-                      onChange={(event) =>
-                        handleAttributeRangeChange(attribute.id, "max", event.target.value)
-                      }
-                      className="absolute h-2 w-full appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-cinstit-secondary [&::-webkit-slider-thumb]:bg-cinstit-brown [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-cinstit-secondary [&::-moz-range-thumb]:bg-cinstit-brown"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    value={filters.attributeRanges[attribute.id]?.min ?? attribute.range.min}
-                    onChange={(event) =>
-                      handleAttributeRangeChange(attribute.id, "min", event.target.value)
-                    }
-                    className="w-full rounded-xl border border-cinstit-brown/10 bg-white px-3 py-2 text-cinstit-brown font-semibold focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25"
-                  />
-                  <span className="text-cinstit-brown font-bold">-</span>
-                  <input
-                    type="number"
-                    value={filters.attributeRanges[attribute.id]?.max ?? attribute.range.max}
-                    onChange={(event) =>
-                      handleAttributeRangeChange(attribute.id, "max", event.target.value)
-                    }
-                    className="w-full rounded-xl border border-cinstit-brown/10 bg-white px-3 py-2 text-cinstit-brown font-semibold focus:outline-none focus:ring-2 focus:ring-cinstit-brown/25"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })}
-
-      <button
-        onClick={() =>
-          onFiltersChange({
-            priceRange: { min: minPrice, max: maxPrice },
-            brands: [],
-            subcategories: [],
-            onlyNew: false,
-            onlyTop: false,
-            onlyDiscounted: false,
-            attributeValues: {},
-            attributeRanges: {},
-          })
-        }
-        className="mt-5 inline-flex min-h-[3.25rem] w-full items-center justify-center rounded-full bg-cinstit-brown px-4 py-3 text-base font-bold text-cinstit-secondary transition hover:bg-cinstit-browndeschis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/35"
-      >
-        Sterge filtre
-      </button>
+        {hiddenAttributeCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowAllAttributes((prev) => !prev)}
+            className="w-full border-t border-cinstit-brown/8 py-3 text-left text-sm font-semibold text-cinstit-browndeschis hover:text-cinstit-brown"
+          >
+            {showAllAttributes ? "Mai puține filtre" : `Mai multe filtre (${hiddenAttributeCount})`}
+          </button>
+        )}
       </div>
     </div>
   );

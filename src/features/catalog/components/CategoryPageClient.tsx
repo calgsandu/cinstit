@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -163,7 +164,7 @@ export default function CategoryPageClient({
         : undefined,
     [data.category.subcategories, data.fixedSubcategorySlug],
   );
-  const [filters, setFilters] = useState<Filters>({
+  const filtersFromListing = (): Filters => ({
     brands: serverListing?.query.brands ?? [],
     subcategories: serverListing?.query.subcategories ?? [],
     onlyNew: serverListing?.query.onlyNew ?? false,
@@ -179,13 +180,27 @@ export default function CategoryPageClient({
         max: serverListing?.query.maxPrice ?? data.maxPrice,
       },
   });
+  const [filters, setFilters] = useState<Filters>(filtersFromListing);
   const [sortBy, setSortBy] = useState<SortOption>(
     serverListing?.query.sort ?? "recommended",
   );
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(serverListing?.page ?? 1);
+  // Componenta nu se mai remonteaza la fiecare filtru (panoul isi pierdea
+  // scroll-ul si sectiunile deschise), deci starea se aliniaza aici cu
+  // raspunsul serverului.
+  const listingKey = JSON.stringify([serverListing?.query, data.minPrice, data.maxPrice]);
+  const [syncedListingKey, setSyncedListingKey] = useState(listingKey);
+  if (serverListing && syncedListingKey !== listingKey) {
+    setSyncedListingKey(listingKey);
+    setFilters(filtersFromListing());
+    setSortBy(serverListing.query.sort ?? "recommended");
+    setCurrentPage(serverListing.page ?? 1);
+  }
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [showAllSubcategories, setShowAllSubcategories] = useState(false);
   const resultsTopRef = useRef<HTMLDivElement>(null);
+  const navigationTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(navigationTimer.current), []);
 
   const navigateServerListing = (
     nextFilters: Filters,
@@ -222,6 +237,7 @@ export default function CategoryPageClient({
   // Change page and jump back to the top of the results list.
   const goToPage = (page: number) => {
     if (serverListing) {
+      setCurrentPage(page);
       navigateServerListing(filters, sortBy, page);
       resultsTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
@@ -232,16 +248,22 @@ export default function CategoryPageClient({
 
   const updateFilters = (next: SetStateAction<Filters>) => {
     const nextFilters = typeof next === "function" ? next(filters) : next;
-    if (serverListing) {
-      navigateServerListing(nextFilters, sortBy, 1);
-      return;
-    }
     setCurrentPage(1);
     setFilters(nextFilters);
+    if (serverListing) {
+      // Bifa se vede imediat; cererea pleaca abia cand utilizatorul se
+      // opreste, altfel sliderul de pret facea o navigare la fiecare pixel.
+      clearTimeout(navigationTimer.current);
+      navigationTimer.current = setTimeout(
+        () => navigateServerListing(nextFilters, sortBy, 1),
+        350,
+      );
+    }
   };
 
   const handleSortChange = (nextSort: SortOption) => {
     if (serverListing) {
+      setSortBy(nextSort);
       navigateServerListing(filters, nextSort, 1);
       return;
     }
@@ -765,14 +787,16 @@ export default function CategoryPageClient({
           <aside className="hidden flex-shrink-0 lg:block">
             {/* Lista de filtre e mai inalta decat ecranul, deci panoul lipit
                 primeste propriul scroll: altfel brandurile de la baza raman de
-                neatins pana derulezi toata grila. */}
-            <Reveal className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:[-ms-overflow-style:none] lg:[scrollbar-width:thin]">
+                neatins pana derulezi toata grila. Fara overscroll-contain: sus
+                pe pagina panoul iese sub fold, iar cand scroll-ul lui se
+                termina rotita trebuie sa mearga mai departe la pagina, altfel
+                ramai blocat cu baza filtrelor sub ecran. top-32 = sub navbar
+                (~123px). */}
+            <Reveal className="lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:[-ms-overflow-style:none] lg:[scrollbar-width:thin]">
               <FilterSidebar
                 filters={filters}
                 onFiltersChange={updateFilters}
                 availableBrands={data.brands}
-                availableSubcategories={data.category.subcategories}
-                showSubcategoryFilter={!hasFixedSubcategory}
                 showAttributeFilters={showDetailedAttributeFilters}
                 availableAttributes={availableAttributes}
                 minPrice={data.minPrice}
@@ -829,8 +853,6 @@ export default function CategoryPageClient({
                     filters={filters}
                     onFiltersChange={updateFilters}
                     availableBrands={data.brands}
-                    availableSubcategories={data.category.subcategories}
-                    showSubcategoryFilter={!hasFixedSubcategory}
                     showAttributeFilters={showDetailedAttributeFilters}
                     availableAttributes={availableAttributes}
                     minPrice={data.minPrice}

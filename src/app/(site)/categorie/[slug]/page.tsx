@@ -110,7 +110,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} />
-      <CategoryPageClient key={JSON.stringify(query)} data={data} />
+      <CategoryPageClient key={slug} data={data} />
     </>
   );
 }
