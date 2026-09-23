@@ -36,6 +36,8 @@ function requireEnv(name: string): string {
 
 type Stats = {
   created: number;
+  attached: number;
+  duplicate: number;
   updated: number;
   skipped: number;
   processed: number;
@@ -83,6 +85,8 @@ async function main() {
 
   const stats: Stats = {
     created: 0,
+    attached: 0,
+    duplicate: 0,
     updated: 0,
     skipped: 0,
     processed: 0,
@@ -102,8 +106,11 @@ async function main() {
         skipExisting: SKIP_EXISTING,
       });
       if (outcome === "created") stats.created += 1;
+      else if (outcome === "attached") stats.attached += 1;
+      else if (outcome === "duplicate") stats.duplicate += 1;
       else if (outcome === "skipped") stats.skipped += 1;
       else stats.updated += 1;
+      if (outcome === "duplicate" || outcome === "skipped") return;
 
       // Same pass: map specs onto the (now-existing) variant.
       if (WITH_SPECS) {
@@ -136,7 +143,7 @@ async function main() {
       }
       console.log(
         `[ultra-import] offset ${offset}${category ? ` (cat ${category})` : ""}: ` +
-          `+${batch.length} | total create=${stats.created} actualizate=${stats.updated} sarite=${stats.skipped} erori=${errors.length}`,
+          `+${batch.length} | total create=${stats.created} atasate=${stats.attached} dubluri=${stats.duplicate} actualizate=${stats.updated} sarite=${stats.skipped} erori=${errors.length}`,
       );
       if (batch.length < ULTRA_PAGE_SIZE) break;
       offset += ULTRA_PAGE_SIZE;
@@ -156,6 +163,8 @@ async function main() {
   console.log("\n[ultra-import] ===== RAPORT =====");
   console.log(`  procesate:   ${stats.processed}`);
   console.log(`  create:      ${stats.created}`);
+  console.log(`  variante noi pe produse existente: ${stats.attached}`);
+  console.log(`  dubluri sarite: ${stats.duplicate}`);
   console.log(`  actualizate: ${stats.updated}`);
   console.log(`  sarite:      ${stats.skipped}${DRY_RUN ? " (dry-run)" : ""}`);
   if (WITH_SPECS) console.log(`  specs legate: ${stats.specsLinked}`);
