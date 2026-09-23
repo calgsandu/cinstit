@@ -1,6 +1,7 @@
 import { cache } from "react";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Metadata } from "next";
+import { permanentRedirect } from "next/navigation";
 import {
   ProductContent,
   ProductNotFound,
@@ -76,6 +77,31 @@ const getVariantMeta = cache(async (slug: string) => {
   return row ?? null;
 });
 
+// Dublurile de varianta (acelasi nume, alt cod de furnizor) au fost sterse
+// logic; linkurile lor vechi, deja indexate, trimit la varianta pastrata.
+const getReplacementSlug = async (slug: string) => {
+  const [deleted] = await db
+    .select({ nume: varianteProduse.nume })
+    .from(varianteProduse)
+    .where(and(eq(varianteProduse.slug, slug), isNotNull(varianteProduse.deletedAt)))
+    .limit(1);
+  if (!deleted) return null;
+
+  const [live] = await db
+    .select({ slug: varianteProduse.slug })
+    .from(varianteProduse)
+    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
+    .where(
+      and(
+        sql`lower(${varianteProduse.nume}) = lower(${deleted.nume})`,
+        isNull(varianteProduse.deletedAt),
+        isNull(produse.deletedAt),
+      ),
+    )
+    .limit(1);
+  return live?.slug ?? null;
+};
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const meta = await getVariantMeta(slug);
@@ -141,6 +167,8 @@ export default async function ProductPage({ params }: PageProps) {
   const variantMeta = await getVariantMeta(slug);
 
   if (!variantMeta) {
+    const replacement = await getReplacementSlug(slug);
+    if (replacement) permanentRedirect(`/product/${replacement}`);
     return <ProductNotFound />;
   }
 
