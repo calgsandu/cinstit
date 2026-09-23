@@ -95,6 +95,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     image: item.image,
     isNew: item.isNew,
     isDiscounted: item.isDiscounted,
+    inStock: item.inStock,
     slug: item.slug,
     isTop: false,
     brand: item.brand,

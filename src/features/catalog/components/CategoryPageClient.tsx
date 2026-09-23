@@ -443,20 +443,28 @@ export default function CategoryPageClient({
 
     switch (sortBy) {
       case "price-asc":
-        return sorted.sort((a, b) => a.price - b.price);
+        sorted.sort((a, b) => a.price - b.price);
+        break;
       case "price-desc":
-        return sorted.sort((a, b) => b.price - a.price);
+        sorted.sort((a, b) => b.price - a.price);
+        break;
       case "newest":
-        return sorted.sort(
+        sorted.sort(
           (a, b) =>
             Number(b.isNew) - Number(a.isNew) ||
             new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
         );
+        break;
       case "popular":
-        return sorted.sort((a, b) => Number(b.isTop) - Number(a.isTop));
-      default:
-        return sorted;
+        sorted.sort((a, b) => Number(b.isTop) - Number(a.isTop));
+        break;
     }
+
+    // Epuizatele raman la final si dupa o sortare dupa pret.
+    return [
+      ...sorted.filter((item) => item.inStock !== false),
+      ...sorted.filter((item) => item.inStock === false),
+    ];
   }, [filteredProducts, serverListing, sortBy]);
 
   const totalPages =

@@ -312,7 +312,9 @@ const SearchInput = () => {
                                 key={item.id}
                                 href={`/product/${item.slug}`}
                                 onClick={closeOverlay}
-                                className="flex items-center gap-3 rounded-[1rem] border border-[#d8cfbc] bg-[#f8f4e8] px-3 py-3 transition hover:bg-white sm:gap-4 sm:px-4 lg:gap-4 lg:px-4"
+                                className={`flex items-center gap-3 rounded-[1rem] border border-[#d8cfbc] bg-[#f8f4e8] px-3 py-3 transition hover:bg-white sm:gap-4 sm:px-4 lg:gap-4 lg:px-4 ${
+                                  item.inStock ? "" : "opacity-55 grayscale"
+                                }`}
                               >
                                 <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[0.85rem] bg-white sm:h-16 sm:w-16">
                                   <Image
@@ -358,6 +360,11 @@ const SearchInput = () => {
                                 >
                                   {formatSearchPrice(item.price)} lei
                                 </div>
+                                {item.inStock ? null : (
+                                  <div className="mt-1 text-xs font-semibold text-cinstit-browndeschis/70">
+                                    Stoc epuizat
+                                  </div>
+                                )}
                               </div>
                               </Link>
                             );

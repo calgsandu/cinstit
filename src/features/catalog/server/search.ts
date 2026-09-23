@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   branduri,
@@ -31,6 +31,7 @@ export type SearchSuggestion = {
   brand: string;
   category: string;
   subcategory: string;
+  inStock: boolean;
 };
 
 // Prefiltrul SQL cade acum pe indexul trigram, nu pe un seq scan al catalogului,
@@ -112,6 +113,7 @@ export async function searchProductSuggestions(
       category: categorii.nume,
       subcategory: subcategorii.nume,
       createdAt: varianteProduse.createdAt,
+      inStock: sql<boolean>`${varianteProduse.stocCurent} > 0`,
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
@@ -126,12 +128,17 @@ export async function searchProductSuggestions(
         isNull(categorii.deletedAt),
         or(...searchConditions),
         varianteProduse.esteActiva,
-        // Stocul se filtra in JS dupa LIMIT, deci bazinul se umplea cu produse
-        // epuizate. stoc_curent e intretinut de trigger (migrarea 0028).
-        gt(varianteProduse.stocCurent, 0),
       ),
     )
-    .orderBy(desc(tokenHitCount), ...accessoryLast, desc(varianteProduse.createdAt))
+    // Epuizatele raman gasibile, dar dupa cele in stoc din acelasi nivel de
+    // potrivire, ca sa nu umple bazinul (inainte „iphone" arata 1 telefon in
+    // stoc din 62). stoc_curent e intretinut de trigger (migrarea 0028).
+    .orderBy(
+      desc(tokenHitCount),
+      ...accessoryLast,
+      desc(sql`${varianteProduse.stocCurent} > 0`),
+      desc(varianteProduse.createdAt),
+    )
     .limit(MAX_CANDIDATES);
 
   if (candidateRows.length === 0) return [];
@@ -191,10 +198,13 @@ export async function searchProductSuggestions(
         subcategory: item.subcategory ?? "",
         score: relevance.score,
         matchedTokens: relevance.matchedTokens,
+        inStock: Boolean(item.inStock),
       };
     });
 
-  return applyRelevanceTiers(scored)
+  const ranked = applyRelevanceTiers(scored);
+  // Sortare stabila: ordinea de relevanta ramane, epuizatele trec la final.
+  return [...ranked.filter((item) => item.inStock), ...ranked.filter((item) => !item.inStock)]
     .slice(0, Math.max(1, Math.min(MAX_RESULTS, Math.trunc(limit))))
     .map((item) => ({
       id: item.id,
@@ -208,5 +218,6 @@ export async function searchProductSuggestions(
       brand: item.brand,
       category: item.category,
       subcategory: item.subcategory,
+      inStock: item.inStock,
     }));
 }
