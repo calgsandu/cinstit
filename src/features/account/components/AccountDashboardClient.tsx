@@ -326,38 +326,40 @@ export function AccountDashboardClient({
 
   return (
     <section className="space-y-4">
+      {/* Pe telefon: bara de file de latime fixa, ca sa nu semene cu
+          chips-urile de filtre (care se deruleaza) de pe paginile de categorie. */}
       <nav
         aria-label="Secțiuni cont"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+        className="grid grid-cols-4 gap-1 rounded-[1.4rem] border border-cinstit-brown/8 bg-white/55 p-1 lg:hidden"
       >
-        {sections.map((section) => (
-          <button
-            key={section.id}
-            type="button"
-            aria-current={activeSection === section.id ? "page" : undefined}
-            onClick={() => handleSectionChange(section.id)}
-            className={cn(
-              navItemClass(activeSection === section.id),
-              "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-white/55 px-4 text-sm",
-            )}
-          >
-            {section.label}
-            {section.count ? (
-              <span className="text-cinstit-browndeschis tabular-nums">{section.count}</span>
-            ) : null}
-          </button>
-        ))}
-        {isAdmin ? (
-          <Link
-            href="/dashboard"
-            className={cn(
-              navItemClass(false),
-              "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-white/55 px-4 text-sm",
-            )}
-          >
-            Admin
-          </Link>
-        ) : null}
+        {sections.map((section) => {
+          const Icon = section.icon;
+          const isActive = activeSection === section.id;
+          return (
+            <button
+              key={section.id}
+              type="button"
+              aria-current={isActive ? "page" : undefined}
+              onClick={() => handleSectionChange(section.id)}
+              className={cn(
+                "flex min-h-[3.5rem] min-w-0 flex-col items-center justify-center gap-1 rounded-[1.1rem] px-1 text-[0.8rem] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30",
+                isActive
+                  ? "bg-cinstit-brown text-cinstit-secondary"
+                  : "text-cinstit-brown hover:bg-white/80",
+              )}
+            >
+              <span className="relative">
+                <Icon className="h-5 w-5" />
+                {section.count ? (
+                  <span className="absolute -right-2.5 -top-1.5 inline-flex min-w-[1.1rem] justify-center rounded-full bg-cinstit-main px-1 text-[0.65rem] font-bold leading-[1.1rem] text-cinstit-brown tabular-nums">
+                    {section.count}
+                  </span>
+                ) : null}
+              </span>
+              <span className="max-w-full truncate">{section.label}</span>
+            </button>
+          );
+        })}
       </nav>
 
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-6">
@@ -478,6 +480,15 @@ export function AccountDashboardClient({
                   <Download className="h-4 w-4" />
                   Descarcă datele mele
                 </a>
+                {isAdmin ? (
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex items-center gap-1.5 font-semibold text-cinstit-browndeschis transition hover:text-cinstit-brown lg:hidden"
+                  >
+                    <LayoutDashboard className="h-4 w-4" />
+                    Panou admin
+                  </Link>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => setDeleteConfirmOpen(true)}
