@@ -25,7 +25,7 @@ export default async function WishlistPage() {
     limit: 8,
   });
   return (
-    <div className="relative min-h-screen overflow-hidden bg-cinstit-secondary">
+    <div className="relative min-h-screen overflow-x-clip bg-cinstit-secondary">
       <div className="relative overflow-hidden bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
         <SectionConfetti />
         <div className={`site-container relative pt-8 sm:pt-10 md:pt-12 ${hasItems ? "pb-3 sm:pb-4 md:pb-5" : "pb-8 sm:pb-10 md:pb-12"}`}>

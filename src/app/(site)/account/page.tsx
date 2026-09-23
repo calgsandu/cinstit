@@ -48,24 +48,14 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-cinstit-secondary">
-      <div className="pointer-events-none absolute left-[4%] top-[14rem] h-14 w-14 rounded-full border-[8px] border-cinstit-main/20" />
-      <div className="pointer-events-none absolute right-[8%] top-[18rem] h-4 w-16 rounded-full bg-cinstit-red/20" />
-      <div className="pattern-confetti pointer-events-none absolute left-[10%] bottom-[18rem] h-16 w-16 rounded-[1.25rem] opacity-40" />
-      <div className="pointer-events-none absolute right-[9%] bottom-[14rem] h-4 w-4 rounded-full bg-cinstit-blue/24" />
-
+    <main className="relative min-h-screen overflow-x-clip bg-cinstit-secondary">
       <section className="relative overflow-hidden bg-[linear-gradient(180deg,rgba(254,186,23,0.1),rgba(248,244,225,0))]">
         <div className="site-container py-5 sm:py-6 md:py-7">
-          <h1 className="display-title mt-2">
-            Administrare cont
-          </h1>
-          <p className="mt-2 max-w-[54ch] text-sm leading-6 text-cinstit-browndeschis/84 sm:text-base">
-            Vezi comenzile trecute si actualizeaza rapid adresele, numele si datele contului.
-          </p>
+          <h1 className="display-title mt-2">Contul meu</h1>
         </div>
       </section>
 
-      <section className="site-container py-6 sm:py-8 md:py-10">
+      <section className="site-container pb-10 pt-2 sm:pt-4 md:pb-14">
         {activePayment?.payUrl ? (
           <div className="mb-6">
             <ActivePaymentBanner

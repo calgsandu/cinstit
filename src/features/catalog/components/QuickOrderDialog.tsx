@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, useTransition, type InputHTMLAttributes } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { ArrowRight, Banknote, CreditCard, LoaderCircle } from "lucide-react";
 import { createPortal } from "react-dom";
 import { AccessibleDialog } from "@/components/admin/AccessibleDialog";
@@ -11,6 +11,13 @@ import {
   startQuickCheckoutAction,
 } from "@/features/commerce/actions/product";
 import { getCatalogImageProps } from "@/lib/utils/catalog-image";
+import {
+  TextField,
+  choiceClass,
+  formatLei,
+  inputClass,
+  legalLinkClass,
+} from "@/features/commerce/components/form-fields";
 
 type QuickOrderDialogProps = {
   open: boolean;
@@ -135,7 +142,9 @@ export default function QuickOrderDialog({
     );
     if (firstInvalid) {
       setShowErrors(true);
-      document.getElementById(`quick-order-${firstInvalid}`)?.focus();
+      const field = document.getElementById(`quick-order-${firstInvalid}`);
+      field?.scrollIntoView({ block: "center", behavior: "smooth" });
+      field?.focus({ preventScroll: true });
       return;
     }
 
@@ -407,7 +416,7 @@ export default function QuickOrderDialog({
         <div className="shrink-0">
           <p className="text-sm text-cinstit-browndeschis">Total, livrare gratuită</p>
           <p className="text-xl font-extrabold leading-tight text-cinstit-brown tabular-nums">
-            {formatPrice(product.price)} LEI
+            {formatLei(product.price)}
           </p>
         </div>
         <button
@@ -431,61 +440,5 @@ export default function QuickOrderDialog({
       </div>
     </AccessibleDialog>,
     document.body,
-  );
-}
-
-const formatPrice = (price: number) => price.toLocaleString("ro-RO");
-
-const legalLinkClass = "font-semibold text-cinstit-brown underline underline-offset-2";
-
-// text-base: sub 16px Safari pe iPhone face zoom pe camp la focus.
-const inputClass = (invalid: boolean) =>
-  `w-full rounded-xl border bg-white/80 px-4 py-3 text-base text-cinstit-brown outline-none transition placeholder:text-cinstit-browndeschis/60 focus:border-cinstit-brown/40 focus:ring-2 focus:ring-cinstit-brown/15 ${
-    invalid ? "border-cinstit-red/60" : "border-cinstit-brown/12"
-  }`;
-
-const choiceClass = (selected: boolean, extra: string) =>
-  `inline-flex items-center justify-center rounded-full border font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 ${extra} ${
-    selected
-      ? "border-cinstit-brown bg-cinstit-highlight/55 text-cinstit-brown"
-      : "border-cinstit-brown/12 bg-white/70 text-cinstit-brown hover:border-cinstit-brown/30"
-  }`;
-
-function TextField({
-  id,
-  label,
-  value,
-  onChange,
-  error,
-  className,
-  ...inputProps
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  error?: string | null;
-  className?: string;
-} & Pick<InputHTMLAttributes<HTMLInputElement>, "type" | "autoComplete" | "placeholder">) {
-  return (
-    <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-cinstit-brown">
-        {label}
-      </label>
-      <input
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className={inputClass(Boolean(error))}
-        {...inputProps}
-      />
-      {error ? (
-        <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-cinstit-red">
-          {error}
-        </p>
-      ) : null}
-    </div>
   );
 }

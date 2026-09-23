@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Gift, Loader2, ShoppingCart } from "lucide-react";
+import { Check, Copy, Loader2, ShoppingCart } from "lucide-react";
 import { toast } from "react-toastify";
 import type { UserGameReward } from "@/features/game/server";
 import { addCartItemAction } from "@/features/commerce/actions/cart";
@@ -62,24 +62,11 @@ export function RewardsPanel({ rewards }: { rewards: UserGameReward[] }) {
   };
 
   return (
-    <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/60 p-4 shadow-[0_24px_60px_-44px_rgba(78,31,0,0.36)] sm:p-6">
-      <div className="mb-4 border-b border-cinstit-brown/8 pb-5">
-        <div className="flex items-start gap-3">
-          <Gift className="mt-1 h-4 w-4 shrink-0 text-cinstit-brown/60 sm:h-5 sm:w-5" />
-          <div className="min-w-0">
-            <h2 className="text-xl font-semibold text-cinstit-brown sm:text-2xl">
-              Premiile mele
-            </h2>
-            <p className="mt-1.5 max-w-none text-[13px] leading-5 text-cinstit-browndeschis/76 sm:text-sm sm:leading-6">
-              Codurile câștigate în joc. Le aplici la checkout — nu trebuie să le
-              ții minte.
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="rounded-[1.75rem] border border-cinstit-brown/8 bg-white/55 p-4 sm:p-6">
+      <h2 className="mb-3 text-2xl font-semibold text-cinstit-brown">Premii</h2>
 
       {rewards.length === 0 ? (
-        <div className="rounded-[1.25rem] border border-dashed border-cinstit-brown/15 bg-white/50 px-5 py-8 text-center">
+        <div className="py-8 text-center">
           <p className="text-sm text-cinstit-browndeschis/80">
             Încă nu ai premii. Joacă și câștigă coduri de reducere sau produse.
           </p>
@@ -91,14 +78,14 @@ export function RewardsPanel({ rewards }: { rewards: UserGameReward[] }) {
           </Link>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-cinstit-brown/8">
           {rewards.map((reward) => {
             const status = effectiveRewardStatus(reward.status, reward.expiraLa);
             const usable = status === "activ";
             return (
               <li
                 key={reward.id}
-                className="flex flex-col gap-3 rounded-[1.25rem] border border-cinstit-brown/10 bg-white/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
