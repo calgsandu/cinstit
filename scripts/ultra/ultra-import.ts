@@ -60,6 +60,13 @@ const SUBCATEGORY_ALIASES: Record<string, string> = {
   "aparate de cafea": "Cafetiere",
 };
 
+// Certificatele Ultra (cadou, instalare, promotionale) nu se vand pe Cinstit:
+// sunt vouchere ale magazinului Ultra. Nu intra niciodata in productie.
+const isBlockedProduct = (mapped: MappedProduct) =>
+  [mapped.topCategoryName, mapped.subCategoryName].some(
+    (name) => name && /^certificat/.test(matchKey(name)),
+  ) || /^(certificat|gift card|card cadou)/.test(matchKey(mapped.productName));
+
 async function ensureUniqueSlug(
   table: typeof produse | typeof varianteProduse | typeof categorii | typeof subcategorii,
   base: string,
@@ -239,6 +246,8 @@ export async function upsertDraftProduct(
     productName: foldHomoglyphs(rawMapped.productName),
     description: rawMapped.description ? foldHomoglyphs(rawMapped.description) : rawMapped.description,
   };
+  if (isBlockedProduct(mapped)) return "skipped";
+
   // Fara nume romanesc Ultra da numele rusesc. Produsul intra inactiv, de
   // tradus, iar un import ulterior nu suprascrie traducerea facuta in magazin.
   const russianName = hasCyrillic(mapped.productName);
