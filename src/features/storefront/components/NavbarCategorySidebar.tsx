@@ -52,12 +52,12 @@ export default function NavbarCategorySidebar({
             />
 
             <div
-              className={`fixed left-0 top-0 z-[70] flex h-dvh w-[65%] transform flex-col bg-cinstit-secondary shadow-2xl transition-transform duration-300 md:w-[400px] ${
+              className={`fixed left-0 top-0 z-[70] flex h-dvh w-[80%] max-w-80 transform flex-col bg-cinstit-secondary shadow-2xl transition-transform duration-300 md:w-[400px] ${
                 isSidebarOpen ? "translate-x-0" : "-translate-x-full"
               }`}
             >
-              <div className="flex items-center justify-between border-b border-cinstit-brown/10 bg-cinstit-secondary p-5">
-                <h2 className="flex-1 text-center text-xl font-bold text-cinstit-brown">
+              <div className="flex items-center justify-between border-b border-cinstit-brown/10 bg-cinstit-secondary px-4 py-3 md:p-5">
+                <h2 className="flex-1 text-center text-lg font-bold text-cinstit-brown md:text-xl">
                   {activeCategoryData ? activeCategoryData.name : "Categorii"}
                 </h2>
                 <button
@@ -66,19 +66,19 @@ export default function NavbarCategorySidebar({
                   aria-label="Închide categoriile"
                   className="rounded-full bg-cinstit-brown/10 p-1 transition"
                 >
-                  <X className="h-6 w-6 text-cinstit-brown" />
+                  <X className="h-5 w-5 text-cinstit-brown md:h-6 md:w-6" />
                 </button>
               </div>
 
               <div className="relative flex-1 overflow-y-auto overflow-x-hidden">
                 <div
-                  className={`absolute inset-0 box-border overflow-x-hidden p-4 transition-transform duration-300 ${
+                  className={`absolute inset-0 box-border overflow-x-hidden p-2 transition-transform duration-300 md:p-4 ${
                     activeCategory
                       ? "pointer-events-none -translate-x-full opacity-0"
                       : "translate-x-0 opacity-100"
                   }`}
                 >
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-0.5 md:gap-2">
                     {categoriesWithSubs.map((cat) => (
                       <div
                         key={cat.id}
@@ -90,17 +90,17 @@ export default function NavbarCategorySidebar({
                             router.push(`/categorie/${cat.slug}`);
                           }
                         }}
-                        className="group flex cursor-pointer items-center justify-between rounded-xl border-transparent p-3 transition hover:border-cinstit-brown/10 hover:bg-cinstit-main/50"
+                        className="group flex cursor-pointer items-center justify-between gap-2 rounded-xl border-transparent px-3 py-2.5 transition hover:border-cinstit-brown/10 hover:bg-cinstit-main/50 md:p-3"
                       >
-                        <div className="flex items-center gap-3 font-semibold text-cinstit-brown transition-transform group-hover:translate-x-1">
+                        <div className="flex min-w-0 items-center gap-2.5 text-sm font-semibold leading-snug text-cinstit-brown transition-transform group-hover:translate-x-1 md:gap-3 md:text-base">
                           <CategoryIconGlyph
                             icon={cat.icon}
-                            className="h-6 w-6"
+                            className="h-5 w-5 md:h-6 md:w-6"
                           />
                           <span>{cat.name}</span>
                         </div>
                         {cat.subcategories.length > 0 && (
-                          <ChevronRight className="h-5 w-5 text-cinstit-brown/70" />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-cinstit-brown/70 md:h-5 md:w-5" />
                         )}
                       </div>
                     ))}
@@ -108,7 +108,7 @@ export default function NavbarCategorySidebar({
                 </div>
 
                 <div
-                  className={`absolute inset-0 box-border overflow-x-hidden p-4 transition-transform duration-300 ${
+                  className={`absolute inset-0 box-border overflow-x-hidden p-2 transition-transform duration-300 md:p-4 ${
                     activeCategory
                       ? "translate-x-0 opacity-100"
                       : "pointer-events-none translate-x-full opacity-0"
@@ -116,17 +116,17 @@ export default function NavbarCategorySidebar({
                 >
                   <button
                     onClick={backToCategories}
-                    className="mb-6 flex items-center gap-2 font-bold text-cinstit-brown transition hover:opacity-70"
+                    className="mb-3 flex items-center gap-1.5 px-1 text-sm font-bold text-cinstit-brown transition hover:opacity-70 md:mb-6 md:gap-2 md:px-0 md:text-base"
                   >
-                    <ChevronLeft className="h-5 w-5" />
+                    <ChevronLeft className="h-4 w-4 md:h-5 md:w-5" />
                     Înapoi
                   </button>
 
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-0.5 md:gap-2">
                     <Link
                       href={`/categorie/${activeCategory}`}
                       onClick={closeSidebar}
-                      className="mb-2 rounded-xl bg-cinstit-main/30 p-3 text-center font-medium text-cinstit-brown transition hover:bg-cinstit-main/50"
+                      className="mb-1 rounded-xl bg-cinstit-main/30 p-2.5 text-center text-sm font-medium text-cinstit-brown transition hover:bg-cinstit-main/50 md:mb-2 md:p-3 md:text-base"
                     >
                       Toate produsele
                     </Link>
@@ -144,7 +144,7 @@ export default function NavbarCategorySidebar({
                         key={sub.id}
                         href={`/categorie/${activeCategory}?sub=${sub.slug}`}
                         onClick={closeSidebar}
-                        className="rounded-lg p-3 text-cinstit-brown/80 transition hover:bg-cinstit-main/20 hover:text-cinstit-brown"
+                        className="rounded-lg px-3 py-2.5 text-sm text-cinstit-brown/80 transition hover:bg-cinstit-main/20 hover:text-cinstit-brown md:p-3 md:text-base"
                       >
                         {sub.name}
                       </Link>
