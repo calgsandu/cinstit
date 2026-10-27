@@ -60,6 +60,10 @@ const getVariantMeta = cache(async (slug: string) => {
       subcategorySlug: subcategorii.slug,
       subcategoryName: subcategorii.nume,
       brandName: branduri.nume,
+      liveVariantCount: sql<number>`(
+        select count(*)::int from variante_produse sibling
+        where sibling.produs_id = ${produse.id} and sibling.deleted_at is null
+      )`,
     })
     .from(varianteProduse)
     .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
@@ -131,11 +135,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!details) notFound();
 
   const displayName = meta.variantName || meta.productName;
+  // Meta-urile stau pe produs; la un produs cu mai multe variante ar da
+  // titlul unei singure culori/memorii pe toate paginile lui.
+  const ownMeta = meta.liveVariantCount <= 1;
   const price = priceFormat.format(snapshotFor(details).price);
   const inStock = details.stoc.curent > 0;
   // Layout-ul adauga „| Cinstit".
   const title =
-    meta.metaTitle ||
+    (ownMeta && meta.metaTitle) ||
     `${displayName} – ${price} lei${inStock ? "" : " (stoc epuizat)"}`;
   const keySpecs = details.atribute
     .slice(0, 3)
@@ -145,7 +152,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     })
     .join(", ");
   const description =
-    meta.metaDescription ||
+    (ownMeta && meta.metaDescription) ||
     `${displayName} la ${price} lei.${keySpecs ? ` ${keySpecs}.` : ""} Livrare în toată Moldova, retur 14 zile.`;
 
   const [firstImage] = await db
