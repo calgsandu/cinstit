@@ -2,7 +2,6 @@ export { default as ProductCard } from "./components/ProductCard";
 export { default as CategoryPageClient } from "./components/CategoryPageClient";
 export { default as CategoryPageLoadingSkeleton } from "./components/CategoryPageLoadingSkeleton";
 export { default as ProductContent } from "./components/ProductContent";
-export { default as ProductNotFound } from "./components/ProductNotFound";
 export { default as ProductPageLoadingSkeleton } from "./components/ProductPageLoadingSkeleton";
 export { default as ProductRecommendations } from "./components/ProductRecommendations";
 export { default as SearchInput } from "./components/SearchInput";

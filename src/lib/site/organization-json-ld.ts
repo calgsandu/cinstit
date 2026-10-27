@@ -13,8 +13,9 @@ export const socialProfiles = [
 export const getWebsiteJsonLd = () => ({
   "@context": "https://schema.org",
   "@type": "WebSite",
-  name: companyProfile.siteName,
-  alternateName: companyProfile.merchantName,
+  // „Cinstit" singur e si adjectiv; numele de domeniu e ce separa magazinul.
+  name: `${companyProfile.siteName}.md`,
+  alternateName: [companyProfile.siteName, "cinstit md", `Magazin ${companyProfile.siteName}`],
   url: companyProfile.websiteUrl,
   potentialAction: {
     "@type": "SearchAction",

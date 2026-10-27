@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PaymentAcceptanceStrip } from "@/components/site/PaymentAcceptanceStrip";
 import SmartTooltip from "@/components/site/SmartTooltip";
+import { getCategoriesNavData } from "@/features/catalog/server";
 import { companyProfile, complianceLinks } from "@/lib/site/compliance";
 import {
   Facebook,
@@ -13,7 +14,11 @@ import {
   Building2,
 } from "lucide-react";
 
-function Footer() {
+async function Footer() {
+  // Meniul de categorii din navbar se monteaza doar la deschidere, deci
+  // footer-ul e locul unde fiecare pagina primeste linkuri <a> spre categorii.
+  const { categories } = await getCategoriesNavData();
+  const activeCategories = categories.filter((category) => category.isActive !== false);
   const currentYear = new Date().getFullYear();
   const socialLinks = [
     {
@@ -36,7 +41,7 @@ function Footer() {
   return (
     <footer className="bg-cinstit-secondary">
       <div className="site-container py-12 md:py-16">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
             <div>
               <h3 className="mb-4 text-lg font-semibold text-cinstit-brown text-center sm:text-left">
                 {companyProfile.siteName}
@@ -108,11 +113,29 @@ function Footer() {
               </div>
             </div>
 
+            <nav aria-label="Categorii">
+              <h3 className="mb-4 text-lg font-semibold text-cinstit-brown text-center sm:text-left">
+                Categorii
+              </h3>
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-1">
+                {activeCategories.map((category) => (
+                  <li key={category.slug}>
+                    <Link href={`/categorie/${category.slug}`} className="block text-sm text-cinstit-browndeschis/80 hover:text-cinstit-brown">
+                      {category.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
             <div>
               <h3 className="mb-4 text-lg font-semibold text-cinstit-brown text-center sm:text-left">
                 Informații utile
               </h3>
               <div className="space-y-3">
+                <Link href="/despre-noi" className="block text-center text-sm text-cinstit-browndeschis/80 hover:text-cinstit-brown sm:text-left">
+                  Despre noi
+                </Link>
                 <Link href={complianceLinks.terms} className="block text-center text-sm text-cinstit-browndeschis/80 hover:text-cinstit-brown sm:text-left">
                   Termeni și condiții
                 </Link>

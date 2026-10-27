@@ -1,6 +1,4 @@
-import { and, count, eq, isNull, max } from "drizzle-orm";
-import { db } from "@/lib/db";
-import { varianteProduse, produse } from "@/lib/db/schema";
+import { pool } from "@/lib/db";
 import { companyProfile } from "@/lib/site/compliance";
 import { SITEMAP_CHUNK_SIZE, siteBase } from "@/lib/site/sitemap";
 
@@ -16,30 +14,31 @@ export const revalidate = 3600;
 export async function GET() {
   const base = siteBase(companyProfile.websiteUrl);
 
-  const [{ value: products, newest }] = await db
-    .select({ value: count(), newest: max(varianteProduse.createdAt) })
-    .from(varianteProduse)
-    .innerJoin(produse, eq(produse.id, varianteProduse.produsId))
-    .where(
-      and(
-        isNull(varianteProduse.deletedAt),
-        isNull(produse.deletedAt),
-        eq(varianteProduse.esteActiva, true),
-      ),
-    );
-
-  // Chunk 0 holds the static pages and the categories; products start at 1.
-  const chunks = 1 + Math.ceil(products / SITEMAP_CHUNK_SIZE);
-  // Must be the newest catalogue row, not now(): a lastmod that changes on
-  // every fetch is treated as untrustworthy and Google drops it entirely.
-  const lastModified = newest ? `<lastmod>${new Date(newest).toISOString()}</lastmod>` : "";
+  // lastmod per fisier: cel mai nou rand din fereastra lui (aceeasi ordonare
+  // pe id ca in /sitemap/[id]). Chunk 0 = pagini statice + listari, deci ia
+  // cel mai nou produs din tot catalogul.
+  const { rows } = await pool.query<{ chunk: string | null; newest: Date | null }>(
+    `select chunk, max(created_at) as newest
+     from (
+       select (row_number() over (order by v.id) - 1) / $1 + 1 as chunk, v.created_at
+       from variante_produse v
+       join produse p on p.id = v.produs_id
+       where v.deleted_at is null and p.deleted_at is null and v.este_activa = true
+     ) t
+     group by rollup (chunk)
+     order by chunk nulls first`,
+    [SITEMAP_CHUNK_SIZE],
+  );
+  // Randul rollup (chunk null) e maximul global si devine chunk 0.
+  const chunks = rows.map((row) => ({ index: Number(row.chunk ?? 0), newest: row.newest }));
+  const lastmod = (value: Date | null) =>
+    value ? `<lastmod>${new Date(value).toISOString()}</lastmod>` : "";
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${Array.from(
-  { length: chunks },
-  (_, i) => `<sitemap><loc>${base}/sitemap/${i}.xml</loc>${lastModified}</sitemap>`,
-).join("\n")}
+${chunks
+  .map((chunk) => `<sitemap><loc>${base}/sitemap/${chunk.index}.xml</loc>${lastmod(chunk.newest)}</sitemap>`)
+  .join("\n")}
 </sitemapindex>`;
 
   return new Response(body, {

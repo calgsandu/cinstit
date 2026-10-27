@@ -1,10 +1,10 @@
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Metadata } from "next";
-import { permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import {
   ProductContent,
-  ProductNotFound,
+  ProductPageLoadingSkeleton,
   ProductRecommendations,
   type ProductView,
 } from "@/features/catalog";
@@ -102,6 +102,21 @@ const getReplacementSlug = cache(async (slug: string) => {
   return live?.slug ?? null;
 });
 
+const getDetails = cache((variantId: number) => getVariantDetailsById(variantId));
+
+const priceFormat = new Intl.NumberFormat("ro-MD", { maximumFractionDigits: 2 });
+
+const snapshotFor = (details: NonNullable<Awaited<ReturnType<typeof getDetails>>>) =>
+  getPriceSnapshot(
+    details.preturi.map((price) => ({
+      tip: price.tip,
+      valoare: Number(price.valoare),
+      validDin: price.validDin,
+      validPana: price.validPana,
+      createdAt: price.validDin,
+    })),
+  );
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const meta = await getVariantMeta(slug);
@@ -110,15 +125,28 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     // redirectul iese ca 308 real; din pagina ar iesi 200 + meta refresh.
     const replacement = await getReplacementSlug(slug);
     if (replacement) permanentRedirect(`/product/${replacement}`);
-    return {};
+    notFound();
   }
+  const details = await getDetails(meta.variantId);
+  if (!details) notFound();
 
   const displayName = meta.variantName || meta.productName;
-  const title = meta.metaTitle || displayName;
+  const price = priceFormat.format(snapshotFor(details).price);
+  const inStock = details.stoc.curent > 0;
+  // Layout-ul adauga „| Cinstit".
+  const title =
+    meta.metaTitle ||
+    `${displayName} – ${price} lei${inStock ? "" : " (stoc epuizat)"}`;
+  const keySpecs = details.atribute
+    .slice(0, 3)
+    .map((attribute) => {
+      const { label, unit } = splitAttributeUnit(attribute.atribut.nume);
+      return `${label}: ${withUnit(attribute.valoare.eticheta, unit)}`;
+    })
+    .join(", ");
   const description =
     meta.metaDescription ||
-    (meta.productDescription ? meta.productDescription.slice(0, 160) : null) ||
-    `Cumpără ${displayName} la Cinstit. Livrare rapidă în Moldova.`;
+    `${displayName} la ${price} lei.${keySpecs ? ` ${keySpecs}.` : ""} Livrare în toată Moldova, retur 14 zile.`;
 
   const [firstImage] = await db
     .select({ url: imaginiProduse.url })
@@ -167,6 +195,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+// 404/308 se decid aici, inainte de <Suspense>: dupa el raspunsul a pornit
+// deja cu 200 (de aceea ruta nu mai are loading.tsx).
 export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
 
@@ -175,16 +205,26 @@ export default async function ProductPage({ params }: PageProps) {
   if (!variantMeta) {
     const replacement = await getReplacementSlug(slug);
     if (replacement) permanentRedirect(`/product/${replacement}`);
-    return <ProductNotFound />;
+    notFound();
   }
 
+  return (
+    <Suspense fallback={<ProductPageLoadingSkeleton />}>
+      <ProductBody variantMeta={variantMeta} />
+    </Suspense>
+  );
+}
+
+async function ProductBody({
+  variantMeta,
+}: {
+  variantMeta: NonNullable<Awaited<ReturnType<typeof getVariantMeta>>>;
+}) {
   const [details, userId] = await Promise.all([
-    getVariantDetailsById(variantMeta.variantId),
+    getDetails(variantMeta.variantId),
     getExistingEffectiveUserId(),
   ]);
-  if (!details) {
-    return <ProductNotFound />;
-  }
+  if (!details) notFound();
 
   const wishlistSnapshot = userId
     ? await getWishlistSnapshot(userId)
@@ -232,15 +272,7 @@ export default async function ProductPage({ params }: PageProps) {
     galleryImages[0] ??
     "/logoresized.png";
 
-  const priceSnapshot = getPriceSnapshot(
-    details.preturi.map((price) => ({
-      tip: price.tip,
-      valoare: Number(price.valoare),
-      validDin: price.validDin,
-      validPana: price.validPana,
-      createdAt: price.validDin,
-    })),
-  );
+  const priceSnapshot = snapshotFor(details);
 
   const relatedProducts = await getRecommendedProductsForVariantIds({
     sourceVariantIds: [variantMeta.variantId],
@@ -321,14 +353,28 @@ export default async function ProductPage({ params }: PageProps) {
     }),
   };
 
+  const categoryHref = variantMeta.categorySlug
+    ? `/categorie/${variantMeta.categorySlug}`
+    : null;
+  const subcategoryHref =
+    categoryHref && variantMeta.subcategorySlug
+      ? `${categoryHref}/${variantMeta.subcategorySlug}`
+      : null;
   // Doar stramosii: ultimul nivel ar repeta titlul h1 aflat imediat dedesubt si
   // pe telefon impingea pretul cu un rand. Traseul complet ramane in JSON-LD.
-  const breadcrumbItems: Array<{ label: string; href?: string }> = [
-    { label: "Acasă", href: "/" },
-    ...(variantMeta.categorySlug && variantMeta.categoryName
-      ? [{ label: variantMeta.categoryName, href: `/categorie/${variantMeta.categorySlug}` }]
+  const ancestors = [
+    ...(categoryHref && variantMeta.categoryName
+      ? [{ label: variantMeta.categoryName, href: categoryHref }]
+      : []),
+    ...(subcategoryHref && variantMeta.subcategoryName
+      ? [{ label: variantMeta.subcategoryName, href: subcategoryHref }]
       : []),
   ];
+  const breadcrumbItems: Array<{ label: string; href?: string }> = [
+    { label: "Acasă", href: "/" },
+    ...ancestors,
+  ];
+  const productUrl = `${companyProfile.websiteUrl}/product/${product.slug}`;
 
   return (
     <main className="relative overflow-hidden bg-cinstit-secondary">
@@ -352,7 +398,7 @@ export default async function ProductPage({ params }: PageProps) {
             name: product.title,
             description: product.description,
             image: product.images,
-            url: `${companyProfile.websiteUrl}/product/${product.slug}`,
+            url: productUrl,
             ...(details.varianta.sku ? { sku: details.varianta.sku } : {}),
             ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
             ...(variantMeta.categoryName ? { category: variantMeta.categoryName } : {}),
@@ -363,7 +409,18 @@ export default async function ProductPage({ params }: PageProps) {
               availability: product.inStock
                 ? "https://schema.org/InStock"
                 : "https://schema.org/OutOfStock",
-              url: `${companyProfile.websiteUrl}/product/${product.slug}`,
+              url: productUrl,
+              itemCondition: "https://schema.org/NewCondition",
+              seller: { "@type": "Organization", name: companyProfile.siteName },
+              // Termenul e cel publicat pe /livrare-si-retur; costul de livrare
+              // nu e fix pe site, deci shippingDetails lipseste intentionat.
+              hasMerchantReturnPolicy: {
+                "@type": "MerchantReturnPolicy",
+                applicableCountry: "MD",
+                returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+                merchantReturnDays: 14,
+                returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+              },
             },
           }),
         }}
@@ -376,19 +433,15 @@ export default async function ProductPage({ params }: PageProps) {
             "@type": "BreadcrumbList",
             itemListElement: [
               { "@type": "ListItem", position: 1, name: "Acasă", item: companyProfile.websiteUrl },
-              ...(variantMeta.categorySlug && variantMeta.categoryName
-                ? [
-                    {
-                      "@type": "ListItem",
-                      position: 2,
-                      name: variantMeta.categoryName,
-                      item: `${companyProfile.websiteUrl}/categorie/${variantMeta.categorySlug}`,
-                    },
-                  ]
-                : []),
+              ...ancestors.map((item, index) => ({
+                "@type": "ListItem",
+                position: index + 2,
+                name: item.label,
+                item: `${companyProfile.websiteUrl}${item.href}`,
+              })),
               {
                 "@type": "ListItem",
-                position: variantMeta.categorySlug ? 3 : 2,
+                position: ancestors.length + 2,
                 name: product.title,
               },
             ],

@@ -54,6 +54,9 @@ export async function generateMetadata({
     alternates: {
       canonical,
     },
+    // Rezultatele de cautare sunt pagini subtiri cu orice query; subcategoriile
+    // le acopera intentia. Fara Disallow in robots.txt, altfel noindex nu se vede.
+    robots: { index: false, follow: true },
     openGraph: {
       title,
       description,

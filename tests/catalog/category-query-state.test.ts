@@ -66,7 +66,17 @@ test("category query href serializes filters and omits defaults", () => {
 
   assert.equal(
     href,
-    "/categorie/computer?page=2&sort=newest&sub=laptopuri&brand=ASUS&top=1&minPrice=500&attr=12%3A44&attr=12%3A45",
+    "/categorie/computer/laptopuri?page=2&sort=newest&brand=ASUS&top=1&minPrice=500&attr=12%3A44&attr=12%3A45",
+  );
+});
+
+test("category query href keeps several subcategories as a filter on the category", () => {
+  assert.equal(
+    buildCategoryQueryHref("computer", {
+      ...parseCategoryQueryState({}),
+      subcategories: ["laptopuri", "monitoare"],
+    }),
+    "/categorie/computer?sub=laptopuri&sub=monitoare",
   );
 });
 

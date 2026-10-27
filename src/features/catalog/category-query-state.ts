@@ -1,5 +1,9 @@
 export const CATEGORY_PAGE_SIZE = 24;
 
+// ponytail: prag ales din audit (30-50); sub el listarea ramane accesibila,
+// dar noindex si in afara sitemap-ului pana se umple.
+export const THIN_LISTING_MIN_PRODUCTS = 30;
+
 export type CategorySort =
   | "recommended"
   | "price-asc"
@@ -145,10 +149,16 @@ export const buildCategoryQueryHref = (
   slug: string,
   state: CategoryQueryState,
 ) => {
+  // O singura subcategorie are pagina ei indexabila; doar combinatiile raman
+  // filtru `?sub=` pe categorie.
+  const [onlySubcategory] =
+    state.subcategories.length === 1 ? state.subcategories : [];
   const params = new URLSearchParams();
   if (state.page > 1) params.set("page", String(state.page));
   if (state.sort !== "recommended") params.set("sort", state.sort);
-  state.subcategories.forEach((value) => params.append("sub", value));
+  if (!onlySubcategory) {
+    state.subcategories.forEach((value) => params.append("sub", value));
+  }
   state.brands.forEach((value) => params.append("brand", value));
   if (state.onlyNew) params.set("new", "1");
   if (state.onlyTop) params.set("top", "1");
@@ -163,5 +173,8 @@ export const buildCategoryQueryHref = (
   });
 
   const query = params.toString();
-  return `/categorie/${encodeURIComponent(slug)}${query ? `?${query}` : ""}`;
+  const path = onlySubcategory
+    ? `/categorie/${encodeURIComponent(slug)}/${encodeURIComponent(onlySubcategory)}`
+    : `/categorie/${encodeURIComponent(slug)}`;
+  return `${path}${query ? `?${query}` : ""}`;
 };

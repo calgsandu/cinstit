@@ -4,7 +4,19 @@ import type { NextConfig } from "next";
 import { getApprovedImageRemotePatterns } from "./src/lib/security/media-sources";
 import removedVariantRedirects from "./src/lib/site/removed-variant-redirects.json";
 
-const rootDir = dirname(fileURLToPath(import.meta.url));
+const removedCategoryRedirects: Record<string, string> = {
+  "hobby-si-recreatie": "agrement-si-sport",
+  "recreere-activa-si-turism": "agrement-si-sport",
+  sport: "agrement-si-sport",
+  telefoane: "smartphone-uri-si-gadget-uri",
+  "produse-pentru-copii": "lumea-copiilor",
+  "produse-pentru-animale-de-companie": "animale-de-companie",
+  "frumusete-si-sanatate": "ingrijire-personala",
+  "computer-2": "computer",
+  "computer-3": "computer",
+};
+
+const rootDir =dirname(fileURLToPath(import.meta.url));
 const isProduction = process.env.NODE_ENV === "production";
 
 // CSP is set per-request in middleware.ts (nonce-based) so it is intentionally
@@ -72,6 +84,13 @@ const nextConfig: NextConfig = {
         destination: "/categorie/:slug*",
         permanent: true,
       },
+      // Categorii sterse la comasarea din 2026-06-27 care mai au impresii in
+      // GSC; restul (fashion, business, certificate) raman 404.
+      ...Object.entries(removedCategoryRedirects).map(([from, to]) => ({
+        source: `/categorie/${from}`,
+        destination: `/categorie/${to}`,
+        permanent: true,
+      })),
       // Dublurile de varianta sterse pe 2026-09-23 (acelasi nume, alt cod de
       // furnizor) trimit la varianta pastrata, inainte de randare: pagina
       // porneste streaming-ul si un redirect de acolo iese 200 + meta refresh.

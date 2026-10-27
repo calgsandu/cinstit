@@ -6,12 +6,14 @@ type LegalPageShellProps = {
   title: string;
   description: string;
   children: ReactNode;
+  showComplianceNote?: boolean;
 };
 
 export function LegalPageShell({
   title,
   description,
   children,
+  showComplianceNote = true,
 }: LegalPageShellProps) {
   return (
     <main className="relative min-h-screen overflow-hidden bg-cinstit-secondary">
@@ -42,6 +44,7 @@ export function LegalPageShell({
 
       <section className="site-container py-10 md:py-14">
         <div className="rounded-[2rem] border border-cinstit-brown/8 bg-white/70 p-6 sm:p-8">
+          {showComplianceNote ? (
           <div className="mb-8 flex items-start gap-4 rounded-[1.4rem] border border-cinstit-brown/8 bg-cinstit-secondary/50 px-4 py-4 text-sm leading-6 text-cinstit-browndeschis/84">
             <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-cinstit-brown" />
             <p>
@@ -49,6 +52,7 @@ export function LegalPageShell({
               MAIB. Clientul trebuie sa o poata consulta usor inainte de plata.
             </p>
           </div>
+          ) : null}
           <div className="space-y-8">{children}</div>
         </div>
       </section>

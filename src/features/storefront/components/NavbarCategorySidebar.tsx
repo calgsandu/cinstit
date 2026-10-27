@@ -142,7 +142,7 @@ export default function NavbarCategorySidebar({
                     {activeSubcategories.map((sub: NavSubcategory) => (
                       <Link
                         key={sub.id}
-                        href={`/categorie/${activeCategory}?sub=${sub.slug}`}
+                        href={`/categorie/${activeCategory}/${sub.slug}`}
                         onClick={closeSidebar}
                         className="rounded-lg px-3 py-2.5 text-sm text-cinstit-brown/80 transition hover:bg-cinstit-main/20 hover:text-cinstit-brown md:p-3 md:text-base"
                       >

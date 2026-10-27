@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
-import { db } from "@/lib/db";
-import { categorii, varianteProduse, produse } from "@/lib/db/schema";
+import { db, pool } from "@/lib/db";
+import { varianteProduse, produse } from "@/lib/db/schema";
+import { THIN_LISTING_MIN_PRODUCTS } from "@/features/catalog/category-query-state";
 import { companyProfile } from "@/lib/site/compliance";
 import { SITEMAP_CHUNK_SIZE, siteBase, urlset } from "@/lib/site/sitemap";
 
@@ -32,10 +33,30 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const base = siteBase(companyProfile.websiteUrl);
 
   if (chunk === 0) {
-    const categories = await db
-      .select({ slug: categorii.slug, createdAt: categorii.createdAt })
-      .from(categorii)
-      .where(isNull(categorii.deletedAt));
+    // Categorii si subcategorii cu destule produse vii; cele subtiri sunt
+    // noindex (vezi category-route) si nu au ce cauta aici. lastmod = cel mai
+    // nou produs din listare, adica momentul in care pagina chiar s-a schimbat.
+    const { rows: listings } = await pool.query<{
+      path: string;
+      lastmod: string | null;
+    }>(
+      `with live as (
+         select c.slug as cat, s.slug as sub, v.created_at
+         from variante_produse v
+         join produse p on p.id = v.produs_id and p.deleted_at is null
+         join categorii c on c.id = v.categorie_id and c.deleted_at is null
+         left join subcategorii s on s.id = p.subcategorie_id and s.deleted_at is null
+           and s.categorie_id = c.id
+         where v.deleted_at is null and v.este_activa = true
+       )
+       select '/categorie/' || cat as path, max(created_at) as lastmod
+       from live group by cat having count(*) >= $1
+       union all
+       select '/categorie/' || cat || '/' || sub, max(created_at)
+       from live where sub is not null group by cat, sub having count(*) >= $1
+       order by path`,
+      [THIN_LISTING_MIN_PRODUCTS],
+    );
 
     return xml(
       urlset([
@@ -46,9 +67,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           changefreq,
           priority,
         })),
-        ...categories.map((c) => ({
-          loc: `${base}/categorie/${c.slug}`,
-          lastmod: c.createdAt ? new Date(c.createdAt).toISOString() : undefined,
+        ...listings.map((listing) => ({
+          loc: `${base}${listing.path}`,
+          lastmod: listing.lastmod ? new Date(listing.lastmod).toISOString() : undefined,
           changefreq: "daily",
           priority: 0.8,
         })),

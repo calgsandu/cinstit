@@ -625,6 +625,46 @@ export default function CategoryPageClient({
   const showBrandStrip = false;
   const heroContent = headerContent?.heroContent;
 
+  // Paginarea serverului iese ca <a href="?page=N">: altfel produsele de dupa
+  // primele 24 nu aveau niciun link intern, doar intrarea din sitemap.
+  const pageControl = (
+    page: number,
+    {
+      disabled = false,
+      className,
+      ariaLabel,
+      current = false,
+    }: { disabled?: boolean; className: string; ariaLabel?: string; current?: boolean },
+    children: ReactNode,
+  ) =>
+    serverListing && !disabled && !current ? (
+      <Link
+        key={`page-${page}-${ariaLabel ?? ""}`}
+        href={buildCategoryQueryHref(data.category.slug, { ...serverListing.query, page })}
+        scroll={false}
+        aria-label={ariaLabel}
+        onClick={() => {
+          setCurrentPage(page);
+          resultsTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+        className={className}
+      >
+        {children}
+      </Link>
+    ) : (
+      <button
+        key={`page-${page}-${ariaLabel ?? ""}`}
+        type="button"
+        onClick={() => goToPage(page)}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-current={current ? "page" : undefined}
+        className={className}
+      >
+        {children}
+      </button>
+    );
+
   return (
     <MotionProvider>
       {/* overflow-x-clip, nu overflow-hidden: `hidden` face din wrapper un
@@ -723,16 +763,44 @@ export default function CategoryPageClient({
               acolo sunt un carusel orizontal cu toate optiunile. Pe desktop
               raman 6 + comutatorul „vezi toate", ca o categorie cu 29 de
               subcategorii sa nu ocupe doua randuri intregi. */}
-          {!hasFixedSubcategory && data.category.subcategories.length > 0 && (
+          {(serverListing || !hasFixedSubcategory) &&
+            data.category.subcategories.length > 0 && (
             <Reveal
               delay={0.1}
               className="mt-5 -mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
             >
               {data.category.subcategories.map((subcategory, index) => {
-                const isSelected = filters.subcategories.includes(subcategory.slug);
+                const isSelected = serverListing
+                  ? data.fixedSubcategorySlug === subcategory.slug
+                  : filters.subcategories.includes(subcategory.slug);
                 const hiddenOnDesktop =
-                  !showAllSubcategories && index >= SUBCATEGORY_PREVIEW_COUNT;
-                return (
+                  !showAllSubcategories &&
+                  index >= SUBCATEGORY_PREVIEW_COUNT &&
+                  !isSelected;
+                const className = `inline-flex min-h-[2.5rem] shrink-0 snap-start items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 md:shrink ${
+                  hiddenOnDesktop ? "md:hidden" : ""
+                } ${
+                  isSelected
+                    ? "border-cinstit-brown bg-cinstit-highlight/45 text-cinstit-brown"
+                    : "border-cinstit-brown/10 bg-white/65 text-cinstit-brown hover:border-cinstit-brown/30 hover:bg-white"
+                }`;
+                // Pe categorii sunt linkuri reale: fiecare subcategorie are
+                // pagina ei indexabila, iar crawlerul o gaseste doar prin href.
+                // Listarile fara server (produse-top) raman filtru local.
+                return serverListing ? (
+                  <Link
+                    key={subcategory.slug}
+                    href={
+                      isSelected
+                        ? `/categorie/${data.category.slug}`
+                        : `/categorie/${data.category.slug}/${subcategory.slug}`
+                    }
+                    aria-current={isSelected ? "page" : undefined}
+                    className={className}
+                  >
+                    {subcategory.label}
+                  </Link>
+                ) : (
                   <button
                     key={subcategory.slug}
                     type="button"
@@ -742,13 +810,7 @@ export default function CategoryPageClient({
                         subcategories: isSelected ? [] : [subcategory.slug],
                       }));
                     }}
-                    className={`inline-flex min-h-[2.5rem] shrink-0 snap-start items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cinstit-brown/30 md:shrink ${
-                      hiddenOnDesktop ? "md:hidden" : ""
-                    } ${
-                      isSelected
-                        ? "border-cinstit-brown bg-cinstit-highlight/45 text-cinstit-brown"
-                        : "border-cinstit-brown/10 bg-white/65 text-cinstit-brown hover:border-cinstit-brown/30 hover:bg-white"
-                    }`}
+                    className={className}
                   >
                     {subcategory.label}
                   </button>
@@ -903,42 +965,37 @@ export default function CategoryPageClient({
 
                     {/* Mobil: compact, un singur rand (prev + X/Y + next) */}
                     <div className="flex items-center justify-center gap-3 sm:hidden">
-                      <button
-                        type="button"
-                        onClick={() => goToPage(Math.max(1, safeCurrentPage - 1))}
-                        disabled={safeCurrentPage === 1}
-                        aria-label="Pagina anterioara"
-                        className="inline-flex min-h-[2.5rem] items-center gap-1 rounded-full border border-cinstit-brown/10 bg-white px-4 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50"
-                      >
+                      {pageControl(
+                        Math.max(1, safeCurrentPage - 1),
+                        { disabled: safeCurrentPage === 1, ariaLabel: "Pagina anterioara", className: "inline-flex min-h-[2.5rem] items-center gap-1 rounded-full border border-cinstit-brown/10 bg-white px-4 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50" },
+                        <>
                         <ChevronLeft className="h-4 w-4" />
                         Anterior
-                      </button>
+                        </>,
+                      )}
                       <span className="whitespace-nowrap text-sm font-semibold text-cinstit-brown">
                         {safeCurrentPage} / {totalPages}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => goToPage(Math.min(totalPages, safeCurrentPage + 1))}
-                        disabled={safeCurrentPage === totalPages}
-                        aria-label="Pagina urmatoare"
-                        className="inline-flex min-h-[2.5rem] items-center gap-1 rounded-full border border-cinstit-brown/10 bg-white px-4 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50"
-                      >
+                      {pageControl(
+                        Math.min(totalPages, safeCurrentPage + 1),
+                        { disabled: safeCurrentPage === totalPages, ariaLabel: "Pagina urmatoare", className: "inline-flex min-h-[2.5rem] items-center gap-1 rounded-full border border-cinstit-brown/10 bg-white px-4 text-sm font-semibold text-cinstit-brown transition hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50" },
+                        <>
                         Urmator
                         <ChevronRight className="h-4 w-4" />
-                      </button>
+                        </>,
+                      )}
                     </div>
 
                     {/* Desktop: numere complete */}
                     <div className="hidden flex-wrap items-center justify-center gap-2 sm:flex sm:gap-3">
-                    <button
-                      type="button"
-                      onClick={() => goToPage(Math.max(1, safeCurrentPage - 1))}
-                      disabled={safeCurrentPage === 1}
-                      className="inline-flex min-h-[3rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:border-cinstit-brown/30 hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
-                    >
+                    {pageControl(
+                      Math.max(1, safeCurrentPage - 1),
+                      { disabled: safeCurrentPage === 1, className: "inline-flex min-h-[3rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:border-cinstit-brown/30 hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:text-base" },
+                      <>
                       <ChevronLeft className="h-4 w-4" />
                       <span>Anterior</span>
-                    </button>
+                      </>,
+                    )}
 
                     {pageNumbers.map((pageNumber, index) =>
                       pageNumber === "..." ? (
@@ -949,30 +1006,26 @@ export default function CategoryPageClient({
                           ...
                         </span>
                       ) : (
-                        <button
-                          key={pageNumber}
-                          type="button"
-                          onClick={() => goToPage(pageNumber)}
-                          className={`inline-flex min-h-[3rem] min-w-[3rem] items-center justify-center rounded-full px-3 py-2 text-sm font-semibold transition sm:text-base ${
+                        pageControl(
+                          pageNumber,
+                          { current: safeCurrentPage === pageNumber, className: `inline-flex min-h-[3rem] min-w-[3rem] items-center justify-center rounded-full px-3 py-2 text-sm font-semibold transition sm:text-base ${
                             safeCurrentPage === pageNumber
                               ? "bg-cinstit-brown text-cinstit-secondary"
                               : "border border-cinstit-brown/10 bg-white text-cinstit-brown hover:border-cinstit-brown/30 hover:bg-cinstit-secondary"
-                          }`}
-                        >
-                          {pageNumber}
-                        </button>
+                          }` },
+                          pageNumber,
+                        )
                       ),
                     )}
 
-                    <button
-                      type="button"
-                      onClick={() => goToPage(Math.min(totalPages, safeCurrentPage + 1))}
-                      disabled={safeCurrentPage === totalPages}
-                      className="inline-flex min-h-[3rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:border-cinstit-brown/30 hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
-                    >
+                    {pageControl(
+                      Math.min(totalPages, safeCurrentPage + 1),
+                      { disabled: safeCurrentPage === totalPages, className: "inline-flex min-h-[3rem] items-center gap-2 rounded-full border border-cinstit-brown/10 bg-white px-4 py-2 text-sm font-semibold text-cinstit-brown transition hover:border-cinstit-brown/30 hover:bg-cinstit-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:text-base" },
+                      <>
                       <span>Urmator</span>
                       <ChevronRight className="h-4 w-4" />
-                    </button>
+                      </>,
+                    )}
                     </div>
                   </div>
                 )}
