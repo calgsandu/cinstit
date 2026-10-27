@@ -283,6 +283,10 @@ export const getCategoriesNavData = unstable_cache(
       isActive: category.isActive,
       icon: category.icon,
       image: category.image,
+      productCount: category.subcategories.reduce(
+        (total, subcategory) => total + subcategory.productCount,
+        0,
+      ),
       subcategories: category.subcategories.map((subcategory) => ({
         id: subcategory.id,
         name: subcategory.name,
@@ -290,7 +294,7 @@ export const getCategoriesNavData = unstable_cache(
       })),
     })),
   }),
-  ["catalog-categories-nav"],
+  ["catalog-categories-nav-v2"],
   { tags: [CATALOG_NAV_CACHE_TAG] },
 );
 

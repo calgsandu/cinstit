@@ -50,6 +50,7 @@ export type NavCategory = Pick<
   "id" | "name" | "slug" | "isActive" | "icon" | "image"
 > & {
   subcategories: NavSubcategory[];
+  productCount: number;
 };
 
 export type TipPret = "standard" | "reducere" | "promo";

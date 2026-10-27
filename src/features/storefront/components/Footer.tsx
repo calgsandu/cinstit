@@ -14,11 +14,18 @@ import {
   Building2,
 } from "lucide-react";
 
+const FOOTER_CATEGORY_COUNT = 6;
+
 async function Footer() {
   // Meniul de categorii din navbar se monteaza doar la deschidere, deci
   // footer-ul e locul unde fiecare pagina primeste linkuri <a> spre categorii.
   const { categories } = await getCategoriesNavData();
-  const activeCategories = categories.filter((category) => category.isActive !== false);
+  // Doar cele mai mari categorii: lista completa lungea footer-ul cat trei
+  // coloane; restul sunt la un click prin „Toate categoriile".
+  const mainCategories = categories
+    .filter((category) => category.isActive !== false)
+    .sort((a, b) => b.productCount - a.productCount)
+    .slice(0, FOOTER_CATEGORY_COUNT);
   const currentYear = new Date().getFullYear();
   const socialLinks = [
     {
@@ -118,13 +125,18 @@ async function Footer() {
                 Categorii
               </h3>
               <ul className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-1">
-                {activeCategories.map((category) => (
+                {mainCategories.map((category) => (
                   <li key={category.slug}>
                     <Link href={`/categorie/${category.slug}`} className="block text-sm text-cinstit-browndeschis/80 hover:text-cinstit-brown">
                       {category.name}
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <Link href="/#categorii" className="block text-sm font-semibold text-cinstit-brown hover:text-cinstit-browndeschis">
+                    Toate categoriile
+                  </Link>
+                </li>
               </ul>
             </nav>
 
