@@ -427,6 +427,8 @@ async function ProductBody({
                 returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
                 merchantReturnDays: 14,
                 returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+                // /livrare-si-retur: clientul expediaza produsul inapoi.
+                returnMethod: "https://schema.org/ReturnByMail",
               },
             },
           }),
