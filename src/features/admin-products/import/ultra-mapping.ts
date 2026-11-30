@@ -209,9 +209,14 @@ const ATTRIBUTE_NAME_CANONICAL: Record<string, string> = {
 
 const SPECS_DESCRIPTION_LINES = 8;
 
+// Descrierea e a produsului, comuna tuturor variantelor: culoarea si memoria
+// difera de la o varianta la alta, deci raman doar in selector si in specificatii.
+const VARIANT_SPECIFIC_ATTRIBUTE = /culoare|nuan[tț][aă]|memori|stocare|\bram\b/i;
+
 /** Primele specificatii, o linie "Nume: valoare" fiecare (fara valori rusesti). */
 function specsDescription(product: UltraProduct): string | null {
   const lines = extractAttributes(product)
+    .filter((a) => !VARIANT_SPECIFIC_ATTRIBUTE.test(a.attrName))
     .map((a) => `${a.attrName}: ${a.valueLabel}`)
     .filter((line) => !/[\u0400-\u04FF]/.test(line))
     .slice(0, SPECS_DESCRIPTION_LINES);

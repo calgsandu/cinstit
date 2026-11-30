@@ -35,6 +35,10 @@ export default function ProductDescription({ text }: ProductDescriptionProps) {
       <div
         className={`relative text-[0.95rem] leading-7 text-cinstit-browndeschis/88 sm:text-base ${
           collapsed ? "max-md:max-h-72 max-md:overflow-hidden" : ""
+        } ${
+          // Un text scurt (rezumatul de specificatii Ultra) ramane in coloana lui:
+          // curs in jurul galeriei, ultimele randuri cadeau singure sub poza.
+          isLong ? "" : "md:flow-root"
         }`}
       >
         {blocks.map((block, index) => {
