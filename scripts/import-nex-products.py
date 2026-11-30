@@ -25,7 +25,9 @@ except ImportError:  # macOS framework Python ships without CA certs
 _u = urlparse(os.environ["DATABASE_URL"])
 DSN = dict(
     host=_u.hostname, database=_u.path.lstrip("/"),
-    user=_u.username, password=_u.password, ssl_context=True,
+    user=_u.username, password=_u.password, port=_u.port or 5432,
+    # Postgres-ul din Contabo prin tunel SSH n-are TLS: ?sslmode=disable
+    ssl_context=None if "sslmode=disable" in (_u.query or "") else True,
 )
 NEX_TOKEN = os.environ["NEX_API_TOKEN"]
 S = tempfile.gettempdir()
@@ -36,7 +38,8 @@ def fetch_all_nex():
     while True:
         req = urllib.request.Request(
             f"https://api.nexdistribution.md/api/products?limit=60&page={page}",
-            headers={"api-token": NEX_TOKEN})
+            # fara User-Agent de curl Nex raspunde 403 (urllib e blocat)
+            headers={"api-token": NEX_TOKEN, "User-Agent": "curl/8.7.1"})
         d = json.load(urllib.request.urlopen(req, timeout=60, context=_SSL_CTX))
         for p in d["data"]:
             prods[p["code"]] = p
@@ -104,12 +107,51 @@ CATMAP = {
     "NX-00000075": (24, "Camping"),
     "NX-00001974": (24, "Corectori de postură"),
     "НФ-00001582": (24, "Mese de tenis"),
+    "NX-00001774": ("mobilier", "Biblioteci și etajere"),
+    "NX-00001890": (2, "Încălzitoare"),
+    "NX-00002289": (2, "Ventilatoare"),
+    "NX-00002306": (2, "Aspiratoare"),
 }
 
-CYR = str.maketrans("еаосрхЕАОСРХ", "eaocpxEAOCPX")  # cyrillic lookalikes in titles
+# cyrillic lookalikes in titles („Аnthracite", „В029L", „А010L")
+CYR = str.maketrans("еаосрхЕАОСРХВНКМТ", "eaocpxEAOCPXBHKMT")
+
+# Nex scrie titlurile fara diacritice. Doar cuvinte fara dubiu de sens.
+RO_WORDS = dict(w.split("=") for w in '''
+aeroterma=aerotermă alama=alamă albastra=albastră ambientala=ambientală antresola=antresolă
+aplicatie=aplicație banca=bancă bancheta=banchetă banda=bandă bara=bară bicicleta=bicicletă
+borseta=borsetă bucatarie=bucătărie caciula=căciulă caine=câine carti=cărți casca=cască
+ceramica=ceramică clasica=clasică comoda=comodă completa=completă covoras=covoraș culcus=culcuș
+dama=damă doua=două electrica=electrică electronica=electronică eliptica=eliptică etajera=etajeră
+externa=externă extinsa=extinsă fara=fără fata=față fitnes=fitness forta=forță frana=frână
+franare=frânare frigorifica=frigorifică frontala=frontală functionare=funcționare gantera=ganteră
+gaura=gaură geanta=geantă gradina=grădină iarna=iarnă inaltime=înălțime inchis=închis
+inclusa=inclusă inmatriculare=înmatriculare jumatate=jumătate lampa=lampă lanterna=lanternă
+leagan=leagăn lumina=lumină manusi=mănuși marime=mărime marimea=mărimea masa=masă masca=mască
+moderna=modernă multifunctionala=multifuncțională numar=număr noptiera=noptieră olimpica=olimpică
+otel=oțel paianjen=păianjen perna=pernă pisica=pisică pliabila=pliabilă pompa=pompă
+porcusor=porcușor protectie=protecție reglabila=reglabilă rosie=roșie rosu=roșu rotunda=rotundă
+scara=scară sectiune=secțiune sectiuni=secțiuni sarcina=sarcină silentios=silențios
+singura=singură suruburi=șuruburi suspendata=suspendată tactill=tactil telecomanda=telecomandă
+temperatura=temperatură terasa=terasă toaleta=toaletă toamna=toamnă trambulina=trambulină
+usi=uși vara=vară polarizati=polarizați mustar=muștar rezorvor=rezervor
+oglinda=oglindă dreapta=dreaptă
+'''.split())
+
+def fix_ro(s):
+    def sub(m):
+        w = m.group(0)
+        r = RO_WORDS.get(w.lower())
+        if not r:
+            return w
+        return r[0].upper() + r[1:] if w[0].isupper() else r
+    return re.sub(r"[A-Za-z]+", sub, s)
 
 def clean(s):
-    return re.sub(r"\s+", " ", (s or "").translate(CYR)).strip()
+    s = re.sub(r"\s+", " ", (s or "").translate(CYR)).strip()
+    s = re.sub(r",(?=[A-Za-zĂÂÎȘȚăâîșț])", ", ", s)  # „talie,borseta" (nu 13,75)
+    s = re.sub(r",?\s*(NX|НФ|CT)-\d{5,}$", "", s)  # codul intern lipit la final
+    return fix_ro(s)
 
 def slugify(s):
     s = clean(s).lower()

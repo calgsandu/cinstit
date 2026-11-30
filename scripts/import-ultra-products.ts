@@ -1,5 +1,6 @@
 // Must be first: populates env before any module that reads it at import time.
 import "./ultra/load-env";
+import { readFileSync } from "node:fs";
 import { UltraClient, ULTRA_PAGE_SIZE } from "./ultra/ultra-client";
 import { upsertDraftProduct } from "./ultra/ultra-import";
 import { upsertVariantAttributes } from "./ultra/ultra-attributes";
@@ -19,6 +20,11 @@ const rateArg = cliArgs.find((a) => a.startsWith("--rate="))?.split("=")[1];
 const limitArg = cliArgs.find((a) => a.startsWith("--limit="))?.split("=")[1];
 const startOffsetArg = cliArgs
   .find((a) => a.startsWith("--start-offset="))
+  ?.split("=")[1];
+// --from-file=<catalog.jsonl> (din scripts/ultra/dump-catalog.ts): importul nu
+// mai citeste API-ul, deci nu mai consuma din limita de ~38k produse (429).
+const fromFileArg = cliArgs
+  .find((a) => a.startsWith("--from-file="))
   ?.split("=")[1];
 const categoriesArg = cliArgs
   .find((a) => a.startsWith("--categories="))
@@ -80,7 +86,7 @@ async function main() {
       (SKIP_EXISTING ? " | skip-existing" : ""),
   );
 
-  await client.authenticate();
+  if (!fromFileArg) await client.authenticate();
   console.log(`[ultra-import] curs fallback USD->MDL = ${fallbackRate}`);
 
   const stats: Stats = {
@@ -151,7 +157,18 @@ async function main() {
     }
   };
 
-  if (categories.length > 0) {
+  if (fromFileArg) {
+    const lines = readFileSync(fromFileArg, "utf8").split("\n").filter(Boolean);
+    for (const [index, line] of lines.entries()) {
+      await handleProduct(JSON.parse(line) as UltraProduct);
+      if (maxProducts && stats.processed >= maxProducts) break;
+      if ((index + 1) % 200 === 0) {
+        console.log(
+          `[ultra-import] fisier ${index + 1}/${lines.length}: create=${stats.created} atasate=${stats.attached} dubluri=${stats.duplicate} actualizate=${stats.updated} sarite=${stats.skipped} erori=${errors.length}`,
+        );
+      }
+    }
+  } else if (categories.length > 0) {
     for (const category of categories) {
       await streamCategory(category);
       if (maxProducts && stats.processed >= maxProducts) break;

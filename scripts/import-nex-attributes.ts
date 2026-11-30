@@ -6,6 +6,7 @@
 // Usage: NEX_API_TOKEN=... pnpm exec tsx scripts/import-nex-attributes.ts [--dry-run]
 //   (NEX_DATABASE_URL=... to target a specific branch, e.g. production)
 import "./nex-load-env";
+import { readFileSync } from "node:fs";
 import { and, eq, like } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { produse, varianteProduse, administrareStock } from "@/lib/db/schema";
@@ -14,6 +15,12 @@ import { generateSlug } from "@/lib/utils/slug";
 import type { MappedAttribute } from "@/features/admin-products/import/ultra-mapping";
 
 const DRY_RUN = process.argv.includes("--dry-run");
+// --codes=<fisier cu un cod Nex pe linie>: doar produsele abia importate, ca
+// specificatiile corectate manual pe produsele vechi sa ramana neatinse.
+const codesArg = process.argv.find((a) => a.startsWith("--codes="))?.split("=")[1];
+const ONLY_CODES = codesArg
+  ? new Set(readFileSync(codesArg, "utf8").split("\n").map((l) => l.trim()).filter(Boolean))
+  : null;
 
 type NexProduct = {
   code: string;
@@ -34,7 +41,8 @@ async function fetchAllNexProducts(token: string): Promise<NexProduct[]> {
   for (let page = 1; ; page++) {
     const res = await fetch(
       `https://api.nexdistribution.md/api/products?limit=60&page=${page}`,
-      { headers: { "api-token": token } },
+      // fara User-Agent de curl Nex raspunde 403
+      { headers: { "api-token": token, "user-agent": "curl/8.7.1" } },
     );
     if (!res.ok) throw new Error(`Nex API ${res.status} la pagina ${page}`);
     const data = (await res.json()) as {
@@ -115,7 +123,9 @@ async function main() {
   const token = requireEnv("NEX_API_TOKEN");
   console.log(`[nex-attr] ${DRY_RUN ? "DRY RUN" : "LIVE"}`);
 
-  const products = await fetchAllNexProducts(token);
+  const products = (await fetchAllNexProducts(token)).filter(
+    (p) => !ONLY_CODES || ONLY_CODES.has(p.code),
+  );
   console.log(`[nex-attr] produse in feed: ${products.length}`);
 
   let linked = 0;

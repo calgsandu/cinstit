@@ -27,7 +27,8 @@ MAX_DIM = 2000
 def connect(db_url):
     u = urlparse(db_url)
     return pg8000.dbapi.connect(host=u.hostname, database=u.path.lstrip("/"),
-                                user=u.username, password=u.password, ssl_context=True)
+                                user=u.username, password=u.password, port=u.port or 5432,
+                                ssl_context=None if "sslmode=disable" in (u.query or "") else True)
 
 def sign(params):
     to_sign = "&".join(f"{k}={params[k]}" for k in sorted(params))

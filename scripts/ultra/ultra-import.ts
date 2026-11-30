@@ -67,6 +67,22 @@ const isBlockedProduct = (mapped: MappedProduct) =>
     (name) => name && /^certificat/.test(matchKey(name)),
   ) || /^(certificat|gift card|card cadou)/.test(matchKey(mapped.productName));
 
+// Doua scheme de nume pe cdn.ultra.md: <cod>-1.webp sau 1.webp. Ne oprim la
+// prima poza lipsa (sunt numerotate consecutiv).
+async function findUltraCdnImages(uuid: string, code: string): Promise<string[]> {
+  const base = `https://cdn.ultra.md/images/webp/products/${uuid}/images/`;
+  const exists = (url: string) =>
+    fetch(url, { method: "HEAD", signal: AbortSignal.timeout(15_000) })
+      .then((r) => r.ok)
+      .catch(() => false);
+  for (const name of [(i: number) => `${code}-${i}.webp`, (i: number) => `${i}.webp`]) {
+    const urls: string[] = [];
+    for (let i = 1; i <= 10 && (await exists(base + name(i))); i++) urls.push(base + name(i));
+    if (urls.length) return urls;
+  }
+  return [];
+}
+
 async function ensureUniqueSlug(
   table: typeof produse | typeof varianteProduse | typeof categorii | typeof subcategorii,
   base: string,
@@ -159,7 +175,7 @@ export async function findOrCreateSubcategory(
 type PriceTip = "standard" | "reducere" | "promo";
 
 // Upsert the single open price of a given type, or close it when valoare<=0.
-async function setOpenPrice(
+export async function setOpenPrice(
   variantId: number,
   tip: PriceTip,
   valoare: number,
@@ -203,7 +219,11 @@ async function setOpenPrice(
   });
 }
 
-async function setImportStock(variantId: number, targetQuantity: number) {
+export async function setImportStock(
+  variantId: number,
+  targetQuantity: number,
+  nota = "Import B2B Ultra",
+) {
   const [latest] = await db
     .select({ stocActual: administrareStock.stocActual })
     .from(administrareStock)
@@ -217,7 +237,7 @@ async function setImportStock(variantId: number, targetQuantity: number) {
     variantId,
     delta,
     motiv: "import",
-    nota: "Import B2B Ultra",
+    nota,
   });
 }
 
@@ -283,6 +303,20 @@ export async function upsertDraftProduct(
     return "skipped";
   }
 
+  // API-ul B2B trimite image_urls gol la ~40% din produse, desi ultra.md le
+  // are pozele pe CDN (verificat 2026-12-01: 360 din 1133 recuperate).
+  // Doar unde varianta n-are inca imagini: sync-ul periodic nu face HEAD-uri
+  // pe CDN pentru mii de produse deja complete.
+  const [{ images }] = existingVariant
+    ? await db
+        .select({ images: sql<number>`count(*)::int` })
+        .from(imaginiProduse)
+        .where(eq(imaginiProduse.variantaProdusId, existingVariant.id))
+    : [{ images: 0 }];
+  if (mapped.imageUrls.length === 0 && mapped.ultraUuid && images === 0) {
+    mapped.imageUrls = await findUltraCdnImages(mapped.ultraUuid, mapped.ultraCode);
+  }
+
   const brandId = await findOrCreateBrand(mapped.brandName, mapped.brandSlug);
   const topCategoryId = await findOrCreateCategory(
     mapped.topCategoryName,
@@ -314,21 +348,32 @@ export async function upsertDraftProduct(
         .set({
           // Numele se seteaza doar la creare: in magazin e tradus/redenumit
           // (Ultra da des numele in engleza sau rusa) si nu se rescrie.
-          ...(russianDescription ? {} : { descriere: mapped.description }),
+          // Descrierea doar unde lipseste: sync-ul periodic nu rescrie ce s-a
+          // editat in magazin.
+          ...(russianDescription || !mapped.description
+            ? {}
+            : { descriere: sql`coalesce(nullif(${produse.descriere}, ''), ${mapped.description})` }),
           brandId,
-          categorieId: topCategoryId,
-          subcategorieId: subCategoryId,
+          // Categoria se pune doar unde lipseste: cele corectate in magazin
+          // (manual sau cu scripts/jev-check-categories.py) nu se rescriu.
+          categorieId: sql`coalesce(${produse.categorieId}, ${topCategoryId})`,
+          subcategorieId: sql`coalesce(${produse.subcategorieId}, ${subCategoryId})`,
         })
         .where(eq(produse.id, existingVariant.produsId));
     }
+    // Imaginile curatate in admin nu se ating; o varianta fara nicio imagine
+    // le primeste pe cele din Ultra (aparute intre timp).
+    if (images === 0) {
+      await insertImages(existingVariant.id, mapped.imageUrls, mapped.productName);
+    }
+    const hasImage = images > 0 || mapped.imageUrls.length > 0;
     await db
       .update(varianteProduse)
-      .set({ esteActiva: mapped.active && !hasCyrillic(existingVariant.nume) })
+      .set({ esteActiva: mapped.active && hasImage && !hasCyrillic(existingVariant.nume) })
       .where(eq(varianteProduse.id, existingVariant.id));
+    // Reducerile puse in magazin raman; sync-ul atinge doar pretul standard.
     await setOpenPrice(existingVariant.id, "standard", mapped.priceMdl);
-    await setOpenPrice(existingVariant.id, "reducere", 0); // promo not used: close any existing
     await setImportStock(existingVariant.id, mapped.quantity);
-    // Images left untouched on update (admin may have curated them).
     return "updated";
   }
 
@@ -374,7 +419,8 @@ export async function upsertDraftProduct(
         nume: mapped.productName,
         slug: variantSlug,
         sku: mapped.ultraCode,
-        esteActiva: mapped.active && !russianName,
+        // fara imagine produsul ar aparea cu placeholder: intra inactiv
+        esteActiva: mapped.active && !russianName && mapped.imageUrls.length > 0,
       })
       .returning({ id: varianteProduse.id });
     if (!attached) throw new Error(`Nu s-a putut crea varianta ${mapped.ultraCode}.`);
@@ -411,7 +457,8 @@ export async function upsertDraftProduct(
         slug: variantSlug,
         sku: mapped.ultraCode,
         // active when Ultra provides a retail price and a Romanian name
-        esteActiva: mapped.active && !russianName,
+        // fara imagine produsul ar aparea cu placeholder: intra inactiv
+        esteActiva: mapped.active && !russianName && mapped.imageUrls.length > 0,
       })
       .returning({ id: varianteProduse.id });
     if (!createdVariant) {
