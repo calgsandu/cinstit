@@ -3,16 +3,18 @@ import {
   type CloudinaryImagePreset,
 } from "@/lib/utils/cloudinary-image";
 
-const SUPPLIER_WEBP_HOSTNAME = "cdn-ultra.esempla.com";
-const SUPPLIER_WEBP_PATH_PREFIX = "/storage/webp/";
+// CDN-urile Ultra servesc deja webp: le incarcam direct, fara /_next/image.
+const SUPPLIER_WEBP_PREFIXES: Record<string, string> = {
+  "cdn-ultra.esempla.com": "/storage/webp/",
+  "cdn.ultra.md": "/images/webp/",
+};
 
 const isSupplierOptimizedWebpImage = (source: string) => {
   try {
     const url = new URL(source.trim());
     return (
       url.protocol === "https:" &&
-      url.hostname === SUPPLIER_WEBP_HOSTNAME &&
-      url.pathname.startsWith(SUPPLIER_WEBP_PATH_PREFIX) &&
+      url.pathname.startsWith(SUPPLIER_WEBP_PREFIXES[url.hostname] ?? "\0") &&
       url.pathname.endsWith(".webp")
     );
   } catch {

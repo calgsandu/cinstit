@@ -10,6 +10,7 @@ const CLOUDINARY_HOSTNAME = "res.cloudinary.com";
 // imported from the Ultra B2B catalog, which hotlinks its own CDN).
 const EXTERNAL_IMAGE_HOSTNAMES = [
   "cdn-ultra.esempla.com",
+  "cdn.ultra.md", // pozele ultra.md recuperate cand API-ul B2B nu le trimite
   "api.nexdistribution.md", // NexDistribution B2B product images
   "img.logo.dev", // brand logos
   "www.google.com", // brand favicons (s2/favicons)
