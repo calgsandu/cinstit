@@ -75,6 +75,8 @@ const getVariantMeta = cache(async (slug: string) => {
         eq(varianteProduse.slug, slug),
         isNull(varianteProduse.deletedAt),
         isNull(produse.deletedAt),
+        // Inactiv (fara pret/imagine) = 404, ca in cos, checkout si sitemap.
+        eq(varianteProduse.esteActiva, true),
       ),
     )
     .limit(1);
@@ -311,6 +313,7 @@ async function ProductBody({
       and(
         eq(varianteProduse.produsId, details.varianta.produsId),
         isNull(varianteProduse.deletedAt),
+        eq(varianteProduse.esteActiva, true),
         isNull(atribute.deletedAt),
         isNull(valoriAtribute.deletedAt),
       ),
