@@ -42,6 +42,24 @@ export type VariantSelectorRow = {
 // de rezerva (Menta si Gri sunt ambele #9A9A9A) si altfel s-ar contopi.
 const optionKey = (row: VariantSelectorRow) => `${row.value}\u0000${row.valueLabel}`;
 
+// Memoria vine in ordinea aparitiei in baza (512, 1024, 256 GB): cand toate
+// optiunile sunt cantitati, le punem crescator; culorile raman cum sunt.
+const UNIT_FACTOR: Record<string, number> = { mb: 1 / 1024, gb: 1, tb: 1024 };
+const quantityOf = (text: string) => {
+  const match = text.trim().match(/^(\d+(?:[.,]\d+)?)\s*(mb|gb|tb)?\b/i);
+  if (!match) return null;
+  return Number(match[1].replace(",", ".")) * (UNIT_FACTOR[match[2]?.toLowerCase() ?? "gb"] ?? 1);
+};
+function sortOptions<T extends { label: string }>(options: T[], type: VariantSelectorRow["attributeType"]) {
+  if (type === "color") return options;
+  const quantities = options.map((option) => quantityOf(option.label));
+  if (quantities.some((quantity) => quantity === null)) return options;
+  return options
+    .map((option, index) => ({ option, quantity: quantities[index] as number }))
+    .sort((a, b) => a.quantity - b.quantity)
+    .map(({ option }) => option);
+}
+
 export function buildVariantSelectors(
   selectorRows: VariantSelectorRow[],
   currentVariantSlug: string,
@@ -196,7 +214,7 @@ export function buildVariantSelectors(
       attributeName: attributeLabel,
       attributeSlug: attribute.attributeSlug,
       valueType: attribute.attributeType,
-      options: Array.from(optionsMap.values()),
+      options: sortOptions(Array.from(optionsMap.values()), attribute.attributeType),
     };
   });
 

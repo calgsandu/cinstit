@@ -65,3 +65,18 @@ test("colours sharing a fallback hex stay separate options", () => {
   assert.deepEqual(color.options.map((o) => o.label).sort(), ["Gri", "Menta"]);
   assert.equal(color.options.find((o) => o.isCurrent)?.label, "Gri");
 });
+
+test("memory options are listed smallest first", () => {
+  const sizes = ["512", "1024", "256", "2048"];
+  const memRows: VariantSelectorRow[] = sizes.map((gb) => ({
+    variantSlug: `iphone-${gb}`,
+    attributeName: "Memorie internă{GB}",
+    attributeSlug: "memorie",
+    attributeType: "number",
+    attributeIsSelector: true,
+    valueLabel: gb,
+    value: gb,
+  }));
+  const [memory] = buildVariantSelectors(memRows, "iphone-512");
+  assert.deepEqual(memory.options.map((o) => o.value), ["256", "512", "1024", "2048"]);
+});
