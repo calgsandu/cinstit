@@ -54,6 +54,12 @@ export default function TermsPage() {
             aplicabil. Costul total al comenzii, inclusiv livrarea, este afișat înainte de
             confirmarea plății.
           </p>
+          <p>
+            Prețurile și stocurile sunt preluate de la furnizori și se pot modifica. În cazul unei
+            erori evidente de preț sau al indisponibilității produsului, ne rezervăm dreptul de a
+            anula comanda înainte de livrare. Clientul este anunțat prompt, iar orice sumă achitată
+            este restituită integral.
+          </p>
         </div>
       </section>
 
