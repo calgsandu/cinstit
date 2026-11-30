@@ -143,7 +143,10 @@ export function mapUltraProduct(
     throw new Error(`Produs Ultra ${ultraCode} fara nume.`);
   }
 
-  const description = product.description_by_language?.romanian?.trim() || null;
+  // Ultra n-are descriere in romana la ~12% din produse; descrierile lui sunt
+  // oricum rezumate de specificatii ("Ecran: 6,5\" ..."), deci le facem la fel.
+  const description =
+    product.description_by_language?.romanian?.trim() || specsDescription(product);
 
   const brandName = product.brand?.name?.trim() || null;
 
@@ -203,6 +206,17 @@ const ATTRIBUTE_NAME_CANONICAL: Record<string, string> = {
   "capacitatea bateriei (ah)": "Capacitate baterie",
   "capacitate acumulator": "Capacitate baterie",
 };
+
+const SPECS_DESCRIPTION_LINES = 8;
+
+/** Primele specificatii, o linie "Nume: valoare" fiecare (fara valori rusesti). */
+function specsDescription(product: UltraProduct): string | null {
+  const lines = extractAttributes(product)
+    .map((a) => `${a.attrName}: ${a.valueLabel}`)
+    .filter((line) => !/[\u0400-\u04FF]/.test(line))
+    .slice(0, SPECS_DESCRIPTION_LINES);
+  return lines.length ? lines.join("\n") : null;
+}
 
 /** Flatten Ultra property_groups into attribute/value pairs (RO). One value per
  *  attribute (the schema allows a single value per attribute per variant), so
