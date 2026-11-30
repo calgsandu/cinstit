@@ -38,6 +38,10 @@ export type VariantSelectorRow = {
   value: string;
 };
 
+// O optiune = valoare + eticheta: culorile fara hex propriu primesc acelasi hex
+// de rezerva (Menta si Gri sunt ambele #9A9A9A) si altfel s-ar contopi.
+const optionKey = (row: VariantSelectorRow) => `${row.value}\u0000${row.valueLabel}`;
+
 export function buildVariantSelectors(
   selectorRows: VariantSelectorRow[],
   currentVariantSlug: string,
@@ -52,7 +56,7 @@ export function buildVariantSelectors(
 
     const valuesBucket =
       selectorValuesByAttribute.get(row.attributeSlug) ?? new Set<string>();
-    valuesBucket.add(row.value);
+    valuesBucket.add(optionKey(row));
     selectorValuesByAttribute.set(row.attributeSlug, valuesBucket);
   }
 
@@ -72,7 +76,8 @@ export function buildVariantSelectors(
     return Array.from(variantAttributesMap.keys())
       .sort()
       .map((variantSlug) => {
-        const value = variantAttributesMap.get(variantSlug)?.get(attributeSlug)?.value ?? "";
+        const row = variantAttributesMap.get(variantSlug)?.get(attributeSlug);
+        const value = row ? optionKey(row) : "";
         if (!groupIds.has(value)) groupIds.set(value, groupIds.size);
         return groupIds.get(value);
       })
@@ -119,10 +124,12 @@ export function buildVariantSelectors(
   // deasupra, iar un click nu schimba niciodata o alegere de deasupra. Inainte,
   // Negru + 256 GB inexistent trimitea la Alb 256 GB si culoarea sarea singura.
   const selectorSlugs = selectorAttributes.map((attribute) => attribute.attributeSlug);
-  const currentValue = (attributeSlug: string) =>
-    currentVariantAttributes.get(attributeSlug)?.value ?? "";
-  const valueOf = (attributes: Map<string, VariantSelectorRow>, attributeSlug: string) =>
-    attributes.get(attributeSlug)?.value ?? "";
+  const keyIn = (attributes: Map<string, VariantSelectorRow>, attributeSlug: string) => {
+    const row = attributes.get(attributeSlug);
+    return row ? optionKey(row) : "";
+  };
+  const currentValue = (attributeSlug: string) => keyIn(currentVariantAttributes, attributeSlug);
+  const valueOf = keyIn;
 
   const variantSelectors = selectorAttributes.map((attribute, groupIndex) => {
     const { label: attributeLabel, unit: attributeUnit } = splitAttributeUnit(
@@ -147,12 +154,13 @@ export function buildVariantSelectors(
     const laterSlugs = selectorSlugs.slice(groupIndex + 1);
 
     for (const optionRow of distinctOptions) {
-      if (optionsMap.has(optionRow.value)) continue;
+      const key = optionKey(optionRow);
+      if (optionsMap.has(key)) continue;
 
       // Variantele cu valoarea asta care pastreaza alegerile de deasupra.
       const candidates = Array.from(variantAttributesMap.entries()).filter(
         ([, attributes]) =>
-          valueOf(attributes, attribute.attributeSlug) === optionRow.value &&
+          valueOf(attributes, attribute.attributeSlug) === key &&
           parentSlugs.every((slug) => valueOf(attributes, slug) === currentValue(slug)),
       );
       // Nu exista cu alegerile de deasupra (ex. 256 GB doar in alb) — ascunsa.
@@ -175,13 +183,11 @@ export function buildVariantSelectors(
       const hex =
         optionRow.attributeType === "color" ? normalizeHexColor(optionRow.value) : null;
 
-      optionsMap.set(optionRow.value, {
+      optionsMap.set(key, {
         label: withUnit(optionRow.valueLabel, attributeUnit),
         value: optionRow.value,
         variantSlug: bestVariant[0],
-        isCurrent:
-          (currentVariantAttributes.get(attribute.attributeSlug)?.value ?? "") ===
-          optionRow.value,
+        isCurrent: currentValue(attribute.attributeSlug) === key,
         hex: hex ?? undefined,
       });
     }

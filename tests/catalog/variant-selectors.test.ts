@@ -50,3 +50,18 @@ test("memory values that look like hex (128, 256) get no colour swatch", () => {
   const { memory } = groupsFor("iphone-12-256-alb");
   assert.ok(memory.options.every((o) => o.hex === undefined));
 });
+
+test("colours sharing a fallback hex stay separate options", () => {
+  const shared: VariantSelectorRow[] = ["Menta", "Gri"].map((label) => ({
+    variantSlug: `rucsac-${label.toLowerCase()}`,
+    attributeName: "Culoare",
+    attributeSlug: "culoare",
+    attributeType: "color",
+    attributeIsSelector: true,
+    valueLabel: label,
+    value: "#9A9A9A",
+  }));
+  const [color] = buildVariantSelectors(shared, "rucsac-gri");
+  assert.deepEqual(color.options.map((o) => o.label).sort(), ["Gri", "Menta"]);
+  assert.equal(color.options.find((o) => o.isCurrent)?.label, "Gri");
+});
