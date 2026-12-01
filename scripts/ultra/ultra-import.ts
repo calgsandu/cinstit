@@ -303,6 +303,8 @@ export const tidyName = (name: string) =>
     })
     .filter(Boolean)
     .join(", ")
+    // "256GB Black MD" -> "256GB Black": eticheta de piata Ultra, nu model ("MD-203" ramane)
+    .replace(/\s+MD(?=\s*(?:\(|$))/, "")
     .trim();
 
 export async function upsertDraftProduct(
