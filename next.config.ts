@@ -14,6 +14,12 @@ const removedCategoryRedirects: Record<string, string> = {
   "frumusete-si-sanatate": "ingrijire-personala",
   "computer-2": "computer",
   "computer-3": "computer",
+  // comasare 2026-12-01
+  "audio-foto-video": "tv-audio-video-hi-fi",
+  "reportofoane-digitale": "tv-audio-video-hi-fi/reportofoane",
+  "birotica-si-retelistica/toner-2": "birotica-si-retelistica/cartuse-toner",
+  "agrement-si-sport/stair-trainer": "agrement-si-sport/stepper",
+  "animale-de-companie/hranitoare-pentru-animale": "animale-de-companie/accesorii-pentru-animale",
 };
 
 const rootDir =dirname(fileURLToPath(import.meta.url));
