@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, X } from "lucide-react";
 import type { CategoryAttributeDefinition } from "@/features/catalog/components/CategoryPageClient";
 import { type Filters } from "@/features/catalog/components/FilterSidebar";
+import { formatPrice } from "@/lib/utils";
 
 export type SortOption =
   | "recommended"
@@ -204,7 +205,7 @@ const SortControls = ({
             {hasPriceFilter && (
               <div className="flex items-center gap-1 rounded-full border border-cinstit-brown/15 bg-cinstit-main px-2.5 py-1 text-[0.85rem] font-semibold text-cinstit-brown sm:gap-2 sm:px-4 sm:py-2 sm:text-base">
                 <span>
-                  {filters.priceRange.min} - {filters.priceRange.max} LEI
+                  {formatPrice(filters.priceRange.min)} – {formatPrice(filters.priceRange.max)} lei
                 </span>
                 <button
                   onClick={() => onRemoveFilter("priceRange", "")}

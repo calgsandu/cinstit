@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight, RefreshCw, Truck } from "lucide-react";
 import type { ProductView } from "@/features/catalog/product-types";
 import ProductPurchaseActions from "@/features/catalog/components/ProductPurchaseActions";
+import { formatPrice } from "@/lib/utils";
 
 interface ProductDetailsProps {
   product: ProductView;
@@ -63,7 +64,7 @@ export default function ProductDetails({
           <div className="flex flex-wrap items-center gap-2.5">
             {product.isDiscounted && product.oldPrice && (
               <p className="text-base leading-none text-cinstit-browndeschis/65 line-through sm:text-lg">
-                {product.oldPrice} LEI
+                {formatPrice(product.oldPrice)} lei
               </p>
             )}
             {discountPct ? (
@@ -86,7 +87,7 @@ export default function ProductDetails({
                   : "text-cinstit-brown"
             }`}
           >
-            {product.price} LEI
+            {formatPrice(product.price)} lei
           </p>
           <span
             className={`mt-3 h-2 w-full rounded-full ${product.inStock ? "bg-cinstit-main/80" : "bg-cinstit-brown/10"}`}

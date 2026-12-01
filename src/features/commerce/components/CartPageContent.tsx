@@ -9,10 +9,7 @@ import type { CheckoutActivePaymentSummary } from "@/features/commerce/server/ch
 import CartClearButton from "@/features/commerce/components/CartClearButton";
 import CartItemControls from "@/features/commerce/components/CartItemControls";
 import { getCloudinaryPresetImageUrl } from "@/lib/utils/cloudinary-image";
-
-const formatPrice = (price: number) => {
-  return price.toLocaleString("ro-RO").replace(/,/g, " ");
-};
+import { formatPrice } from "@/lib/utils";
 
 type CartPageContentProps = {
   snapshot: CartSnapshot;
@@ -124,7 +121,7 @@ export default function CartPageContent({
                         {snapshot.totalQuantity === 1 ? "Produs" : "Produse"} ({snapshot.totalQuantity})
                       </span>
                       <span className="font-bold text-cinstit-brown">
-                        {formatPrice(snapshot.subtotal)} LEI
+                        {formatPrice(snapshot.subtotal)} lei
                       </span>
                     </div>
 
@@ -138,7 +135,7 @@ export default function CartPageContent({
                             </span>
                           </span>
                           <span className="shrink-0 font-bold">
-                            -{formatPrice(appliedReward.discountValue)} LEI
+                            -{formatPrice(appliedReward.discountValue)} lei
                           </span>
                         </div>
                       </div>
@@ -155,7 +152,7 @@ export default function CartPageContent({
                         <span
                           className={`text-2xl font-extrabold ${appliedReward?.isFreeOrder ? "text-emerald-700" : "text-cinstit-brown"}`}
                         >
-                          {appliedReward?.isFreeOrder ? "Gratuit" : `${formatPrice(total)} LEI`}
+                          {appliedReward?.isFreeOrder ? "Gratuit" : `${formatPrice(total)} lei`}
                         </span>
                       </div>
                     </div>

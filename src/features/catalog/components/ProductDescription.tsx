@@ -53,6 +53,22 @@ export default function ProductDescription({ text }: ProductDescriptionProps) {
             );
           }
 
+          if (block.kind === "specs") {
+            return (
+              <dl key={index} className="mt-3 first:mt-0">
+                {block.rows.map(([key, value], rowIndex) => (
+                  <div
+                    key={rowIndex}
+                    className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 border-b border-cinstit-brown/8 py-1.5 text-[0.9rem] leading-6 last:border-b-0 sm:text-[0.95rem]"
+                  >
+                    <dt className="text-cinstit-browndeschis/70">{key}</dt>
+                    <dd className="font-medium text-cinstit-brown">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            );
+          }
+
           if (block.kind === "list") {
             return (
               <ul key={index} className={LIST_CLASS}>

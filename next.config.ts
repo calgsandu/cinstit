@@ -20,6 +20,7 @@ const removedCategoryRedirects: Record<string, string> = {
   "birotica-si-retelistica/toner-2": "birotica-si-retelistica/cartuse-toner",
   "agrement-si-sport/stair-trainer": "agrement-si-sport/stepper",
   "animale-de-companie/hranitoare-pentru-animale": "animale-de-companie/accesorii-pentru-animale",
+  "tv-audio-video-hi-fi/accesorii-curatare-si-protectie": "tv-audio-video-hi-fi/iluminare-si-accesorii-foto",
 };
 
 const rootDir =dirname(fileURLToPath(import.meta.url));

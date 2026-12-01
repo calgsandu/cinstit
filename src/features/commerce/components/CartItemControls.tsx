@@ -7,11 +7,7 @@ import {
   removeCartItemAction,
   setCartItemQuantityAction,
 } from "@/features/commerce/actions/cart";
-import { cn } from "@/lib/utils";
-
-const formatPrice = (price: number) => {
-  return price.toLocaleString("ro-RO").replace(/,/g, " ");
-};
+import { cn, formatPrice } from "@/lib/utils";
 
 type CartItemControlsProps = {
   variantId: number;
@@ -68,10 +64,10 @@ export default function CartItemControls({
           {hasRewardDiscount ? (
             <>
               <p className="text-sm font-semibold text-cinstit-browndeschis/60 line-through">
-                {formatPrice(lineTotal)} LEI
+                {formatPrice(lineTotal)} lei
               </p>
               <p className="text-lg font-extrabold leading-none text-emerald-700 tabular-nums sm:text-2xl">
-                {finalLineTotal <= 0 ? "Gratuit" : `${formatPrice(finalLineTotal)} LEI`}
+                {finalLineTotal <= 0 ? "Gratuit" : `${formatPrice(finalLineTotal)} lei`}
               </p>
               {finalLineTotal > 0 ? (
                 <p className="mt-1 text-xs font-bold text-emerald-700">
@@ -81,7 +77,7 @@ export default function CartItemControls({
             </>
           ) : (
             <p className="text-lg font-extrabold leading-none text-cinstit-brown tabular-nums sm:text-2xl">
-              {formatPrice(lineTotal)} LEI
+              {formatPrice(lineTotal)} lei
             </p>
           )}
         </div>

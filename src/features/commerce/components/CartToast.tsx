@@ -6,6 +6,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { Slide, ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { getCloudinaryPresetImageUrl } from "@/lib/utils/cloudinary-image";
+import { formatPrice } from "@/lib/utils";
 
 export function StorefrontToastProvider() {
   return (
@@ -59,7 +60,7 @@ function AddedToCartBody({ title, image, price, quantity }: AddedItem) {
           </p>
           <p className="mt-0.5 text-[0.85rem] font-bold text-cinstit-brown">
             {quantity > 1 ? `${quantity} × ` : ""}
-            {price} LEI
+            {formatPrice(price)} lei
           </p>
         </div>
       </div>

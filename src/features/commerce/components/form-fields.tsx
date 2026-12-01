@@ -4,7 +4,7 @@ import type { InputHTMLAttributes } from "react";
 // formulare sa arate si sa se comporte la fel.
 
 export const formatLei = (value: number | string | null | undefined) =>
-  `${Number(value ?? 0).toLocaleString("ro-RO", { maximumFractionDigits: 2 })} LEI`;
+  `${Number(value ?? 0).toLocaleString("ro-RO", { maximumFractionDigits: 2 })} lei`;
 
 export const legalLinkClass = "font-semibold text-cinstit-brown underline underline-offset-2";
 

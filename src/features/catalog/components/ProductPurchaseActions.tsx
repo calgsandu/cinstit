@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Minus, Plus, ShoppingCart } from "lucide-react";
 import { showAddedToCartToast } from "@/features/commerce/components/CartToast";
 import { addToCartAction } from "@/features/commerce/actions/product";
+import { formatPrice } from "@/lib/utils";
 
 type ProductPurchaseActionsProps = {
   variantId: number;
@@ -141,7 +142,7 @@ export default function ProductPurchaseActions({
               {title}
             </p>
             <p className="text-lg font-bold leading-tight text-cinstit-brown">
-              {price} LEI
+              {formatPrice(price)} lei
             </p>
           </div>
           <button

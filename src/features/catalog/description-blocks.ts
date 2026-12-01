@@ -7,7 +7,11 @@
 export type DescriptionBlock =
   | { kind: "heading"; text: string }
   | { kind: "list"; items: string[] }
-  | { kind: "paragraph"; text: string };
+  | { kind: "paragraph"; text: string }
+  | { kind: "specs"; rows: [string, string][] };
+
+// "Key: value" lines (Ultra's spec summary, see spec-run.ts) read best as a table.
+const SPEC_LINE = /^([^:]{2,60}):\s+(\S.*)$/;
 
 // The suppliers' own markers. Stripped because the list renders a real one.
 const BULLET = /^[•▪‣·]\s*/;
@@ -29,6 +33,16 @@ export function parseDescriptionBlocks(text: string): DescriptionBlock[] {
   let list: string[] | null = null;
 
   const flush = () => {
+    if (paragraph.length >= 3 && paragraph.every((line) => SPEC_LINE.test(line))) {
+      blocks.push({
+        kind: "specs",
+        rows: paragraph.map((line) => {
+          const [, key, value] = line.match(SPEC_LINE)!;
+          return [key, value];
+        }),
+      });
+      paragraph = [];
+    }
     if (paragraph.length > 0) {
       blocks.push({ kind: "paragraph", text: paragraph.join("\n") });
       paragraph = [];

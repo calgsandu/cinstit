@@ -2,6 +2,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   administrareStock,
+  atribute,
   branduri,
   categorii,
   imaginiProduse,
@@ -14,6 +15,16 @@ import {
 // client (CSS react-toastify) pe care tsx nu le poate incarca.
 import { createBrand, adjustVariantStock } from "@/features/catalog/server/products";
 import type { MappedProduct } from "@/features/admin-products/import/ultra-mapping";
+import { knownKeysPattern, splitSpecRun } from "@/features/catalog/spec-run";
+
+// Cheile de specificatii stiute (numele atributelor), ca descrierea-rand a lui
+// Ultra sa intre deja pe linii „Cheie: valoare". O singura citire pe proces.
+let specKeys: Promise<RegExp> | null = null;
+const getSpecKeys = () =>
+  (specKeys ??= db
+    .select({ nume: atribute.nume })
+    .from(atribute)
+    .then((rows) => knownKeysPattern(rows.map((r) => r.nume))));
 
 export type ImportOutcome = "created" | "attached" | "updated" | "skipped" | "duplicate";
 
@@ -58,6 +69,27 @@ const SUBCATEGORY_ALIASES: Record<string, string> = {
   "exercise bike": "Biciclete fitness",
   "weight bench": "Bănci pentru antrenament",
   "aparate de cafea": "Cafetiere",
+  // comasate 2026-12-01: altfel importul le recreeaza goale la fiecare sync
+  boxe: "Boxe Portabile",
+  toner: "Cartuşe - Toner",
+  hantle: "Gantere",
+  "stair trainer": "Stepper",
+  "cablu de telefonie": "Cabluri de rețea",
+  "cablu optic": "Cabluri de rețea",
+  "module de integrare": "Unități centrale, repetoare și module",
+  "unitati de alimentare": "Unități centrale, repetoare și module",
+  "culcusuri pentru animale": "Accesorii pentru animale",
+  "scaune living": "Mobilier sufragerie",
+  "panouri perforate": "Rafturi pentru depozitare",
+  "dulapuri cupe": "Dulapuri",
+  // Ultra pune aici lumini/filtre Reflecta, nu produse de curatare
+  "accesorii curatare si protectie": "Iluminare și accesorii foto",
+};
+
+// Categorii Ultra comasate la noi; `sub` = subcategoria cand Ultra nu da una.
+const CATEGORY_ALIASES: Record<string, { cat: string; sub?: string }> = {
+  "audio, foto, video": { cat: "TV, Audio-Video, Hi-Fi" },
+  "reportofoane digitale": { cat: "TV, Audio-Video, Hi-Fi", sub: "Reportofoane" },
 };
 
 // Certificatele Ultra (cadou, instalare, promotionale) nu se vand pe Cinstit:
@@ -257,14 +289,32 @@ async function insertImages(
   );
 }
 
+// Ultra scrie „Negru | Alb", „Fără cooler | Tray", spatii duble. Culori/finisaje
+// -> „Negru/Alb", restul -> virgula (aceeasi regula ca la curatarea din 2026-12-01).
+const TECH_PART = /\d|tray|box|cooler|oem|wraith|radeon|graphics/i;
+export const tidyName = (name: string) =>
+  name
+    .replace(/\s+/g, " ")
+    .split(",")
+    .map((seg) => {
+      const parts = seg.split("|").map((p) => p.trim()).filter(Boolean);
+      const slash = parts.every((p) => !TECH_PART.test(p) && p.split(" ").length <= 3);
+      return parts.join(slash ? "/" : ", ");
+    })
+    .filter(Boolean)
+    .join(", ")
+    .trim();
+
 export async function upsertDraftProduct(
   rawMapped: MappedProduct,
   opts: { skipExisting?: boolean } = {},
 ): Promise<ImportOutcome> {
   const mapped: MappedProduct = {
     ...rawMapped,
-    productName: foldHomoglyphs(rawMapped.productName),
-    description: rawMapped.description ? foldHomoglyphs(rawMapped.description) : rawMapped.description,
+    productName: tidyName(foldHomoglyphs(rawMapped.productName)),
+    description: rawMapped.description
+      ? splitSpecRun(foldHomoglyphs(rawMapped.description), await getSpecKeys())
+      : rawMapped.description,
   };
   if (isBlockedProduct(mapped)) return "skipped";
 
@@ -318,15 +368,16 @@ export async function upsertDraftProduct(
   }
 
   const brandId = await findOrCreateBrand(mapped.brandName, mapped.brandSlug);
+  const catAlias = CATEGORY_ALIASES[matchKey(mapped.topCategoryName ?? "")];
   const topCategoryId = await findOrCreateCategory(
-    mapped.topCategoryName,
+    catAlias?.cat ?? mapped.topCategoryName,
     mapped.topCategorySlug,
   );
   const subCategoryId = topCategoryId
     ? await findOrCreateSubcategory(
         topCategoryId,
-        mapped.subCategoryName,
-        mapped.subCategorySlug,
+        mapped.subCategoryName ?? catAlias?.sub ?? null,
+        mapped.subCategorySlug ?? (catAlias?.sub ? "alias" : null),
       )
     : null;
 

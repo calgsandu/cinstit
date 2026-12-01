@@ -13,6 +13,7 @@ import QuickOrderIconButton from "@/features/catalog/components/QuickOrderIconBu
 import { showAddedToCartToast } from "@/features/commerce/components/CartToast";
 import SmartTooltip from "@/components/site/SmartTooltip";
 import { getCatalogImageProps } from "@/lib/utils/catalog-image";
+import { formatPrice } from "@/lib/utils";
 
 export type HomeTopProduct = {
   id: string;
@@ -42,7 +43,7 @@ export default function ProductCard({
   onWishlistChange,
   refreshOnWishlistChange = false,
 }: ProductCardProps) {
-  const { title, description, price, oldPrice, image, isNew, isDiscounted, slug, brand } = product;
+  const { title, price, oldPrice, image, isNew, isDiscounted, slug, brand } = product;
   const inStock = product.inStock !== false;
   const variantId = Number(product.id);
   const cardImage = getCatalogImageProps(image, "productCard");
@@ -177,17 +178,12 @@ export default function ProductCard({
             <h3 className="line-clamp-2 min-h-[2.4rem] text-[0.95rem] font-semibold leading-[1.25] tracking-[-0.015em] text-cinstit-browndeschis transition-colors group-hover:text-cinstit-brown sm:min-h-[2.66rem] sm:text-[1.02rem] sm:leading-[1.3]">
               {title}
             </h3>
-            {description ? (
-              <p className="line-clamp-2 text-[0.72rem] leading-[1.35] text-cinstit-browndeschis/60 max-sm:hidden sm:text-[0.8rem] sm:leading-[1.4]">
-                {description}
-              </p>
-            ) : null}
           </div>
           <div className="mt-auto flex items-end justify-between gap-4">
             <div className="flex min-h-[2.2rem] flex-col justify-end gap-0.5 sm:min-h-[3rem]">
               {isDiscounted && oldPrice ? (
                 <span className="text-[0.78rem] font-medium text-cinstit-browndeschis/58 line-through sm:text-[0.92rem]">
-                  {oldPrice} LEI
+                  {formatPrice(oldPrice)} lei
                 </span>
               ) : null}
               <span
@@ -195,7 +191,7 @@ export default function ProductCard({
                   isDiscounted && oldPrice ? "text-cinstit-red" : "text-cinstit-brown"
                 }`}
               >
-                {price} <span className="text-[0.7rem] font-bold tracking-[0.02em] sm:text-[0.8rem]">LEI</span>
+                {formatPrice(price)} <span className="text-[0.8rem] font-bold sm:text-[0.9rem]">lei</span>
               </span>
             </div>
           </div>

@@ -8,6 +8,7 @@ import { getCartSnapshot, getWishlistSnapshot } from "@/features/commerce/server
 import MobileElements, { AccountButton } from "./MobileElements";
 import { getExistingEffectiveUserId } from "@/lib/server/user-context";
 import { getAuthenticatedUserId } from "@/lib/server/auth-session";
+import { formatPrice } from "@/lib/utils";
 
 async function Navbar() {
   const [categoriesData, userId, authenticatedUserId] = await Promise.all([
@@ -88,7 +89,7 @@ async function Navbar() {
                   </span>
                 </span>
                 <span className="whitespace-nowrap text-sm font-bold leading-none text-cinstit-brown">
-                  {cartSubtotal.toLocaleString("ro-RO").replace(/,/g, " ")} LEI
+                  {formatPrice(cartSubtotal)} lei
                 </span>
               </Link>
 
