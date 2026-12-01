@@ -10,7 +10,10 @@ import {
   toggleWishlistAction,
 } from "@/features/commerce/actions/product";
 import QuickOrderIconButton from "@/features/catalog/components/QuickOrderIconButton";
-import { showAddedToCartToast } from "@/features/commerce/components/CartToast";
+import {
+  handleStorefrontActionError,
+  showAddedToCartToast,
+} from "@/features/commerce/components/CartToast";
 import SmartTooltip from "@/components/site/SmartTooltip";
 import { getCatalogImageProps } from "@/lib/utils/catalog-image";
 import { formatPrice } from "@/lib/utils";
@@ -77,7 +80,9 @@ export default function ProductCard({
         setIsAddedToCart(true);
         showAddedToCartToast({ title, image, price, quantity: 1 });
         router.refresh();
-      } catch {}
+      } catch (error) {
+        handleStorefrontActionError(error, "Nu am putut adăuga produsul în coș. Încearcă din nou.");
+      }
     });
   };
 
@@ -91,7 +96,9 @@ export default function ProductCard({
         if (refreshOnWishlistChange) {
           router.refresh();
         }
-      } catch {}
+      } catch (error) {
+        handleStorefrontActionError(error, "Nu am putut actualiza Favoritele. Încearcă din nou.");
+      }
     });
   };
 

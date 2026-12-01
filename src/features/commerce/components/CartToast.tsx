@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { ArrowRight, Check } from "lucide-react";
 import { Slide, ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -82,6 +83,21 @@ function AddedToCartBody({ title, image, price, quantity }: AddedItem) {
       </div>
     </div>
   );
+}
+
+/**
+ * Pagina venita din cache-ul Cloudflare dupa un deploy cheama ID-uri de Server
+ * Action care nu mai exista (POST -> 404). Reincarcam ocolind cache-ul, altfel
+ * butonul pare mort. Orice alta eroare primeste un mesaj, nu tacere.
+ */
+export function handleStorefrontActionError(error: unknown, message: string) {
+  if (unstable_isUnrecognizedActionError(error)) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("v", String(Date.now()));
+    window.location.replace(url);
+    return;
+  }
+  toast.error(message, { toastId: message });
 }
 
 export function showAddedToCartToast(item: AddedItem) {

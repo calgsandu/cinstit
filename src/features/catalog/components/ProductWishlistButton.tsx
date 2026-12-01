@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Heart } from "lucide-react";
 import SmartTooltip from "@/components/site/SmartTooltip";
 import { toggleWishlistAction } from "@/features/commerce/actions/product";
+import { handleStorefrontActionError } from "@/features/commerce/components/CartToast";
 
 type ProductWishlistButtonProps = {
   variantId: number;
@@ -24,7 +25,9 @@ export default function ProductWishlistButton({
       try {
         const result = await toggleWishlistAction(variantId, isWishlisted);
         setIsWishlisted(result.isWishlisted);
-      } catch {}
+      } catch (error) {
+        handleStorefrontActionError(error, "Nu am putut actualiza Favoritele. Încearcă din nou.");
+      }
     });
   };
 

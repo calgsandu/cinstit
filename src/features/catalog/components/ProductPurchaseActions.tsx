@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Minus, Plus, ShoppingCart } from "lucide-react";
-import { showAddedToCartToast } from "@/features/commerce/components/CartToast";
+import {
+  handleStorefrontActionError,
+  showAddedToCartToast,
+} from "@/features/commerce/components/CartToast";
 import { addToCartAction } from "@/features/commerce/actions/product";
 import { formatPrice } from "@/lib/utils";
 
@@ -71,7 +74,9 @@ export default function ProductPurchaseActions({
         await addToCartAction(variantId, quantity);
         setIsAddedToCart(true);
         showAddedToCartToast({ title, image, price, quantity });
-      } catch {}
+      } catch (error) {
+        handleStorefrontActionError(error, "Nu am putut adăuga produsul în coș. Încearcă din nou.");
+      }
     });
   };
 
