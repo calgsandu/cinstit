@@ -35,7 +35,7 @@ fail=""
 # .last-ok = ultima rulare fara erori. O rulare picata singura nu alerteaza (noaptea
 # reconcilierea consuma cota API Ultra si incrementalul poate lua 429); doua la rand da.
 if [ -z "$fail" ]; then touch .last-ok
-elif [ -z "$(find .last-ok -mmin -380 2>/dev/null)" ]; then
+elif [ -z "$(find .last-ok -mmin -350 2>/dev/null)" ]; then
   alert "Sync preturi/stoc esuat de 2 ori la rand:$fail" "$LOG" >> "$LOG" 2>&1
 fi
 find logs -name '*.log' -mtime +30 -delete

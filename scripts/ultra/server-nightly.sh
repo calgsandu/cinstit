@@ -1,6 +1,6 @@
 #!/bin/bash
 # Reconciliere zilnica cu catalogul COMPLET Ultra. Pe server: /opt/cinstit-sync/nightly.sh,
-# cron in /etc/cron.d/cinstit-sync (o data pe noapte). Bundle reconcile.cjs ca in server-sync.sh.
+# cron in /etc/cron.d/cinstit-sync la 00:40, imediat dupa sync-ul de 00:30 (impart cota API Ultra). Bundle reconcile.cjs ca in server-sync.sh.
 # Dump-ul complet (~200 pagini) da 429 dupa ~100 pagini si cota revine in ~2h:
 # il reluam de unde a ramas, de cel mult 4 ori. Lock separat de sync-ul din 3 in 3 ore.
 cd /opt/cinstit-sync || exit 1
