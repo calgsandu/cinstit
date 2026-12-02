@@ -7,7 +7,8 @@ import { db } from "@/lib/db";
 import { setImportStock, setOpenPrice } from "./ultra/ultra-import";
 
 const DRY_RUN = process.argv.includes("--dry-run");
-const NEX_SKU = /^(НФ|NX|CT)-/;
+// Coduri Nex: НФ-/NX-/CT- si din 2026-11 CD-/CM-/SD-/OM- (doua litere + cifre).
+const NEX_SKU = /^(НФ|[A-Z]{2})-[0-9]+$/;
 
 type NexProduct = { code: string; quantity: number | string | null; prices?: { rrp?: number | null } };
 

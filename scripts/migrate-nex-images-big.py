@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Migrate the oversized Nex images Cloudinary refused to fetch (>10MB).
+"""Migrate Nex images still on api.nexdistribution.md to Cloudinary.
 
-Run after migrate-nex-images.py for any rows still on api.nexdistribution.md.
+Din 2026-12 Nex refuza (403) fetch-ul Cloudinary din migrate-nex-images.py, deci
+asta e calea folosita de sync-ul de pe server pentru toate pozele Nex noi.
 Downloads locally, downscales to <=2000px / re-encodes JPEG, then uploads the
 bytes directly (signed multipart) instead of by remote fetch. Same env as
 migrate-nex-images.py.
@@ -37,7 +38,9 @@ def sign(params):
 def process(src_url):
     public_id = "e-cinstit/products/nex/" + hashlib.sha1(src_url.encode()).hexdigest()[:20]
     try:
-        raw = urllib.request.urlopen(src_url, timeout=120, context=CTX).read()
+        # Nex raspunde 403 la orice User-Agent in afara de curl (si la fetch-ul Cloudinary)
+        raw = urllib.request.urlopen(urllib.request.Request(src_url, headers={"User-Agent": "curl/8.7.1"}),
+                                     timeout=120, context=CTX).read()
         img = Image.open(io.BytesIO(raw))
         img = img.convert("RGB")
         img.thumbnail((MAX_DIM, MAX_DIM), Image.LANCZOS)

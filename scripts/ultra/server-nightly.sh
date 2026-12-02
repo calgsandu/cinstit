@@ -7,8 +7,12 @@ cd /opt/cinstit-sync || exit 1
 exec 8>/tmp/cinstit-nightly.lock
 flock -n 8 || exit 0
 mkdir -p logs .tmp-import
-run() { docker run --rm --network coolify -v /opt/cinstit-sync:/app -w /app --env-file /opt/cinstit-sync/env node:22-alpine node "$@"; }
+source ./alert.sh
+refresh_app_env
+run() { docker run --rm --network coolify -v /opt/cinstit-sync:/app -w /app --env-file /opt/cinstit-sync/env --env-file /opt/cinstit-sync/app.env node:22-alpine node "$@"; }
 F=.tmp-import/ultra-full-nightly.jsonl
+LOG="logs/$(date +%F)-nightly.log"
+fail=""
 {
   echo "== $(date -Is) nightly start"
   ok=0
@@ -19,10 +23,15 @@ F=.tmp-import/ultra-full-nightly.jsonl
     sleep 7200
   done
   if [ "$ok" = 1 ]; then
-    run reconcile.cjs "$F" .tmp-import/ultra-fix.jsonl --also=.tmp-import/ultra-delta.jsonl \
-      && run import-ultra-products.cjs --from-file=.tmp-import/ultra-fix.jsonl
+    { run reconcile.cjs "$F" .tmp-import/ultra-fix.jsonl --also=.tmp-import/ultra-delta.jsonl \
+      && run import-ultra-products.cjs --from-file=.tmp-import/ultra-fix.jsonl; } || fail="reconciliere"
   else
+    fail="dump complet Ultra (API refuza)"
     echo "dump complet ESUAT, reconcilierea sarita"
   fi
-  echo "== $(date -Is) nightly gata"
-} >> "logs/$(date +%F)-nightly.log" 2>&1
+  echo "== $(date -Is) nightly gata${fail:+ CU ERORI: $fail}"
+} >> "$LOG" 2>&1
+[ -n "$fail" ] && alert "Reconcilierea nocturna Ultra esuata: $fail" "$LOG" >> "$LOG" 2>&1
+# sync-ul din 3 in 3 ore n-a mai reusit nicio rulare de 7h (cron/docker/server picat)
+[ -z "$(find .last-ok -mmin -420 2>/dev/null)" ] && alert "Sync-ul preturi/stoc nu a mai reusit din $(date -r .last-ok '+%F %H:%M' 2>/dev/null || echo niciodata)" "logs/$(date +%F).log" >> "$LOG" 2>&1
+exit 0

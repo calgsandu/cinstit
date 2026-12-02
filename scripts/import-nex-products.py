@@ -314,8 +314,9 @@ for p in prods:
         (name, descr, slug, cat_id, sub_id))
     pid = cur.fetchone()[0]
     cur.execute(
-        "INSERT INTO variante_produse (produs_id, nume, slug, sku, este_activa, este_nou) VALUES (%s,%s,%s,%s,true,%s) RETURNING id",
-        (pid, name, slug, code, is_new))
+        # fara imagine produsul ar aparea cu placeholder: intra inactiv (ca la Ultra)
+        "INSERT INTO variante_produse (produs_id, nume, slug, sku, este_activa, este_nou) VALUES (%s,%s,%s,%s,%s,%s) RETURNING id",
+        (pid, name, slug, code, bool(imgs), is_new))
     vid = cur.fetchone()[0]
     cur.execute(
         "INSERT INTO preturi (varianta_produs_id, valoare, valuta, tip) VALUES (%s,%s,'MDL','standard')",
