@@ -3,10 +3,10 @@
 # Pe server: /opt/cinstit-sync/run.sh + env (chmod 600: ULTRA_API_*, NEX_API_TOKEN,
 # DATABASE_URL spre containerul Postgres pe reteaua coolify). Serverul n-are node,
 # deci scripturile merg ca bundle-uri, reconstruite si urcate la fiecare schimbare:
-#   for f in scripts/ultra/dump-catalog.ts scripts/import-ultra-products.ts scripts/nex-sync.ts; do
+#   for f in scripts/ultra/dump-catalog.ts scripts/ultra/reconcile.ts scripts/import-ultra-products.ts scripts/nex-sync.ts; do
 #     npx esbuild "$f" --bundle --platform=node --target=node22 --format=cjs \
 #       --external:pg-native --outfile=out/$(basename "$f" .ts).cjs; done
-#   scp out/*.cjs root@169.58.192.74:/opt/cinstit-sync/
+#   scp out/*.cjs root@169.58.192.74:/opt/cinstit-sync/   (+ server-nightly.sh -> nightly.sh)
 cd /opt/cinstit-sync || exit 1
 exec 9>/tmp/cinstit-sync.lock
 flock -n 9 || exit 0
