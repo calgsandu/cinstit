@@ -87,9 +87,19 @@ const SUBCATEGORY_ALIASES: Record<string, string> = {
 };
 
 // Categorii Ultra comasate la noi; `sub` = subcategoria cand Ultra nu da una.
+// Cheie „categorie / subcategorie" = plasare exacta, `sub` castiga mereu.
 const CATEGORY_ALIASES: Record<string, { cat: string; sub?: string }> = {
   "audio, foto, video": { cat: "TV, Audio-Video, Hi-Fi" },
   "reportofoane digitale": { cat: "TV, Audio-Video, Hi-Fi", sub: "Reportofoane" },
+  // mobilier Bofigo, aparut in Ultra 2026-12-02 cu nume interne in engleza
+  "office desks": { cat: "Mobilier", sub: "Mobilier birou" },
+  "10. furniture & garden / tv units": { cat: "Mobilier", sub: "Mobilier sufragerie" },
+  "10. furniture & garden / garden swings": { cat: "Casă și Grădină", sub: "Mobilier de grădină" },
+  "10. furniture & garden / garden chairs": { cat: "Casă și Grădină", sub: "Mobilier de grădină" },
+  "10. furniture & garden / garden furniture sets": {
+    cat: "Casă și Grădină",
+    sub: "Mobilier de grădină",
+  },
 };
 
 // Certificatele Ultra (cadou, instalare, promotionale) nu se vand pe Cinstit:
@@ -148,15 +158,13 @@ export async function findOrCreateBrand(
   return created.id;
 }
 
-export async function findOrCreateCategory(
-  name: string | null,
-  slug: string | null,
-): Promise<number | null> {
-  if (!name || !slug) return null;
-  name = foldHomoglyphs(name);
-  // Match by NAME, not slug: a globally-unique slug bump (ensureUniqueSlug)
-  // would otherwise make the search slug never match the created row, causing
-  // a new category on every product. Compared by matchKey, not exact text.
+// Categoriile de top NU se creeaza din import: fiecare apare imediat in meniul
+// magazinului, iar Ultra trimite si nume interne („10. Furniture & Garden",
+// „Office Desks", 2026-12-02). Categorie necunoscuta → produs fara categorie,
+// inactiv, pana il plasezi (alias in CATEGORY_ALIASES sau manual).
+export async function findCategory(name: string | null): Promise<number | null> {
+  if (!name) return null;
+  // Match by NAME via matchKey (homoglyphs, diacritics, case), not slug.
   const key = matchKey(name);
   const existing = (
     await db
@@ -164,14 +172,8 @@ export async function findOrCreateCategory(
       .from(categorii)
       .where(isNull(categorii.deletedAt))
   ).find((row) => matchKey(row.nume) === key);
-  if (existing) return existing.id;
-  const uniqueSlug = await ensureUniqueSlug(categorii, slug);
-  const [created] = await db
-    .insert(categorii)
-    .values({ nume: name, slug: uniqueSlug })
-    .returning({ id: categorii.id });
-  if (!created) throw new Error(`Nu s-a putut crea categoria ${name}.`);
-  return created.id;
+  if (!existing) console.warn(`Categorie Ultra necunoscuta, produs lasat inactiv: ${name}`);
+  return existing?.id ?? null;
 }
 
 export async function findOrCreateSubcategory(
@@ -181,7 +183,7 @@ export async function findOrCreateSubcategory(
 ): Promise<number | null> {
   if (!name || !slug) return null;
   name = SUBCATEGORY_ALIASES[matchKey(name)] ?? foldHomoglyphs(name);
-  // Match by NAME within the parent category (see findOrCreateCategory note).
+  // Match by NAME within the parent category (see findCategory note).
   const key = matchKey(name);
   const existing = (
     await db
@@ -370,16 +372,16 @@ export async function upsertDraftProduct(
   }
 
   const brandId = await findOrCreateBrand(mapped.brandName, mapped.brandSlug);
-  const catAlias = CATEGORY_ALIASES[matchKey(mapped.topCategoryName ?? "")];
-  const topCategoryId = await findOrCreateCategory(
-    catAlias?.cat ?? mapped.topCategoryName,
-    mapped.topCategorySlug,
-  );
+  const pairAlias =
+    CATEGORY_ALIASES[matchKey(`${mapped.topCategoryName ?? ""} / ${mapped.subCategoryName ?? ""}`)];
+  const catAlias = pairAlias ?? CATEGORY_ALIASES[matchKey(mapped.topCategoryName ?? "")];
+  const topCategoryId = await findCategory(catAlias?.cat ?? mapped.topCategoryName);
+  const subName = pairAlias?.sub ?? mapped.subCategoryName ?? catAlias?.sub ?? null;
   const subCategoryId = topCategoryId
     ? await findOrCreateSubcategory(
         topCategoryId,
-        mapped.subCategoryName ?? catAlias?.sub ?? null,
-        mapped.subCategorySlug ?? (catAlias?.sub ? "alias" : null),
+        subName,
+        subName === mapped.subCategoryName ? mapped.subCategorySlug : "alias",
       )
     : null;
 
@@ -420,9 +422,19 @@ export async function upsertDraftProduct(
       await insertImages(existingVariant.id, mapped.imageUrls, mapped.productName);
     }
     const hasImage = images > 0 || mapped.imageUrls.length > 0;
+    const [placed] = await db
+      .select({ categorieId: produse.categorieId })
+      .from(produse)
+      .where(eq(produse.id, existingVariant.produsId));
     await db
       .update(varianteProduse)
-      .set({ esteActiva: mapped.active && hasImage && !hasCyrillic(existingVariant.nume) })
+      .set({
+        esteActiva:
+          mapped.active &&
+          hasImage &&
+          !hasCyrillic(existingVariant.nume) &&
+          placed?.categorieId != null,
+      })
       .where(eq(varianteProduse.id, existingVariant.id));
     // Reducerile puse in magazin raman; sync-ul atinge doar pretul standard.
     await setOpenPrice(existingVariant.id, "standard", mapped.priceMdl);
@@ -510,8 +522,10 @@ export async function upsertDraftProduct(
         slug: variantSlug,
         sku: mapped.ultraCode,
         // active when Ultra provides a retail price and a Romanian name
-        // fara imagine produsul ar aparea cu placeholder: intra inactiv
-        esteActiva: mapped.active && !russianName && mapped.imageUrls.length > 0,
+        // fara imagine produsul ar aparea cu placeholder: intra inactiv;
+        // fara categorie (necunoscuta) nu s-ar vedea in nicio listare
+        esteActiva:
+          mapped.active && !russianName && mapped.imageUrls.length > 0 && topCategoryId !== null,
       })
       .returning({ id: varianteProduse.id });
     if (!createdVariant) {
