@@ -40,7 +40,12 @@ export type VariantSelectorRow = {
 
 // O optiune = valoare + eticheta: culorile fara hex propriu primesc acelasi hex
 // de rezerva (Menta si Gri sunt ambele #9A9A9A) si altfel s-ar contopi.
-const optionKey = (row: VariantSelectorRow) => `${row.value}\u0000${row.valueLabel}`;
+// Sursele de import scriu aceeasi valoare diferit („12GB" / „12 GB"): fara
+// spatii si majuscule in cheie, altfel RAM-ul identic devenea selector cu doua
+// optiuni egale (iPad Pro 11 2025).
+const normalizeOption = (text: string) => text.replace(/\s+/g, "").toLowerCase();
+const optionKey = (row: VariantSelectorRow) =>
+  `${normalizeOption(row.value)}\u0000${normalizeOption(row.valueLabel)}`;
 
 // Memoria vine in ordinea aparitiei in baza (512, 1024, 256 GB): cand toate
 // optiunile sunt cantitati, le punem crescator; culorile raman cum sunt.

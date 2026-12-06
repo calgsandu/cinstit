@@ -80,3 +80,19 @@ test("memory options are listed smallest first", () => {
   const [memory] = buildVariantSelectors(memRows, "iphone-512");
   assert.deepEqual(memory.options.map((o) => o.value), ["256", "512", "1024", "2048"]);
 });
+
+test("same value written with and without a space is one option, not a selector", () => {
+  // iPad Pro 11 (2025) din live: RAM „12GB" pe o varianta, „12 GB" pe restul.
+  const ipad: VariantSelectorRow[] = [
+    ["ipad-256-negru", "negru", "12 GB", "256"],
+    ["ipad-512-negru", "negru", "12GB", "512"],
+    ["ipad-256-argintiu", "argintiu", "12 GB", "256"],
+  ].flatMap(([variantSlug, color, ram, gb]) => [
+    { variantSlug, attributeName: "Culoare", attributeSlug: "culoare", attributeType: "color" as const, attributeIsSelector: true, valueLabel: color, value: color },
+    { variantSlug, attributeName: "Memoria RAM", attributeSlug: "ram", attributeType: "text" as const, attributeIsSelector: true, valueLabel: ram, value: ram },
+    { variantSlug, attributeName: "Memorie internă{GB}", attributeSlug: "memorie", attributeType: "number" as const, attributeIsSelector: true, valueLabel: gb, value: gb },
+  ]);
+  const groups = buildVariantSelectors(ipad, "ipad-256-negru");
+  assert.deepEqual(groups.map((g) => g.attributeSlug), ["culoare", "memorie"]);
+  assert.deepEqual(groups[1].options.map((o) => o.value), ["256", "512"]);
+});
