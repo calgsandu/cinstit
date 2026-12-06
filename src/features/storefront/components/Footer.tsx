@@ -44,6 +44,22 @@ async function Footer() {
       label: "YouTube",
     },
   ] as const;
+  const phone = companyProfile.supportPhone;
+  const phoneDigits = phone.replace(/[^\d+]/g, "");
+  // In productie env-ul vine fara spatii (+37360071032): grupat se citeste mai usor.
+  const phoneLabel = /^\+373\d{8}$/.test(phoneDigits)
+    ? phoneDigits.replace(/^\+373(\d{2})(\d{3})(\d{3})$/, "+373 $1 $2 $3")
+    : phone;
+  const contactLinks = [
+    { href: `tel:${phoneDigits}`, icon: Phone, label: phoneLabel, external: false },
+    { href: `mailto:${companyProfile.supportEmail}`, icon: Mail, label: companyProfile.supportEmail, external: false },
+    {
+      href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(companyProfile.supportAddress)}`,
+      icon: MapPin,
+      label: companyProfile.supportAddress,
+      external: true,
+    },
+  ];
 
   return (
     <footer className="bg-cinstit-secondary">
@@ -88,24 +104,19 @@ async function Footer() {
                 Contacte și identitate
               </h3>
               <div className="space-y-4">
-                <div className="flex items-center space-x-3 justify-center sm:justify-start">
-                  <Phone size={16} className="text-cinstit-browndeschis/75" />
-                  <span className="text-sm text-cinstit-browndeschis/80">
-                    {companyProfile.supportPhone}
-                  </span>
-                </div>
-                <div className="flex items-center space-x-3 justify-center sm:justify-start">
-                  <Mail size={16} className="text-cinstit-browndeschis/75" />
-                  <span className="text-sm text-cinstit-browndeschis/80">
-                    {companyProfile.supportEmail}
-                  </span>
-                </div>
-                <div className="flex items-start space-x-3 justify-center sm:justify-start">
-                  <MapPin size={16} className="mt-1 text-cinstit-browndeschis/75" />
-                  <span className="text-center text-sm text-cinstit-browndeschis/80 sm:text-left">
-                    {companyProfile.supportAddress}
-                  </span>
-                </div>
+                {contactLinks.map(({ href, icon: Icon, label, external }) => (
+                  <a
+                    key={href}
+                    href={href}
+                    {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    className="group flex items-start space-x-3 justify-center text-sm text-cinstit-browndeschis/80 hover:text-cinstit-brown sm:justify-start"
+                  >
+                    <Icon size={16} className="mt-0.5 shrink-0 text-cinstit-browndeschis/75 group-hover:text-cinstit-brown" />
+                    <span className="text-center underline decoration-cinstit-brown/25 underline-offset-4 group-hover:decoration-current sm:text-left">
+                      {label}
+                    </span>
+                  </a>
+                ))}
                 <div className="flex items-center space-x-3 justify-center sm:justify-start">
                   <Clock size={16} className="text-cinstit-browndeschis/75" />
                   <span className="text-sm text-cinstit-browndeschis/80">{companyProfile.supportHours}</span>
